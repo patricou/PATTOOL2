@@ -6,6 +6,7 @@ import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
 import { PatgptComponent } from './patgpt/patgpt.component';
 import { PatgptService } from '../services/patgpt.service';
 import { FormsModule } from '@angular/forms';
+import { NavigationButtonsModule } from '../shared/navigation-buttons/navigation-buttons.module';
 
 // AoT requires an exported function for factories
 export function HttpLoaderFactory(http: HttpClient) {
@@ -23,7 +24,8 @@ export function HttpLoaderFactory(http: HttpClient) {
         useFactory: HttpLoaderFactory,
         deps: [HttpClient]
       }
-    })
+    }),
+    NavigationButtonsModule
   ],
   declarations: [PatgptComponent],
   exports: [PatgptComponent],
