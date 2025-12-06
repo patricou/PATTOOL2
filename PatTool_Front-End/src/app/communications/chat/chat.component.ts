@@ -1,240 +1,586 @@
-// In fact this Component is for the firebase Global Chat
-import { Component, OnInit } from '@angular/core';
-import { Database, ref, push, remove, onValue, serverTimestamp } from '@angular/fire/database';
-import { Auth, signInAnonymously } from '@angular/fire/auth';
-import { Observable } from 'rxjs';
+// Discussion Component - Replaced Firebase with MongoDB backend
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
+import { DiscussionService, Discussion, DiscussionMessage } from '../../services/discussion.service';
 import { Member } from '../../model/member';
 import { MembersService } from '../../services/members.service';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-chat',
   templateUrl: './chat.component.html',
   styleUrls: ['./chat.component.css']
 })
-export class ChatComponent implements OnInit {
+export class ChatComponent implements OnInit, OnDestroy {
 
-  public items: Observable<any[]> = new Observable();
+  public messages: DiscussionMessage[] = [];
   public msgVal: string = '';
   public user: Member = new Member("", "", "", "", "", [], "");
+  public currentDiscussion: Discussion | null = null;
+  public discussions: Discussion[] = [];
+  public selectedImage: File | null = null;
+  public selectedVideo: File | null = null;
+  public imagePreview: string | null = null;
+  public videoPreview: string | null = null;
+  public isLoading: boolean = false;
+  public isConnecting: boolean = false;
+  public connectionStatus: string = '';
+  public showEmojiPicker: boolean = false;
+  private shouldScrollToBottom: boolean = true;
+  public editingMessageId: string | null = null;
 
-  constructor(private database: Database,
-    private auth: Auth,
-    public _memberService: MembersService) {
-    try {
-      console.log('Initializing Firebase Realtime Database connection...');
-      console.log('Database instance:', this.database);
-      
-      // Test basic Realtime Database connection first
-      this.testBasicConnection();
-      
-      const messagesRef = ref(this.database, 'globalMessages');
-      console.log('Messages reference created:', messagesRef);
-      
-      // Convert Firebase Realtime Database observable to RxJS Observable
-      this.items = new Observable(observer => {
-        const unsubscribe = onValue(messagesRef, (snapshot) => {
-          const messages: any[] = [];
-          snapshot.forEach((childSnapshot) => {
-            messages.push({
-              id: childSnapshot.key,
-              ...childSnapshot.val()
-            });
-          });
-          // Trier les messages par date/heure (plus récents en premier)
-          messages.sort((a, b) => {
-            // Utiliser la propriété 'priority' qui est définie comme 0 - Date.now()
-            // Plus la valeur est négative, plus le message est récent
-            return a.priority - b.priority;
-          });
-          observer.next(messages);
-        }, (error) => {
-          observer.error(error);
-        });
-        
-        return () => unsubscribe();
-      });
-      
-      // Subscribe to see if data is being received
-      this.items.subscribe({
-        next: (messages) => {
-          console.log('Received messages from Firebase Realtime Database:', messages);
-        },
-        error: (error) => {
-          console.error('Error receiving messages from Firebase Realtime Database:', error);
-          console.error('Error details:', {
-            code: error.code,
-            message: error.message,
-            details: error.details
-          });
-        }
-      });
-      
-      console.log('Firebase Realtime Database connection initialized successfully');
-    } catch (error) {
-      console.error('Error initializing Firebase Realtime Database connection:', error);
-    }
-  }
+  @ViewChild('messagesList', { static: false }) messagesList!: ElementRef;
+  @ViewChild('fileInput', { static: false }) fileInput!: ElementRef;
+  @ViewChild('messageInput', { static: false }) messageInput!: ElementRef;
 
-  private async testBasicConnection() {
-    try {
-      console.log('Testing basic Realtime Database connection...');
-      // Try to create a simple test reference
-      const testRef = ref(this.database, 'test');
-      console.log('✓ Test reference created successfully');
-      
-      // Try to read from the reference (this should work even with restrictive rules)
-      console.log('Testing read access...');
-      onValue(testRef, (snapshot) => {
-        console.log('✓ Read access test passed');
-      }, { onlyOnce: true });
-      
-    } catch (error: any) {
-      console.error('❌ Basic connection test failed:', error);
-      console.error('Error code:', error.code);
-      console.error('Error message:', error.message);
-    }
-  }
+  private messageSubscription: Subscription | null = null;
+  private discussionsSubscription: Subscription | null = null;
 
-  async Send() {
-    try {
-      console.log('Sending message to Firebase Realtime Database...', this.msgVal);
-      const messagesRef = ref(this.database, 'globalMessages');
-      await push(messagesRef, {
-        'message': this.msgVal,
-        'date': new Date().toISOString(),
-        'user': {
-          firstName: this.user.firstName,
-          lastName: this.user.lastName,
-          userName: this.user.userName
-        },
-        'priority': 0 - Date.now()
-      });
-      console.log('Message sent successfully');
-      this.msgVal = '';
-    } catch (error: any) {
-      console.error('Error sending message to Firebase Realtime Database:', error);
-      alert('Error sending message: ' + (error.message || error));
-    }
-  }
+  constructor(
+    private discussionService: DiscussionService,
+    public _memberService: MembersService
+  ) {}
 
   async ngOnInit() {
     try {
       this.user = this._memberService.getUser();
-      console.log('Chat component initialized with user:', this.user);
-      this.checkFirebaseConfig();
-      
-      // Try authentication first
-      const authSuccess = await this.authenticateWithFirebase();
-      if (authSuccess) {
-        console.log('Authentication successful, proceeding with tests...');
-      } else {
-        console.log('Authentication failed, but continuing with tests...');
-      }
-      
-      // Test Firebase connection
-      const connectionSuccess = await this.testFirebaseConnection();
-      if (connectionSuccess) {
-        console.log('✅ Firebase Realtime Database is ready for use!');
-      } else {
-        console.log('❌ Firebase Realtime Database connection failed - check console for details');
-        console.log('🔧 Most likely solutions:');
-        console.log('1. Update Realtime Database security rules in Firebase Console');
-        console.log('2. Check if Firebase project is active and has billing enabled');
-        console.log('3. Verify Firebase project permissions');
-      }
-    } catch (error: any) {
-      console.error('Error initializing chat component:', error);
+      console.log('Discussion component initialized with user:', this.user);
+
+      // Load or create default discussion
+      await this.loadOrCreateDefaultDiscussion();
+    } catch (error) {
+      console.error('Error initializing discussion component:', error);
     }
   }
 
-  private checkFirebaseConfig() {
-    console.log('Checking Firebase configuration...');
-    console.log('Environment config:', {
-      projectId: 'sportpat-5e155',
-      apiKey: 'AIzaSyBJFAKMyDO_lmqBYUwW6CWjBIMTHyFGZKc',
-      authDomain: 'sportpat-5e155.firebaseapp.com',
-      databaseURL: 'https://sportpat-5e155.firebaseio.com'
-    });
-    console.log('✅ Firebase configuration loaded successfully');
-  }
 
-  private async authenticateWithFirebase() {
-    try {
-      console.log('Attempting anonymous authentication...');
-      const userCredential = await signInAnonymously(this.auth);
-      console.log('Anonymous authentication successful:', userCredential.user?.uid);
-      return true;
-    } catch (error: any) {
-      console.error('Anonymous authentication failed:', error);
-      return false;
+  ngOnDestroy() {
+    // Unsubscribe from WebSocket
+    if (this.messageSubscription) {
+      this.messageSubscription.unsubscribe();
+    }
+    if (this.discussionsSubscription) {
+      this.discussionsSubscription.unsubscribe();
+    }
+    // Disconnect WebSocket
+    if (this.currentDiscussion?.id) {
+      this.discussionService.disconnectWebSocket();
     }
   }
 
-  async testFirebaseConnection() {
+  /**
+   * Load or create the default discussion
+   */
+  private async loadOrCreateDefaultDiscussion() {
     try {
-      console.log('Testing Firebase Realtime Database SDK connection...');
-      // Test 1: Try to create a reference
-      console.log('Test 1: Creating reference...');
-      const testRef = ref(this.database, 'test');
-      console.log('✓ Reference created successfully');
+      this.isLoading = true;
+      this.connectionStatus = 'Loading discussions...';
       
-      // Test 2: Try to push data (this will fail if rules are restrictive)
-      console.log('Test 2: Attempting to push data...');
-      const testPushRef = await push(testRef, {
-        test: 'connection test',
-        timestamp: new Date().toISOString()
+      // Get all discussions
+      this.discussionsSubscription = this.discussionService.getAllDiscussions().subscribe({
+        next: (discussions) => {
+          this.discussions = discussions;
+          
+          // Use the first discussion or create a new one
+          if (discussions.length > 0) {
+            this.currentDiscussion = discussions[0];
+            this.loadMessages();
+            this.connectWebSocket();
+          } else {
+            // Create a new default discussion
+            this.createDefaultDiscussion();
+          }
+          this.isLoading = false;
+        },
+        error: (error) => {
+          console.error('Error loading discussions:', error);
+          this.connectionStatus = 'Error loading discussions';
+          // Try to create a default discussion anyway
+          this.createDefaultDiscussion();
+          this.isLoading = false;
+        }
       });
-      console.log('✓ Firebase write test successful, key:', testPushRef.key);
-      
-      // Test 3: Try to read the data
-      console.log('Test 3: Testing data read...');
-      const readRef = ref(this.database, 'test/' + testPushRef.key);
-      console.log('✓ Read reference created successfully');
-      
-      // Clean up test data
-      console.log('Cleaning up test data...');
-      await remove(readRef);
-      console.log('✓ Test data cleaned up');
-      
-      console.log('🎉 All Firebase Realtime Database SDK tests passed!');
-      return true;
-    } catch (error: any) {
-      console.error('❌ Firebase Realtime Database SDK connection test failed:', error);
-      console.error('Error code:', error.code);
-      console.error('Error message:', error.message);
-      
-      // Provide specific guidance based on error type
-      if (error.code === 'PERMISSION_DENIED') {
-        console.error('🔒 PERMISSION DENIED: Check your Realtime Database security rules');
-        console.error('Suggested rule for testing:');
-        console.error('{');
-        console.error('  "rules": {');
-        console.error('    ".read": true,');
-        console.error('    ".write": true');
-        console.error('  }');
-        console.error('}');
-      } else if (error.code === 'UNAVAILABLE') {
-        console.error('🌐 SERVICE UNAVAILABLE: Check your internet connection and Firebase project status');
-      } else if (error.code === 'INVALID_ARGUMENT') {
-        console.error('⚠️ INVALID ARGUMENT: Check your Firebase configuration');
+    } catch (error) {
+      console.error('Error in loadOrCreateDefaultDiscussion:', error);
+      this.connectionStatus = 'Error initializing';
+      this.isLoading = false;
+    }
+  }
+
+  /**
+   * Create a default discussion
+   */
+  private createDefaultDiscussion() {
+    this.discussionService.createDiscussion('Global Discussion').subscribe({
+      next: (discussion) => {
+        this.currentDiscussion = discussion;
+        this.discussions.push(discussion);
+        this.loadMessages();
+        this.connectWebSocket();
+      },
+      error: (error) => {
+        console.error('Error creating default discussion:', error);
+        alert('Error creating discussion: ' + (error.message || error));
       }
-      return false;
-    }
+    });
   }
 
-  async deleteMessage(item: any) {
+  /**
+   * Load messages for the current discussion
+   */
+  private loadMessages() {
+    if (!this.currentDiscussion?.id) {
+      return;
+    }
+
+    this.discussionService.getMessages(this.currentDiscussion.id).subscribe({
+      next: (messages) => {
+        // Sort messages by date (oldest first, newest at bottom)
+        this.messages = messages.sort((a, b) => {
+          const dateA = a.dateTime ? new Date(a.dateTime).getTime() : 0;
+          const dateB = b.dateTime ? new Date(b.dateTime).getTime() : 0;
+          return dateA - dateB; // Oldest first (ascending order)
+        });
+        this.scrollToBottom();
+      },
+      error: (error) => {
+        console.error('Error loading messages:', error);
+      }
+    });
+  }
+
+  /**
+   * Connect to WebSocket for real-time updates
+   */
+  private connectWebSocket() {
+    if (!this.currentDiscussion?.id) {
+      return;
+    }
+
+    this.isConnecting = true;
+    this.connectionStatus = 'Connecting';
+
+    // Subscribe to real-time messages FIRST, before connecting
+    this.messageSubscription = this.discussionService.getMessageObservable().subscribe({
+      next: (data) => {
+        // Handle status updates
+        if (data.action === 'status') {
+          this.connectionStatus = data.status;
+          if (data.status === 'Connected') {
+            this.isConnecting = false;
+          } else if (data.status.includes('error') || data.status.includes('timeout') || data.status === 'Disconnected') {
+            this.isConnecting = false;
+          }
+        } else if (data.action === 'delete') {
+          // Remove deleted message
+          this.messages = this.messages.filter(msg => msg.id !== data.messageId);
+        } else if (data.action === 'update' && data.message) {
+          // Update existing message
+          const updatedMessage = data.message as DiscussionMessage;
+          const index = this.messages.findIndex(m => m.id === updatedMessage.id);
+          if (index !== -1) {
+            this.messages[index] = updatedMessage;
+          }
+        } else if (data.message) {
+          // Add new message
+          const message = data.message as DiscussionMessage;
+          // Check if message already exists
+          if (!this.messages.find(m => m.id === message.id)) {
+            this.messages.push(message);
+            // Keep messages sorted (oldest first, newest at bottom)
+            this.messages.sort((a, b) => {
+              const dateA = a.dateTime ? new Date(a.dateTime).getTime() : 0;
+              const dateB = b.dateTime ? new Date(b.dateTime).getTime() : 0;
+              return dateA - dateB; // Oldest first
+            });
+            this.scrollToBottom();
+          }
+        }
+      },
+      error: (error) => {
+        console.error('WebSocket error:', error);
+        this.isConnecting = false;
+        this.connectionStatus = 'Connection error';
+      }
+    });
+
+    // Connect to WebSocket AFTER subscribing to messages
+    this.discussionService.connectWebSocket(this.currentDiscussion.id);
+
+    // Timeout after 10 seconds if still connecting
+    setTimeout(() => {
+      if (this.isConnecting) {
+        this.isConnecting = false;
+        this.connectionStatus = 'Connection timeout - messages may not update in real-time';
+      }
+    }, 10000);
+  }
+
+  /**
+   * Send a message
+   */
+  async Send() {
+    if (!this.currentDiscussion?.id) {
+      return;
+    }
+
+    const messageText = this.msgVal.trim();
+    if (!messageText && !this.selectedImage && !this.selectedVideo) {
+      return;
+    }
+
     try {
-      console.log('Deleting message:', item.id);
-      const messageRef = ref(this.database, 'globalMessages/' + item.id);
-      await remove(messageRef);
-      console.log('Message deleted successfully');
-    } catch (error: any) {
-      console.error('Error deleting message:', error);
-      alert('Error deleting message: ' + (error.message || error));
+      this.isLoading = true;
+      
+      // If editing a message, update it instead of creating a new one
+      if (this.editingMessageId) {
+        await new Promise<void>((resolve, reject) => {
+          this.discussionService.updateMessage(
+            this.currentDiscussion!.id!,
+            this.editingMessageId!,
+            messageText
+          ).subscribe({
+            next: (updatedMessage) => {
+              // Update the message in the list
+              const index = this.messages.findIndex(m => m.id === updatedMessage.id);
+              if (index !== -1) {
+                this.messages[index] = updatedMessage;
+              }
+              this.msgVal = '';
+              this.editingMessageId = null;
+              this.clearFileSelection();
+              this.isLoading = false;
+              resolve();
+            },
+            error: (error) => {
+              console.error('Error updating message:', error);
+              alert('Error updating message: ' + (error.message || error));
+              this.isLoading = false;
+              reject(error);
+            }
+          });
+        });
+      } else {
+        // Create new message
+        await new Promise<void>((resolve, reject) => {
+          this.discussionService.addMessage(
+            this.currentDiscussion!.id!,
+            messageText,
+            this.selectedImage || undefined,
+            this.selectedVideo || undefined
+          ).subscribe({
+            next: (message) => {
+              // Message will be added via WebSocket, but we can add it immediately for better UX
+              if (!this.messages.find(m => m.id === message.id)) {
+                this.messages.push(message);
+                // Keep messages sorted (oldest first, newest at bottom)
+                this.messages.sort((a, b) => {
+                  const dateA = a.dateTime ? new Date(a.dateTime).getTime() : 0;
+                  const dateB = b.dateTime ? new Date(b.dateTime).getTime() : 0;
+                  return dateA - dateB; // Oldest first
+                });
+                this.scrollToBottom();
+              }
+              this.msgVal = '';
+              this.clearFileSelection();
+              this.isLoading = false;
+              resolve();
+            },
+            error: (error) => {
+              console.error('Error sending message:', error);
+              alert('Error sending message: ' + (error.message || error));
+              this.isLoading = false;
+              reject(error);
+            }
+          });
+        });
+      }
+    } catch (error) {
+      console.error('Error in Send:', error);
     }
   }
 
-  trackByMessageId(index: number, item: any): string {
+  /**
+   * Edit a message
+   */
+  editMessage(message: DiscussionMessage) {
+    if (!this.currentDiscussion?.id || !message.id) {
+      return;
+    }
+
+    // Set the message to edit mode
+    this.msgVal = message.message || '';
+    this.editingMessageId = message.id;
+    
+    // Scroll to input box
+    setTimeout(() => {
+      if (this.messageInput) {
+        this.messageInput.nativeElement.focus();
+        this.messageInput.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 100);
+  }
+
+  /**
+   * Cancel editing a message
+   */
+  cancelEdit() {
+    this.msgVal = '';
+    this.editingMessageId = null;
+    if (this.messageInput) {
+      this.messageInput.nativeElement.focus();
+    }
+  }
+
+  /**
+   * Delete a message
+   */
+  async deleteMessage(message: DiscussionMessage) {
+    if (!this.currentDiscussion?.id || !message.id) {
+      return;
+    }
+
+    if (!confirm('Are you sure you want to delete this message?')) {
+      return;
+    }
+
+    try {
+      this.discussionService.deleteMessage(this.currentDiscussion.id, message.id).subscribe({
+        next: () => {
+          // Message will be removed via WebSocket
+          this.messages = this.messages.filter(m => m.id !== message.id);
+        },
+        error: (error) => {
+          console.error('Error deleting message:', error);
+          alert('Error deleting message: ' + (error.message || error));
+        }
+      });
+    } catch (error) {
+      console.error('Error in deleteMessage:', error);
+    }
+  }
+
+  /**
+   * Trigger file input click
+   */
+  triggerFileInput() {
+    if (this.fileInput && this.fileInput.nativeElement) {
+      this.fileInput.nativeElement.click();
+    }
+  }
+
+  /**
+   * Handle file selection
+   */
+  onFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      const file = input.files[0];
+      const fileType = file.type;
+
+      if (fileType.startsWith('image/')) {
+        this.selectedImage = file;
+        this.selectedVideo = null;
+        this.videoPreview = null;
+        this.createImagePreview(file);
+      } else if (fileType.startsWith('video/')) {
+        this.selectedVideo = file;
+        this.selectedImage = null;
+        this.imagePreview = null;
+        this.createVideoPreview(file);
+      } else {
+        alert('Please select an image or video file');
+        this.clearFileSelection();
+      }
+    }
+  }
+
+  /**
+   * Create image preview
+   */
+  private createImagePreview(file: File) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      this.imagePreview = e.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /**
+   * Create video preview
+   */
+  private createVideoPreview(file: File) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      this.videoPreview = e.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /**
+   * Clear file selection
+   */
+  clearFileSelection() {
+    this.selectedImage = null;
+    this.selectedVideo = null;
+    this.imagePreview = null;
+    this.videoPreview = null;
+    if (this.fileInput) {
+      this.fileInput.nativeElement.value = '';
+    }
+  }
+
+  /**
+   * Get file URL for display
+   */
+  getFileUrl(message: DiscussionMessage, isImage: boolean): string {
+    if (!this.currentDiscussion?.id) {
+      return '';
+    }
+
+    if (isImage && message.imageUrl) {
+      // Extract filename from URL
+      const filename = message.imageUrl.split('/').pop() || '';
+      return this.discussionService.getFileUrl(this.currentDiscussion.id, 'images', filename);
+    } else if (!isImage && message.videoUrl) {
+      // Extract filename from URL
+      const filename = message.videoUrl.split('/').pop() || '';
+      return this.discussionService.getFileUrl(this.currentDiscussion.id, 'videos', filename);
+    }
+    return '';
+  }
+
+  /**
+   * Scroll to bottom of messages
+   */
+  private scrollToBottom() {
+    if (!this.messagesList || !this.messagesList.nativeElement) {
+      return;
+    }
+    
+    const element = this.messagesList.nativeElement;
+    
+    // Use requestAnimationFrame for smooth scrolling
+    requestAnimationFrame(() => {
+      element.scrollTop = element.scrollHeight;
+    });
+    
+    // Also try after a short delay to catch any late DOM updates
+    setTimeout(() => {
+      if (this.messagesList && this.messagesList.nativeElement) {
+        this.messagesList.nativeElement.scrollTop = this.messagesList.nativeElement.scrollHeight;
+      }
+    }, 100);
+  }
+
+  /**
+   * Track by function for ngFor
+   */
+  trackByMessageId(index: number, item: DiscussionMessage): string {
     return item.id || index.toString();
+  }
+
+  /**
+   * Check if message is from current user
+   */
+  isOwnMessage(message: DiscussionMessage): boolean {
+    return message.author?.userName === this.user.userName;
+  }
+
+  /**
+   * Hide image on error
+   */
+  hideImageOnError(event: Event) {
+    const target = event.target as HTMLImageElement;
+    if (target) {
+      target.style.display = 'none';
+    }
+  }
+
+  /**
+   * Hide video on error
+   */
+  hideVideoOnError(event: Event) {
+    const target = event.target as HTMLVideoElement;
+    if (target) {
+      target.style.display = 'none';
+    }
+  }
+
+  /**
+   * Toggle emoji picker
+   */
+  toggleEmojiPicker() {
+    this.showEmojiPicker = !this.showEmojiPicker;
+  }
+
+  /**
+   * Insert emoji into message
+   */
+  insertEmoji(emoji: string) {
+    console.log('Inserting emoji:', emoji);
+    if (this.msgVal === undefined || this.msgVal === null) {
+      this.msgVal = '';
+    }
+    this.msgVal = (this.msgVal || '') + emoji;
+    this.showEmojiPicker = false;
+    // Trigger change detection
+    setTimeout(() => {
+      if (this.messageInput && this.messageInput.nativeElement) {
+        this.messageInput.nativeElement.focus();
+        // Set cursor at end
+        const length = this.messageInput.nativeElement.value.length;
+        this.messageInput.nativeElement.setSelectionRange(length, length);
+      }
+    }, 50);
+  }
+
+  /**
+   * Common emojis to display
+   */
+  getCommonEmojis(): string[] {
+    return [
+      '😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇',
+      '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘', '😗', '😙', '😚',
+      '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🤩',
+      '🥳', '😏', '😒', '😞', '😔', '😟', '😕', '🙁', '☹️', '😣',
+      '😖', '😫', '😩', '🥺', '😢', '😭', '😤', '😠', '😡', '🤬',
+      '🤯', '😳', '🥵', '🥶', '😱', '😨', '😰', '😥', '😓', '🤗',
+      '🤔', '🤭', '🤫', '🤥', '😶', '😐', '😑', '😬', '🙄', '😯',
+      '😦', '😧', '😮', '😲', '🥱', '😴', '🤤', '😪', '😵', '🤐',
+      '🥴', '🤢', '🤮', '🤧', '😷', '🤒', '🤕', '🤑', '🤠', '😈',
+      '👋', '🤚', '🖐', '✋', '🖖', '👌', '🤌', '🤏', '✌️', '🤞',
+      '🤟', '🤘', '🤙', '👈', '👉', '👆', '🖕', '👇', '☝️', '👍',
+      '👎', '✊', '👊', '🤛', '🤜', '👏', '🙌', '👐', '🤲', '🤝',
+      '🙏', '✍️', '💪', '🦾', '🦿', '🦵', '🦶', '👂', '🦻', '👃',
+      '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎', '💔',
+      '❣️', '💕', '💞', '💓', '💗', '💖', '💘', '💝', '💟', '☮️',
+      '✝️', '☪️', '🕉', '☸️', '✡️', '🔯', '🕎', '☯️', '☦️', '🛐',
+      '⛎', '♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐',
+      '♑', '♒', '♓', '🆔', '⚛️', '🉑', '☢️', '☣️', '📴', '📳',
+      '🈶', '🈚', '🈸', '🈺', '🈷️', '✴️', '🆚', '💮', '🉐', '㊙️',
+      '㊗️', '🈴', '🈵', '🈹', '🈲', '🅰️', '🅱️', '🆎', '🆑', '🅾️',
+      '🆘', '❌', '⭕', '🛑', '⛔', '📛', '🚫', '💯', '💢', '♨️',
+      '🚷', '🚯', '🚳', '🚱', '🔞', '📵', '🚭', '❗', '❓', '❕',
+      '❔', '‼️', '⁉️', '🔅', '🔆', '〽️', '⚠️', '🚸', '🔱', '⚜️',
+      '🔰', '♻️', '✅', '🈯', '💹', '❇️', '✳️', '❎', '🌐', '💠',
+      'Ⓜ️', '🌀', '💤', '🏧', '🚾', '♿', '🅿️', '🈳', '🈂️', '🛂',
+      '🛃', '🛄', '🛅', '🚹', '🚺', '🚼', '🚻', '🚮', '🎦', '📶',
+      '🈁', '🔣', 'ℹ️', '🔤', '🔡', '🔠', '🆖', '🆗', '🆙', '🆒',
+      '🆕', '🆓', '0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣',
+      '8️⃣', '9️⃣', '🔟', '🔢', '#️⃣', '*️⃣', '⏏️', '▶️', '⏸', '⏯',
+      '⏹', '⏺', '⏭', '⏮', '⏩', '⏪', '⏫', '⏬', '◀️', '🔼',
+      '🔽', '➡️', '⬅️', '⬆️', '⬇️', '↗️', '↘️', '↙️', '↖️', '↕️',
+      '↔️', '↪️', '↩️', '⤴️', '⤵️', '🔀', '🔁', '🔂', '🔄', '🔃',
+      '🎵', '🎶', '➕', '➖', '➗', '✖️', '💲', '💱', '™️', '©️',
+      '®️', '〰️', '➰', '➿', '🔚', '🔙', '🔛', '🔜', '🔝', '✔️',
+      '☑️', '🔘', '⚪', '⚫', '🔴', '🔵', '🟠', '🟡', '🟢', '🟣',
+      '🟤', '⬛', '⬜', '🟥', '🟧', '🟨', '🟩', '🟦', '🟪', '🟫',
+      '🔳', '🔲', '▪️', '▫️', '◾', '◽', '◼️', '◻️', '🟥', '🟧',
+      '🟨', '🟩', '🟦', '🟪', '🟫', '⬛', '⬜', '🔈', '🔇', '🔉',
+      '🔊', '🔔', '🔕', '📣', '📢', '💬', '💭', '🗯', '♠️', '♣️',
+      '♥️', '♦️', '🃏', '🎴', '🀄', '🕐', '🕑', '🕒', '🕓', '🕔',
+      '🕕', '🕖', '🕗', '🕘', '🕙', '🕚', '🕛', '🕜', '🕝', '🕞',
+      '🕟', '🕠', '🕡', '🕢', '🕣', '🕤', '🕥', '🕦', '🕧'
+    ];
   }
 }
