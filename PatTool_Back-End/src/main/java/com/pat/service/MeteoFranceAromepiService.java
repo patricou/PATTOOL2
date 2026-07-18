@@ -22,7 +22,9 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import jakarta.annotation.PostConstruct;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -59,6 +61,7 @@ import java.util.regex.Pattern;
 
 /**
  * Proxy for Météo-France AROME-PI nowcasting (0–6 h UI horizon, 15 min steps) via WMS GetMap.
+ * Domains: France 0.01° and France 0.025°. Supports TIME, dim_reference_time, ELEVATION.
  * Point forecast numeric values use Open-Meteo {@code meteofrance_seamless} minutely_15
  * (MF WMS does not expose GetFeatureInfo text).
  * API « AROMEPI 1.0 » on portail-api.meteofrance.fr — requires {@code meteofrance.aromepi.api.token}.
@@ -74,10 +77,14 @@ public class MeteoFranceAromepiService {
     private static final int FORECAST_MIN_OFFSET_MINUTES = 15;
 
     private static final String DEFAULT_BASE = "https://public-api.meteofrance.fr/public/aromepi/1.0";
-    private static final String DEFAULT_WMS_SERVICE = "MF-NWP-HIGHRES-AROMEPI-001-FRANCE-WMS";
-    private static final Duration CAPABILITIES_CACHE_TTL = Duration.ofMinutes(10);
-    /** In-memory WMS tile cache — keyed by z/x/y + layer + forecast time (safe for 1h). */
-    private static final Duration TILE_CACHE_TTL = Duration.ofHours(1);
+    private static final String WMS_001 = "MF-NWP-HIGHRES-AROMEPI-001-FRANCE-WMS";
+    private static final String WMS_0025 = "MF-NWP-HIGHRES-AROMEPI-0025-FRANCE-WMS";
+    private static final String DOMAIN_001 = "001-FRANCE";
+    private static final String DOMAIN_0025 = "0025-FRANCE";
+    private static final String DEFAULT_WMS_SERVICE = WMS_001;
+    private static final Duration CAPABILITIES_CACHE_TTL_FALLBACK = Duration.ofMinutes(10);
+    /** Fallback when preference service unavailable — overridden by meteofrance.forecast.cache.minutes (default 5). */
+    private static final Duration FORECAST_CACHE_TTL_FALLBACK = Duration.ofMinutes(5);
     private static final int TILE_CACHE_MAX_ENTRIES = 8192;
     private static final int WMS_MAX_RETRIES = 3;
     private static final long WMS_RETRY_BASE_MS = 450L;
@@ -87,7 +94,6 @@ public class MeteoFranceAromepiService {
             "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?(\\.\\d+)?Z$");
 
     private static final String OPEN_METEO_FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
-    private static final Duration MINUTELY15_CACHE_TTL = Duration.ofMinutes(2);
     private static final DateTimeFormatter OPEN_METEO_MINUTELY_FMT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm").withZone(ZoneOffset.UTC);
 
@@ -105,12 +111,14 @@ public class MeteoFranceAromepiService {
     );
 
     private final RestTemplate restTemplate;
+    private final MeteoFranceForecastCachePreferenceService forecastCachePreferenceService;
     private final String apiToken;
     private final String baseUrl;
     private final String wmsService;
     private final long wmsMinIntervalMs;
 
-    private volatile CachedCapabilities cachedCapabilities;
+    /** Capabilities cache keyed by WMS service id (001-FRANCE / 0025-FRANCE). */
+    private final ConcurrentHashMap<String, CachedCapabilities> capabilitiesByService = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, CachedMinutely15> minutely15Cache = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, CachedTile> tileCache = new ConcurrentHashMap<>();
     private final Semaphore wmsFetchSemaphore;
@@ -121,15 +129,21 @@ public class MeteoFranceAromepiService {
     private volatile long wmsBackoffUntilMs = 0L;
     /** Next time (ms) a WMS request is allowed to start (global pacing). */
     private final AtomicLong nextWmsAllowedAtMs = new AtomicLong(0L);
+    /** Recent tile HIT/MISS flags for UI map badge (majority of last N serves). */
+    private static final int TILE_CACHE_HINT_WINDOW = 24;
+    private final ConcurrentLinkedDeque<Boolean> recentTileCacheFlags = new ConcurrentLinkedDeque<>();
+    private final AtomicBoolean lastCapabilitiesFromCache = new AtomicBoolean(false);
 
     public MeteoFranceAromepiService(
             @Qualifier(RestTemplateConfig.METEOFRANCE_CLIM_REST_TEMPLATE) RestTemplate restTemplate,
+            MeteoFranceForecastCachePreferenceService forecastCachePreferenceService,
             @Value("${meteofrance.aromepi.api.token:}") String apiToken,
             @Value("${meteofrance.aromepi.base.url:" + DEFAULT_BASE + "}") String baseUrl,
             @Value("${meteofrance.aromepi.wms.service:" + DEFAULT_WMS_SERVICE + "}") String wmsService,
             @Value("${meteofrance.aromepi.wms.max.concurrent:2}") int wmsMaxConcurrent,
             @Value("${meteofrance.aromepi.wms.min-interval-ms:300}") long wmsMinIntervalMs) {
         this.restTemplate = restTemplate;
+        this.forecastCachePreferenceService = forecastCachePreferenceService;
         this.apiToken = normalizeToken(apiToken);
         this.baseUrl = baseUrl != null && !baseUrl.isBlank()
                 ? baseUrl.trim().replaceAll("/+$", "")
@@ -155,8 +169,8 @@ public class MeteoFranceAromepiService {
         }
         CompletableFuture.runAsync(() -> {
             try {
-                loadCapabilities();
-                log.info("Météo-France AROME-PI WMS capabilities cache warmed");
+                loadCapabilities(wmsService);
+                log.info("Météo-France AROME-PI WMS capabilities cache warmed ({})", wmsService);
             } catch (Exception e) {
                 log.debug("Météo-France AROME-PI capabilities warm-up skipped: {}", e.getMessage());
             }
@@ -171,12 +185,19 @@ public class MeteoFranceAromepiService {
         status.put("aromepiWmsService", wmsService);
         status.put("aromepiBaseUrl", baseUrl);
         if (configured) {
-            boolean valid = probeAuth();
-            status.put("aromepiAuthValid", valid);
-            if (!valid) {
+            if (looksLikeTruncatedApiKey(apiToken)) {
+                status.put("aromepiAuthValid", false);
                 status.put("aromepiAuthError",
-                        "Invalid credentials or missing subscription to API « AROMEPI 1.0 ». "
-                                + "Use meteofrance.aromepi.api.token.");
+                        "AROME-PI API key looks truncated (expected a full JWT with 3 segments). "
+                                + "Paste the complete token into meteofrance.aromepi.api.token, then restart the backend.");
+            } else {
+                boolean valid = probeAuth();
+                status.put("aromepiAuthValid", valid);
+                if (!valid) {
+                    status.put("aromepiAuthError",
+                            "Invalid credentials or missing subscription to API « AROMEPI 1.0 ». "
+                                    + "Use meteofrance.aromepi.api.token.");
+                }
             }
         }
         status.put("aromepiEndpoints", List.of(
@@ -198,6 +219,11 @@ public class MeteoFranceAromepiService {
         long retryAfterSec = throttled ? Math.max(1, Duration.ofMillis(until - now).toSeconds()) : 0;
         status.put("aromepiWmsThrottled", throttled);
         status.put("aromepiWmsRetryAfterSeconds", retryAfterSec);
+        Boolean tilesCached = majorityTilesCached();
+        status.put("aromepiTilesCacheKnown", tilesCached != null);
+        status.put("aromepiTilesCached", tilesCached != null && tilesCached);
+        status.put("aromepiCapabilitiesCached", lastCapabilitiesFromCache.get());
+        status.put("forecastCacheTtlMinutes", forecastCacheTtl().toMinutes());
         return status;
     }
 
@@ -206,23 +232,41 @@ public class MeteoFranceAromepiService {
     }
 
     public Map<String, Object> getCapabilities() {
+        return getCapabilities(null, null);
+    }
+
+    public Map<String, Object> getCapabilities(String domain, String referenceTime) {
         if (!isConfigured()) {
             return error("AROME-PI API key not configured. Set meteofrance.aromepi.api.token "
                     + "(API « AROMEPI 1.0 » on portail-api.meteofrance.fr)");
         }
         try {
-            ParsedCapabilities parsed = loadCapabilities();
+            String service = resolveWmsService(domain);
+            ParsedCapabilities parsed = loadCapabilities(service);
+            String ref = normalizeReferenceTime(referenceTime, parsed);
+            List<String> timeSteps = ref != null
+                    ? generateTimeSteps(ref, FORECAST_HORIZON_MINUTES, FORECAST_STEP_MINUTES)
+                    : parsed.timeSteps();
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("service", "AROMEPI");
-            result.put("resolution", wmsService.contains("0025") ? "0.025" : "0.01");
-            result.put("wmsService", wmsService);
+            result.put("domain", domainIdForService(service));
+            result.put("domains", List.of(
+                    Map.of("id", DOMAIN_001, "label", "France 0.01°", "wmsService", WMS_001),
+                    Map.of("id", DOMAIN_0025, "label", "France 0.025°", "wmsService", WMS_0025)
+            ));
+            result.put("resolution", service.contains("0025") ? "0.025" : "0.01");
+            result.put("wmsService", service);
             result.put("bounds", parsed.bounds());
             result.put("referenceTimes", parsed.referenceTimes());
-            result.put("defaultReferenceTime", parsed.defaultReferenceTime());
-            result.put("timeSteps", parsed.timeSteps());
+            result.put("defaultReferenceTime", ref != null ? ref : parsed.defaultReferenceTime());
+            result.put("timeSteps", timeSteps);
+            result.put("elevations", parsed.elevations());
+            result.put("defaultElevation", parsed.defaultElevation());
             result.put("layers", parsed.layers());
             result.put("forecastHorizonMinutes", FORECAST_HORIZON_MINUTES);
             result.put("forecastStepMinutes", FORECAST_STEP_MINUTES);
+            result.put("cached", lastCapabilitiesFromCache.get());
+            result.put("cacheTtlMinutes", forecastCacheTtl().toMinutes());
             return result;
         } catch (HttpClientErrorException e) {
             if (e.getStatusCode() == HttpStatus.UNAUTHORIZED) {
@@ -241,6 +285,16 @@ public class MeteoFranceAromepiService {
             String layer, String style,
             String time, String referenceTime,
             int width, int height) {
+        return getWmsTile(z, x, y, layer, style, time, referenceTime, null, null, width, height);
+    }
+
+    public ResponseEntity<byte[]> getWmsTile(
+            int z, int x, int y,
+            String layer, String style,
+            String time, String referenceTime,
+            String domain,
+            String elevation,
+            int width, int height) {
         if (!isConfigured()) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
         }
@@ -256,17 +310,19 @@ public class MeteoFranceAromepiService {
         if (!isValidIsoTime(time) || !isValidIsoTime(referenceTime)) {
             return ResponseEntity.badRequest().build();
         }
+        String service = resolveWmsService(domain);
         time = normalizeForecastTime(time, referenceTime);
+        String elev = normalizeElevation(elevation);
 
         int outWidth = width > 0 && width <= 1024 ? width : 256;
         int outHeight = height > 0 && height <= 1024 ? height : 256;
-        String resolvedStyle = style != null && !style.isBlank() ? style.trim() : resolveDefaultStyle(layer);
+        String resolvedStyle = style != null && !style.isBlank() ? style.trim() : resolveDefaultStyle(layer, service);
 
-        String cacheKey = tileCacheKey(z, x, y, layer, resolvedStyle, time, referenceTime, outWidth, outHeight);
+        String cacheKey = tileCacheKey(service, z, x, y, layer, resolvedStyle, time, referenceTime, elev, outWidth, outHeight);
         CachedTile cachedTile = tileCache.get(cacheKey);
-        if (cachedTile != null && cachedTile.isValid()) {
+        if (cachedTile != null && cachedTile.isValid(forecastCacheTtl())) {
             // Serve memory cache even during upstream 429 backoff — avoids blank tiles for known frames.
-            return pngTileResponse(cachedTile.png());
+            return pngTileResponse(cachedTile.png(), true);
         }
 
         ResponseEntity<byte[]> throttled = throttledResponseIfNeeded();
@@ -280,7 +336,7 @@ public class MeteoFranceAromepiService {
         int wmsWidth = wmsSize[0];
         int wmsHeight = wmsSize[1];
 
-        String url = UriComponentsBuilder.fromHttpUrl(wmsEndpoint("GetMap"))
+        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(wmsEndpoint(service, "GetMap"))
                 .queryParam("SERVICE", "WMS")
                 .queryParam("VERSION", "1.3.0")
                 .queryParam("REQUEST", "GetMap")
@@ -293,9 +349,11 @@ public class MeteoFranceAromepiService {
                 .queryParam("FORMAT", "image/png")
                 .queryParam("TRANSPARENT", "true")
                 .queryParam("TIME", time)
-                .queryParam("dim_reference_time", referenceTime)
-                .build(true)
-                .toUriString();
+                .queryParam("dim_reference_time", referenceTime);
+        if (elev != null) {
+            builder.queryParam("ELEVATION", elev);
+        }
+        String url = builder.build(true).toUriString();
 
         log.debug("AROME-PI GetMap URL: {}", url.replace(apiToken, "***"));
         try {
@@ -306,7 +364,7 @@ public class MeteoFranceAromepiService {
             }
             byte[] scaled = resamplePng(raw, outWidth, outHeight);
             putTileCache(cacheKey, scaled);
-            return pngTileResponse(scaled);
+            return pngTileResponse(scaled, false);
         } catch (HttpClientErrorException e) {
             if (e.getStatusCode() == HttpStatus.UNAUTHORIZED) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -329,11 +387,68 @@ public class MeteoFranceAromepiService {
         }
     }
 
-    private ResponseEntity<byte[]> pngTileResponse(byte[] png) {
+    private ResponseEntity<byte[]> pngTileResponse(byte[] png, boolean fromCache) {
+        recordTileCacheFlag(fromCache);
         HttpHeaders out = new HttpHeaders();
         out.setContentType(MediaType.IMAGE_PNG);
-        out.setCacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePublic());
+        out.setCacheControl(CacheControl.maxAge(forecastCacheTtl()).cachePublic());
+        out.set("X-Pat-Cache", fromCache ? "HIT" : "MISS");
+        out.set("Access-Control-Expose-Headers", "X-Pat-Cache");
         return new ResponseEntity<>(png, out, HttpStatus.OK);
+    }
+
+    private void recordTileCacheFlag(boolean fromCache) {
+        recentTileCacheFlags.addLast(fromCache);
+        while (recentTileCacheFlags.size() > TILE_CACHE_HINT_WINDOW) {
+            recentTileCacheFlags.pollFirst();
+        }
+    }
+
+    /** {@code null} when no tiles served yet; otherwise majority of recent serves. */
+    private Boolean majorityTilesCached() {
+        if (recentTileCacheFlags.isEmpty()) {
+            return null;
+        }
+        int hits = 0;
+        for (Boolean flag : recentTileCacheFlags) {
+            if (Boolean.TRUE.equals(flag)) {
+                hits++;
+            }
+        }
+        return hits * 2 >= recentTileCacheFlags.size();
+    }
+
+    private Duration forecastCacheTtl() {
+        try {
+            return forecastCachePreferenceService.resolveServerDuration();
+        } catch (Exception e) {
+            return FORECAST_CACHE_TTL_FALLBACK;
+        }
+    }
+
+    private Duration capabilitiesCacheTtl() {
+        Duration forecast = forecastCacheTtl();
+        return forecast.compareTo(CAPABILITIES_CACHE_TTL_FALLBACK) < 0
+                ? forecast
+                : CAPABILITIES_CACHE_TTL_FALLBACK;
+    }
+
+    /** Clears in-memory AROME-PI forecast caches (tiles, capabilities, Open-Meteo point series). */
+    public Map<String, Object> clearForecastCaches() {
+        int tiles = tileCache.size();
+        int caps = capabilitiesByService.size();
+        int point = minutely15Cache.size();
+        tileCache.clear();
+        capabilitiesByService.clear();
+        minutely15Cache.clear();
+        recentTileCacheFlags.clear();
+        lastCapabilitiesFromCache.set(false);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("tileEntries", tiles);
+        result.put("capabilitiesEntries", caps);
+        result.put("pointForecastEntries", point);
+        result.put("totalEntries", tiles + caps + point);
+        return result;
     }
 
     private byte[] fetchWmsPngWithRetry(String url) throws InterruptedException {
@@ -532,12 +647,14 @@ public class MeteoFranceAromepiService {
     }
 
     private static String tileCacheKey(
+            String service,
             int z, int x, int y,
             String layer, String style,
             String time, String referenceTime,
+            String elevation,
             int width, int height) {
-        return z + "|" + x + "|" + y + "|" + layer + "|" + style + "|" + time + "|"
-                + referenceTime + "|" + width + "x" + height;
+        return service + "|" + z + "|" + x + "|" + y + "|" + layer + "|" + style + "|" + time + "|"
+                + referenceTime + "|" + (elevation != null ? elevation : "") + "|" + width + "x" + height;
     }
 
     private void putTileCache(String key, byte[] png) {
@@ -551,14 +668,24 @@ public class MeteoFranceAromepiService {
     }
 
     private void evictExpiredTiles() {
-        long now = System.currentTimeMillis();
-        tileCache.entrySet().removeIf(entry -> now - entry.getValue().fetchedAtMs() >= TILE_CACHE_TTL.toMillis());
+        tileCache.entrySet().removeIf(entry ->
+                !entry.getValue().isValid(forecastCacheTtl()));
     }
 
     public Map<String, Object> getFeatureInfo(
             double lat, double lon,
             String layer, String style,
             String time, String referenceTime,
+            int width, int height) {
+        return getFeatureInfo(lat, lon, layer, style, time, referenceTime, null, null, width, height);
+    }
+
+    public Map<String, Object> getFeatureInfo(
+            double lat, double lon,
+            String layer, String style,
+            String time, String referenceTime,
+            String domain,
+            String elevation,
             int width, int height) {
         if (!isConfigured()) {
             return error("AROME-PI API key not configured");
@@ -569,7 +696,9 @@ public class MeteoFranceAromepiService {
         if (!isValidIsoTime(time) || !isValidIsoTime(referenceTime)) {
             return error("Invalid time parameters");
         }
+        String service = resolveWmsService(domain);
         time = normalizeForecastTime(time, referenceTime);
+        String elev = normalizeElevation(elevation);
 
         if (openMeteoVariableForLayer(layer) != null) {
             OpenMeteoMinutely15 series = fetchOpenMeteoMinutely15Cached(lat, lon, time, time);
@@ -578,6 +707,8 @@ public class MeteoFranceAromepiService {
             result.put("layer", layer);
             result.put("time", time);
             result.put("referenceTime", referenceTime);
+            result.put("domain", domainIdForService(service));
+            result.put("elevation", elev);
             result.put("lat", lat);
             result.put("lon", lon);
             result.put("value", value);
@@ -588,11 +719,11 @@ public class MeteoFranceAromepiService {
         int mapWidth = width > 0 && width <= 512 ? width : 256;
         int mapHeight = height > 0 && height <= 512 ? height : 256;
         double[] bbox = pointBbox4326(lat, lon, mapWidth, mapHeight);
-        String resolvedStyle = style != null && !style.isBlank() ? style.trim() : resolveDefaultStyle(layer);
+        String resolvedStyle = style != null && !style.isBlank() ? style.trim() : resolveDefaultStyle(layer, service);
         int i = mapWidth / 2;
         int j = mapHeight / 2;
 
-        String url = UriComponentsBuilder.fromHttpUrl(wmsEndpoint("GetFeatureInfo"))
+        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(wmsEndpoint(service, "GetFeatureInfo"))
                 .queryParam("SERVICE", "WMS")
                 .queryParam("VERSION", "1.3.0")
                 .queryParam("REQUEST", "GetFeatureInfo")
@@ -608,9 +739,11 @@ public class MeteoFranceAromepiService {
                 .queryParam("INFO_FORMAT", "text/plain")
                 .queryParam("FEATURE_COUNT", 1)
                 .queryParam("TIME", time)
-                .queryParam("dim_reference_time", referenceTime)
-                .build(true)
-                .toUriString();
+                .queryParam("dim_reference_time", referenceTime);
+        if (elev != null) {
+            builder.queryParam("ELEVATION", elev);
+        }
+        String url = builder.build(true).toUriString();
 
         try {
             HttpHeaders headers = authHeaders();
@@ -622,6 +755,8 @@ public class MeteoFranceAromepiService {
             result.put("layer", layer);
             result.put("time", time);
             result.put("referenceTime", referenceTime);
+            result.put("domain", domainIdForService(service));
+            result.put("elevation", elev);
             result.put("lat", lat);
             result.put("lon", lon);
             result.put("raw", body != null ? body.trim() : "");
@@ -640,6 +775,14 @@ public class MeteoFranceAromepiService {
             double lat, double lon,
             List<String> layers,
             String referenceTime) {
+        return getPointForecast(lat, lon, layers, referenceTime, null);
+    }
+
+    public Map<String, Object> getPointForecast(
+            double lat, double lon,
+            List<String> layers,
+            String referenceTime,
+            String domain) {
         if (!isConfigured()) {
             return error("AROME-PI API key not configured");
         }
@@ -647,10 +790,12 @@ public class MeteoFranceAromepiService {
             return error("Invalid coordinates");
         }
 
-        Map<String, Object> caps = getCapabilities();
+        Map<String, Object> caps = getCapabilities(domain, referenceTime);
         if (caps.containsKey("error")) {
             return caps;
         }
+
+        String service = resolveWmsService(domain);
 
         @SuppressWarnings("unchecked")
         List<String> timeSteps = (List<String>) caps.get("timeSteps");
@@ -689,6 +834,7 @@ public class MeteoFranceAromepiService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("lat", lat);
         result.put("lon", lon);
+        result.put("domain", domainIdForService(service));
         result.put("referenceTime", ref);
         result.put("layers", resolvedLayers);
         result.put("steps", steps);
@@ -728,12 +874,18 @@ public class MeteoFranceAromepiService {
     }
 
     private ParsedCapabilities loadCapabilities() {
+        return loadCapabilities(wmsService);
+    }
+
+    private ParsedCapabilities loadCapabilities(String service) {
+        String svc = service != null && !service.isBlank() ? service.trim() : wmsService;
         long now = System.currentTimeMillis();
-        CachedCapabilities cached = cachedCapabilities;
-        if (cached != null && now - cached.fetchedAtMs < CAPABILITIES_CACHE_TTL.toMillis()) {
+        CachedCapabilities cached = capabilitiesByService.get(svc);
+        if (cached != null && now - cached.fetchedAtMs < capabilitiesCacheTtl().toMillis()) {
+            lastCapabilitiesFromCache.set(true);
             return cached.parsed;
         }
-        String url = UriComponentsBuilder.fromHttpUrl(wmsEndpoint("GetCapabilities"))
+        String url = UriComponentsBuilder.fromHttpUrl(wmsEndpoint(svc, "GetCapabilities"))
                 .queryParam("SERVICE", "WMS")
                 .queryParam("VERSION", "1.3.0")
                 .queryParam("REQUEST", "GetCapabilities")
@@ -749,7 +901,8 @@ public class MeteoFranceAromepiService {
             throw new IllegalStateException("Empty GetCapabilities response");
         }
         ParsedCapabilities parsed = parseCapabilitiesXml(body);
-        cachedCapabilities = new CachedCapabilities(now, parsed);
+        capabilitiesByService.put(svc, new CachedCapabilities(now, parsed));
+        lastCapabilitiesFromCache.set(false);
         return parsed;
     }
 
@@ -790,6 +943,9 @@ public class MeteoFranceAromepiService {
                 referenceTimes = List.of(defaultRef);
             }
 
+            List<String> elevations = collectAllElevations(allLayers);
+            String defaultElevation = resolveDefaultElevation(allLayers);
+
             List<Map<String, Object>> layerMaps = allLayers.stream()
                     .filter(l -> l.name != null && !l.name.isBlank())
                     .filter(l -> l.name.contains("__"))
@@ -801,10 +957,10 @@ public class MeteoFranceAromepiService {
                             (a, b) -> a,
                             LinkedHashMap::new))
                     .values().stream()
-                    .limit(80)
                     .toList();
 
-            return new ParsedCapabilities(bounds, referenceTimes, defaultRef, timeSteps, layerMaps);
+            return new ParsedCapabilities(
+                    bounds, referenceTimes, defaultRef, timeSteps, elevations, defaultElevation, layerMaps);
         } catch (Exception e) {
             throw new IllegalStateException("Failed to parse AROME-PI GetCapabilities XML", e);
         }
@@ -854,6 +1010,12 @@ public class MeteoFranceAromepiService {
                 info.timeSteps = expandDimensionValues(value);
             } else if (dimName != null && dimName.toLowerCase(Locale.ROOT).contains("reference")) {
                 info.referenceTimes = expandDimensionValues(value);
+            } else if ("elevation".equalsIgnoreCase(dimName) || "height".equalsIgnoreCase(dimName)) {
+                info.elevations = expandDimensionValues(value);
+                String def = dimEl.getAttribute("default");
+                if (def != null && !def.isBlank()) {
+                    info.defaultElevation = def.trim();
+                }
             }
         }
 
@@ -876,6 +1038,12 @@ public class MeteoFranceAromepiService {
         map.put("title", layer.title != null ? layer.title : layer.name);
         map.put("style", layer.style != null ? layer.style : "");
         map.put("category", layer.category);
+        if (layer.elevations != null && !layer.elevations.isEmpty()) {
+            map.put("elevations", layer.elevations);
+            map.put("defaultElevation", layer.defaultElevation != null
+                    ? layer.defaultElevation
+                    : layer.elevations.get(0));
+        }
         if (layer.referenceTimes != null && !layer.referenceTimes.isEmpty()) {
             map.put("layerReferenceTimes", layer.referenceTimes.size() > 8
                     ? layer.referenceTimes.subList(layer.referenceTimes.size() - 8, layer.referenceTimes.size())
@@ -980,6 +1148,26 @@ public class MeteoFranceAromepiService {
         }
     }
 
+    private static List<String> collectAllElevations(List<LayerInfo> allLayers) {
+        Set<String> unique = new LinkedHashSet<>();
+        for (LayerInfo layer : allLayers) {
+            if (layer.elevations != null) {
+                unique.addAll(layer.elevations);
+            }
+        }
+        return new ArrayList<>(unique);
+    }
+
+    private static String resolveDefaultElevation(List<LayerInfo> allLayers) {
+        for (LayerInfo layer : allLayers) {
+            if (layer.defaultElevation != null && !layer.defaultElevation.isBlank()) {
+                return layer.defaultElevation;
+            }
+        }
+        List<String> all = collectAllElevations(allLayers);
+        return all.isEmpty() ? null : all.get(0);
+    }
+
     private static List<String> collectAllReferenceTimes(List<LayerInfo> allLayers) {
         Set<String> unique = new LinkedHashSet<>();
         for (LayerInfo layer : allLayers) {
@@ -1050,8 +1238,12 @@ public class MeteoFranceAromepiService {
     }
 
     private String resolveDefaultStyle(String layer) {
+        return resolveDefaultStyle(layer, wmsService);
+    }
+
+    private String resolveDefaultStyle(String layer, String service) {
         try {
-            ParsedCapabilities caps = loadCapabilities();
+            ParsedCapabilities caps = loadCapabilities(service);
             for (Map<String, Object> l : caps.layers()) {
                 if (layer.equals(l.get("name"))) {
                     Object style = l.get("style");
@@ -1075,13 +1267,13 @@ public class MeteoFranceAromepiService {
     }
 
     private boolean probeAuth() {
-        CachedCapabilities cached = cachedCapabilities;
+        CachedCapabilities cached = capabilitiesByService.get(wmsService);
         if (cached != null
-                && System.currentTimeMillis() - cached.fetchedAtMs < CAPABILITIES_CACHE_TTL.toMillis()) {
+                && System.currentTimeMillis() - cached.fetchedAtMs < capabilitiesCacheTtl().toMillis()) {
             return true;
         }
         try {
-            loadCapabilities();
+            loadCapabilities(wmsService);
             return true;
         } catch (HttpClientErrorException e) {
             if (e.getStatusCode() == HttpStatus.UNAUTHORIZED) {
@@ -1104,7 +1296,57 @@ public class MeteoFranceAromepiService {
     }
 
     private String wmsEndpoint(String operation) {
-        return baseUrl + "/wms/" + wmsService + "/" + operation;
+        return wmsEndpoint(wmsService, operation);
+    }
+
+    private String wmsEndpoint(String service, String operation) {
+        String svc = service != null && !service.isBlank() ? service.trim() : wmsService;
+        return baseUrl + "/wms/" + svc + "/" + operation;
+    }
+
+    private String resolveWmsService(String domain) {
+        if (domain == null || domain.isBlank()) {
+            return wmsService;
+        }
+        String d = domain.trim().toUpperCase(Locale.ROOT);
+        if (d.contains("0025") || d.contains("0.025")) {
+            return WMS_0025;
+        }
+        if (d.contains("001") || d.contains("0.01")) {
+            return WMS_001;
+        }
+        if (d.contains("AROMEPI") && d.contains("WMS")) {
+            return domain.trim();
+        }
+        return wmsService;
+    }
+
+    private static String domainIdForService(String service) {
+        if (service != null && service.contains("0025")) {
+            return DOMAIN_0025;
+        }
+        return DOMAIN_001;
+    }
+
+    private static String normalizeElevation(String elevation) {
+        if (elevation == null || elevation.isBlank() || "null".equalsIgnoreCase(elevation)) {
+            return null;
+        }
+        String e = elevation.trim();
+        if (!e.matches("^-?\\d+(\\.\\d+)?$")) {
+            return null;
+        }
+        return e;
+    }
+
+    private String normalizeReferenceTime(String referenceTime, ParsedCapabilities parsed) {
+        if (parsed == null) {
+            return referenceTime;
+        }
+        Map<String, Object> caps = new LinkedHashMap<>();
+        caps.put("defaultReferenceTime", parsed.defaultReferenceTime());
+        caps.put("referenceTimes", parsed.referenceTimes());
+        return normalizeReferenceTime(referenceTime, caps);
     }
 
     private static double[] tileBbox4326(int z, int x, int y) {
@@ -1203,7 +1445,7 @@ public class MeteoFranceAromepiService {
             double lat, double lon, String startIso, String endIso) {
         String cacheKey = String.format(Locale.ROOT, "%.4f|%.4f|%s|%s", lat, lon, startIso, endIso);
         CachedMinutely15 cached = minutely15Cache.get(cacheKey);
-        if (cached != null && cached.isValid()) {
+        if (cached != null && cached.isValid(forecastCacheTtl())) {
             return cached.data();
         }
         OpenMeteoMinutely15 fetched = fetchOpenMeteoMinutely15(lat, lon, startIso, endIso);
@@ -1367,8 +1609,9 @@ public class MeteoFranceAromepiService {
     }
 
     private record CachedMinutely15(OpenMeteoMinutely15 data, long fetchedAtMs) {
-        boolean isValid() {
-            return System.currentTimeMillis() - fetchedAtMs < MINUTELY15_CACHE_TTL.toMillis();
+        boolean isValid(Duration ttl) {
+            Duration effective = ttl != null ? ttl : FORECAST_CACHE_TTL_FALLBACK;
+            return System.currentTimeMillis() - fetchedAtMs < effective.toMillis();
         }
     }
 
@@ -1400,6 +1643,15 @@ public class MeteoFranceAromepiService {
             t = t.substring(7).trim();
         }
         return t;
+    }
+
+    /** Météo-France portal API keys are JWTs: header.payload.signature (~2k chars). */
+    private static boolean looksLikeTruncatedApiKey(String token) {
+        if (token == null || token.isBlank()) {
+            return false;
+        }
+        long dots = token.chars().filter(ch -> ch == '.').count();
+        return dots != 2 || token.length() < 400;
     }
 
     private static boolean isValidLatLon(double lat, double lon) {
@@ -1465,8 +1717,9 @@ public class MeteoFranceAromepiService {
     }
 
     private record CachedTile(byte[] png, long fetchedAtMs) {
-        boolean isValid() {
-            return System.currentTimeMillis() - fetchedAtMs < TILE_CACHE_TTL.toMillis();
+        boolean isValid(Duration ttl) {
+            Duration effective = ttl != null ? ttl : FORECAST_CACHE_TTL_FALLBACK;
+            return System.currentTimeMillis() - fetchedAtMs < effective.toMillis();
         }
     }
 
@@ -1477,6 +1730,8 @@ public class MeteoFranceAromepiService {
             List<String> referenceTimes,
             String defaultReferenceTime,
             List<String> timeSteps,
+            List<String> elevations,
+            String defaultElevation,
             List<Map<String, Object>> layers) {}
 
     private static final class LayerInfo {
@@ -1486,6 +1741,8 @@ public class MeteoFranceAromepiService {
         String category;
         List<String> timeSteps;
         List<String> referenceTimes;
+        List<String> elevations;
+        String defaultElevation;
         Map<String, Object> bounds;
     }
 }
