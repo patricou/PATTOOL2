@@ -321,8 +321,10 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 			return;
 		}
 		const label = this.userAddress || this.weatherPlace;
-		this.mapViewer.openAtLocation(lat, lon, label, undefined, false, false, { zoom: 14 });
+		// Same path as the green menu map: no blue pin, then the red GPS dot on the relief.
+		this.mapViewer.openAtLocation(lat, lon, label, undefined, false, false, { zoom: 14, hidePin: true });
 		this.mapViewer.applyHostSkin(this.hostEl.nativeElement);
+		this.mapViewer.scheduleRecenterOnUser();
 	}
 
 	/** Same dialog as the surname in the navbar. */

@@ -132,9 +132,12 @@ export class ServerLogsComponent implements OnInit, OnDestroy {
       if (diff !== 0) {
         return this.newestFirst ? -diff : diff;
       }
-      return a.index - b.index;
+      return this.newestFirst ? b.index - a.index : a.index - b.index;
     });
-    return [...preamble, ...dated].reduce((all, entry) => all.concat(entry.lines), [] as string[]);
+    // The preamble is the tail of an event cut off at the start of the window.
+    // It is older than every dated line, so it sits at the old end of the sort.
+    const ordered = this.newestFirst ? [...dated, ...preamble] : [...preamble, ...dated];
+    return ordered.reduce((all, entry) => all.concat(entry.lines), [] as string[]);
   }
 
   private logEntries(lines: string[]): { time: number | null; index: number; lines: string[] }[] {
