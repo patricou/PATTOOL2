@@ -242,6 +242,7 @@ export class AboutComponent {
         { route: '/tools/pdf-converter', icon: 'fa-file-pdf-o', labelKey: 'MENU.PDF_CONVERTER', descKey: 'ABOUT.FEAT_PDF' },
         { route: '/tools/ods-editor', icon: 'fa-table', labelKey: 'MENU.ODS_EDITOR', descKey: 'ABOUT.FEAT_ODS' },
         { route: '/system', icon: 'fa-cog', labelKey: 'MENU.SYSTEM', descKey: 'ABOUT.FEAT_SYSTEM', adminOnly: true },
+        { route: '/tools/journaux', icon: 'fa-file-text-o', labelKey: 'MENU.SERVER_LOGS', descKey: 'ABOUT.FEAT_SERVER_LOGS', adminOnly: true },
         { route: '/tools/pattool-parameters', icon: 'fa-sliders', labelKey: 'MENU.PATTOOL_PARAMETERS', descKey: 'ABOUT.FEAT_PARAMETERS' }
       ]
     }

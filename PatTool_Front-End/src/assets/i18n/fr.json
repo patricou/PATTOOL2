@@ -94,6 +94,7 @@
     "ODS_EDITOR": "Tableur Calc (.ods)",
     "HORLOGE": "Horloge",
     "SYSTEM": "Système",
+    "SERVER_LOGS": "Journaux",
     "PATTOOL_PARAMETERS": "Paramètres PATTOOL",
     "RECENT_FEATURES_DOCUMENTATION": "Guide PatTool",
     "ARCHIVE": "Internet Archive",
@@ -5018,6 +5019,7 @@
     "FEAT_MEDIA": "Archive, TV, radio et webcams",
     "FEAT_VIDEO_MONTAGE": "Montage de photos et vidéos d’activités, plus les enregistrements TV",
     "FEAT_SYSTEM": "Caches, rapports et outils admin",
+    "FEAT_SERVER_LOGS": "Journaux de démarrage, de redémarrage et de l'application, réservés aux administrateurs",
     "GROUP_PEOPLE": "Amis et alertes",
     "FEAT_SOS": "Alerte d’urgence : position, adresse, et message WhatsApp ou SMS aux amis choisis",
     "FEAT_LINKS_ADMIN": "Gérer les catégories et les liens",
@@ -10839,5 +10841,25 @@
     "STEP_2": "Ouvre-le. Autorise l’installation si Android le demande. Si Play Protect bloque, touche Plus de détails, puis Installer quand même.",
     "STEP_3": "Confirme. Une mise à jour par-dessus l’application déjà installée garde les données de ce téléphone.",
     "OPEN_HINT": "Depuis l’application déjà installée, le téléchargement s’ouvre dans le navigateur du téléphone."
+  },
+  "LOGS": {
+    "TITLE": "Journaux PATTOOL",
+    "RESTARTED": "Redémarré le {{when}}",
+    "DIRECTORY": "Dossier {{path}}",
+    "SORT": "Ordre",
+    "SORT_DESC": "Plus récent d'abord",
+    "SORT_ASC": "Plus ancien d'abord",
+    "FILTER": "Mots à chercher",
+    "FILTER_EMPTY": "Aucune ligne pour ces mots.",
+    "REFRESH": "Rafraîchir",
+    "EMPTY": "Journal vide.",
+    "MISSING": "Fichier absent.",
+    "ERROR": "Impossible de charger les journaux.",
+    "FORBIDDEN": "Rôle administrateur requis.",
+    "FILES": {
+      "STARTUP": "Démarrage",
+      "RESTART": "Redémarrage",
+      "SPRING": "Application"
+    }
   }
 }

@@ -1,0 +1,78 @@
+<div class="pat-title">
+  <div class="server-logs-title-row">
+    <h2>
+      <i class="fa fa-file-text-o me-2" aria-hidden="true"></i>
+      {{ 'LOGS.TITLE' | translate }}
+      <span class="server-logs-version">{{ appVersion }}</span>
+    </h2>
+    <button type="button" class="btn btn-sm btn-outline-light" (click)="load()" [disabled]="loading">
+      <i class="fa fa-refresh" [class.fa-spin]="loading" aria-hidden="true"></i>
+      {{ 'LOGS.REFRESH' | translate }}
+    </button>
+  </div>
+  <p class="pat-title-subtitle mb-0" *ngIf="startedAtLabel">
+    {{ 'LOGS.RESTARTED' | translate:{ when: startedAtLabel } }}
+  </p>
+</div>
+
+<div class="server-logs-page">
+
+  <p class="server-logs-dir" *ngIf="directory">{{ 'LOGS.DIRECTORY' | translate:{ path: directory } }}</p>
+  <p class="server-logs-error" *ngIf="error">{{ error }}</p>
+
+  <ul class="nav nav-tabs server-logs-tabs" role="tablist">
+    <li class="nav-item" role="presentation" *ngFor="let id of logOrder">
+      <button type="button"
+              class="nav-link"
+              [class.active]="selectedId === id"
+              [attr.data-log]="id"
+              role="tab"
+              [attr.aria-selected]="selectedId === id"
+              (click)="selectLog(id)">
+        {{ titleFor(id) }}
+      </button>
+    </li>
+  </ul>
+
+  <article class="log-panel" *ngIf="selectedLog as log" [attr.data-log]="log.id" role="tabpanel">
+    <header class="log-panel-header">
+      <div class="log-sort" role="group" [attr.aria-label]="'LOGS.SORT' | translate">
+        <button type="button"
+                [class.is-on]="newestFirst"
+                (click)="setSort('desc')"
+                [attr.title]="'LOGS.SORT_DESC' | translate"
+                [attr.aria-label]="'LOGS.SORT_DESC' | translate"
+                [attr.aria-pressed]="newestFirst">
+          <i class="fa fa-long-arrow-down" aria-hidden="true"></i>
+        </button>
+        <button type="button"
+                [class.is-on]="!newestFirst"
+                (click)="setSort('asc')"
+                [attr.title]="'LOGS.SORT_ASC' | translate"
+                [attr.aria-label]="'LOGS.SORT_ASC' | translate"
+                [attr.aria-pressed]="!newestFirst">
+          <i class="fa fa-long-arrow-up" aria-hidden="true"></i>
+        </button>
+      </div>
+      <label class="log-filter">
+        <i class="fa fa-search" aria-hidden="true"></i>
+        <input type="search"
+               [value]="filterText"
+               (input)="setFilter($any($event.target).value)"
+               [attr.placeholder]="'LOGS.FILTER' | translate"
+               [attr.aria-label]="'LOGS.FILTER' | translate" />
+      </label>
+      <span class="log-panel-file">{{ log.fileName }}</span>
+    </header>
+    <p class="log-panel-empty" *ngIf="log.missing">{{ 'LOGS.MISSING' | translate }}</p>
+    <p class="log-panel-empty" *ngIf="log.error">{{ log.error }}</p>
+    <p class="log-panel-empty" *ngIf="!log.missing && !log.error && !log.lines.length">{{ 'LOGS.EMPTY' | translate }}</p>
+    <p class="log-panel-empty" *ngIf="!log.missing && !log.error && log.lines.length && !shownLines.length">{{ 'LOGS.FILTER_EMPTY' | translate }}</p>
+    <div class="log-panel-body" *ngIf="!log.missing && shownLines.length">
+      <div class="log-line" *ngFor="let line of shownLines" [ngClass]="lineClass(line)">
+        <span class="log-time" *ngIf="timestampOf(line)">{{ timestampOf(line) }}</span>
+        <span class="log-text">{{ messageOf(line) }}</span>
+      </div>
+    </div>
+  </article>
+</div>

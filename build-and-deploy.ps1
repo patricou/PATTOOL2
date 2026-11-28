@@ -1,4 +1,4 @@
-# ===================================================================
+﻿# ===================================================================
 # PATTOOL Build and Deploy Script
 # ===================================================================
 # 1. Stamp the About-page version
@@ -12,7 +12,9 @@
 # Each run stamps APP_VERSION = yyyy.MM.dd.HHmmss before the APK and the web build
 # (the APK compiles that file via build:mobile), then restores 'dev'.
 #
-# Stop and start PATTOOL on the server (PAT-DESKTOP) manually.
+# After the JAR is copied, PATTOOL is stopped and started again on PAT-DESKTOP.
+# That requires D:\pattool\watch-pattool-restart.ps1 to be running on the server
+# (started at boot, or once by D:\pattool\start-restart-watcher.bat).
 # After restart, Outils → Application Android serves /assets/downloads/pattool.apk
 # ===================================================================
 #
@@ -268,15 +270,52 @@ Write-Host ""
 # ---------------------------------------------------------------------------
 # Step 3: Copy JAR to X:\pattool (mapped drive to server)
 # ---------------------------------------------------------------------------
-Write-Host "[4/4] Copying JAR to $DeployDir..." -ForegroundColor Yellow
+Write-Host "[4/4] Copying JAR to $DeployDir and restarting PATTOOL..." -ForegroundColor Yellow
 if (-not (Test-Path $DeployDir)) {
     Write-Host "ERROR: Deploy directory not found: $DeployDir. Ensure drive X: is mapped." -ForegroundColor Red
     exit 1
 }
+
+function Send-PattoolCommand {
+    param(
+        [Parameter(Mandatory = $true)][string]$Command,
+        [Parameter(Mandatory = $true)][string]$ExpectedStatus,
+        [int]$TimeoutSec = 45
+    )
+    $commandFile = Join-Path $DeployDir 'restart-pattool.command'
+    $statusFile = Join-Path $DeployDir 'restart-pattool.status'
+    if (Test-Path $statusFile) { Remove-Item -LiteralPath $statusFile -Force }
+    Set-Content -LiteralPath $commandFile -Value $Command -Encoding ASCII
+    $deadline = (Get-Date).AddSeconds($TimeoutSec)
+    do {
+        if (Test-Path -LiteralPath $statusFile) {
+            $status = (Get-Content -LiteralPath $statusFile -Raw).Trim()
+            if ($status -eq $ExpectedStatus) { return $true }
+            if ($status -eq 'stop-failed') { return $false }
+        }
+        Start-Sleep -Seconds 2
+    } while ((Get-Date) -lt $deadline)
+    return $false
+}
+
+Write-Host "  Stopping PATTOOL on PAT-DESKTOP..." -ForegroundColor Gray
+if (-not (Send-PattoolCommand -Command 'stop' -ExpectedStatus 'stopped')) {
+    Write-Host "ERROR: PATTOOL did not stop. The JAR is still in use." -ForegroundColor Red
+    Write-Host "On PAT-DESKTOP, run once: D:\pattool\start-restart-watcher.bat" -ForegroundColor Red
+    Write-Host "Then run this deploy again." -ForegroundColor Red
+    exit 1
+}
+
 Copy-Item -Path $JarSource -Destination $DeployDir -Force
-Write-Host "JAR copied successfully." -ForegroundColor Green
-Write-Host ""
-Write-Host "Stop and start PATTOOL on the server manually when ready." -ForegroundColor Gray
+Write-Host "  JAR copied." -ForegroundColor Gray
+
+Write-Host "  Starting PATTOOL..." -ForegroundColor Gray
+if (-not (Send-PattoolCommand -Command 'start' -ExpectedStatus 'started')) {
+    Write-Host "ERROR: JAR copied, but PATTOOL did not start." -ForegroundColor Red
+    Write-Host "Log: D:\pattool\logs\pattool-restart.log" -ForegroundColor Red
+    exit 1
+}
+Write-Host "PATTOOL restarted." -ForegroundColor Green
 Write-Host ""
 Write-Host "================================================================" -ForegroundColor Cyan
 Write-Host "  Build and deploy completed." -ForegroundColor Cyan

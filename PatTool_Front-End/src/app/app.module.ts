@@ -156,6 +156,11 @@ export function HttpLoaderFactory(http: HttpClient) {
 				canActivate: [AdminRoleGuard]
 			},
 			{
+				path: 'tools/journaux',
+				loadComponent: () => import('./server-logs/server-logs.component').then(m => m.ServerLogsComponent),
+				canActivate: [AdminRoleGuard]
+			},
+			{
 				path: 'tools/pattool-parameters',
 				loadComponent: () =>
 					import('./pattool-parameters/pattool-parameters.component').then(m => m.PattoolParametersComponent)
