@@ -29,6 +29,7 @@ import { TodoListDetailOverlayService } from '../../todolists/todo-list-detail-o
 import { EventCardOverlayService } from '../../shared/event-card-modal/event-card-overlay.service';
 import { HomeDashboardCacheService } from '../home-dashboard-cache.service';
 import { UserInfoModalService } from '../../services/user-info-modal.service';
+import { PattoolAsciiComponent } from '../../shared/pattool-ascii/pattool-ascii.component';
 import { WeatherPointTimelineComponent } from '../../shared/weather-point-timeline/weather-point-timeline.component';
 import { TraceViewerModalComponent } from '../../shared/trace-viewer-modal/trace-viewer-modal.component';
 import { resolveWeatherStationProvider } from '../../shared/weather-station-map.util';
@@ -125,7 +126,7 @@ const LANG_FLAGS: Record<string, string> = {
 @Component({
 	selector: 'app-home-page',
 	standalone: true,
-	imports: [CommonModule, TranslateModule, RouterLink, ClockComponent, WeatherPointTimelineComponent, TraceViewerModalComponent, NoteContentHtmlPipe],
+	imports: [CommonModule, TranslateModule, RouterLink, ClockComponent, WeatherPointTimelineComponent, TraceViewerModalComponent, NoteContentHtmlPipe, PattoolAsciiComponent],
 	templateUrl: './home-page.component.html',
 	styleUrls: ['../../radio-watcher/radio-skins.css', './home-page.component.css'],
 	host: {

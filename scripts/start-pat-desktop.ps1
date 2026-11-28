@@ -86,25 +86,72 @@ function Wait-TcpPort {
     do {
         foreach ($target in $Hosts) {
             if (Test-TcpPort -HostName $target -Port $Port) {
-                Write-Log "Port $Port ouvert sur $target"
+                Write-Log "Port $Port is open on $target"
                 return $true
             }
         }
         Start-Sleep -Seconds 3
     } while ((Get-Date) -lt $deadline)
-    Write-Log "Port $Port toujours ferme apres ${TimeoutSec}s"
+    Write-Log "Port $Port is still closed after ${TimeoutSec}s"
     return $false
 }
 
 function Test-JavaMatching {
     param([string]$Pattern)
-    $procs = Get-CimInstance Win32_Process -Filter "Name = 'java.exe'" -ErrorAction SilentlyContinue
-    foreach ($proc in $procs) {
-        if ($proc.CommandLine -and $proc.CommandLine -match $Pattern) {
-            return $true
+    foreach ($name in @('java.exe', 'javaw.exe')) {
+        $procs = @(Get-CimInstance Win32_Process -Filter "Name = '$name'" -ErrorAction SilentlyContinue)
+        foreach ($proc in $procs) {
+            if ($proc.CommandLine -and $proc.CommandLine -match $Pattern) {
+                return $true
+            }
         }
     }
     return $false
+}
+
+function Stop-PattoolProcess {
+    foreach ($name in @('java.exe', 'javaw.exe')) {
+        $procs = @(Get-CimInstance Win32_Process -Filter "Name = '$name'" -ErrorAction SilentlyContinue)
+        foreach ($proc in $procs) {
+            if ($proc.CommandLine -and $proc.CommandLine -match 'pattool-0\.0\.1-SNAPSHOT\.jar') {
+                Write-Log "Stopping PATTOOL, PID $($proc.ProcessId)"
+                & "$env:SystemRoot\System32\taskkill.exe" /F /PID $proc.ProcessId 1>$null 2>$null
+            }
+        }
+    }
+    $consoles = @(Get-CimInstance Win32_Process -Filter "Name = 'cmd.exe'" -ErrorAction SilentlyContinue)
+    foreach ($proc in $consoles) {
+        if ($proc.CommandLine -and $proc.CommandLine -match 'pattoollaunch\.bat') {
+            Write-Log "Closing PATTOOL console, PID $($proc.ProcessId)"
+            & "$env:SystemRoot\System32\taskkill.exe" /F /PID $proc.ProcessId 2>&1 | Out-Null
+        }
+    }
+}
+
+function Test-JarUnlocked {
+    $jar = Join-Path $PattoolDir 'pattool-0.0.1-SNAPSHOT.jar'
+    try {
+        $stream = [System.IO.File]::Open($jar, 'Open', 'ReadWrite', 'None')
+        $stream.Close()
+        return $true
+    } catch {
+        return $false
+    }
+}
+
+function Restart-PattoolWatcher {
+    $procs = @(Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" -ErrorAction SilentlyContinue)
+    foreach ($proc in $procs) {
+        if ($proc.CommandLine -and $proc.CommandLine -match 'watch-pattool-restart\.ps1') {
+            Write-Log "Stopping the previous watcher, PID $($proc.ProcessId)"
+            & "$env:SystemRoot\System32\taskkill.exe" /F /PID $proc.ProcessId 2>&1 | Out-Null
+        }
+    }
+    Start-Sleep -Seconds 3
+    Write-Log 'Starting the PATTOOL restart watcher'
+    Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
+        -WindowStyle Hidden `
+        -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'D:\pattool\watch-pattool-restart.ps1' | Out-Null
 }
 
 function Resolve-DockerCli {
@@ -138,20 +185,20 @@ function Test-DockerEngine {
 function Start-DockerService {
     $svc = Get-Service -Name 'com.docker.service' -ErrorAction SilentlyContinue
     if (-not $svc) {
-        Write-Log 'Service Windows com.docker.service introuvable'
+        Write-Log 'Windows service com.docker.service was not found'
         return
     }
     if ($svc.Status -eq 'Running') {
-        Write-Log 'Service com.docker.service deja actif'
+        Write-Log 'Service com.docker.service is already running'
         return
     }
-    Write-Log 'Demarrage du service com.docker.service'
+    Write-Log 'Starting service com.docker.service'
     try {
         Start-Service -Name 'com.docker.service' -ErrorAction Stop
         $svc.WaitForStatus('Running', (New-TimeSpan -Seconds 60))
-        Write-Log 'Service com.docker.service actif'
+        Write-Log 'Service com.docker.service is running'
     } catch {
-        Write-Log "Service Docker non demarre : $($_.Exception.Message)"
+        Write-Log "Docker service did not start: $($_.Exception.Message)"
     }
 }
 
@@ -159,14 +206,14 @@ function Start-DockerDesktop {
     Start-DockerService
     $running = Get-Process -Name 'Docker Desktop' -ErrorAction SilentlyContinue
     if ($running) {
-        Write-Log 'Docker Desktop est deja lance'
+        Write-Log 'Docker Desktop is already running'
         return
     }
     if (-not (Test-Path -LiteralPath $DockerDesktop)) {
-        Write-Log "Docker Desktop introuvable : $DockerDesktop"
+        Write-Log "Docker Desktop was not found: $DockerDesktop"
         return
     }
-    Write-Log 'Demarrage de Docker Desktop'
+    Write-Log 'Starting Docker Desktop'
     Start-Process -FilePath $DockerDesktop | Out-Null
 }
 
@@ -178,33 +225,49 @@ function Wait-DockerEngine {
             break
         }
         if ($i -eq 0 -or (($i % 6) -eq 0)) {
-            Write-Log 'Attente du moteur Docker...'
+            Write-Log 'Waiting for the Docker engine...'
         }
         Start-Sleep -Seconds 5
     }
     if ($ready) {
-        Write-Log 'Moteur Docker pret'
+        Write-Log 'Docker engine is ready'
     } else {
-        Write-Log 'Moteur Docker indisponible apres 4 minutes'
+        Write-Log 'Docker engine is still unavailable after 4 minutes'
     }
     return $ready
 }
 
+function Get-NativeText {
+    param($Output)
+    $parts = @()
+    foreach ($item in @($Output)) {
+        if ($null -eq $item) { continue }
+        if ($item -is [System.Management.Automation.ErrorRecord]) {
+            $message = $item.Exception.Message
+            if (-not $message) { $message = "$item" }
+            $parts += $message
+        } else {
+            $parts += "$item"
+        }
+    }
+    return (($parts -join ' ') -replace '\s+', ' ').Trim()
+}
+
 function Start-VibrantNapier {
-    Write-Log "Demarrage du conteneur $ContainerName"
+    Write-Log "Starting container $ContainerName"
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
-        $startOut = & $script:DockerCli start $ContainerName 2>&1 | Out-String
-        Write-Log ("docker start {0} (code {1}) : {2}" -f $ContainerName, $LASTEXITCODE, $startOut.Trim())
+        $startOut = Get-NativeText (& $script:DockerCli start $ContainerName 2>&1)
+        Write-Log ("docker start {0} (code {1}): {2}" -f $ContainerName, $LASTEXITCODE, $startOut)
         if ($LASTEXITCODE -ne 0) {
-            $names = & $script:DockerCli ps -a --format '{{.Names}}' 2>&1 | Out-String
-            Write-Log ("Conteneurs presents : {0}" -f $names.Trim())
+            $names = Get-NativeText (& $script:DockerCli ps -a --format '{{.Names}}' 2>&1)
+            Write-Log ("Containers present: {0}" -f $names)
             return $false
         }
         & $script:DockerCli update --restart unless-stopped $ContainerName 1>$null 2>$null
         if ($LASTEXITCODE -eq 0) {
-            Write-Log "$ContainerName redemarrera avec Docker"
+            Write-Log "$ContainerName will restart with Docker"
         }
     } finally {
         $ErrorActionPreference = $previous
@@ -214,26 +277,26 @@ function Start-VibrantNapier {
     do {
         $state = & $script:DockerCli inspect -f '{{.State.Running}}' $ContainerName 2>$null
         if ($state -eq 'true') {
-            Write-Log "$ContainerName est en cours d'execution"
+            Write-Log "$ContainerName is running"
             return $true
         }
         Start-Sleep -Seconds 2
     } while ((Get-Date) -lt $deadline)
 
-    Write-Log "$ContainerName n'est pas passe a l'etat running"
+    Write-Log "$ContainerName did not reach the running state"
     return $false
 }
 
 function Start-Keycloak {
     if (-not (Test-Path -LiteralPath $KeycloakBat)) {
-        Write-Log "Keycloak introuvable : $KeycloakBat"
+        Write-Log "Keycloak was not found: $KeycloakBat"
         return
     }
     if (Test-JavaMatching 'keycloak-3\.1\.0\.Final|jboss-modules\.jar') {
-        Write-Log 'Keycloak est deja lance'
+        Write-Log 'Keycloak is already running'
         return
     }
-    Write-Log 'Demarrage de Keycloak'
+    Write-Log 'Starting Keycloak'
     Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" `
         -WorkingDirectory $KeycloakDir `
         -ArgumentList '/c', 'standalone.bat' | Out-Null
@@ -241,22 +304,22 @@ function Start-Keycloak {
 
 function Start-Pattool {
     if (-not (Test-Path -LiteralPath $PattoolBat)) {
-        Write-Log "PATTOOL introuvable : $PattoolBat"
+        Write-Log "PATTOOL was not found: $PattoolBat"
         return
     }
     if (Test-JavaMatching 'pattool-0\.0\.1-SNAPSHOT\.jar') {
-        Write-Log 'PATTOOL est deja lance'
+        Write-Log 'PATTOOL is already running'
         return
     }
-    Write-Log 'Demarrage de PATTOOL'
+    Write-Log 'Starting PATTOOL'
     Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" `
         -WorkingDirectory $PattoolDir `
         -ArgumentList '/c', 'pattoollaunch.bat' | Out-Null
 }
 
 if (-not (Test-Path -LiteralPath $PattoolBat)) {
-    Write-Host "Introuvable : $PattoolBat"
-    Write-Host "Ce script s'execute sur PAT-DESKTOP (disque D:, partage X:)."
+    Write-Host "Not found: $PattoolBat"
+    Write-Host "This script runs on PAT-DESKTOP (drive D:, shared as X:)."
     exit 1
 }
 
@@ -268,27 +331,36 @@ try {
     $acquired = $true
 }
 if (-not $acquired) {
-    Write-Log 'Demarrage deja en cours, abandon de cette execution.'
+    Write-Log 'Startup is already running. This run is skipped.'
     exit 0
 }
 
 try {
-    Write-Log '--- Demarrage PAT-DESKTOP ---'
-    $watcherRunning = $false
-    $powershellProcs = Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" -ErrorAction SilentlyContinue
-    foreach ($proc in $powershellProcs) {
-        if ($proc.CommandLine -and $proc.CommandLine -match 'watch-pattool-restart\.ps1') {
-            $watcherRunning = $true
+    Write-Log '--- PAT-DESKTOP startup ---'
+    $deployFlag = Join-Path $PattoolDir 'deploy-restart.flag'
+    if (Test-Path -LiteralPath $deployFlag) {
+        Remove-Item -LiteralPath $deployFlag -Force
+        Write-Log 'Releasing the JAR for deployment'
+        Stop-PattoolProcess
+        $deadline = (Get-Date).AddSeconds(45)
+        do {
+            if (Test-JarUnlocked) { break }
+            Start-Sleep -Seconds 1
+        } while ((Get-Date) -lt $deadline)
+        Restart-PattoolWatcher
+        $done = Join-Path $PattoolDir 'deploy-restart.done'
+        if (Test-JarUnlocked) {
+            Set-Content -LiteralPath $done -Value 'stopped' -Encoding ASCII
+            Write-Log 'JAR is free, watcher restarted'
+        } else {
+            Set-Content -LiteralPath $done -Value 'stop-failed' -Encoding ASCII
+            Write-Log 'The JAR is still locked'
         }
+        exit 0
     }
-    if (-not $watcherRunning) {
-        Write-Log 'Demarrage du surveillant de redemarrage PATTOOL'
-        Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
-            -WindowStyle Hidden `
-            -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'D:\pattool\watch-pattool-restart.ps1' | Out-Null
-    }
+    Restart-PattoolWatcher
     if (-not $NoDelay) {
-        Write-Log 'Attente de 15 s avant de lancer les programmes'
+        Write-Log 'Waiting 15 s before starting the programs'
         Start-Sleep -Seconds 15
     }
 
@@ -301,25 +373,25 @@ try {
         if ($mongoReady) {
             $portOpen = Wait-TcpPort -Port $MongoPort -TimeoutSec 30
             if (-not $portOpen) {
-                Write-Log "Port $MongoPort ferme. Redemarrage du conteneur $ContainerName"
+                Write-Log "Port $MongoPort is closed. Restarting container $ContainerName"
                 & $script:DockerCli restart $ContainerName 2>&1 | Out-Null
                 $portOpen = Wait-TcpPort -Port $MongoPort -TimeoutSec 60
             }
             $mongoReady = [bool]$portOpen
         }
     } else {
-        Write-Log 'MongoDB non demarre : le moteur Docker ne repond pas'
+        Write-Log 'MongoDB was not started: the Docker engine is not responding'
     }
 
     $keycloakReady = Wait-TcpPort -Port $KeycloakPort -TimeoutSec 150
     if (-not $keycloakReady) {
-        Write-Log 'Keycloak ne repond pas encore sur le port 8543. PATTOOL est lance quand meme.'
+        Write-Log 'Keycloak is not responding yet on port 8543. PATTOOL is started anyway.'
     }
     if (-not $mongoReady) {
-        Write-Log 'MongoDB ne repond pas encore. PATTOOL est lance quand meme.'
+        Write-Log 'MongoDB is not responding yet. PATTOOL is started anyway.'
     }
     Start-Pattool
-    Write-Log '--- Sequence de demarrage terminee ---'
+    Write-Log '--- Startup sequence finished ---'
 } finally {
     if ($acquired) {
         $mutex.ReleaseMutex() | Out-Null

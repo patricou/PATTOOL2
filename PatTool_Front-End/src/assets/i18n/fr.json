@@ -10844,6 +10844,8 @@
   },
   "LOGS": {
     "TITLE": "Journaux PATTOOL",
+    "VERSION": "Version",
+    "RESTART_AT": "Redémarrage",
     "RESTARTED": "Redémarré le {{when}}",
     "DIRECTORY": "Dossier {{path}}",
     "SORT": "Ordre",

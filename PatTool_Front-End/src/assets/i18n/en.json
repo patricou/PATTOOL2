@@ -10843,6 +10843,8 @@
   },
   "LOGS": {
     "TITLE": "PATTOOL logs",
+    "VERSION": "Version",
+    "RESTART_AT": "Restart",
     "RESTARTED": "Restarted {{when}}",
     "DIRECTORY": "Folder {{path}}",
     "SORT": "Order",

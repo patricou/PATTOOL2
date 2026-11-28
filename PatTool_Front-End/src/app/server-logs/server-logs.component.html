@@ -1,21 +1,27 @@
 <div class="pat-title">
   <div class="server-logs-title-row">
     <h2>
-      <i class="fa fa-file-text-o me-2" aria-hidden="true"></i>
-      {{ 'LOGS.TITLE' | translate }}
-      <span class="server-logs-version">{{ appVersion }}</span>
+      <span class="visually-hidden">{{ 'LOGS.TITLE' | translate }}</span>
+      <app-pattool-ascii size="lg"></app-pattool-ascii>
     </h2>
     <button type="button" class="btn btn-sm btn-outline-light" (click)="load()" [disabled]="loading">
       <i class="fa fa-refresh" [class.fa-spin]="loading" aria-hidden="true"></i>
       {{ 'LOGS.REFRESH' | translate }}
     </button>
   </div>
-  <p class="pat-title-subtitle mb-0" *ngIf="startedAtLabel">
-    {{ 'LOGS.RESTARTED' | translate:{ when: startedAtLabel } }}
-  </p>
 </div>
 
 <div class="server-logs-page">
+  <div class="server-logs-meta">
+    <div class="server-logs-meta-item">
+      <span class="server-logs-meta-label">{{ 'LOGS.VERSION' | translate }}</span>
+      <span class="server-logs-meta-value">{{ appVersion }}</span>
+    </div>
+    <div class="server-logs-meta-item">
+      <span class="server-logs-meta-label">{{ 'LOGS.RESTART_AT' | translate }}</span>
+      <span class="server-logs-meta-value">{{ startedAtLabel || '—' }}</span>
+    </div>
+  </div>
 
   <p class="server-logs-dir" *ngIf="directory">{{ 'LOGS.DIRECTORY' | translate:{ path: directory } }}</p>
   <p class="server-logs-error" *ngIf="error">{{ error }}</p>
@@ -70,8 +76,8 @@
     <p class="log-panel-empty" *ngIf="!log.missing && !log.error && log.lines.length && !shownLines.length">{{ 'LOGS.FILTER_EMPTY' | translate }}</p>
     <div class="log-panel-body" *ngIf="!log.missing && shownLines.length">
       <div class="log-line" *ngFor="let line of shownLines" [ngClass]="lineClass(line)">
-        <span class="log-time" *ngIf="timestampOf(line)">{{ timestampOf(line) }}</span>
-        <span class="log-text">{{ messageOf(line) }}</span>
+        <div class="log-time" *ngIf="timestampOf(line)">{{ timestampOf(line) }}</div>
+        <div class="log-text">{{ messageOf(line) }}</div>
       </div>
     </div>
   </article>

@@ -7,6 +7,7 @@ import { switchMap } from 'rxjs/operators';
 import { KeycloakService } from '../keycloak/keycloak.service';
 import { environment } from '../../environments/environment';
 import { APP_VERSION } from '../../environments/app-version';
+import { PattoolAsciiComponent } from '../shared/pattool-ascii/pattool-ascii.component';
 
 interface ServerLogFile {
   id: string;
@@ -28,7 +29,7 @@ interface ServerLogsResponse {
 @Component({
   selector: 'app-server-logs',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslateModule, PattoolAsciiComponent],
   templateUrl: './server-logs.component.html',
   styleUrls: ['./server-logs.component.css']
 })

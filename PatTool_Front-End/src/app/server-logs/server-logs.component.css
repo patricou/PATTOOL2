@@ -8,27 +8,69 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
   width: 100%;
   position: relative;
   z-index: 1;
 }
 
-.server-logs-title-row h2 {
+.server-logs-meta {
   display: flex;
-  align-items: center;
-  justify-content: center;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  justify-content: center;
+  gap: 0.75rem 1.4rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 1rem;
+  padding: 0.7rem 1.25rem;
+  border-radius: 0.85rem;
+  color: #0f172a;
+  background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+  border: 1px solid #c7d2fe;
+  box-shadow: 0 4px 14px rgba(30, 58, 138, 0.1);
 }
 
-.server-logs-version {
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  font-size: 0.8rem;
-  font-weight: 500;
+.server-logs-meta-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 9rem;
+  text-align: left;
+}
+
+.server-logs-meta-item + .server-logs-meta-item {
+  padding-left: 1.4rem;
+  border-left: 1px solid #c7d2fe;
+}
+
+.server-logs-meta-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.server-logs-meta-value {
+  font-size: 0.95rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: #1e3a8a;
+}
+
+@media (max-width: 576px) {
+  .server-logs-meta {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .server-logs-meta-item + .server-logs-meta-item {
+    padding-left: 0;
+    padding-top: 0.5rem;
+    border-left: 0;
+    border-top: 1px solid #c7d2fe;
+  }
 }
 
 .server-logs-page {
@@ -64,6 +106,30 @@
 .server-logs-tabs .nav-link.active[data-log="startup"] { background: #1e3a8a; color: #f8fafc; }
 .server-logs-tabs .nav-link.active[data-log="restart"] { background: #9a3412; color: #f8fafc; }
 .server-logs-tabs .nav-link.active[data-log="spring"] { background: #14532d; color: #f8fafc; }
+
+@media (max-width: 991.98px) {
+  .server-logs-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 0.25rem;
+  }
+
+  .server-logs-tabs .nav-item {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .server-logs-tabs .nav-link {
+    display: block;
+    width: 100%;
+    text-align: center;
+    font-size: 0.78rem;
+    line-height: 1.2;
+    padding: 0.45rem 0.2rem;
+    white-space: nowrap;
+  }
+}
 
 .log-panel {
   border-radius: 0 0.75rem 0.75rem 0.75rem;
@@ -146,10 +212,13 @@
   font-family: Consolas, "Cascadia Mono", monospace;
   font-size: 0.82rem;
   line-height: 1.45;
+  container-type: inline-size;
 }
 
 .log-line {
   display: flex;
+  flex-direction: row;
+  align-items: flex-start;
   gap: 0.75rem;
   padding: 0.08rem 0.9rem;
   white-space: pre-wrap;
@@ -159,6 +228,56 @@
 .log-time {
   flex: 0 0 auto;
   color: #7dd3fc;
+}
+
+/* Phone and the collapsed navbar layout: the message sits under the date. */
+@media (max-width: 991.98px) {
+  .log-panel-body .log-line {
+    display: block;
+  }
+
+  .log-panel-body .log-time,
+  .log-panel-body .log-text {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .log-panel-body .log-time {
+    margin-bottom: 0.15rem;
+  }
+
+  .log-panel-body .log-line.is-warn,
+  .log-panel-body .log-line.is-error,
+  .log-panel-body .log-line.is-info,
+  .log-panel-body .log-line.is-debug,
+  .log-panel-body .log-line.is-plain {
+    margin-top: 0.55rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.22);
+  }
+
+  .log-panel-body .log-line:first-child {
+    margin-top: 0;
+    border-top: 0;
+  }
+}
+
+@container (max-width: 720px) {
+  .log-line {
+    display: block;
+  }
+
+  .log-time,
+  .log-text {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .log-time {
+    margin-bottom: 0.15rem;
+  }
 }
 
 .log-text { color: #dbe4f0; }

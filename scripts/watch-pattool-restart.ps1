@@ -39,10 +39,12 @@ function Set-Status {
 
 function Get-PattoolProcesses {
     $found = @()
-    $procs = Get-CimInstance Win32_Process -Filter "Name = 'java.exe'" -ErrorAction SilentlyContinue
-    foreach ($proc in $procs) {
-        if ($proc.CommandLine -and $proc.CommandLine -match 'pattool-0\.0\.1-SNAPSHOT\.jar') {
-            $found += $proc
+    foreach ($name in @('java.exe', 'javaw.exe')) {
+        $procs = @(Get-CimInstance Win32_Process -Filter "Name = '$name'" -ErrorAction SilentlyContinue)
+        foreach ($proc in $procs) {
+            if ($proc.CommandLine -and $proc.CommandLine -match 'pattool-0\.0\.1-SNAPSHOT\.jar') {
+                $found += $proc
+            }
         }
     }
     return $found
@@ -59,31 +61,42 @@ function Test-JarUnlocked {
 }
 
 function Stop-Pattool {
+    $who = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
     $procs = @(Get-PattoolProcesses)
+    if ($procs.Count -eq 0) {
+        Write-Log "No PATTOOL java process is visible to $who"
+    }
     foreach ($proc in $procs) {
-        Write-Log "Arret de PATTOOL, PID $($proc.ProcessId)"
-        Stop-Process -Id $proc.ProcessId -Force -ErrorAction SilentlyContinue
+        Write-Log "Stopping PATTOOL, PID $($proc.ProcessId)"
+        & "$env:SystemRoot\System32\taskkill.exe" /F /PID $proc.ProcessId 1>$null 2>$null
+    }
+    $consoles = @(Get-CimInstance Win32_Process -Filter "Name = 'cmd.exe'" -ErrorAction SilentlyContinue)
+    foreach ($proc in $consoles) {
+        if ($proc.CommandLine -and $proc.CommandLine -match 'pattoollaunch\.bat') {
+            Write-Log "Closing PATTOOL console, PID $($proc.ProcessId)"
+            & "$env:SystemRoot\System32\taskkill.exe" /F /PID $proc.ProcessId 2>&1 | Out-Null
+        }
     }
     $deadline = (Get-Date).AddSeconds(30)
     do {
         if (-not (Get-PattoolProcesses) -and (Test-JarUnlocked)) {
-            Write-Log 'PATTOOL est arrete, le JAR est libre'
+            Write-Log 'PATTOOL is stopped, the JAR is free'
             Set-Status 'stopped'
             return
         }
         Start-Sleep -Seconds 1
     } while ((Get-Date) -lt $deadline)
-    Write-Log 'PATTOOL n''a pas libere le JAR a temps'
+    Write-Log 'PATTOOL did not release the JAR in time'
     Set-Status 'stop-failed'
 }
 
 function Start-Pattool {
     if (Get-PattoolProcesses) {
-        Write-Log 'PATTOOL est deja lance'
+        Write-Log 'PATTOOL is already running'
         Set-Status 'started'
         return
     }
-    Write-Log 'Demarrage de PATTOOL'
+    Write-Log 'Starting PATTOOL'
     Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" `
         -WorkingDirectory $Dir `
         -ArgumentList '/c', 'pattoollaunch.bat' | Out-Null
@@ -101,7 +114,7 @@ if (-not $acquired) {
     exit 0
 }
 
-Write-Log 'Surveillant de redemarrage PATTOOL actif'
+Write-Log 'PATTOOL restart watcher is active'
 
 try {
     while ($true) {
@@ -114,7 +127,7 @@ try {
             }
             if ($command) {
                 Remove-Item -LiteralPath $CommandFile -Force -ErrorAction SilentlyContinue
-                Write-Log "Commande recue : $command"
+                Write-Log "Command received: $command"
                 if ($command -eq 'stop') {
                     Stop-Pattool
                 } elseif ($command -eq 'start') {

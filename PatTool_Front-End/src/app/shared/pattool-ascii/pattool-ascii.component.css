@@ -1,0 +1,83 @@
+:host {
+	display: inline-block;
+	perspective: 420px;
+	perspective-origin: 50% 40%;
+	line-height: 0;
+	padding: 0.55rem 0.2rem 0.35rem;
+	pointer-events: none;
+	/* Skin title accent when a cabinet skin is on an ancestor. Ice blue otherwise. */
+	--pat-ascii-ink: var(--pat-title-accent, #8ad8ff);
+}
+
+.stage {
+	display: inline-block;
+}
+
+.spin {
+	position: relative;
+	display: inline-block;
+	transform-style: preserve-3d;
+}
+
+.face {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	overflow: visible;
+	font-family: Consolas, "Courier New", Courier, monospace;
+	font-weight: 700;
+	font-size: clamp(5px, 1.55vw, 10px);
+	line-height: 1.05;
+	letter-spacing: 0;
+	font-variant-ligatures: none;
+	white-space: pre;
+	backface-visibility: hidden;
+	-webkit-backface-visibility: hidden;
+}
+
+:host(.is-lg) .face {
+	font-size: clamp(6px, 2.3vw, 13px);
+}
+
+.face-side,
+.face-back {
+	position: absolute;
+	left: 0;
+	top: 0;
+}
+
+.face-side {
+	text-shadow: none;
+}
+
+.line {
+	display: block;
+	white-space: pre;
+}
+
+.cell {
+	white-space: pre;
+}
+
+/* Same digit, same color. Every tone stays in the active skin. */
+.cell[data-tone="0"] { color: var(--pat-ascii-ink); }
+.cell[data-tone="1"] { color: color-mix(in srgb, var(--pat-ascii-ink) 70%, white); }
+.cell[data-tone="2"] { color: var(--title-btn-border, hsl(from var(--pat-ascii-ink) calc(h + 18) s calc(l + 6))); }
+.cell[data-tone="3"] { color: var(--menu-accent, hsl(from var(--pat-ascii-ink) calc(h - 16) s calc(l + 4))); }
+.cell[data-tone="4"] { color: color-mix(in srgb, var(--pat-ascii-ink) 58%, var(--title-btn-fg, white)); }
+.cell[data-tone="5"] { color: color-mix(in srgb, var(--menu-accent, var(--pat-ascii-ink)) 64%, var(--pat-ascii-ink)); }
+.cell[data-tone="6"] { color: hsl(from var(--pat-ascii-ink) calc(h + 24) s calc(l + 8)); }
+.cell[data-tone="7"] { color: hsl(from var(--pat-ascii-ink) calc(h - 20) s calc(l - 4)); }
+.cell[data-tone="8"] { color: color-mix(in srgb, var(--pat-ascii-ink) 78%, var(--title-btn-border, white)); }
+.cell[data-tone="9"] { color: hsl(from var(--pat-ascii-ink) calc(h + 10) s calc(l + 14)); }
+
+.face-front {
+	position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.spin {
+		transform: rotateX(12deg) rotateY(-24deg);
+	}
+}
