@@ -257,7 +257,7 @@ a.dz-page-jump {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
-  max-height: 16rem;
+  max-height: 24rem;
   overflow: auto;
   margin: 0;
   padding: 0 0.4rem 0.4rem;
@@ -2025,6 +2025,14 @@ a.dz-page-jump {
   display: block;
   color: var(--menu-muted, #64748b);
   font-size: 0.78rem;
+}
+
+.dz-heading-artist {
+  margin-top: 0.2rem;
+  color: var(--menu-fg, inherit);
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.25;
 }
 
 .dz-open-link {

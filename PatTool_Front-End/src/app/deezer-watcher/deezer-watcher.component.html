@@ -439,7 +439,7 @@
             <ng-container *ngIf="!nowBrowse && !drilled && listMode === 'browse' && mode === 'chart'">{{ 'DEEZER.CHART' | translate }}</ng-container>
             <ng-container *ngIf="!nowBrowse && !drilled && listMode === 'browse' && mode === 'search'">{{ 'DEEZER.SEARCH' | translate }}</ng-container>
           </span>
-          <span class="dz-heading-sub" *ngIf="nowBrowse && nowBrowseSubtitle">{{ nowBrowseSubtitle }}</span>
+          <span class="dz-heading-sub dz-heading-artist" *ngIf="nowBrowse && nowBrowseSubtitle">{{ nowBrowseSubtitle }}</span>
           <span class="dz-heading-sub" *ngIf="!nowBrowse && !drilled && listMode === 'concert'">
             {{ 'DEEZER.TRACK_COUNT' | translate:{ count: concertCount } }}
           </span>
