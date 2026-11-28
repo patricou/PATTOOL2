@@ -243,8 +243,34 @@ try {
 
 # ---------------------------------------------------------------------------
 # Step 2: Build back end with Maven
+# A local java -jar of target\pattool-0.0.1-SNAPSHOT.jar locks the file,
+# and Maven clean cannot delete it.
 # ---------------------------------------------------------------------------
+function Stop-LocalPattool {
+    $marker = 'PatTool_Back-End\target\pattool-0.0.1-SNAPSHOT.jar'
+    $procs = @(Get-CimInstance Win32_Process -Filter "Name = 'java.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -and (($_.CommandLine -replace '/', '\') -like "*$marker*") })
+    foreach ($proc in $procs) {
+        Write-Host "  Stopping local PATTOOL, PID $($proc.ProcessId)" -ForegroundColor Gray
+        Stop-Process -Id $proc.ProcessId -Force -ErrorAction SilentlyContinue
+    }
+    if (-not (Test-Path -LiteralPath $JarSource)) { return }
+    $deadline = (Get-Date).AddSeconds(20)
+    do {
+        try {
+            $stream = [System.IO.File]::Open($JarSource, 'Open', 'ReadWrite', 'None')
+            $stream.Close()
+            return
+        } catch {
+            Start-Sleep -Seconds 1
+        }
+    } while ((Get-Date) -lt $deadline)
+    Write-Host "ERROR: Local PATTOOL still has the JAR open: $JarSource" -ForegroundColor Red
+    exit 1
+}
+
 Write-Host "[3/4] Building back end (Maven clean, compile, package)..." -ForegroundColor Yellow
+Stop-LocalPattool
 if (-not (Test-Path $BackEndDir)) {
     Write-Host "ERROR: Back end directory not found: $BackEndDir" -ForegroundColor Red
     exit 1
@@ -284,8 +310,22 @@ function Send-PattoolCommand {
     )
     $commandFile = Join-Path $DeployDir 'restart-pattool.command'
     $statusFile = Join-Path $DeployDir 'restart-pattool.status'
-    if (Test-Path $statusFile) { Remove-Item -LiteralPath $statusFile -Force }
-    Set-Content -LiteralPath $commandFile -Value $Command -Encoding ASCII
+    if (Test-Path -LiteralPath $statusFile) { Remove-Item -LiteralPath $statusFile -Force }
+    # The watcher deletes the command file after reading it. On the X: share,
+    # recreating that path can fail for a moment. Retry instead of aborting.
+    $utf8 = New-Object System.Text.UTF8Encoding $false
+    $written = $false
+    for ($try = 1; $try -le 10; $try++) {
+        try {
+            [System.IO.File]::WriteAllText($commandFile, $Command, $utf8)
+            $written = $true
+            break
+        } catch {
+            if ($try -eq 10) { throw }
+            Start-Sleep -Milliseconds 400
+        }
+    }
+    if (-not $written) { throw "Could not write $commandFile" }
     $deadline = (Get-Date).AddSeconds($TimeoutSec)
     do {
         if (Test-Path -LiteralPath $statusFile) {
