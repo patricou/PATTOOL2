@@ -6123,8 +6123,8 @@
     "VOLUME": "Volumen"
   },
   "DEEZER": {
-    "TITLE": "Deezer",
-    "TITLE_SHORT": "Deezer",
+    "TITLE": "DEEZER/YOUTUBE",
+    "TITLE_SHORT": "DEEZER/YOUTUBE",
     "SUBTITLE": "Listas, álbumes y avances de 30 segundos mediante la API pública de Deezer. La canción completa no está disponible.",
     "LIMIT_NOTE": "Avances limitados a 30 s: la canción completa no se ofrece. Escúchala en YouTube.",
     "SEARCH_PLACEHOLDER": "Canción, álbum, artista…",

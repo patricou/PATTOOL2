@@ -7298,8 +7298,8 @@
     "HELP_CLOSE": "Close"
   },
   "DEEZER": {
-    "TITLE": "Deezer",
-    "TITLE_SHORT": "Deezer",
+    "TITLE": "DEEZER/YOUTUBE",
+    "TITLE_SHORT": "DEEZER/YOUTUBE",
     "SUBTITLE": "Charts, albums and 30-second previews from the public Deezer API. The full track is not available.",
     "LIMIT_NOTE": "Previews limited to 30 s: the full track is not provided. Listen to it on YouTube.",
     "SEARCH_PLACEHOLDER": "Track, album, artist…",

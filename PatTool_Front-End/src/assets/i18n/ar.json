@@ -6114,8 +6114,8 @@
     "VOLUME": "مستوى الصوت"
   },
   "DEEZER": {
-    "TITLE": "Deezer",
-    "TITLE_SHORT": "Deezer",
+    "TITLE": "DEEZER/YOUTUBE",
+    "TITLE_SHORT": "DEEZER/YOUTUBE",
     "SUBTITLE": "قوائم التصنيف والألبومات ومقتطفات من 30 ثانية عبر واجهة Deezer العامة. المقطع الكامل غير متاح.",
     "LIMIT_NOTE": "المقتطفات محدودة بـ 30 ث: المقطع الكامل غير متوفر. استمع إليه على YouTube.",
     "SEARCH_PLACEHOLDER": "مقطع أو ألبوم أو فنان…",

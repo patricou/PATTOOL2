@@ -4,7 +4,6 @@
       <span class="dz-title-icon" aria-hidden="true"><img src="assets/images/deezer-logo.svg" alt="" /></span>
       <span class="pat-title-long">{{ 'DEEZER.TITLE' | translate }}</span>
       <span class="pat-title-short">{{ 'DEEZER.TITLE_SHORT' | translate }}</span>
-      <span class="dz-title-note">{{ 'DEEZER.LIMIT_NOTE' | translate }}</span>
     </span>
     <span class="dz-title-tools">
     <a
@@ -647,7 +646,7 @@
           </ng-container>
           <label
             class="dz-yt-lookup"
-            *ngIf="showTrackList"
+            *ngIf="showTrackList || listMode === 'concert'"
             [attr.title]="'DEEZER.YT_AUDIO_HINT' | translate">
             <i class="fa fa-headphones dz-yt-lookup-mark" aria-hidden="true"></i>
             <input

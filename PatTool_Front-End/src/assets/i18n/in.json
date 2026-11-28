@@ -6114,8 +6114,8 @@
     "VOLUME": "ध्वनि"
   },
   "DEEZER": {
-    "TITLE": "Deezer",
-    "TITLE_SHORT": "Deezer",
+    "TITLE": "DEEZER/YOUTUBE",
+    "TITLE_SHORT": "DEEZER/YOUTUBE",
     "SUBTITLE": "सार्वजनिक Deezer API से चार्ट, एल्बम और 30 सेकंड के अंश। पूरा गाना उपलब्ध नहीं है।",
     "LIMIT_NOTE": "अंश 30 सेकंड तक सीमित हैं: पूरा गाना नहीं दिया जाता। इसे YouTube पर सुनें।",
     "SEARCH_PLACEHOLDER": "गाना, एल्बम, कलाकार…",

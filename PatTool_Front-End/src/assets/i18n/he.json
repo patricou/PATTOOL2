@@ -6115,8 +6115,8 @@
     "VOLUME": "עוצמת קול"
   },
   "DEEZER": {
-    "TITLE": "Deezer",
-    "TITLE_SHORT": "Deezer",
+    "TITLE": "DEEZER/YOUTUBE",
+    "TITLE_SHORT": "DEEZER/YOUTUBE",
     "SUBTITLE": "מצעדים, אלבומים וקטעים של 30 שניות דרך ה-API הציבורי של Deezer. השיר המלא אינו זמין.",
     "LIMIT_NOTE": "קטעים מוגבלים ל-30 שנ׳: השיר המלא אינו מסופק. האזינו לו ב-YouTube.",
     "SEARCH_PLACEHOLDER": "שיר, אלבום, אמן…",

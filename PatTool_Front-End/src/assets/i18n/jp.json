@@ -6140,8 +6140,8 @@
     "VOLUME": "音量"
   },
   "DEEZER": {
-    "TITLE": "Deezer",
-    "TITLE_SHORT": "Deezer",
+    "TITLE": "DEEZER/YOUTUBE",
+    "TITLE_SHORT": "DEEZER/YOUTUBE",
     "SUBTITLE": "公開 Deezer API によるチャート、アルバム、30 秒の試聴です。曲の全体は提供されません。",
     "LIMIT_NOTE": "試聴は 30 秒までです。曲の全体は提供されません。YouTube でお聴きください。",
     "SEARCH_PLACEHOLDER": "曲、アルバム、アーティスト…",

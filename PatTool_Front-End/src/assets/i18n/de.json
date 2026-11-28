@@ -6121,8 +6121,8 @@
     "VOLUME": "Lautstärke"
   },
   "DEEZER": {
-    "TITLE": "Deezer",
-    "TITLE_SHORT": "Deezer",
+    "TITLE": "DEEZER/YOUTUBE",
+    "TITLE_SHORT": "DEEZER/YOUTUBE",
     "SUBTITLE": "Charts, Alben und 30-Sekunden-Ausschnitte über die öffentliche Deezer-API. Der ganze Titel ist nicht verfügbar.",
     "LIMIT_NOTE": "Ausschnitte auf 30 s begrenzt: der ganze Titel wird nicht bereitgestellt. Hören Sie ihn auf YouTube.",
     "SEARCH_PLACEHOLDER": "Titel, Album, Künstler…",

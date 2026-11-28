@@ -6115,8 +6115,8 @@
     "VOLUME": "Громкость"
   },
   "DEEZER": {
-    "TITLE": "Deezer",
-    "TITLE_SHORT": "Deezer",
+    "TITLE": "DEEZER/YOUTUBE",
+    "TITLE_SHORT": "DEEZER/YOUTUBE",
     "SUBTITLE": "Чарты, альбомы и 30-секундные фрагменты через открытый API Deezer. Трек целиком недоступен.",
     "LIMIT_NOTE": "Фрагменты не длиннее 30 с: трек целиком не предоставляется. Слушайте его на YouTube.",
     "SEARCH_PLACEHOLDER": "Трек, альбом, исполнитель…",

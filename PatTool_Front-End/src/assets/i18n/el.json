@@ -6137,8 +6137,8 @@
     "VOLUME": "Ένταση"
   },
   "DEEZER": {
-    "TITLE": "Deezer",
-    "TITLE_SHORT": "Deezer",
+    "TITLE": "DEEZER/YOUTUBE",
+    "TITLE_SHORT": "DEEZER/YOUTUBE",
     "SUBTITLE": "Κατατάξεις, άλμπουμ και αποσπάσματα 30 δευτερολέπτων μέσω του δημόσιου API της Deezer. Το πλήρες κομμάτι δεν είναι διαθέσιμο.",
     "LIMIT_NOTE": "Αποσπάσματα έως 30 δευτ.: το πλήρες κομμάτι δεν παρέχεται. Ακούστε το στο YouTube.",
     "SEARCH_PLACEHOLDER": "Κομμάτι, άλμπουμ, καλλιτέχνης…",

@@ -6116,8 +6116,8 @@
     "VOLUME": "音量"
   },
   "DEEZER": {
-    "TITLE": "Deezer",
-    "TITLE_SHORT": "Deezer",
+    "TITLE": "DEEZER/YOUTUBE",
+    "TITLE_SHORT": "DEEZER/YOUTUBE",
     "SUBTITLE": "通过 Deezer 公开接口浏览排行榜、专辑和 30 秒试听。不提供完整曲目。",
     "LIMIT_NOTE": "试听最长 30 秒，不提供完整曲目。请在 YouTube 上收听。",
     "SEARCH_PLACEHOLDER": "曲目、专辑、艺人…",
