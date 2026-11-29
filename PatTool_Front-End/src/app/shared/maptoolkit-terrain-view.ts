@@ -409,8 +409,8 @@ export class MaptoolkitTerrainView {
 	private freeZoom = false;
 	/** holdCenterOnGround's jump fires moveend. Don't seat the camera again from that event. */
 	private seatingGround = false;
-	/** Seat once at the start of a zoom, not when a drag is released. */
-	private zoomSeatArmed = false;
+	/** zoomend seat is running. Ignore the zoomend it fires itself. */
+	private detailSeating = false;
 	/** A finger is down: compass and phone-tilt must not jump the camera. */
 	private gesturing = false;
 	private touchBearingLocked = false;
@@ -502,6 +502,7 @@ export class MaptoolkitTerrainView {
 		/*
 		 * Refuse a closer zoom that would put the camera through the slope.
 		 * Applied with the gesture, so the wheel stops on the terrain instead of jumping back afterwards.
+		 * Altitude is not corrected here: doing it on each wheel frame jumps the camera.
 		 */
 		map.setTransformCameraUpdate((next) => {
 			const hold = this.holdView;
@@ -588,22 +589,11 @@ export class MaptoolkitTerrainView {
 			this.hooks?.onMoveEnd?.();
 			this.scheduleElevationColors();
 		});
-		/*
-		 * Seating on mouse-up shifts the picture a little. Do it on the first
-		 * zoom step instead, so a plain drag stays where it was released and
-		 * the closer zoom still starts from the ground.
-		 */
-		map.on('zoomstart', () => {
-			if (this.map === map && !this.seatingGround) {
-				this.zoomSeatArmed = true;
-			}
-		});
-		map.on('zoom', () => {
-			if (this.map !== map || this.seatingGround || !this.zoomSeatArmed) {
+		map.on('zoomend', () => {
+			if (this.map !== map || this.detailSeating) {
 				return;
 			}
-			this.zoomSeatArmed = false;
-			this.holdCenterOnGround();
+			this.seatDetailAfterZoom();
 		});
 		map.on('rotate', () => {
 			if (this.map !== map) {
@@ -1191,6 +1181,7 @@ export class MaptoolkitTerrainView {
 	private applyStyleExtras(map: MlMap): void {
 		this.enableTerrain(map);
 		this.keepBuildingsFlat(map);
+		this.sharpenCloseRelief(map);
 		this.applyTrailOverlays(map);
 		this.ensureOverlayLayers(map);
 		if (!this.controlsAdded) {
@@ -1204,6 +1195,36 @@ export class MaptoolkitTerrainView {
 		this.applyFit();
 		this.restoreOpeningView();
 		this.holdCenterOnGround();
+	}
+
+	/**
+	 * The rock raster stops at zoom 14 and the soft hillshades at 15.
+	 * Closer than that they only enlarge the same pixels over the sharper relief.
+	 */
+	private sharpenCloseRelief(map: MlMap): void {
+		for (const layer of map.getStyle()?.layers ?? []) {
+			if (!map.getLayer(layer.id)) {
+				continue;
+			}
+			const source = 'source' in layer ? String(layer.source ?? '') : '';
+			try {
+				if (layer.id === 'nature_rocks') {
+					map.setPaintProperty(layer.id, 'raster-opacity', [
+						'interpolate', ['linear'], ['zoom'],
+						12, 0.45,
+						13.2, 0
+					]);
+				} else if (layer.type === 'hillshade' && source.includes('blur')) {
+					map.setPaintProperty(layer.id, 'hillshade-opacity' as never, [
+						'interpolate', ['linear'], ['zoom'],
+						12, 1,
+						13.5, 0
+					] as never);
+				}
+			} catch {
+				/* this style has no such paint property */
+			}
+		}
 	}
 
 	/**
@@ -2410,6 +2431,7 @@ export class MaptoolkitTerrainView {
 		try {
 			this.enableTerrain(map);
 			this.keepBuildingsFlat(map);
+			this.sharpenCloseRelief(map);
 			this.applyTrailOverlays(map);
 			this.ensureOverlayLayers(map);
 			this.applyTraces();
@@ -2597,6 +2619,65 @@ export class MaptoolkitTerrainView {
 	 * Put the orbit on the ground under the look-at point without sliding the picture.
 	 * A plain elevation change on a pitched view jumps the map sideways.
 	 */
+	/**
+	 * After the wheel has finished, align zoom with the rock actually in view.
+	 * The camera stays where the wheel left it, so the framing does not jump.
+	 * A correction that would move the camera is discarded.
+	 */
+	private seatDetailAfterZoom(): void {
+		const map = this.map as (MlMap & {
+			terrain?: unknown;
+			transform?: {
+				recalculateZoomAndCenter: (terrain?: unknown) => void;
+				getCameraLngLat: () => { lng: number; lat: number };
+				getCameraAltitude: () => number;
+			};
+		}) | null;
+		const transform = map?.transform;
+		if (!map?.terrain || !transform?.recalculateZoomAndCenter || !transform.getCameraLngLat || !transform.getCameraAltitude) {
+			return;
+		}
+		if (this.seatingGround || this.detailSeating || this.gesturing) {
+			return;
+		}
+		const center = map.getCenter();
+		const ground = this.groundElevation(center.lng, center.lat);
+		if (ground == null) {
+			return;
+		}
+		const elevation = map.getCenterElevation();
+		const agl = Math.abs(transform.getCameraAltitude() - elevation);
+		if (Math.abs(elevation - ground) < Math.max(30, agl * 0.12)) {
+			return;
+		}
+		const camBefore = transform.getCameraLngLat();
+		const altBefore = transform.getCameraAltitude();
+		const before = {
+			lng: center.lng,
+			lat: center.lat,
+			zoom: map.getZoom(),
+			pitch: map.getPitch(),
+			bearing: map.getBearing(),
+			elevation
+		};
+		this.detailSeating = true;
+		try {
+			transform.recalculateZoomAndCenter(map.terrain);
+			const camAfter = transform.getCameraLngLat();
+			const altAfter = transform.getCameraAltitude();
+			const zoom = map.getZoom();
+			const moved = metersBetween(camBefore.lat, camBefore.lng, camAfter.lat, camAfter.lng) > 25
+				|| Math.abs(altAfter - altBefore) > 25;
+			if (moved || !Number.isFinite(zoom) || zoom < 0 || zoom > MAX_ZOOM) {
+				this.jumpLocked(before);
+			}
+		} catch {
+			this.jumpLocked(before);
+		} finally {
+			this.detailSeating = false;
+		}
+	}
+
 	private seatCameraOnRelief(): boolean {
 		const map = this.map as (MlMap & {
 			terrain?: unknown;
