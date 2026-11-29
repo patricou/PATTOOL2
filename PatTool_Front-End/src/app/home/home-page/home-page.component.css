@@ -51,13 +51,30 @@
 }
 
 :host .pat-title-subtitle {
-	font-family: "Open Sans", sans-serif;
-	font-size: 0.9rem;
+	--pat-restart-ink: var(--pat-title-accent, #8ad8ff);
+	font-family: Consolas, "Courier New", Courier, monospace;
+	font-size: 0.72rem;
 	font-weight: 400;
 	line-height: 1.2;
-	color: #fff;
-	opacity: 0.9;
+	letter-spacing: 0.01em;
+	text-align: left;
+	margin: 0.2rem 0 0;
+	color: color-mix(in srgb, var(--pat-restart-ink) 70%, white);
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+	opacity: 1;
 }
+
+/* Same digit, same skin color as the PATTOOL title. */
+:host .pat-title-subtitle [data-tone="0"] { color: var(--pat-restart-ink); }
+:host .pat-title-subtitle [data-tone="1"] { color: color-mix(in srgb, var(--pat-restart-ink) 70%, white); }
+:host .pat-title-subtitle [data-tone="2"] { color: var(--title-btn-border, hsl(from var(--pat-restart-ink) calc(h + 18) s calc(l + 6))); }
+:host .pat-title-subtitle [data-tone="3"] { color: var(--menu-accent, hsl(from var(--pat-restart-ink) calc(h - 16) s calc(l + 4))); }
+:host .pat-title-subtitle [data-tone="4"] { color: color-mix(in srgb, var(--pat-restart-ink) 58%, var(--title-btn-fg, white)); }
+:host .pat-title-subtitle [data-tone="5"] { color: color-mix(in srgb, var(--menu-accent, var(--pat-restart-ink)) 64%, var(--pat-restart-ink)); }
+:host .pat-title-subtitle [data-tone="6"] { color: hsl(from var(--pat-restart-ink) calc(h + 24) s calc(l + 8)); }
+:host .pat-title-subtitle [data-tone="7"] { color: hsl(from var(--pat-restart-ink) calc(h - 20) s calc(l - 4)); }
+:host .pat-title-subtitle [data-tone="8"] { color: color-mix(in srgb, var(--pat-restart-ink) 78%, var(--title-btn-border, white)); }
+:host .pat-title-subtitle [data-tone="9"] { color: hsl(from var(--pat-restart-ink) calc(h + 10) s calc(l + 14)); }
 
 .home-dash {
 	flex: none;
@@ -78,6 +95,16 @@
 	align-items: center;
 	width: 100%;
 	gap: 0.75rem;
+}
+
+.home-title-side {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-self: start;
+	min-width: 0;
+	position: relative;
+	z-index: 8;
 }
 
 .home-title-copy {

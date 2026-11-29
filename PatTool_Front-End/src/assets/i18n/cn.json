@@ -1194,7 +1194,8 @@
       "NEWS": "新闻",
       "NEWS_EMPTY": "没有标题",
       "SCROLL": "滚动页面",
-      "NOTES": "笔记"
+      "NOTES": "笔记",
+      "RESTARTED": "重启于 {{when}}"
     }
   },
   "LINKS": {

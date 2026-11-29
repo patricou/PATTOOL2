@@ -1194,7 +1194,8 @@
       "NEWS": "ニュース",
       "NEWS_EMPTY": "見出しはありません",
       "SCROLL": "ページをスクロール",
-      "NOTES": "メモ"
+      "NOTES": "メモ",
+      "RESTARTED": "{{when}} に再起動"
     }
   },
   "LINKS": {

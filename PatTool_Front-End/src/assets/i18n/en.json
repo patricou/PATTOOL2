@@ -2081,7 +2081,8 @@
       "NEWS": "News",
       "NEWS_EMPTY": "No headlines",
       "SCROLL": "Scroll the page",
-      "NOTES": "Notes"
+      "NOTES": "Notes",
+      "RESTARTED": "Restarted {{when}}"
     }
   },
   "LINKS": {

@@ -444,6 +444,15 @@ export class ApiService {
     return this.authHeaders(false);
   }
 
+  /** ISO-8601 instant when this PATTOOL process last started. */
+  getServerStartedAt(): Observable<string | null> {
+    return this.getHeaderWithToken().pipe(
+      switchMap(headers => this._http.get<{ startedAt?: string }>(this.API_URL + 'system/ping', { headers })),
+      map(body => body?.startedAt || null),
+      catchError(() => of(null))
+    );
+  }
+
   private authHeaders(redirectOnFailure: boolean): Observable<HttpHeaders> {
     return from(this._keycloakService.getToken({ redirectOnFailure })).pipe(
       map((token: string) => {

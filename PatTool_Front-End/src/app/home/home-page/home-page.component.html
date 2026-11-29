@@ -1,5 +1,6 @@
 <div class="pat-title" [class.radio-title--menu-open]="skinMenuOpen || langOpen">
 	<div class="home-title-bar">
+		<div class="home-title-side">
 		<div class="home-lang">
 			<button type="button" class="home-lang-btn" (click)="toggleLang($event)"
 			        [attr.aria-expanded]="langOpen" aria-haspopup="listbox"
@@ -16,12 +17,13 @@
 				</button>
 			</div>
 		</div>
+			<p class="pat-title-subtitle mb-0" #dashNow></p>
+		</div>
 		<div class="home-title-copy">
 			<h2 class="home-title">
 				<span class="visually-hidden">{{ 'HOME.DASHBOARD.TITLE' | translate }}</span>
 				<app-pattool-ascii></app-pattool-ascii>
 			</h2>
-			<p class="pat-title-subtitle mb-0" #dashNow></p>
 		</div>
 		<div class="home-tools">
 		<span class="radio-skin-picker">

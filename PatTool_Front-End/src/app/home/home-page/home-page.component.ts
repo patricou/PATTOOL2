@@ -340,6 +340,7 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 			this.writeNowLabel();
 			this.refresh(false);
 		}));
+		this.loadStartedAt();
 		this.restoreClock();
 		this.restoreSkin();
 		window.addEventListener('patradiolook', this.onSharedSkin);
@@ -556,7 +557,9 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 		this.cacheEpoch = ++this.cache.epoch;
 		this.inflight = 0;
 		this.paintRefreshing();
-		this.writeNowLabel();
+		if (shuffleClock) {
+			this.loadStartedAt();
+		}
 		this.loadWeather(gen);
 		this.loadUser();
 		this.loadAgenda(gen);
@@ -716,27 +719,61 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 		this.zone.runOutsideAngular(() => this.armNowLabel());
 	}
 
-	/** The minute string is written on the node. A template binding changes during the dev-mode check and throws NG0100. */
+	/** JVM start of the running PATTOOL process. Null until the ping answers. */
+	private startedAtMs: number | null = null;
+
+	private loadStartedAt(): void {
+		this.subs.add(this.api.getServerStartedAt().pipe(
+			take(1),
+			catchError(() => of(null))
+		).subscribe((iso) => {
+			const ms = iso ? Date.parse(iso) : NaN;
+			this.startedAtMs = Number.isNaN(ms) ? null : ms;
+			this.zone.runOutsideAngular(() => this.writeNowLabel());
+		}));
+	}
+
+	/** Restart time, painted on the node. A template binding changes during the dev-mode check and throws NG0100. */
 	private writeNowLabel(): void {
 		const el = this.dashNow?.nativeElement;
 		if (!el || this.destroyed) {
 			return;
 		}
-		const next = new Intl.DateTimeFormat(this.localeTag(), {
-			weekday: 'long',
-			day: 'numeric',
-			month: 'long',
-			hour: '2-digit',
-			minute: '2-digit'
-		}).format(new Date());
-		if (el.textContent !== next) {
-			el.textContent = next;
+		const next = this.restartCaption();
+		if (el.dataset['caption'] !== next) {
+			el.dataset['caption'] = next;
+			el.setAttribute('aria-label', next);
+			el.replaceChildren();
+			for (const ch of next) {
+				if (ch >= '0' && ch <= '9') {
+					const span = document.createElement('span');
+					span.dataset['tone'] = ch;
+					span.textContent = ch;
+					el.appendChild(span);
+				} else {
+					el.appendChild(document.createTextNode(ch));
+				}
+			}
 		}
 		const day = new Date().toDateString();
 		if (this.sunKey && !this.sunKey.endsWith(`|${day}`)) {
 			this.zone.run(() => this.refreshSunTimes());
 			this.cdr.markForCheck();
 		}
+	}
+
+	private restartCaption(): string {
+		if (this.startedAtMs == null) {
+			return '';
+		}
+		const when = new Intl.DateTimeFormat(this.localeTag(), {
+			weekday: 'long',
+			day: 'numeric',
+			month: 'long',
+			hour: '2-digit',
+			minute: '2-digit'
+		}).format(new Date(this.startedAtMs));
+		return this.translate.instant('HOME.DASHBOARD.RESTARTED', { when });
 	}
 
 	private armNowLabel(): void {

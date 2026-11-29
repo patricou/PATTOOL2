@@ -1195,7 +1195,8 @@
       "NEWS": "Notizie",
       "NEWS_EMPTY": "Nessun titolo",
       "SCROLL": "Scorri la pagina",
-      "NOTES": "Note"
+      "NOTES": "Note",
+      "RESTARTED": "Riavviato il {{when}}"
     }
   },
   "LINKS": {

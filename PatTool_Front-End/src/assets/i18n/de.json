@@ -1195,7 +1195,8 @@
       "NEWS": "Nachrichten",
       "NEWS_EMPTY": "Keine Schlagzeilen",
       "SCROLL": "Seite scrollen",
-      "NOTES": "Notizen"
+      "NOTES": "Notizen",
+      "RESTARTED": "Neugestartet am {{when}}"
     }
   },
   "LINKS": {

@@ -2081,7 +2081,8 @@
       "NEWS": "Actus",
       "NEWS_EMPTY": "Pas de titres",
       "SCROLL": "Faire défiler la page",
-      "NOTES": "Notes"
+      "NOTES": "Notes",
+      "RESTARTED": "Redémarré le {{when}}"
     }
   },
   "IOT": {
