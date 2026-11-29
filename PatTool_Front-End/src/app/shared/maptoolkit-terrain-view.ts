@@ -407,6 +407,10 @@ export class MaptoolkitTerrainView {
 	private attractionCursorOn = false;
 	/** Pinch zoom must not be pulled back by the slope guard mid-gesture. */
 	private freeZoom = false;
+	/** holdCenterOnGround's jump fires moveend. Don't seat the camera again from that event. */
+	private seatingGround = false;
+	/** Seat once at the start of a zoom, not when a drag is released. */
+	private zoomSeatArmed = false;
 	/** A finger is down: compass and phone-tilt must not jump the camera. */
 	private gesturing = false;
 	private touchBearingLocked = false;
@@ -490,6 +494,11 @@ export class MaptoolkitTerrainView {
 			}
 		});
 		map.dragPan.enable(RELIEF_DRAG_PAN);
+		/*
+		 * MapLibre's mouse-wheel rate is 1/450: one notch moves about 0.15 zoom.
+		 * 1/100 is about half a level per notch, in both directions.
+		 */
+		map.scrollZoom.setWheelZoomRate(1 / 100);
 		/*
 		 * Refuse a closer zoom that would put the camera through the slope.
 		 * Applied with the gesture, so the wheel stops on the terrain instead of jumping back afterwards.
@@ -578,6 +587,23 @@ export class MaptoolkitTerrainView {
 			this.layoutReliefMarkers();
 			this.hooks?.onMoveEnd?.();
 			this.scheduleElevationColors();
+		});
+		/*
+		 * Seating on mouse-up shifts the picture a little. Do it on the first
+		 * zoom step instead, so a plain drag stays where it was released and
+		 * the closer zoom still starts from the ground.
+		 */
+		map.on('zoomstart', () => {
+			if (this.map === map && !this.seatingGround) {
+				this.zoomSeatArmed = true;
+			}
+		});
+		map.on('zoom', () => {
+			if (this.map !== map || this.seatingGround || !this.zoomSeatArmed) {
+				return;
+			}
+			this.zoomSeatArmed = false;
+			this.holdCenterOnGround();
 		});
 		map.on('rotate', () => {
 			if (this.map !== map) {
@@ -2563,10 +2589,30 @@ export class MaptoolkitTerrainView {
 		}
 	}
 
+	/**
+	 * Orbit altitude to put back on the terrain. Null when the camera is already there,
+	 * or when the DEM for this point is not loaded yet.
+	 */
+	/**
+	 * Put the orbit on the ground under the look-at point without sliding the picture.
+	 * A plain elevation change on a pitched view jumps the map sideways.
+	 */
+	private seatCameraOnRelief(): boolean {
+		const map = this.map as (MlMap & {
+			terrain?: unknown;
+			transform?: { recalculateZoomAndCenter: (terrain?: unknown) => void };
+		}) | null;
+		if (!map?.terrain || !map.transform?.recalculateZoomAndCenter) {
+			return false;
+		}
+		map.transform.recalculateZoomAndCenter(map.terrain);
+		return true;
+	}
+
 	/** After a style reload the center drops back to sea level. Lift it once the DEM is available. */
 	private holdCenterOnGround(): void {
 		const map = this.map;
-		if (!map) {
+		if (!map || this.seatingGround) {
 			return;
 		}
 		const center = map.getCenter();
@@ -2579,14 +2625,21 @@ export class MaptoolkitTerrainView {
 		if (Math.abs(map.getCenterElevation() - elevation) < 2) {
 			return;
 		}
-		this.jumpLocked({
-			lng: center.lng,
-			lat: center.lat,
-			zoom: map.getZoom(),
-			pitch: map.getPitch(),
-			bearing: map.getBearing(),
-			elevation
-		});
+		this.seatingGround = true;
+		try {
+			if (!this.seatCameraOnRelief()) {
+				this.jumpLocked({
+					lng: center.lng,
+					lat: center.lat,
+					zoom: map.getZoom(),
+					pitch: map.getPitch(),
+					bearing: map.getBearing(),
+					elevation
+				});
+			}
+		} finally {
+			this.seatingGround = false;
+		}
 	}
 
 	private flushPendingGround(): void {
@@ -2608,14 +2661,16 @@ export class MaptoolkitTerrainView {
 		if (Math.abs(map.getCenterElevation() - elevation) < 2) {
 			return;
 		}
-		this.jumpLocked({
-			lng: pending.lng,
-			lat: pending.lat,
-			zoom: map.getZoom(),
-			pitch: map.getPitch(),
-			bearing: map.getBearing(),
-			elevation
-		});
+		if (!this.seatCameraOnRelief()) {
+			this.jumpLocked({
+				lng: pending.lng,
+				lat: pending.lat,
+				zoom: map.getZoom(),
+				pitch: map.getPitch(),
+				bearing: map.getBearing(),
+				elevation
+			});
+		}
 	}
 
 	private groundElevation(lng: number, lat: number): number | null {

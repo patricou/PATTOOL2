@@ -84,6 +84,23 @@ class WikiProxyServiceTest {
     }
 
     @Test
+    void panoramaxStoragePictureIsReadThroughTheCatalog() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        assertEquals(
+                "https://panoramax.openstreetmap.fr/derivates/a/sd.jpg",
+                WikiProxyService.panoramaxImage(mapper.readTree("""
+                        {"id":"85f181e0-9a75-44bb-b3ef-7d26f157b620","assets":{"sd":{"href":"https://panoramax.openstreetmap.fr/derivates/a/sd.jpg"}}}
+                        """)));
+        assertEquals(
+                "https://api.panoramax.xyz/api/pictures/85f181e0-9a75-44bb-b3ef-7d26f157b620/sd.jpg",
+                WikiProxyService.panoramaxImage(mapper.readTree("""
+                        {"id":"85f181e0-9a75-44bb-b3ef-7d26f157b620","assets":{"sd":{"href":"https://panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net/derivates/a/sd.jpg"}}}
+                        """)));
+        assertEquals("", WikiProxyService.panoramaxImage(mapper.readTree(
+                "{\"id\":\"not-a-picture\",\"assets\":{\"sd\":{\"href\":\"https://evil.example/a.jpg\"}}}")));
+    }
+
+    @Test
     void commonsKeepsAPhotographAndDropsAMap() {
         assertTrue(WikiProxyService.scenicCommonsFile(
                 "File:Scenic view form the Crêt de la Goutte - panoramio (7).jpg"));

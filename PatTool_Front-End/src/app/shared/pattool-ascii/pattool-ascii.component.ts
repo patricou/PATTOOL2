@@ -15,18 +15,27 @@ const ROWS = GLYPH['P'].length;
 
 interface DigitCell {
 	ch: string;
-	/** Digit 0–9, so the same figure always wears the same skin color. */
+	/** Ink cell. Spaces stay blank so the letter shapes hold. */
+	on: boolean;
+	/** Digit 0–9, a slot in the active skin palette. */
 	tone: number | null;
 }
+
+const DIGITS = '0123456789';
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 function buildLines(): DigitCell[][] {
 	const rows: DigitCell[][] = [];
 	for (let row = 0; row < ROWS; row++) {
 		const text = [...WORD].map((ch) => GLYPH[ch][row]).join(' ');
-		rows.push([...text].map((ch) => ({
-			ch,
-			tone: ch >= '0' && ch <= '9' ? Number(ch) : null
-		})));
+		rows.push([...text].map((ch) => {
+			const on = ch >= '0' && ch <= '9';
+			return {
+				ch: on ? ch : ' ',
+				on,
+				tone: on ? Number(ch) : null
+			};
+		}));
 	}
 	return rows;
 }
@@ -88,6 +97,9 @@ export class PattoolAsciiComponent implements AfterViewInit, OnDestroy {
 	readonly lines = buildLines();
 	readonly faces = FACES;
 
+	/** Same ink cell on every slab, so a change stays solid through the thickness. */
+	private ink: HTMLElement[][] = [];
+	private flickerAt = 0;
 	private frame = 0;
 	private yaw = -24;
 	private pitch = 12;
@@ -103,6 +115,7 @@ export class PattoolAsciiComponent implements AfterViewInit, OnDestroy {
 	ngAfterViewInit(): void {
 		const reduce = typeof matchMedia === 'function'
 			&& matchMedia('(prefers-reduced-motion: reduce)').matches;
+		this.seed();
 		if (reduce) {
 			this.paint();
 			return;
@@ -116,6 +129,7 @@ export class PattoolAsciiComponent implements AfterViewInit, OnDestroy {
 				if (now >= this.nextSteer) {
 					this.steer(now);
 				}
+				this.flicker(now);
 				const facing = this.facingAmount();
 				const sign = this.yawSpeedAim < 0 ? -1 : 1;
 				const speedAim = sign * (4 + (1 - facing) * (Math.abs(this.yawSpeedAim) + 12));
@@ -156,6 +170,70 @@ export class PattoolAsciiComponent implements AfterViewInit, OnDestroy {
 		const fromBack = Math.abs(wrapped - 180);
 		const fromFace = Math.min(fromFront, fromBack);
 		return Math.max(0, 1 - fromFace / 52);
+	}
+
+	/** Paint the block once, then keep a handle on every copy of each ink cell. */
+	private seed(): void {
+		const root = this.spinRef?.nativeElement;
+		if (!root) {
+			return;
+		}
+		const faceList = root.querySelectorAll('.face');
+		const faces: HTMLElement[] = [];
+		for (let f = 0; f < faceList.length; f++) {
+			faces.push(faceList[f] as HTMLElement);
+		}
+		const perFace = faces.map((face) => {
+			const list = face.querySelectorAll('.cell');
+			const cells: HTMLElement[] = [];
+			for (let c = 0; c < list.length; c++) {
+				cells.push(list[c] as HTMLElement);
+			}
+			return cells;
+		});
+		const flat = this.lines.flat();
+		const count = perFace[0]?.length ?? 0;
+		this.ink = [];
+		for (let i = 0; i < count; i++) {
+			const model = flat[i];
+			const nodes = perFace.map((list) => list[i]).filter((node): node is HTMLElement => !!node);
+			if (!model?.on) {
+				for (const node of nodes) {
+					node.textContent = ' ';
+				}
+				continue;
+			}
+			const tone = String(model.tone ?? 0);
+			for (const node of nodes) {
+				node.textContent = model.ch;
+				node.dataset['tone'] = tone;
+			}
+			this.ink.push(nodes);
+		}
+	}
+
+	/** Swap a handful of glyphs for another digit or letter, and a new skin tone. */
+	private flicker(now: number): void {
+		if (now < this.flickerAt || !this.ink.length) {
+			return;
+		}
+		this.flickerAt = now + 150;
+		const picks = 10 + Math.floor(Math.random() * 8);
+		for (let k = 0; k < picks; k++) {
+			const nodes = this.ink[Math.floor(Math.random() * this.ink.length)];
+			const bag = Math.random() < 0.55 ? DIGITS : LETTERS;
+			const ch = bag[Math.floor(Math.random() * bag.length)];
+			let tone = Math.floor(Math.random() * 10);
+			const current = Number(nodes[0]?.dataset['tone']);
+			if (tone === current) {
+				tone = (tone + 1 + Math.floor(Math.random() * 9)) % 10;
+			}
+			const toneText = String(tone);
+			for (const node of nodes) {
+				node.textContent = ch;
+				node.dataset['tone'] = toneText;
+			}
+		}
 	}
 
 	private paint(): void {

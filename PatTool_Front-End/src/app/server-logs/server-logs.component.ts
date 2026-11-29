@@ -39,6 +39,7 @@ export class ServerLogsComponent implements OnInit, OnDestroy {
 
   logs: ServerLogFile[] = [];
   startedAtLabel = '';
+  restartCaption = '';
   directory = '';
   loading = false;
   error = '';
@@ -46,7 +47,9 @@ export class ServerLogsComponent implements OnInit, OnDestroy {
   newestFirst = true;
   filterText = '';
 
+  private startedAtIso = '';
   private refreshSub: Subscription | null = null;
+  private langSub: Subscription | null = null;
 
   constructor(
     private readonly http: HttpClient,
@@ -57,10 +60,12 @@ export class ServerLogsComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.load();
     this.refreshSub = timer(10000, 10000).subscribe(() => this.load(false));
+    this.langSub = this.translate.onLangChange.subscribe(() => this.paintRestart());
   }
 
   ngOnDestroy(): void {
     this.refreshSub?.unsubscribe();
+    this.langSub?.unsubscribe();
   }
 
   load(showSpinner = true): void {
@@ -79,7 +84,7 @@ export class ServerLogsComponent implements OnInit, OnDestroy {
       next: (body) => {
         this.loading = false;
         this.error = '';
-        this.startedAtLabel = body.startedAt ? this.formatWhen(body.startedAt) : '';
+        this.paintRestart(body.startedAt || '');
         this.directory = body.directory || '';
         const byId = new Map((body.logs || []).map((log) => [log.id, log]));
         this.logs = this.logOrder
@@ -204,6 +209,45 @@ export class ServerLogsComponent implements OnInit, OnDestroy {
     }
     const parsed = Date.parse(match[1].replace(' ', 'T').replace(',', '.'));
     return Number.isNaN(parsed) ? null : parsed;
+  }
+
+  private paintRestart(iso?: string): void {
+    if (iso !== undefined) {
+      this.startedAtIso = iso;
+    }
+    if (!this.startedAtIso) {
+      this.startedAtLabel = '';
+      this.restartCaption = '';
+      return;
+    }
+    this.startedAtLabel = this.formatWhen(this.startedAtIso);
+    const when = new Intl.DateTimeFormat(this.localeTag(), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      hour: '2-digit',
+      minute: '2-digit'
+    }).format(new Date(this.startedAtIso));
+    this.restartCaption = this.translate.instant('LOGS.RESTARTED', { when });
+  }
+
+  private localeTag(): string {
+    const lang = (this.translate.currentLang || this.translate.getDefaultLang() || 'fr').toLowerCase();
+    const map: Record<string, string> = {
+      fr: 'fr-FR',
+      en: 'en-GB',
+      de: 'de-DE',
+      es: 'es-ES',
+      it: 'it-IT',
+      ar: 'ar',
+      cn: 'zh-CN',
+      jp: 'ja-JP',
+      ru: 'ru-RU',
+      he: 'he',
+      el: 'el-GR',
+      in: 'hi-IN'
+    };
+    return map[lang] || lang;
   }
 
   private formatWhen(iso: string): string {

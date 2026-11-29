@@ -18,6 +18,8 @@ export type LeafletMapWheelZoomOptions = {
 	/** Shift + molette = rotation (trace viewer). */
 	shiftRotates?: boolean;
 	afterZoom?: (zoom: number) => void;
+	/** 1 keeps the shared map speed. The flat trace viewer uses less. */
+	speed?: number;
 };
 
 function normalizeMapWheelDelta(event: WheelEvent): number {
@@ -30,13 +32,20 @@ function normalizeMapWheelDelta(event: WheelEvent): number {
 	return event.deltaY / 0.9;
 }
 
-function applyMapWheelZoomFromDelta(delta: number, current: number, minZoom: number, maxZoom: number): number {
+function applyMapWheelZoomFromDelta(
+	delta: number,
+	current: number,
+	minZoom: number,
+	maxZoom: number,
+	speed = 1
+): number {
 	const baseStep = 0.55;
 	const multiplier = 0.1;
 	const dynamicStep = baseStep * (1 + current * multiplier);
 	const minStep = 0.28;
 	const maxStep = 2.6;
-	const step = Math.max(minStep, Math.min(maxStep, dynamicStep));
+	const pace = Number.isFinite(speed) && speed > 0 ? speed : 1;
+	const step = Math.max(minStep, Math.min(maxStep, dynamicStep)) * pace;
 
 	let next = current - delta * step;
 	if (next < minZoom) {
@@ -48,10 +57,41 @@ function applyMapWheelZoomFromDelta(delta: number, current: number, minZoom: num
 	return parseFloat(next.toFixed(3));
 }
 
+type ZoomHeldGrid = {
+	_tileZoom?: number;
+	_map?: L.Map;
+	_resetView: (event?: unknown) => void;
+	_setZoomTransforms: (center: L.LatLng, zoom: number) => void;
+};
+
+/**
+ * Leaflet stores the original _resetView when the layer is added, so replacing
+ * it on the instance does nothing. The prototype is what the zoom event calls.
+ * Same integer level: scale the tiles already on screen. A new level still loads.
+ */
+function holdSameLevelTiles(): void {
+	const proto = (L.GridLayer as unknown as { prototype: ZoomHeldGrid & { _traceWheelHoldsTiles?: boolean } }).prototype;
+	if (!proto || proto._traceWheelHoldsTiles || typeof proto._resetView !== 'function') {
+		return;
+	}
+	const original = proto._resetView;
+	proto._resetView = function (this: ZoomHeldGrid, event?: unknown) {
+		const map = this._map;
+		const zoom = map?.getZoom();
+		if (map && zoom != null && this._tileZoom === Math.round(zoom)) {
+			this._setZoomTransforms(map.getCenter(), zoom);
+			return;
+		}
+		return original.call(this, event);
+	};
+	proto._traceWheelHoldsTiles = true;
+}
+
 export function attachLeafletMapWheelZoom(
 	map: L.Map,
 	options: LeafletMapWheelZoomOptions = {}
 ): LeafletMapWheelZoomHandle {
+	holdSameLevelTiles();
 	let accum = 0;
 	let rafId: number | null = null;
 	const point = { x: 0, y: 0 };
@@ -67,7 +107,7 @@ export function attachLeafletMapWheelZoom(
 		const minZoom = map.getMinZoom();
 		const maxZoom = map.getMaxZoom();
 		const oldZoom = map.getZoom();
-		const newZoom = applyMapWheelZoomFromDelta(delta, oldZoom, minZoom, maxZoom);
+		const newZoom = applyMapWheelZoomFromDelta(delta, oldZoom, minZoom, maxZoom, options.speed);
 		if (Math.abs(newZoom - oldZoom) < 0.0005) {
 			return;
 		}

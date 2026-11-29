@@ -2,7 +2,7 @@
 	<div class="spin" #spin>
 		<div *ngFor="let face of faces" class="face" [class.face-front]="face.kind === 'front'" [class.face-back]="face.kind === 'back'" [class.face-side]="face.kind === 'side'" [style.transform]="face.transform" [style.filter]="face.filter">
 			<div class="line" *ngFor="let line of lines">
-				<span class="cell" *ngFor="let cell of line" [attr.data-tone]="cell.tone">{{ cell.ch }}</span>
+				<span class="cell" *ngFor="let cell of line" [class.is-ink]="cell.on"></span>
 			</div>
 		</div>
 	</div>

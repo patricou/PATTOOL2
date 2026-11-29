@@ -60,7 +60,7 @@
 	white-space: pre;
 }
 
-/* Same digit, same color. Every tone stays in the active skin. */
+/* Tone 0–9 stays inside the active skin. Glyphs cycle; the slot picks the color. */
 .cell[data-tone="0"] { color: var(--pat-ascii-ink); }
 .cell[data-tone="1"] { color: color-mix(in srgb, var(--pat-ascii-ink) 70%, white); }
 .cell[data-tone="2"] { color: var(--title-btn-border, hsl(from var(--pat-ascii-ink) calc(h + 18) s calc(l + 6))); }

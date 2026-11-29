@@ -218,11 +218,20 @@ function placeGlCover(layer: GlLayer): void {
 	const canvasSize = size.multiplyBy(1 + (layer.options.padding ?? 0) * 2);
 	const center = map.containerPointToLayerPoint(size.divideBy(2));
 	const topLeft = center.subtract(canvasSize.divideBy(2)).round();
-	L.DomUtil.setPosition(container, topLeft);
 	const leafletBearing = map.getBearing?.() ?? 0;
 	const upright = Number.isFinite(leafletBearing) ? -leafletBearing : 0;
+	/*
+	 * left/top, not a translate. On Windows Chrome a CSS transform on the
+	 * WebGL canvas's parent clears the picture for one frame, so every wheel
+	 * notch blinks. Rotation still uses a transform, and it stays constant
+	 * while only the zoom changes.
+	 */
+	container.style.position = 'absolute';
+	container.style.left = `${topLeft.x}px`;
+	container.style.top = `${topLeft.y}px`;
+	container.style.margin = '0';
 	container.style.transformOrigin = '50% 50%';
-	container.style.transform = `translate3d(${topLeft.x}px, ${topLeft.y}px, 0) rotate(${upright}deg)`;
+	container.style.transform = Math.abs(upright) > 0.05 ? `rotate(${upright}deg)` : 'none';
 	const blendOpacity = (layer as GlLayer & { _blendOpacity?: number })._blendOpacity;
 	if (blendOpacity != null) {
 		applyGlLayerOpacity(layer, blendOpacity);
@@ -349,9 +358,18 @@ function syncGlLayer(layer: GlLayer): void {
 		return;
 	}
 	layer._zooming = false;
+	const container = layer._container;
+	const width = container?.style.width ?? '';
+	const height = container?.style.height ?? '';
 	layer._resizeContainer?.();
 	clearGlCanvasTransform(layer);
-	layer._glMap.resize();
+	/*
+	 * resize() clears the WebGL canvas and stops the camera. On a zoom the
+	 * container size does not change, so calling it once per wheel notch blinks.
+	 */
+	if (!container || container.style.width !== width || container.style.height !== height) {
+		layer._glMap.resize();
+	}
 	layer._update?.();
 	clearGlCanvasTransform(layer);
 }

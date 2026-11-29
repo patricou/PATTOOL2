@@ -3465,6 +3465,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 		this.mapWheelZoom = attachLeafletMapWheelZoom(this.map, {
 			shiftRotates: true,
+			speed: 0.5,
 			afterZoom: (zoom) => {
 				this.currentZoom = zoom;
 				this.scheduleTraceViewerCdr();
@@ -6760,17 +6761,29 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	private loadEquirectImage(url: string): Promise<HTMLImageElement> {
-		return this.panoBlob(url).then((blob) => new Promise<HTMLImageElement>((resolve, reject) => {
-			const objectUrl = URL.createObjectURL(blob);
+		return this.panoBlob(url)
+			.then((blob) => this.decodePanoImage(URL.createObjectURL(blob), false))
+			.catch(() => this.decodePanoImage(url, true));
+	}
+
+	/** The proxy keeps Mapillary readable. Panoramax also allows the page to read the JPEG itself. */
+	private decodePanoImage(src: string, crossOrigin: boolean): Promise<HTMLImageElement> {
+		return new Promise<HTMLImageElement>((resolve, reject) => {
 			const image = new Image();
-			(image as HTMLImageElement & { objectUrl?: string }).objectUrl = objectUrl;
+			if (crossOrigin) {
+				image.crossOrigin = 'anonymous';
+			} else {
+				(image as HTMLImageElement & { objectUrl?: string }).objectUrl = src;
+			}
 			image.onload = () => resolve(image);
 			image.onerror = () => {
-				URL.revokeObjectURL(objectUrl);
+				if (!crossOrigin && src.startsWith('blob:')) {
+					URL.revokeObjectURL(src);
+				}
 				reject(new Error('pano'));
 			};
-			image.src = objectUrl;
-		}));
+			image.src = src;
+		});
 	}
 
 	private destroyEquirect(): void {

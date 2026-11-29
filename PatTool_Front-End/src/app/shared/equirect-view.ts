@@ -84,7 +84,13 @@ export class EquirectView {
 				this.releaseObjectUrl(image);
 				return;
 			}
-			this.upload(image);
+			try {
+				this.upload(image);
+			} catch {
+				this.releaseObjectUrl(image);
+				this.onError?.();
+				return;
+			}
 			this.releaseObjectUrl(image);
 			this.draw();
 		}).catch(() => {
@@ -186,7 +192,7 @@ export class EquirectView {
 		}
 		gl.bindTexture(gl.TEXTURE_2D, this.texture);
 		gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
-		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.textureSource(gl, image));
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -232,6 +238,25 @@ export class EquirectView {
 		]), gl.STATIC_DRAW);
 		(this.canvas as HTMLCanvasElement & { __equirectQuad?: WebGLBuffer }).__equirectQuad = buffer;
 		return buffer;
+	}
+
+	/** A full equirectangular frame is often wider than the GPU texture limit. */
+	private textureSource(gl: WebGLRenderingContext, image: HTMLImageElement): HTMLImageElement | HTMLCanvasElement {
+		const reported = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
+		const limit = Math.max(1024, Math.min(typeof reported === 'number' && reported > 0 ? reported : 4096, 4096));
+		if (image.width <= limit && image.height <= limit) {
+			return image;
+		}
+		const scale = limit / Math.max(image.width, image.height);
+		const canvas = document.createElement('canvas');
+		canvas.width = Math.max(1, Math.round(image.width * scale));
+		canvas.height = Math.max(1, Math.round(image.height * scale));
+		const ctx = canvas.getContext('2d');
+		if (!ctx) {
+			return image;
+		}
+		ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+		return canvas;
 	}
 
 	private releaseObjectUrl(image: HTMLImageElement): void {

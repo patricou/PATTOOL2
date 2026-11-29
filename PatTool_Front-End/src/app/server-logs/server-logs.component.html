@@ -9,6 +9,7 @@
       {{ 'LOGS.REFRESH' | translate }}
     </button>
   </div>
+  <p class="server-logs-restart" *ngIf="restartCaption">{{ restartCaption }}</p>
 </div>
 
 <div class="server-logs-page">

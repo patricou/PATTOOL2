@@ -81,6 +81,8 @@ public class WikiProxyService {
     private static final double WEB_MERCATOR_M = 20_037_508.342789244;
     /** Dashcam frames closer than this are the same view. */
     private static final double KARTAVIEW_SPACING_M = 15;
+    /** A street-level 360° JPEG stays under this. Larger files are refused. */
+    private static final int PANO_IMAGE_MAX_BYTES = 16_000_000;
 
     private static double photoRadius(Double requested) {
         if (requested == null || !Double.isFinite(requested) || requested < 10) {
@@ -759,11 +761,23 @@ public class WikiProxyService {
         return haversineMeters(lat, lng, coords.get(1).asDouble(), coords.get(0).asDouble());
     }
 
-    private static String panoramaxImage(JsonNode feature) {
+    /**
+     * Prefer the JPEG already hosted on a catalog we can read. Pictures stored on
+     * the instance's object storage are fetched through the catalog, which redirects
+     * to that file. A raw storage URL cannot be read into the 360° viewer.
+     */
+    static String panoramaxImage(JsonNode feature) {
         String sd = textOrEmpty(feature.path("assets").path("sd").path("href"));
         String thumb = textOrEmpty(feature.path("assets").path("thumb").path("href"));
         String chosen = sd.startsWith("https://") ? sd : thumb;
-        return panoramaxImageHost(chosen) ? chosen : "";
+        if (panoramaxImageHost(chosen)) {
+            return chosen;
+        }
+        String id = textOrEmpty(feature.get("id"));
+        if (id.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")) {
+            return "https://api.panoramax.xyz/api/pictures/" + id + "/sd.jpg";
+        }
+        return "";
     }
 
     /**
@@ -1636,12 +1650,13 @@ public class WikiProxyService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "image_host");
         }
         String current = url.trim();
+        String reason = "unreachable";
         try {
-            for (int hop = 0; hop < 3; hop++) {
+            for (int hop = 0; hop < 4; hop++) {
                 HttpURLConnection conn = (HttpURLConnection) URI.create(current).toURL().openConnection();
                 conn.setInstanceFollowRedirects(false);
-                conn.setConnectTimeout(4000);
-                conn.setReadTimeout(12000);
+                conn.setConnectTimeout(5000);
+                conn.setReadTimeout(20000);
                 conn.setRequestProperty("User-Agent", USER_AGENT);
                 conn.setRequestProperty("Accept", "image/*,*/*");
                 int status = conn.getResponseCode();
@@ -1649,17 +1664,20 @@ public class WikiProxyService {
                     String location = conn.getHeaderField("Location");
                     conn.disconnect();
                     if (!StringUtils.hasText(location)) {
+                        reason = "redirect";
                         break;
                     }
                     current = URI.create(current).resolve(location).toString();
                     // Panoramax answers on its API host, then redirects the JPEG to object storage.
                     if (!current.startsWith("https://") || !SsrfGuard.isPublicHttpUrl(current)) {
+                        reason = "redirect_blocked";
                         break;
                     }
                     continue;
                 }
                 if (status != 200) {
                     conn.disconnect();
+                    reason = "status " + status;
                     break;
                 }
                 String contentType = conn.getContentType() == null ? "" : conn.getContentType();
@@ -1669,16 +1687,20 @@ public class WikiProxyService {
                 }
                 byte[] bytes;
                 try (InputStream input = conn.getInputStream()) {
-                    bytes = input.readNBytes(8_000_001);
+                    bytes = input.readNBytes(PANO_IMAGE_MAX_BYTES + 1);
                 } finally {
                     conn.disconnect();
                 }
-                if (bytes.length < 32 || bytes.length > 8_000_000 || !contentType.startsWith("image/")) {
+                String sniffed = imageMediaType(bytes);
+                if (bytes.length < 32 || bytes.length > PANO_IMAGE_MAX_BYTES
+                        || (sniffed == null && !contentType.startsWith("image/"))) {
+                    reason = "type " + contentType + " bytes " + bytes.length;
                     break;
                 }
+                String usable = contentType.startsWith("image/") ? contentType : sniffed;
                 MediaType type = MediaType.IMAGE_JPEG;
                 try {
-                    type = MediaType.parseMediaType(contentType);
+                    type = MediaType.parseMediaType(usable);
                 } catch (Exception ignored) {
                     type = MediaType.IMAGE_JPEG;
                 }
@@ -1688,9 +1710,31 @@ public class WikiProxyService {
                         .body(bytes);
             }
         } catch (IOException | IllegalArgumentException e) {
-            log.warn("360 photo download failed");
+            reason = "io";
         }
+        log.warn("360 photo download failed ({})", reason);
         throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "image_download");
+    }
+
+    /** JPEG, PNG or WebP when the storage host does not send an image content type. */
+    private static String imageMediaType(byte[] bytes) {
+        if (bytes.length >= 3
+                && (bytes[0] & 0xff) == 0xff
+                && (bytes[1] & 0xff) == 0xd8
+                && (bytes[2] & 0xff) == 0xff) {
+            return "image/jpeg";
+        }
+        if (bytes.length >= 8
+                && (bytes[0] & 0xff) == 0x89
+                && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G') {
+            return "image/png";
+        }
+        if (bytes.length >= 12
+                && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
+                && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P') {
+            return "image/webp";
+        }
+        return null;
     }
 
     private static boolean proxiedPanoHost(String url) {
