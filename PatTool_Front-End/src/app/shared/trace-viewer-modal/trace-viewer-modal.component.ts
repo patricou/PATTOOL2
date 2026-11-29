@@ -7940,22 +7940,39 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	/**
+	 * leaflet-rotate met les tuiles dans `_rotatePane` (z-index 400).
+	 * Un pane créé sur le map pane (défaut Leaflet) reste derrière toute la carte plate,
+	 * donc rando, vélo, VTT, rail et ski n’apparaissent qu’en relief 3D.
+	 */
+	private rotatedTileParent(): HTMLElement | undefined {
+		const map = this.map as (L.Map & { _rotatePane?: HTMLElement }) | undefined;
+		return map?._rotatePane;
+	}
+
+	/** Pane frère des tuiles : au-dessus du fond, et qui tourne avec la carte. */
+	private ensureRotatedPane(name: string, zIndex: string): HTMLElement | null {
+		if (!this.map) {
+			return null;
+		}
+		const parent = this.rotatedTileParent();
+		let pane = this.map.getPane(name);
+		if (!pane) {
+			pane = this.map.createPane(name, parent);
+		} else if (parent && pane.parentElement !== parent) {
+			parent.appendChild(pane);
+		}
+		pane.style.zIndex = zIndex;
+		pane.style.pointerEvents = 'none';
+		return pane;
+	}
+
+	/**
 	 * The second map sits in its own pane, above the tile pane and below markers.
 	 * A WebGL canvas in the same pane as the first map stays opaque on top, so the
 	 * slider never shows through.
 	 */
 	private ensureBasemapBlendPane(): HTMLElement | null {
-		if (!this.map) {
-			return null;
-		}
-		const existing = this.map.getPane('basemapBlendPane');
-		if (existing) {
-			return existing;
-		}
-		const pane = this.map.createPane('basemapBlendPane');
-		pane.style.zIndex = '350';
-		pane.style.pointerEvents = 'none';
-		return pane;
+		return this.ensureRotatedPane('basemapBlendPane', '350');
 	}
 
 	private attachBlendLayer(layer: L.Layer): void {
@@ -8039,12 +8056,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	 * Sans ça, le curseur à fond sur la carte 2 cache les pistes et les itinéraires.
 	 */
 	private ensureTrailOverlayPane(): void {
-		if (!this.map || this.map.getPane('trailOverlayPane')) {
-			return;
-		}
-		const pane = this.map.createPane('trailOverlayPane');
-		pane.style.zIndex = '380';
-		pane.style.pointerEvents = 'none';
+		this.ensureRotatedPane('trailOverlayPane', '380');
 	}
 
 	/**

@@ -15,6 +15,54 @@
   z-index: 1;
 }
 
+/* Stays in the title's top-right corner while the page scrolls. */
+.server-logs-refresh {
+  --logs-refresh-inset: 2.85rem;
+  position: fixed;
+  top: calc(var(--navbar-offset, 60px) + var(--logs-refresh-inset));
+  right: 0.95rem;
+  z-index: 2;
+  background-color: rgba(15, 23, 42, 0.92);
+  border-color: rgba(248, 250, 252, 0.8);
+  color: #f8fafc;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35);
+}
+
+:host-context(body.pat-has-news-ticker) .server-logs-refresh {
+  top: calc(var(--navbar-offset, 60px) + var(--news-ticker-height, 64px) - 8px + var(--logs-refresh-inset));
+}
+
+:host-context(body.pat-has-currency-ticker) .server-logs-refresh {
+  top: calc(var(--navbar-offset, 60px) + var(--currency-ticker-height, 40px) - 8px + var(--logs-refresh-inset));
+}
+
+:host-context(body.pat-has-stock-ticker) .server-logs-refresh {
+  top: calc(var(--navbar-offset, 60px) + var(--stock-ticker-height, 40px) - 8px + var(--logs-refresh-inset));
+}
+
+:host-context(body.pat-has-news-ticker.pat-has-currency-ticker) .server-logs-refresh {
+  top: calc(var(--navbar-offset, 60px) + var(--news-ticker-height, 64px) + var(--currency-ticker-height, 40px) - 8px + var(--logs-refresh-inset));
+}
+
+:host-context(body.pat-has-news-ticker.pat-has-stock-ticker) .server-logs-refresh {
+  top: calc(var(--navbar-offset, 60px) + var(--news-ticker-height, 64px) + var(--stock-ticker-height, 40px) - 8px + var(--logs-refresh-inset));
+}
+
+:host-context(body.pat-has-currency-ticker.pat-has-stock-ticker) .server-logs-refresh {
+  top: calc(var(--navbar-offset, 60px) + var(--currency-ticker-height, 40px) + var(--stock-ticker-height, 40px) - 8px + var(--logs-refresh-inset));
+}
+
+:host-context(body.pat-has-news-ticker.pat-has-currency-ticker.pat-has-stock-ticker) .server-logs-refresh {
+  top: calc(var(--navbar-offset, 60px) + var(--news-ticker-height, 64px) + var(--currency-ticker-height, 40px) + var(--stock-ticker-height, 40px) - 8px + var(--logs-refresh-inset));
+}
+
+@media (max-width: 991.98px) {
+  .server-logs-refresh {
+    right: 1rem;
+    --logs-refresh-inset: 2.15rem;
+  }
+}
+
 .server-logs-meta {
   display: flex;
   flex-wrap: wrap;
