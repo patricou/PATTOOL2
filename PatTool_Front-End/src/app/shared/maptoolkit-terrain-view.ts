@@ -410,8 +410,14 @@ export class MaptoolkitTerrainView {
 	private revealTimer: number | null = null;
 	private releaseRotate: (() => void) | null = null;
 	private releaseTouch: (() => void) | null = null;
-	private attractionHoverAt = 0;
+	/** Point under the cursor, read once the pointer has stopped. */
+	private attractionHoverPoint: { x: number; y: number } | null = null;
+	private attractionHoverTimer: number | null = null;
+	/** How many times the hover read waited for the camera to finish moving. */
+	private attractionHoverWaits = 0;
 	private attractionCursorOn = false;
+	/** One layout of pins and station labels per frame while the camera moves. */
+	private markerLayoutFrame: number | null = null;
 	/** Pinch zoom must not be pulled back by the slope guard mid-gesture. */
 	private freeZoom = false;
 	/** holdCenterOnGround's jump fires moveend. Don't seat the camera again from that event. */
@@ -612,8 +618,7 @@ export class MaptoolkitTerrainView {
 				return;
 			}
 			this.hooks?.onZoom?.(map.getZoom());
-			this.layoutWeatherStations();
-			this.layoutReliefMarkers();
+			this.scheduleMarkerLayout();
 			this.hooks?.onMoveEnd?.();
 			this.scheduleElevationColors();
 			if (!this.autoRecalibrateAltitude || this.detailSeating || this.seatingGround) {
@@ -645,8 +650,7 @@ export class MaptoolkitTerrainView {
 				return;
 			}
 			this.syncBlendCamera();
-			this.layoutWeatherStations();
-			this.layoutReliefMarkers();
+			this.scheduleMarkerLayout();
 		});
 		map.on('click', (event) => {
 			if (this.map !== map) {
@@ -664,17 +668,22 @@ export class MaptoolkitTerrainView {
 			if (this.map !== map) {
 				return;
 			}
-			const now = Date.now();
-			if (now - this.attractionHoverAt < 80) {
-				return;
+			this.attractionHoverPoint = { x: event.point.x, y: event.point.y };
+			this.attractionHoverWaits = 0;
+			if (this.attractionHoverTimer != null) {
+				window.clearTimeout(this.attractionHoverTimer);
 			}
-			this.attractionHoverAt = now;
-			this.setAttractionCursor(this.attractionAt(event.point, 8) != null);
+			this.attractionHoverTimer = window.setTimeout(() => {
+				this.attractionHoverTimer = null;
+				this.resolveAttractionHover();
+			}, 160);
 		});
 		map.on('mouseout', () => {
-			if (this.map === map) {
-				this.setAttractionCursor(false);
+			if (this.map !== map) {
+				return;
 			}
+			this.cancelAttractionHover();
+			this.setAttractionCursor(false);
 		});
 		map.on('idle', () => {
 			if (this.map !== map) {
@@ -682,8 +691,7 @@ export class MaptoolkitTerrainView {
 			}
 			const waitingForGround = this.pendingGround != null;
 			this.flushPendingGround();
-			this.layoutWeatherStations();
-			this.layoutReliefMarkers();
+			this.scheduleMarkerLayout();
 			if (this.elevationColors && this.map && !this.map.getLayer(ELEVATION_COLOR_LAYER)) {
 				this.refreshElevationColors();
 			}
@@ -898,7 +906,7 @@ export class MaptoolkitTerrainView {
 		this.stationHover = onHover ?? null;
 		this.syncWeatherStationNodes();
 		this.layoutWeatherStations();
-		requestAnimationFrame(() => this.layoutWeatherStations());
+		this.scheduleMarkerLayout();
 	}
 
 	/**
@@ -1125,6 +1133,47 @@ export class MaptoolkitTerrainView {
 		return null;
 	}
 
+	/** The feature query stalls the GPU, so it runs once the pointer and the camera have stopped. */
+	private resolveAttractionHover(): void {
+		const map = this.map;
+		const point = this.attractionHoverPoint;
+		if (!map || !point) {
+			return;
+		}
+		if (this.gesturing || map.isMoving()) {
+			if (this.attractionHoverWaits < 25) {
+				this.attractionHoverWaits += 1;
+				this.attractionHoverTimer = window.setTimeout(() => this.resolveAttractionHover(), 80);
+			}
+			return;
+		}
+		this.attractionHoverWaits = 0;
+		this.setAttractionCursor(this.attractionAt(point, 8) != null);
+	}
+
+	private cancelAttractionHover(): void {
+		if (this.attractionHoverTimer != null) {
+			window.clearTimeout(this.attractionHoverTimer);
+			this.attractionHoverTimer = null;
+		}
+		this.attractionHoverPoint = null;
+		this.attractionHoverWaits = 0;
+	}
+
+	private scheduleMarkerLayout(): void {
+		if (this.markerLayoutFrame != null) {
+			return;
+		}
+		this.markerLayoutFrame = requestAnimationFrame(() => {
+			this.markerLayoutFrame = null;
+			if (!this.map) {
+				return;
+			}
+			this.layoutWeatherStations();
+			this.layoutReliefMarkers();
+		});
+	}
+
 	private setAttractionCursor(on: boolean): void {
 		if (this.attractionCursorOn === on) {
 			return;
@@ -1159,6 +1208,11 @@ export class MaptoolkitTerrainView {
 		this.releaseRotate = null;
 		this.releaseTouch?.();
 		this.releaseTouch = null;
+		this.cancelAttractionHover();
+		if (this.markerLayoutFrame != null) {
+			cancelAnimationFrame(this.markerLayoutFrame);
+			this.markerLayoutFrame = null;
+		}
 		this.setAttractionCursor(false);
 		this.gesturing = false;
 		this.freeZoom = false;

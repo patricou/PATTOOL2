@@ -7333,6 +7333,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 	/** Drop the pitched view. When `syncView` is set, the flat map keeps the 3D center and zoom. */
 	private stopRelief3d(syncView: boolean): void {
+		this.cancelReliefStationRetry();
 		if (!this.relief3d && !this.terrainView) {
 			return;
 		}
@@ -7501,8 +7502,17 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private reliefStationRetry: number | null = null;
 	private reliefStationRetryCount = 0;
 
+	private cancelReliefStationRetry(): void {
+		if (this.reliefStationRetry != null) {
+			window.clearTimeout(this.reliefStationRetry);
+			this.reliefStationRetry = null;
+		}
+		this.reliefStationRetryCount = 0;
+	}
+
 	private refreshReliefWeatherStations(): void {
 		if (!this.relief3d || !this.showWeatherStations || !this.terrainView) {
+			this.cancelReliefStationRetry();
 			return;
 		}
 		this.weatherStationMapLayer.setIgnoreLeafletMoves(true);

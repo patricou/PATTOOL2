@@ -31,9 +31,14 @@
            [class.map-has-blend-dock]="showBasemapBlend && isFullscreen && isMobileViewport">
         <div #mapContainer id="trace-viewer-map-container" class="map-container" aria-label="Track map"></div>
         <div class="trace-relief3d-host" [class.trace-relief3d-host--on]="relief3d" [attr.aria-hidden]="relief3d ? null : true"></div>
-        <div class="tv-map-scale" *ngIf="mapScaleLabel">
-          <span class="tv-map-scale-label">{{ mapScaleLabel }}</span>
-          <span class="tv-map-scale-bar" [style.width.px]="mapScaleWidthPx" aria-hidden="true"></span>
+        <div class="tv-map-corner" *ngIf="mapScaleLabel || (isFullscreen && isMapReady && !isMobileViewport)">
+          <ng-container *ngIf="isFullscreen">
+            <ng-container *ngTemplateOutlet="zoomReadout"></ng-container>
+          </ng-container>
+          <div class="tv-map-scale" *ngIf="mapScaleLabel">
+            <span class="tv-map-scale-label">{{ mapScaleLabel }}</span>
+            <span class="tv-map-scale-bar" [style.width.px]="mapScaleWidthPx" aria-hidden="true"></span>
+          </div>
         </div>
         <div class="tv-poi-photo" *ngIf="reliefPoiPhoto && !poiPhotoFullscreen" role="dialog" [attr.aria-label]="poiPhotoCaption() || null">
           <div class="tv-poi-photo-head" [class.tv-poi-photo-head--empty]="!reliefPoiPhoto.loading && !reliefPoiPhoto.imageUrl">
@@ -1252,11 +1257,14 @@
           <i class="fa fa-times" aria-hidden="true"></i>
         </button>
         </div>
-        <span class="zoom-footer-cluster" *ngIf="isMapReady && !isMobileViewport">
-          <span class="zoom-footer-label"><i class="fa fa-search me-1" aria-hidden="true"></i>{{ 'EVENTELEM.TRACK_FOOTER_ZOOM_SHORT' | translate }} {{ zoomFooterView | number:'1.1-2' }}</span>
-          <span class="zoom-footer-label zoom-footer-recal" *ngIf="reliefRecalLabel"
-                [attr.title]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_FIGURES' | translate">{{ reliefRecalLabel }}</span>
-        </span>
+        <ng-container *ngTemplateOutlet="zoomReadout"></ng-container>
+        <ng-template #zoomReadout>
+          <span class="zoom-footer-cluster" *ngIf="isMapReady && !isMobileViewport">
+            <span class="zoom-footer-label"><i class="fa fa-search me-1" aria-hidden="true"></i>{{ 'EVENTELEM.TRACK_FOOTER_ZOOM_SHORT' | translate }} {{ zoomFooterView | number:'1.1-2' }}</span>
+            <span class="zoom-footer-label zoom-footer-recal" *ngIf="reliefRecalLabel"
+                  [attr.title]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_FIGURES' | translate">{{ reliefRecalLabel }}</span>
+          </span>
+        </ng-template>
         </div>
       </div>
       <div class="trace-viewer-footer-stats-inline d-flex flex-wrap align-items-center justify-content-end gap-2 flex-grow-1 ms-auto min-w-0"
