@@ -536,6 +536,10 @@ export class TraceViewerModalComponent implements OnDestroy {
 	public placeError = '';
 	public placeResults: Array<{ lat: number; lng: number; label: string }> = [];
 	public placeSelectedIndex: number | null = null;
+	/** Derniers lieux confirmés, gardés dans le navigateur. */
+	public recentPlaces: Array<{ lat: number; lng: number; label: string }> = [];
+	private static readonly RECENT_PLACES_KEY = 'pattool.traceViewer.recentPlaces';
+	private static readonly RECENT_PLACES_MAX = 8;
 	private placeSearchSub?: Subscription;
 	/** Position utilisée pour la distance et l’angle affichés dans la fenêtre. */
 	public placeOrigin: { lat: number; lng: number } | null = null;
@@ -740,6 +744,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 	public get reliefPitchView(): number {
 		return Math.max(0, Math.min(85, Math.round(this.reliefPitch)));
 	}
+	/** Off: the button realigns altitude. On: it happens when the view stops moving. */
+	public reliefAltitudeAuto = true;
 	/**
 	 * After 2D → 3D the camera stays vertical and still, matching the flat map,
 	 * until Nord, Marche or Fixe is chosen.
@@ -765,9 +771,12 @@ export class TraceViewerModalComponent implements OnDestroy {
 	/** Barre d’échelle : km, ou m quand le zoom rend le kilomètre trop long. */
 	public mapScaleLabel = '';
 	public mapScaleWidthPx = 80;
+	/** Altitude mémorisée, pas du recalage, sol, zoom ajouté. Vide hors 3D. */
+	public reliefRecalLabel = '';
 	private mapScaleFrame: number | null = null;
 	private mapScaleApplyTimer: number | null = null;
 	private pendingMapScale: { label: string; width: number } | null = null;
+	private pendingReliefRecal: { text: string } | null = null;
 	private static readonly MAP_SCALE_MAX_PX = 120;
 	private pendingZoomFooter: number | null = null;
 	private zoomFooterTimer: number | null = null;
@@ -2272,6 +2281,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.placeError = '';
 		this.placeSearching = false;
 		this.directionLocating = false;
+		this.recentPlaces = this.readRecentPlaces();
 		this.requestPlaceOrigin();
 		const opts: NgbModalOptions = {
 			centered: true,
@@ -2410,6 +2420,15 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.placeError = '';
 	}
 
+	/** Reprend un lieu déjà demandé : il devient le point prêt à centrer ou à viser. */
+	public useRecentPlace(place: { lat: number; lng: number; label: string }): void {
+		this.placeMode = 'address';
+		this.placeQuery = place.label;
+		this.placeResults = [{ lat: place.lat, lng: place.lng, label: place.label }];
+		this.placeSelectedIndex = 0;
+		this.placeError = '';
+	}
+
 	/** Point retenu : adresse sélectionnée ou coordonnées saisies valides. */
 	public get placeSelected(): { lat: number; lng: number; label: string } | null {
 		if (this.placeMode === 'coords') {
@@ -2511,6 +2530,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 				: 'EVENTELEM.TRACK_DIRECTION_SELECT');
 			return;
 		}
+		this.rememberPlace(picked);
 		if (this.deviceLocationLatLng && this.deviceLocationMarker) {
 			this.applyDirectionTarget(picked);
 			this.closePlaceModal();
@@ -2588,6 +2608,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.cdr.markForCheck();
 			return;
 		}
+		this.rememberPlace(picked);
 		this.showGotoLocation(picked.lat, picked.lng, picked.label);
 		this.closePlaceModal();
 	}
@@ -2655,6 +2676,44 @@ export class TraceViewerModalComponent implements OnDestroy {
 			return null;
 		}
 		return { lat, lng };
+	}
+
+	private rememberPlace(place: { lat: number; lng: number; label: string }): void {
+		const label = place.label.trim();
+		if (!label || !isValidGeoCoordinate(place.lat, place.lng)) {
+			return;
+		}
+		const key = label.toLocaleLowerCase();
+		const next = [
+			{ lat: place.lat, lng: place.lng, label },
+			...this.readRecentPlaces().filter((item) => item.label.toLocaleLowerCase() !== key)
+		].slice(0, TraceViewerModalComponent.RECENT_PLACES_MAX);
+		this.recentPlaces = next;
+		try {
+			localStorage.setItem(TraceViewerModalComponent.RECENT_PLACES_KEY, JSON.stringify(next));
+		} catch {
+			/* navigateur sans stockage */
+		}
+	}
+
+	private readRecentPlaces(): Array<{ lat: number; lng: number; label: string }> {
+		try {
+			const raw = localStorage.getItem(TraceViewerModalComponent.RECENT_PLACES_KEY);
+			const parsed = raw ? JSON.parse(raw) : [];
+			if (!Array.isArray(parsed)) {
+				return [];
+			}
+			return parsed
+				.map((item: { lat?: unknown; lng?: unknown; label?: unknown }) => ({
+					lat: typeof item?.lat === 'number' ? item.lat : Number(item?.lat),
+					lng: typeof item?.lng === 'number' ? item.lng : Number(item?.lng),
+					label: String(item?.label || '').trim()
+				}))
+				.filter((item) => isValidGeoCoordinate(item.lat, item.lng) && item.label.length > 0)
+				.slice(0, TraceViewerModalComponent.RECENT_PLACES_MAX);
+		} catch {
+			return [];
+		}
 	}
 
 	private clearPlaceSearchState(): void {
@@ -6169,12 +6228,22 @@ export class TraceViewerModalComponent implements OnDestroy {
 				this.ngZone.run(() => this.onReliefMapDoubleClick(lat, lng));
 			}
 		});
+		this.terrainView.setAutoRecalibrateAltitude(this.reliefAltitudeAuto);
 		this.syncReliefDoubleClickZoom();
 		this.syncRelief3dOverlays();
 		this.syncRelief3dBlend();
 		this.syncReliefTouchLocks();
 		this.currentZoom = Number.isFinite(leafletZoom) ? leafletZoom : this.currentZoom;
 		this.updateCompassRose();
+	}
+
+	public onReliefAltitudeAutoChange(on: boolean): void {
+		this.reliefAltitudeAuto = !!on;
+		this.terrainView?.setAutoRecalibrateAltitude(this.reliefAltitudeAuto);
+	}
+
+	public recalibrateReliefAltitude(): void {
+		this.terrainView?.recalibrateStoredAltitude();
 	}
 
 	public onShowMapPhotosChange(): void {
@@ -7133,26 +7202,34 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 	/** Barre d’échelle au centre de la vue. km dès 1 km, mètres en dessous. */
 	private updateMapScale(): void {
+		const recal = this.reliefRecalText();
+		const recalChanged = recal !== this.reliefRecalLabel;
 		const maxPx = TraceViewerModalComponent.MAP_SCALE_MAX_PX;
 		const meters = this.relief3d
 			? (this.terrainView?.groundMetersAcross(maxPx) ?? this.leafletMetersAcross(maxPx))
 			: this.leafletMetersAcross(maxPx);
-		if (meters == null) {
+		let scale: { label: string; width: number } | null = null;
+		if (meters != null) {
+			const nice = this.niceScaleMeters(meters);
+			if (nice != null) {
+				const width = Math.max(28, Math.min(maxPx, Math.round(maxPx * nice / meters)));
+				const label = nice >= 1000
+					? `${this.formatScaleNumber(nice / 1000)}\u00a0km`
+					: `${this.formatScaleNumber(nice)}\u00a0m`;
+				scale = { label, width };
+			}
+		}
+		const scaleChanged = scale != null
+			&& !(scale.label === this.mapScaleLabel && Math.abs(scale.width - this.mapScaleWidthPx) <= 1);
+		if (!scaleChanged && !recalChanged) {
 			return;
 		}
-		const nice = this.niceScaleMeters(meters);
-		if (nice == null) {
-			return;
+		if (scaleChanged && scale) {
+			this.pendingMapScale = scale;
 		}
-		const width = Math.max(28, Math.min(maxPx, Math.round(maxPx * nice / meters)));
-		const label = nice >= 1000
-			? `${this.formatScaleNumber(nice / 1000)}\u00a0km`
-			: `${this.formatScaleNumber(nice)}\u00a0m`;
-		// Un pixel d’écart vient de l’arrondi carte : l’écrire dans le même cycle produit NG0100 (110 → 111).
-		if (label === this.mapScaleLabel && Math.abs(width - this.mapScaleWidthPx) <= 1) {
-			return;
+		if (recalChanged) {
+			this.pendingReliefRecal = { text: recal };
 		}
-		this.pendingMapScale = { label, width };
 		if (this.mapScaleApplyTimer != null) {
 			return;
 		}
@@ -7161,18 +7238,53 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.mapScaleApplyTimer = window.setTimeout(() => {
 				this.mapScaleApplyTimer = null;
 				const pending = this.pendingMapScale;
+				const recalPending = this.pendingReliefRecal;
 				this.pendingMapScale = null;
-				if (!pending || (pending.label === this.mapScaleLabel && pending.width === this.mapScaleWidthPx)) {
-					return;
+				this.pendingReliefRecal = null;
+				let changed = false;
+				if (pending && (pending.label !== this.mapScaleLabel || pending.width !== this.mapScaleWidthPx)) {
+					this.mapScaleLabel = pending.label;
+					this.mapScaleWidthPx = pending.width;
+					changed = true;
 				}
-				this.mapScaleLabel = pending.label;
-				this.mapScaleWidthPx = pending.width;
-				if ((this.cdr as ViewRef).destroyed) {
+				if (recalPending && recalPending.text !== this.reliefRecalLabel) {
+					this.reliefRecalLabel = recalPending.text;
+					changed = true;
+				}
+				if (!changed || (this.cdr as ViewRef).destroyed) {
 					return;
 				}
 				this.cdr.detectChanges();
 			}, 0);
 		});
+	}
+
+	/**
+	 * Chiffres du prochain recalage, à côté du zoom.
+	 * `512→722/956 m +2.0` : mémorisée, altitude après un appui, sol, zoom ajouté.
+	 */
+	private reliefRecalText(): string {
+		if (!this.relief3d || !this.terrainView) {
+			return '';
+		}
+		const preview = this.terrainView.recalibratePreview();
+		if (!preview) {
+			return '';
+		}
+		const stored = Math.round(preview.stored);
+		const ground = Math.round(preview.ground);
+		const next = Math.round(preview.next);
+		const zoom = preview.zoomDelta;
+		const zoomText = Math.abs(zoom) >= 0.05
+			? ` ${zoom > 0 ? '+' : ''}${zoom.toFixed(1)}`
+			: '';
+		if (Math.abs(stored - ground) < 8 && Math.abs(zoom) < 0.05) {
+			return `${ground} m`;
+		}
+		if (Math.abs(next - ground) >= 8) {
+			return `${stored}→${next}/${ground} m${zoomText}`;
+		}
+		return `${stored}→${ground} m${zoomText}`;
 	}
 
 	/** Distance au sol de `px` pixels horizontaux au milieu de la carte à plat. */

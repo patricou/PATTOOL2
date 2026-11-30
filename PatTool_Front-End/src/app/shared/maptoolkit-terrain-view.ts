@@ -20,12 +20,19 @@ const TERRAIN_DATA_MAX_ZOOM = 17;
  * and the elevation matrix is wrong. Hillshade may still use zoom 17.
  */
 const TERRAIN_MESH_MAX_ZOOM = 15;
+/** The camera may go closer than the last sharp tile. The picture enlarges, it does not stop. */
+const MAX_ZOOM = 20;
 const TERRAIN_EXAGGERATION = 1.3;
 /** Finger and mouse tilt. The phone can go past this, toward the sky. */
 const MAX_PITCH = 85;
 /** MapLibre accepts up to 180°. 90 is the horizon, above that the view looks at the sky. */
 const SKY_PITCH = 180;
-const MAX_ZOOM = 20;
+/**
+ * One recalibration may close the view by at most this many levels,
+ * and open it by at most the second. Two levels was a visible leap.
+ */
+const RECALIBRATE_ZOOM_UP = 0.75;
+const RECALIBRATE_ZOOM_DOWN = 0.4;
 /** Meters kept between the camera and the slope in front of it. */
 const RELIEF_CLEARANCE_M = 35;
 const TRACE_SOURCE = 'relief-traces';
@@ -409,8 +416,14 @@ export class MaptoolkitTerrainView {
 	private freeZoom = false;
 	/** holdCenterOnGround's jump fires moveend. Don't seat the camera again from that event. */
 	private seatingGround = false;
-	/** zoomend seat is running. Ignore the zoomend it fires itself. */
+	/** Altitude recalibration is running. Ignore the moveend it fires itself. */
 	private detailSeating = false;
+	/** When true, a finished pan or zoom realigns the stored altitude. Default off. */
+	private autoRecalibrateAltitude = true;
+	/** A gesture ended while auto-recalibration was waiting for the finger to lift. */
+	private altitudeRecalibratePending = false;
+	/** Ignore automatic recalibration until this time, after a correction was discarded. */
+	private recalibrateBlockedUntil = 0;
 	/** A finger is down: compass and phone-tilt must not jump the camera. */
 	private gesturing = false;
 	private touchBearingLocked = false;
@@ -482,7 +495,13 @@ export class MaptoolkitTerrainView {
 			bearingLocked: () => this.touchBearingLocked,
 			pitchLocked: () => this.touchPitchLocked,
 			setFreeZoom: (on) => { this.freeZoom = on; },
-			setGesturing: (on) => { this.gesturing = on; },
+			setGesturing: (on) => {
+				this.gesturing = on;
+				if (!on && this.altitudeRecalibratePending && this.autoRecalibrateAltitude) {
+					this.altitudeRecalibratePending = false;
+					this.recalibrateStoredAltitude();
+				}
+			},
 			doubleTapInspects: () => !map.doubleClickZoom.isEnabled(),
 			onDoubleTap: (clientX, clientY) => {
 				if (this.map !== map) {
@@ -495,10 +514,11 @@ export class MaptoolkitTerrainView {
 		});
 		map.dragPan.enable(RELIEF_DRAG_PAN);
 		/*
-		 * MapLibre's mouse-wheel rate is 1/450: one notch moves about 0.15 zoom.
-		 * 1/100 is about half a level per notch, in both directions.
+		 * Default mouse-wheel rate is 1/450, about 0.15 zoom per notch.
+		 * 1/100 was about half a level and jumped past the last sharp tiles.
+		 * 1/300 is about 0.2, so one notch stays on the same detail.
 		 */
-		map.scrollZoom.setWheelZoomRate(1 / 100);
+		map.scrollZoom.setWheelZoomRate(1 / 300);
 		/*
 		 * Refuse a closer zoom that would put the camera through the slope.
 		 * Applied with the gesture, so the wheel stops on the terrain instead of jumping back afterwards.
@@ -514,6 +534,14 @@ export class MaptoolkitTerrainView {
 					pitch: hold.pitch,
 					...(hold.elevation != null && Number.isFinite(hold.elevation) ? { elevation: hold.elevation } : {})
 				};
+			}
+			/*
+			 * Inside a face, MapLibre rewrites pitch and zoom on every frame,
+			 * so the drag and the wheel look frozen. Step back and keep the tilt.
+			 */
+			const escape = reliefEscape(map, next);
+			if (escape) {
+				return escape;
 			}
 			if (this.freeZoom) {
 				return {};
@@ -588,12 +616,17 @@ export class MaptoolkitTerrainView {
 			this.layoutReliefMarkers();
 			this.hooks?.onMoveEnd?.();
 			this.scheduleElevationColors();
-		});
-		map.on('zoomend', () => {
-			if (this.map !== map || this.detailSeating) {
+			if (!this.autoRecalibrateAltitude || this.detailSeating || this.seatingGround) {
 				return;
 			}
-			this.seatDetailAfterZoom();
+			if (Date.now() < this.recalibrateBlockedUntil) {
+				return;
+			}
+			if (this.gesturing) {
+				this.altitudeRecalibratePending = true;
+				return;
+			}
+			this.recalibrateStoredAltitude();
 		});
 		map.on('rotate', () => {
 			if (this.map !== map) {
@@ -1129,6 +1162,7 @@ export class MaptoolkitTerrainView {
 		this.setAttractionCursor(false);
 		this.gesturing = false;
 		this.freeZoom = false;
+		this.altitudeRecalibratePending = false;
 		this.resizeObserver?.disconnect();
 		this.resizeObserver = null;
 		this.hooks = null;
@@ -2619,60 +2653,75 @@ export class MaptoolkitTerrainView {
 	 * Put the orbit on the ground under the look-at point without sliding the picture.
 	 * A plain elevation change on a pitched view jumps the map sideways.
 	 */
-	/**
-	 * After the wheel has finished, align zoom with the rock actually in view.
-	 * The camera stays where the wheel left it, so the framing does not jump.
-	 * A correction that would move the camera is discarded.
-	 */
-	private seatDetailAfterZoom(): void {
-		const map = this.map as (MlMap & {
-			terrain?: unknown;
-			transform?: {
-				recalculateZoomAndCenter: (terrain?: unknown) => void;
-				getCameraLngLat: () => { lng: number; lat: number };
-				getCameraAltitude: () => number;
-			};
-		}) | null;
-		const transform = map?.transform;
-		if (!map?.terrain || !transform?.recalculateZoomAndCenter || !transform.getCameraLngLat || !transform.getCameraAltitude) {
-			return;
+	/** On: realign when the view stops. Off: only the button does it. */
+	setAutoRecalibrateAltitude(on: boolean): void {
+		this.autoRecalibrateAltitude = on;
+		this.altitudeRecalibratePending = false;
+		if (on) {
+			this.recalibrateStoredAltitude();
 		}
-		if (this.seatingGround || this.detailSeating || this.gesturing) {
+	}
+
+	/**
+	 * What one press would change: stored altitude, altitude after that press,
+	 * real ground, and the zoom added. Null until the terrain under the view is known.
+	 */
+	recalibratePreview(): { stored: number; ground: number; next: number; zoomDelta: number } | null {
+		const map = this.map;
+		if (!map?.getTerrain()) {
+			return null;
+		}
+		const center = map.getCenter();
+		const stored = map.getCenterElevation();
+		const ground = this.groundElevation(center.lng, center.lat);
+		if (ground == null || !Number.isFinite(stored)) {
+			return null;
+		}
+		const zoom = map.getZoom();
+		const step = recalibrateStep(map, center.lat, stored, ground, zoom, map.getPitch());
+		return {
+			stored,
+			ground,
+			next: step.elevation,
+			zoomDelta: step.zoom - zoom
+		};
+	}
+
+	/**
+	 * Move the stored altitude toward the ground, and the zoom with it,
+	 * only as far as the camera can absorb without leaving its place.
+	 * The slope in the middle of the screen is not a distance: a face
+	 * a few meters wide was being read as several extra zoom levels.
+	 */
+	recalibrateStoredAltitude(): void {
+		const map = this.map;
+		if (!map?.getTerrain() || this.seatingGround || this.detailSeating || this.gesturing) {
 			return;
 		}
 		const center = map.getCenter();
+		const stored = map.getCenterElevation();
 		const ground = this.groundElevation(center.lng, center.lat);
-		if (ground == null) {
+		let elevation = stored;
+		let zoom = map.getZoom();
+		if (ground != null && Number.isFinite(stored)) {
+			const step = recalibrateStep(map, center.lat, stored, ground, zoom, map.getPitch());
+			elevation = step.elevation;
+			zoom = step.zoom;
+		}
+		if (Math.abs(zoom - map.getZoom()) < 0.05 && Math.abs(elevation - stored) < 2) {
 			return;
 		}
-		const elevation = map.getCenterElevation();
-		const agl = Math.abs(transform.getCameraAltitude() - elevation);
-		if (Math.abs(elevation - ground) < Math.max(30, agl * 0.12)) {
-			return;
-		}
-		const camBefore = transform.getCameraLngLat();
-		const altBefore = transform.getCameraAltitude();
-		const before = {
-			lng: center.lng,
-			lat: center.lat,
-			zoom: map.getZoom(),
-			pitch: map.getPitch(),
-			bearing: map.getBearing(),
-			elevation
-		};
 		this.detailSeating = true;
 		try {
-			transform.recalculateZoomAndCenter(map.terrain);
-			const camAfter = transform.getCameraLngLat();
-			const altAfter = transform.getCameraAltitude();
-			const zoom = map.getZoom();
-			const moved = metersBetween(camBefore.lat, camBefore.lng, camAfter.lat, camAfter.lng) > 25
-				|| Math.abs(altAfter - altBefore) > 25;
-			if (moved || !Number.isFinite(zoom) || zoom < 0 || zoom > MAX_ZOOM) {
-				this.jumpLocked(before);
-			}
-		} catch {
-			this.jumpLocked(before);
+			this.jumpLocked({
+				lng: center.lng,
+				lat: center.lat,
+				zoom,
+				pitch: map.getPitch(),
+				bearing: map.getBearing(),
+				elevation
+			});
+			this.hooks?.onZoom?.(map.getZoom());
 		} finally {
 			this.detailSeating = false;
 		}
@@ -3305,6 +3354,59 @@ export function maplibreZoomToLeaflet(zoom: number): number {
 	return zoom + 1;
 }
 
+type ReliefCamera = {
+	zoom: number;
+	pitch: number;
+	getCameraLngLat?: () => { lng: number; lat: number };
+	getCameraAltitude?: () => number;
+};
+
+/**
+ * The camera is under the mesh. MapLibre would then retarget pitch and zoom
+ * and cancel the gesture. Back up at most half a level and keep the current tilt.
+ */
+function reliefEscape(map: MlMap, next: ReliefCamera): { pitch: number; zoom: number } | null {
+	const at = next.getCameraLngLat?.();
+	const alt = next.getCameraAltitude?.();
+	if (!at || alt == null || !Number.isFinite(alt) || !map.getTerrain()) {
+		return null;
+	}
+	if (!Number.isFinite(next.pitch) || next.pitch > 88) {
+		return null;
+	}
+	let ground: number | null = null;
+	try {
+		ground = map.queryTerrainElevation([at.lng, at.lat]);
+	} catch {
+		return null;
+	}
+	if (ground == null || !Number.isFinite(ground)) {
+		return null;
+	}
+	const depth = ground + 15 - alt;
+	if (depth <= 0) {
+		return null;
+	}
+	const height = map.getContainer()?.clientHeight || 0;
+	const fov = map.getVerticalFieldOfView();
+	if (!height || !Number.isFinite(fov)) {
+		return null;
+	}
+	const distancePx = (0.5 / Math.tan((fov * Math.PI) / 360)) * height;
+	const pitch = map.getPitch();
+	const zoom = map.getZoom();
+	const heightM = Math.max(40, cameraHeightMeters(
+		{ lat: at.lat, pitch, elevation: ground },
+		zoom,
+		distancePx
+	));
+	const drop = Math.min(0.5, Math.log2((heightM + depth) / heightM));
+	if (!(drop > 0.02)) {
+		return null;
+	}
+	return { pitch, zoom: Math.max(0, zoom - drop) };
+}
+
 /** Closest zoom that keeps this camera above the slope. Null when the view cannot be checked. */
 function zoomAboveRelief(
 	map: MlMap,
@@ -3372,6 +3474,75 @@ function reliefDeficit(
 		worst = Math.max(worst, ground + clearance - rayAlt);
 	}
 	return worst;
+}
+
+/**
+ * One step toward the real ground. Zoom stays inside the cap, so the camera
+ * does not have to fly to keep the same picture.
+ */
+function recalibrateStep(
+	map: MlMap,
+	lat: number,
+	stored: number,
+	ground: number,
+	zoom: number,
+	pitchDeg: number
+): { elevation: number; zoom: number } {
+	const delta = ground - stored;
+	if (Math.abs(delta) < 2) {
+		return { elevation: ground, zoom };
+	}
+	const height = cameraHeightAboveCenter(map, lat, stored, zoom, pitchDeg);
+	if (height == null || height <= 8) {
+		const limited = Math.min(15, Math.max(-15, delta));
+		return { elevation: stored + limited, zoom };
+	}
+	const maxRise = height * (1 - 2 ** -RECALIBRATE_ZOOM_UP);
+	const maxDrop = height * (2 ** RECALIBRATE_ZOOM_DOWN - 1);
+	const applied = Math.min(maxRise, Math.max(-maxDrop, delta));
+	const remaining = height - applied;
+	if (!(remaining > 0)) {
+		return { elevation: stored, zoom };
+	}
+	const rawZoom = zoom + Math.log2(height / remaining);
+	const nextZoom = clampZoom(rawZoom);
+	if (Math.abs(nextZoom - rawZoom) <= 0.02) {
+		return { elevation: stored + applied, zoom: nextZoom };
+	}
+	const ratio = 2 ** (nextZoom - zoom);
+	if (!(ratio > 0)) {
+		return { elevation: stored, zoom };
+	}
+	return {
+		elevation: stored + (height - height / ratio),
+		zoom: nextZoom
+	};
+}
+
+/** Pixels from the camera to the orbit center. MapLibre does not expose this on the map. */
+function cameraDistancePx(map: MlMap): number {
+	const height = map.getContainer()?.clientHeight || 0;
+	const fov = map.getVerticalFieldOfView();
+	if (!height || !Number.isFinite(fov) || fov <= 0 || fov >= 180) {
+		return 0;
+	}
+	return (0.5 / Math.tan((fov * Math.PI) / 360)) * height;
+}
+
+/** Meters from the memorized center up to the camera, along the vertical. */
+function cameraHeightAboveCenter(
+	map: MlMap,
+	lat: number,
+	elevation: number,
+	zoom: number,
+	pitchDeg: number
+): number | null {
+	const distancePx = cameraDistancePx(map);
+	if (!(distancePx > 0)) {
+		return null;
+	}
+	const height = Math.cos((pitchDeg * Math.PI) / 180) * distancePx * metersPerPixel(lat, elevation, zoom);
+	return Number.isFinite(height) && height > 0 ? height : null;
 }
 
 function metersPerPixel(lat: number, elevation: number, zoom: number): number {

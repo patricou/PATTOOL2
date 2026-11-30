@@ -698,6 +698,15 @@
             </ng-container>
             <ng-container *ngTemplateOutlet="elevationColorButton"></ng-container>
             <button type="button"
+                    class="btn btn-sm btn-outline-secondary tv-relief-altitude-btn tv-tip"
+                    *ngIf="relief3dAvailable && relief3d && !reliefAltitudeAuto"
+                    (click)="recalibrateReliefAltitude()"
+                    [attr.data-tv-tip]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_BTN' | translate"
+                    [attr.title]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_HINT' | translate"
+                    [attr.aria-label]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_BTN' | translate">
+              <i class="fa fa-arrows-v" aria-hidden="true"></i>
+            </button>
+            <button type="button"
                     class="btn btn-sm btn-secondary fullscreen-exit-btn tv-tip"
                     (click)="toggleFullscreen()"
                     [attr.data-tv-tip]="'EVENTELEM.EXIT_FULLSCREEN' | translate"
@@ -790,6 +799,24 @@
                      [attr.aria-label]="'EVENTELEM.TRACK_RELIEF_PITCH' | translate"
                      [attr.title]="'EVENTELEM.TRACK_RELIEF_PITCH' | translate">
             </label>
+            <div class="trace-relief-altitude">
+              <div class="form-check form-switch trace-relief-altitude-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="trace-relief-altitude-fs" role="switch"
+                       [ngModel]="reliefAltitudeAuto"
+                       (ngModelChange)="onReliefAltitudeAutoChange($event)"
+                       [attr.aria-label]="'EVENTELEM.TRACK_RELIEF_ALTITUDE' | translate"
+                       [attr.title]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_HINT' | translate">
+                <label class="form-check-label" for="trace-relief-altitude-fs"
+                       [attr.title]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_HINT' | translate">{{ 'EVENTELEM.TRACK_RELIEF_ALTITUDE' | translate }}</label>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-secondary tv-relief-altitude-btn" *ngIf="!reliefAltitudeAuto"
+                      (click)="recalibrateReliefAltitude()"
+                      [attr.title]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_HINT' | translate"
+                      [attr.aria-label]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_BTN' | translate">
+                <i class="fa fa-arrows-v" aria-hidden="true"></i>
+                <span>{{ 'EVENTELEM.TRACK_RELIEF_ALTITUDE_BTN' | translate }}</span>
+              </button>
+            </div>
           </div>
           <div class="fullscreen-offline-row d-flex align-items-center flex-wrap gap-2 mt-2">
             <button type="button"
@@ -1082,6 +1109,25 @@
           </label>
         <div class="tv-footer-tools">
         <div class="tv-offline-actions">
+          <div class="trace-relief-altitude" *ngIf="relief3dAvailable && relief3d && !isFullscreen">
+            <div class="form-check form-switch trace-relief-altitude-switch mb-0">
+              <input class="form-check-input" type="checkbox" id="trace-relief-altitude" role="switch"
+                     [ngModel]="reliefAltitudeAuto"
+                     (ngModelChange)="onReliefAltitudeAutoChange($event)"
+                     [attr.aria-label]="'EVENTELEM.TRACK_RELIEF_ALTITUDE' | translate"
+                     [attr.title]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_HINT' | translate">
+              <label class="form-check-label" for="trace-relief-altitude"
+                     [attr.title]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_HINT' | translate">{{ 'EVENTELEM.TRACK_RELIEF_ALTITUDE' | translate }}</label>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary tv-relief-altitude-btn" *ngIf="!reliefAltitudeAuto"
+                    (click)="recalibrateReliefAltitude()"
+                    [attr.title]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_HINT' | translate"
+                    [attr.aria-label]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_BTN' | translate">
+              <i class="fa fa-arrows-v" aria-hidden="true"></i>
+              <span>{{ 'EVENTELEM.TRACK_RELIEF_ALTITUDE_BTN' | translate }}</span>
+            </button>
+          </div>
+          <div class="tv-relief-line-break" aria-hidden="true"></div>
         <ng-container *ngIf="!isFullscreen">
           <ng-container *ngTemplateOutlet="placesListButton"></ng-container>
         </ng-container>
@@ -1206,7 +1252,11 @@
           <i class="fa fa-times" aria-hidden="true"></i>
         </button>
         </div>
-        <span class="zoom-footer-label" *ngIf="isMapReady && !isMobileViewport"><i class="fa fa-search me-1" aria-hidden="true"></i>{{ 'EVENTELEM.TRACK_FOOTER_ZOOM_SHORT' | translate }} {{ zoomFooterView | number:'1.1-2' }}</span>
+        <span class="zoom-footer-cluster" *ngIf="isMapReady && !isMobileViewport">
+          <span class="zoom-footer-label"><i class="fa fa-search me-1" aria-hidden="true"></i>{{ 'EVENTELEM.TRACK_FOOTER_ZOOM_SHORT' | translate }} {{ zoomFooterView | number:'1.1-2' }}</span>
+          <span class="zoom-footer-label zoom-footer-recal" *ngIf="reliefRecalLabel"
+                [attr.title]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_FIGURES' | translate">{{ reliefRecalLabel }}</span>
+        </span>
         </div>
       </div>
       <div class="trace-viewer-footer-stats-inline d-flex flex-wrap align-items-center justify-content-end gap-2 flex-grow-1 ms-auto min-w-0"
@@ -1485,6 +1535,24 @@
           </span>
         </button>
       </div>
+      </ng-container>
+      <ng-container *ngIf="placeResults.length === 0 && recentPlaces.length">
+        <div class="tv-place-hint tv-place-hint--tight">{{ 'EVENTELEM.TRACK_PLACE_RECENT' | translate }}</div>
+        <div class="list-group tv-direction-results">
+          <button type="button"
+                  class="list-group-item list-group-item-action tv-direction-result"
+                  *ngFor="let place of recentPlaces"
+                  (click)="useRecentPlace(place)">
+            <span class="tv-direction-result-label">{{ place.label }}</span>
+            <span class="tv-place-metrics" *ngIf="placeMetrics(place.lat, place.lng) as m">
+              <span class="tv-direction-distance">{{ m.distance }}</span>
+              <span class="tv-place-bearing">
+                <i class="fa fa-long-arrow-up" [style.transform]="'rotate(' + m.bearing + 'deg)'" aria-hidden="true"></i>
+                {{ m.bearing }}° {{ m.cardinal }}
+              </span>
+            </span>
+          </button>
+        </div>
       </ng-container>
     </ng-container>
 
