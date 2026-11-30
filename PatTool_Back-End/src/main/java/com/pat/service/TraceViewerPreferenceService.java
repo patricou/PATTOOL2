@@ -91,6 +91,7 @@ public class TraceViewerPreferenceService {
                 dto.baseLayerId(),
                 dto.secondaryBaseLayerId(),
                 dto.basemapBlend(),
+                dto.reliefAltitudeAuto(),
                 true
         );
     }
@@ -132,6 +133,7 @@ public class TraceViewerPreferenceService {
                 normalized.baseLayerId(),
                 normalized.secondaryBaseLayerId(),
                 normalized.basemapBlend(),
+                normalized.reliefAltitudeAuto(),
                 true
         );
     }
@@ -173,6 +175,7 @@ public class TraceViewerPreferenceService {
                 "opentopomap",
                 "",
                 50,
+                true,
                 persisted
         );
     }
@@ -202,6 +205,7 @@ public class TraceViewerPreferenceService {
                 patch.baseLayerId() != null ? patch.baseLayerId() : base.baseLayerId(),
                 patch.secondaryBaseLayerId() != null ? patch.secondaryBaseLayerId() : base.secondaryBaseLayerId(),
                 patch.basemapBlend() != null ? patch.basemapBlend() : base.basemapBlend(),
+                patch.reliefAltitudeAuto() != null ? patch.reliefAltitudeAuto() : base.reliefAltitudeAuto(),
                 null
         );
     }
@@ -229,6 +233,7 @@ public class TraceViewerPreferenceService {
                 baseLayerId,
                 normalizeSecondaryBaseLayerId(dto.secondaryBaseLayerId()),
                 normalizeBasemapBlend(dto.basemapBlend()),
+                boolOrDefault(dto.reliefAltitudeAuto(), true),
                 null
         ));
     }

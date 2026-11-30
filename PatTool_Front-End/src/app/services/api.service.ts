@@ -225,6 +225,8 @@ export interface TraceViewerPreference {
   secondaryBaseLayerId?: string | null;
   /** 0 = first basemap only, 100 = second basemap only. */
   basemapBlend?: number | null;
+  /** When true, the 3D camera realigns its altitude when movement stops. */
+  reliefAltitudeAuto?: boolean | null;
   persisted?: boolean | null;
 }
 

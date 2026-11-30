@@ -26,5 +26,7 @@ public record TraceViewerPreferenceDto(
         String secondaryBaseLayerId,
         /** 0 = first basemap only, 100 = second basemap only. */
         Integer basemapBlend,
+        /** When true, the 3D camera realigns its altitude when movement stops. */
+        Boolean reliefAltitudeAuto,
         Boolean persisted
 ) {}

@@ -1103,6 +1103,10 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (pref.basemapBlend != null) {
 			this.basemapBlend = this.clampBasemapBlend(pref.basemapBlend);
 		}
+		if (pref.reliefAltitudeAuto != null) {
+			this.reliefAltitudeAuto = pref.reliefAltitudeAuto;
+			this.terrainView?.setAutoRecalibrateAltitude(this.reliefAltitudeAuto);
+		}
 		if (this.secondaryBaseLayerId === this.selectedBaseLayerId) {
 			this.secondaryBaseLayerId = '';
 		}
@@ -1133,7 +1137,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 			showGpsCoordinates: this.showGpsCoordinates,
 			baseLayerId,
 			secondaryBaseLayerId: this.secondaryBaseLayerId === baseLayerId ? '' : this.secondaryBaseLayerId,
-			basemapBlend: this.clampBasemapBlend(this.basemapBlend)
+			basemapBlend: this.clampBasemapBlend(this.basemapBlend),
+			reliefAltitudeAuto: this.reliefAltitudeAuto
 		}).pipe(takeUntil(this.destroy$)).subscribe({ error: () => { /* keep local value */ } });
 	}
 
@@ -6240,6 +6245,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	public onReliefAltitudeAutoChange(on: boolean): void {
 		this.reliefAltitudeAuto = !!on;
 		this.terrainView?.setAutoRecalibrateAltitude(this.reliefAltitudeAuto);
+		this.persistTraceViewerPreferences();
 	}
 
 	public recalibrateReliefAltitude(): void {
