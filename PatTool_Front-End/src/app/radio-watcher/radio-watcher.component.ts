@@ -18,9 +18,10 @@ import { debounceTime, distinctUntilChanged, catchError, filter } from 'rxjs/ope
 import { of } from 'rxjs';
 import Hls from 'hls.js';
 
+import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ApiService, RadioCountry, RadioFrancePodcastEpisode, RadioFrancePodcastShow, RadioNowPlaying, RadioStation, RadioTrackImage } from '../services/api.service';
 import { KeycloakService } from '../keycloak/keycloak.service';
-import { RadioNowPlayingService } from '../services/radio-now-playing.service';
+import { RadioNowPlayingService, RadioTrackLine, radioTrackLines } from '../services/radio-now-playing.service';
 import { RadioPlayerService } from '../services/radio-player.service';
 import { setDeviceMediaVolume, activeScreenKeepAliveOwner } from '../services/media-screen-keepalive';
 import { createTvHlsConfig, resetTvMediaElement, tryRecoverTvHlsError } from '../tv-watcher/tv-hls-config';
@@ -45,6 +46,7 @@ import { readMediaSkin, writeMediaSkin } from '../services/media-skin';
 import { YoutubeEqualizerService } from '../services/youtube-equalizer.service';
 import { YoutubeEqualizerModalComponent } from '../youtube-watcher/youtube-equalizer-modal.component';
 import { NowTickerComponent, NowTickerItem } from '../shared/now-ticker.component';
+import { RadioDeezerFavoriteButtonComponent } from './radio-deezer-favorite-button.component';
 
 type RadioListMode = 'catalog' | 'favorites' | 'podcasts';
 type PodcastBrowseLevel = 'shows' | 'episodes';
@@ -122,7 +124,7 @@ const RADIO_SKINS: readonly RadioSkin[] = [
 @Component({
   selector: 'app-radio-watcher',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, RadioGlobalFilterModalComponent, YoutubeEqualizerModalComponent, NowTickerComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, DragDropModule, RadioGlobalFilterModalComponent, YoutubeEqualizerModalComponent, NowTickerComponent, RadioDeezerFavoriteButtonComponent],
   templateUrl: './radio-watcher.component.html',
   styleUrls: ['./radio-watcher.component.css', './radio-skins.css']
 })
@@ -194,13 +196,20 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
   isLoadingStations = false;
   isLoadingFavorites = false;
   favoriteBusyId = '';
+  /** Ignores the click that the browser fires after a reorder drag. */
+  private suppressStationClick = false;
+  private favoriteOrderSub?: Subscription;
+  private favoriteOrderSaveGen = 0;
   playError = '';
   stationsError = '';
   countriesError = '';
   favoritesError = '';
   favoritesHint = '';
   isMuted = false;
-  /** Browser blocked sound on reload. The slider stays put until a click opens it. */
+  /**
+   * Browser blocked audible autoplay after F5. The element may be muted while we
+   * keep lifting sound in the background — do not show « Activer le son » for that.
+   */
   private autoplayMuted = false;
   /** True only after unmuted playback has stayed up. A brief start must not drop the unlock. */
   private soundConfirmed = false;
@@ -208,6 +217,8 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
   private volumeSliderArmed = false;
   private audibleRetryTimer: ReturnType<typeof setTimeout> | null = null;
   private audibleAttempt = 0;
+  /** After F5, keep asking the browser to open sound without a click (same idea as TV). */
+  private soundLiftTimer: ReturnType<typeof setTimeout> | null = null;
   private followDeviceVolume = false;
 
   volumePercent = 100;
@@ -286,12 +297,16 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
   private stationSearchSub?: Subscription;
   private stationsSub?: Subscription;
   private resumeSub?: Subscription;
-  private lastStationSaveSub?: Subscription;
   private navLeaveSub?: Subscription;
   private leavePolicyApplied = false;
   /** True only after the user clicked the PiP control (not browser auto-PiP). */
   private userOpenedPip = false;
   private restoredLastStation = false;
+  /** Jump to the list page that contains the restored station, once favorites have arrived. */
+  private revealedSelection = false;
+  /** Id or name saved without a usable stream. Resolved when favorites arrive. */
+  private pendingRestoreHint: RadioStation | null = null;
+  private serverLastRequested = false;
   private chromeHideTimer: ReturnType<typeof setTimeout> | null = null;
   private shareFeedbackTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingShareStationId = '';
@@ -304,7 +319,6 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
   private nowPlayingArtist = '';
   private nowPlayingAlbum = '';
   private static readonly CHROME_HIDE_MS = 4000;
-  private static readonly LAST_STATION_STORAGE_KEY = 'pattool.radio.last-station';
   private static readonly KEEP_ALIVE_STORAGE_KEY = 'pattool.radio.keep-alive';
   private static readonly CONTINUE_STORAGE_KEY = 'pattool.radio.continue';
   private static readonly SKIN_STORAGE_KEY = 'pattool.radio.skin';
@@ -372,6 +386,17 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.radioPlayer.isOpen;
   }
 
+  /**
+   * Big « Activer le son » only for a real user mute — not while F5 autoplay
+   * recovery is still trying to open the sound by itself.
+   */
+  get showUnmuteHint(): boolean {
+    if (!this.selectedStation || this.isFloatingOpen || this.playError || this.autoplayMuted) {
+      return false;
+    }
+    return this.isMuted || this.volumePercent === 0;
+  }
+
   /** Pastille : le réglage enregistré est actif, même juste après un rechargement. */
   get eqActive(): boolean {
     return this.equalizer.wantsProcessing && (this.eqSourceLive || !!this.selectedStation);
@@ -397,6 +422,7 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.pageAlive || this.isFloatingOpen || !this.equalizer.wantsProcessing) {
       return;
     }
+    // After F5 the graph is locked. engageMedia only attaches once a click can open it.
     void this.equalizer.resume();
     this.equalizer.engageMedia(media);
   }
@@ -756,6 +782,14 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
       if (media && this.radioPlayer.isLive(media, station)) {
         this.radioPlayer.close({ resumeOnPage: false, keepStream: true });
         this.continuePageLive(station, media);
+      } else {
+        // Arriving on Radio: the selected station must start again on the page.
+        this.radioPlayer.close({ resumeOnPage: false });
+        this.schedulePlayDefer(() => {
+          if (this.pageAlive && !this.radioPlayer.isOpen) {
+            this.playStation(station, 'restore');
+          }
+        }, 0);
       }
     }
 
@@ -775,14 +809,29 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
     this.loadCatalogCount();
     this.loadFavorites();
     this.loadPodcastStations();
-    if (!this.tryOpenSharedStationFromQuery()) {
-      this.restoreLastPlayedStation();
-    }
+    this.tryOpenSharedStationFromQuery();
+    this.restoreLastPlayedStation();
     this.setupLandscapeFullscreenWatchers();
     this.syncLandscapeFullscreen();
+    window.addEventListener('pageshow', this.onPageShowRetrySound);
+    document.addEventListener('visibilitychange', this.onPageShowRetrySound);
     // Tags + catalog stations: deferred — worldwide mode needs a search/tag first,
     // and tags are only useful once the filters panel is opened.
   }
+
+  private readonly onPageShowRetrySound = (): void => {
+    if (!this.pageAlive || !this.autoplayMuted || !this.selectedStation) {
+      return;
+    }
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+      return;
+    }
+    const media = this.liveAudio;
+    if (!media) {
+      return;
+    }
+    this.liftMuteIfAllowed(media, this.playGeneration, this.selectedStation, 0);
+  };
 
   ngOnDestroy(): void {
     this.teardownLandscapeFullscreenWatchers();
@@ -790,11 +839,15 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
     window.removeEventListener('patradiotransport', this.onBluetoothTune);
     window.removeEventListener('patmediavolumeui', this.onDeviceVolumeUi);
     window.removeEventListener('patradiolook', this.onSleeveFrontLook);
+    window.removeEventListener('pageshow', this.onPageShowRetrySound);
+    document.removeEventListener('visibilitychange', this.onPageShowRetrySound);
     this.pageAlive = false;
     this.liveAudio.removeEventListener('volumechange', this.onLiveVolume);
     this.liveAudio.removeEventListener('playing', this.onEqAudioPlaying);
     this.eqSub?.unsubscribe();
     this.clearPlaybackGesture();
+    this.clearSoundLiftTimer();
+    this.clearAudibleRetry();
     this.eqModal?.close();
     this.handOffContinue();
     const keepLive = this.liveShouldSurviveLeave();
@@ -807,11 +860,11 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
     this.podcastShowsSub?.unsubscribe();
     this.podcastEpisodesSub?.unsubscribe();
     this.resumeSub?.unsubscribe();
-    this.lastStationSaveSub?.unsubscribe();
     this.skinLoadSub?.unsubscribe();
     this.skinSaveSub?.unsubscribe();
     this.navLeaveSub?.unsubscribe();
     this.nowPlayingSub?.unsubscribe();
+    this.favoriteOrderSub?.unsubscribe();
     this.clearTrackSlide();
     this.exitFocusMode();
     void this.exitStageFullscreen();
@@ -952,6 +1005,14 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
       localStorage.setItem(RadioWatcherComponent.CONTINUE_STORAGE_KEY, this.continueOnNavigate ? '1' : '0');
     } catch {
       /* private mode / quota */
+    }
+    if (this.continueOnNavigate) {
+      if (this.selectedStation) {
+        this.radioPlayer.rememberStation(this.selectedStation);
+      } else {
+        this.serverLastRequested = false;
+        this.restoreLastPlayedStation();
+      }
     }
     this.cdr.markForCheck();
   }
@@ -1507,9 +1568,8 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
     this.landscapeFullscreen = true;
     document.body.classList.add(RadioWatcherComponent.LANDSCAPE_FS_BODY_CLASS);
     if (!already) {
-      this.chromeVisible = false;
       this.clearChromeHideTimer();
-      this.cdr.markForCheck();
+      this.concealChrome();
     }
   }
 
@@ -1634,8 +1694,7 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.chromeVisible) {
       return;
     }
-    this.chromeVisible = false;
-    this.cdr.markForCheck();
+    this.concealChrome();
   }
 
   onRadioTouch(): void {
@@ -1663,10 +1722,22 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
         this.chromeHideTimer = null;
         return;
       }
-      this.chromeVisible = false;
       this.chromeHideTimer = null;
-      this.cdr.markForCheck();
+      this.concealChrome();
     }, delayMs);
+  }
+
+  /**
+   * Chrome hides the toolbar with inert. Blur first: Chrome ignores clicks on a
+   * focused control whose ancestor is aria-hidden or inert (the Deezer favorite button).
+   */
+  private concealChrome(): void {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.closest('.radio-now-actions')) {
+      active.blur();
+    }
+    this.chromeVisible = false;
+    this.cdr.markForCheck();
   }
 
   private clearChromeHideTimer(): void {
@@ -1820,6 +1891,7 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
         this.loadPodcastShows();
       }
     }
+    this.revealSelectedStation();
     this.cdr.markForCheck();
   }
 
@@ -2266,6 +2338,50 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
     this.selectStation(station as RadioStation);
   };
 
+  /** Favorites can be reordered when the full list is visible (no text filter). */
+  get canReorderFavorites(): boolean {
+    return this.listMode === 'favorites'
+      && this.isLoggedIn
+      && !this.isLoadingFavorites
+      && this.favorites.length > 1
+      && !this.stationQuery.trim()
+      && !this.sidebarFilterQuery.trim();
+  }
+
+  onStationRowActivate(station: RadioStation): void {
+    if (this.suppressStationClick) {
+      return;
+    }
+    this.selectStation(station);
+  }
+
+  onFavoriteDragStarted(): void {
+    this.suppressStationClick = true;
+  }
+
+  onFavoriteDragEnded(): void {
+    this.suppressStationClick = true;
+    setTimeout(() => {
+      this.suppressStationClick = false;
+    });
+  }
+
+  onFavoriteDropped(event: CdkDragDrop<RadioStation[]>): void {
+    if (!this.canReorderFavorites || event.previousIndex === event.currentIndex) {
+      return;
+    }
+    const size = Math.max(1, this.listPageSize);
+    const pageStart = (Math.max(1, this.favoritesPage) - 1) * size;
+    const from = pageStart + event.previousIndex;
+    const to = pageStart + event.currentIndex;
+    if (from < 0 || to < 0 || from >= this.favorites.length || to >= this.favorites.length) {
+      return;
+    }
+    const next = this.favorites.slice();
+    moveItemInArray(next, from, to);
+    this.commitFavoriteOrder(next);
+  }
+
   selectStation(station: RadioStation): void {
     if (!station) {
       return;
@@ -2294,6 +2410,23 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
     this.isBuffering = false;
     this.syncLandscapeFullscreen();
     this.cdr.markForCheck();
+  }
+
+  get airArtist(): string {
+    return this.nowPlayingArtist;
+  }
+
+  get airTitle(): string {
+    return this.nowPlayingTitle;
+  }
+
+  /** Artist, title and album shown under the player. */
+  get airTrackLines(): RadioTrackLine[] {
+    return radioTrackLines(this.nowPlayingArtist, this.nowPlayingTitle, this.nowPlayingAlbum, this.nowPlayingLabel);
+  }
+
+  get airTrackText(): string {
+    return this.airTrackLines.map((line) => line.text).join(' — ');
   }
 
   /** Artist and title of the track on air, for a YouTube search. */
@@ -2353,6 +2486,7 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
     this.autoplayMuted = false;
     this.audibleAttempt = -1;
     this.clearAudibleRetry();
+    this.clearSoundLiftTimer();
     this.clearPlaybackGesture();
     if (media.muted || this.isMuted || this.volumePercent <= 0) {
       media.muted = false;
@@ -2361,8 +2495,7 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
         this.volumePercent = 80;
       }
       media.volume = this.volumePercent / 100;
-      this.soundConfirmed = true;
-      void media.play().catch(() => undefined);
+      void media.play().then(() => this.markAudibleOk(media)).catch(() => undefined);
     } else {
       media.muted = true;
       this.isMuted = true;
@@ -2409,8 +2542,8 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!media) {
       return;
     }
-    if (this.autoplayMuted && media.muted) {
-      this.isMuted = true;
+    if (this.autoplayMuted) {
+      // Element may be muted while we lift sound; keep the UI looking unmuted.
       this.cdr.markForCheck();
       return;
     }
@@ -2431,9 +2564,9 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /**
-   * A reload often rejects the first play() before the tab is allowed to make
-   * sound. Muting at that moment sticks: Chrome then refuses to open the sound
-   * again. Retry with the volume up, and only fall back to mute at the end.
+   * A reload often rejects the first play() with sound. Same path as TV:
+   * retry unmuted, then start muted so the stream is live, then keep lifting
+   * the mute without waiting for a click.
    */
   private scheduleAudibleRetry(
     media: HTMLMediaElement,
@@ -2445,12 +2578,31 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.pageAlive || gen !== this.playGeneration) {
       return;
     }
+    if (reason === 'restore') {
+      // Never fall back to mute after F5: mute = no radio. Keep asking for sound;
+      // the next click (anywhere) also unlocks via armPlaybackGesture.
+      this.isBuffering = false;
+      this.autoplayMuted = false;
+      media.muted = false;
+      this.isMuted = false;
+      this.armPlaybackGesture(station, gen, false);
+      this.clearAudibleRetry();
+      this.audibleRetryTimer = setTimeout(() => {
+        this.audibleRetryTimer = null;
+        if (!this.pageAlive || gen !== this.playGeneration) {
+          return;
+        }
+        this.tryAudiblePlay(media, gen, station, reason, Math.min(attempt + 1, 8));
+      }, Math.min(2000, 400 + attempt * 150));
+      this.cdr.markForCheck();
+      return;
+    }
     if (attempt >= 5) {
-      this.holdMutedUntilGesture(media, gen, station, reason);
+      this.startMutedThenLift(media, gen, station);
       return;
     }
     this.armPlaybackGesture(station, gen, false);
-    const delay = [120, 280, 600, 1200, 2000][attempt] ?? 2000;
+    const delay = ([120, 280, 600, 1200, 2000][attempt] ?? 2000);
     this.clearAudibleRetry();
     this.audibleRetryTimer = setTimeout(() => {
       this.audibleRetryTimer = null;
@@ -2487,16 +2639,7 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
           return;
         }
         if (!media.paused && !media.muted && media.volume > 0) {
-          this.soundConfirmed = true;
-          this.audibleAttempt = -1;
-          this.autoplayMuted = false;
-          this.clearPlaybackGesture();
-          this.isMuted = false;
-          this.isBuffering = false;
-          this.isReconnecting = false;
-          this.playError = '';
-          void this.engageEqualizer(media);
-          this.cdr.markForCheck();
+          this.markAudibleOk(media);
           return;
         }
         this.scheduleAudibleRetry(media, gen, station, reason, attempt);
@@ -2506,7 +2649,13 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
       const name = err && typeof err === 'object' && 'name' in err ? String((err as { name: string }).name) : '';
-      if (name === 'NotAllowedError' || name === 'AbortError') {
+      if (name === 'AbortError') {
+        // Another play()/src swap won this turn. Do not treat it as a hard block.
+        this.scheduleAudibleRetry(media, gen, station, reason, attempt);
+        return;
+      }
+      if (name === 'NotAllowedError') {
+        this.armPlaybackGesture(station, gen, false);
         this.scheduleAudibleRetry(media, gen, station, reason, attempt);
         return;
       }
@@ -2519,18 +2668,23 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  private holdMutedUntilGesture(
+  /** F5 path: get the stream running muted, then ask for sound again and again. */
+  private startMutedThenLift(
     media: HTMLMediaElement,
     gen: number,
-    station: RadioStation,
-    reason: 'user' | 'reconnect' | 'restore'
+    station: RadioStation
   ): void {
     if (!this.pageAlive || gen !== this.playGeneration) {
       return;
     }
     this.autoplayMuted = true;
     media.muted = true;
-    this.isMuted = true;
+    // Do not flip the UI mute flag — « Activer le son » must not appear after F5.
+    this.isMuted = false;
+    if (this.volumePercent <= 0) {
+      this.volumePercent = 100;
+    }
+    media.volume = this.volumePercent / 100;
     void media.play().then(() => {
       if (gen !== this.playGeneration) {
         return;
@@ -2538,22 +2692,118 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
       this.isBuffering = false;
       this.isReconnecting = false;
       this.playError = '';
-      void this.engageEqualizer(media);
       this.armPlaybackGesture(station, gen, false);
+      this.liftMuteIfAllowed(media, gen, station, 0);
       this.cdr.markForCheck();
     }).catch(() => {
       if (gen !== this.playGeneration) {
         return;
       }
-      if (reason === 'user') {
-        this.playError = 'RADIO.ERR_PLAY';
-        this.isBuffering = false;
+      this.isBuffering = false;
+      this.armPlaybackGesture(station, gen, true);
+      this.liftMuteIfAllowed(media, gen, station, 0);
+      this.cdr.markForCheck();
+    });
+  }
+
+  /**
+   * After F5 the stream may have to start muted. Keep asking for sound without a click,
+   * same loop as the TV player.
+   */
+  private liftMuteIfAllowed(
+    media: HTMLMediaElement,
+    gen: number,
+    station: RadioStation,
+    attempt: number
+  ): void {
+    if (!this.pageAlive || gen !== this.playGeneration) {
+      return;
+    }
+    if (!this.autoplayMuted) {
+      return;
+    }
+    if (!media.muted && media.volume > 0 && !media.paused) {
+      this.markAudibleOk(media);
+      return;
+    }
+    media.muted = false;
+    this.isMuted = false;
+    if (this.volumePercent <= 0) {
+      this.volumePercent = 100;
+    }
+    media.volume = this.volumePercent / 100;
+    const pending = media.play();
+    const retryMuted = () => {
+      if (!this.pageAlive || gen !== this.playGeneration || !this.autoplayMuted) {
+        return;
+      }
+      media.muted = true;
+      this.isMuted = false;
+      void media.play().catch(() => undefined);
+      this.clearSoundLiftTimer();
+      if (attempt >= 40) {
+        // Still blocked: a click will unmute via armPlaybackGesture.
         this.cdr.markForCheck();
         return;
       }
-      this.playbackGuard?.requestReconnect();
-      this.armPlaybackGesture(station, gen, true);
+      const delay = Math.min(1200, 200 + attempt * 70);
+      this.soundLiftTimer = setTimeout(
+        () => this.liftMuteIfAllowed(media, gen, station, attempt + 1),
+        delay
+      );
+      this.cdr.markForCheck();
+    };
+    if (!pending || typeof pending.then !== 'function') {
+      retryMuted();
+      return;
+    }
+    pending.then(() => {
+      if (gen !== this.playGeneration) {
+        return;
+      }
+      requestAnimationFrame(() => {
+        if (gen !== this.playGeneration || !this.autoplayMuted) {
+          return;
+        }
+        if (media.paused || media.muted) {
+          retryMuted();
+          return;
+        }
+        this.markAudibleOk(media);
+      });
+    }).catch((err: unknown) => {
+      if (gen !== this.playGeneration) {
+        return;
+      }
+      const name = err && typeof err === 'object' && 'name' in err ? String((err as { name: string }).name) : '';
+      if (name === 'AbortError') {
+        return;
+      }
+      retryMuted();
     });
+  }
+
+  private markAudibleOk(media: HTMLMediaElement): void {
+    this.soundConfirmed = true;
+    this.audibleAttempt = -1;
+    this.autoplayMuted = false;
+    this.clearAudibleRetry();
+    this.clearSoundLiftTimer();
+    this.clearPlaybackGesture();
+    media.muted = false;
+    this.isMuted = false;
+    this.isBuffering = false;
+    this.isReconnecting = false;
+    this.playError = '';
+    void this.engageEqualizer(media);
+    this.cdr.markForCheck();
+  }
+
+  private clearSoundLiftTimer(): void {
+    if (this.soundLiftTimer != null) {
+      clearTimeout(this.soundLiftTimer);
+      this.soundLiftTimer = null;
+    }
   }
 
   ensureSound(event?: Event): void {
@@ -2563,6 +2813,7 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     this.autoplayMuted = false;
+    this.clearSoundLiftTimer();
     this.clearPlaybackGesture();
     media.muted = false;
     this.isMuted = false;
@@ -2570,7 +2821,9 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
       media.volume = 0.8;
       this.volumePercent = 80;
     }
-    void media.play().catch(() => undefined);
+    void media.play().then(() => {
+      this.markAudibleOk(media);
+    }).catch(() => undefined);
     this.showChrome(true);
   }
 
@@ -2585,6 +2838,8 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     this.favoritesHint = '';
+    this.favoriteOrderSaveGen++;
+    this.favoriteOrderSub?.unsubscribe();
     this.favoriteBusyId = station.id;
     const busyId = station.id;
     const req = this.isFavorite(station)
@@ -2821,6 +3076,7 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
           }
           this.isLoadingStations = false;
           this.tryResolvePendingShare();
+          this.revealSelectedStation();
           this.cdr.markForCheck();
         },
         error: () => {
@@ -2851,6 +3107,7 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
         this.isLoadingStations = false;
         this.ensureTagsLoaded();
         this.tryResolvePendingShare();
+        this.revealSelectedStation();
         this.cdr.markForCheck();
       },
       error: () => {
@@ -2921,6 +3178,45 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
     this.favorites = stations || [];
     this.favoriteIds = new Set(this.favorites.map((s) => s.id).filter(Boolean));
     this.radioPlayer.setFavorites(this.favorites);
+    this.revealSelectedStation();
+    if (!this.selectedStation) {
+      if (!this.tryStartHintFromFavorites()) {
+        this.fetchServerLastStation();
+      }
+    }
+  }
+
+  private commitFavoriteOrder(next: RadioStation[]): void {
+    this.applyFavorites(next);
+    const gen = ++this.favoriteOrderSaveGen;
+    this.favoritesError = '';
+    this.favoriteOrderSub?.unsubscribe();
+    this.favoriteOrderSub = this.api.saveRadioFavorites({ stations: next }).subscribe({
+      next: (fav) => {
+        if (!this.pageAlive || gen !== this.favoriteOrderSaveGen) {
+          return;
+        }
+        this.applyFavorites(fav?.stations || next);
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        if (!this.pageAlive || gen !== this.favoriteOrderSaveGen) {
+          return;
+        }
+        this.favoritesError = 'RADIO.ERR_FAVORITES_SAVE';
+        this.cdr.markForCheck();
+        this.api.getRadioFavorites().subscribe({
+          next: (fav) => {
+            if (!this.pageAlive || gen !== this.favoriteOrderSaveGen) {
+              return;
+            }
+            this.applyFavorites(fav?.stations || []);
+            this.cdr.markForCheck();
+          }
+        });
+      }
+    });
+    this.cdr.markForCheck();
   }
 
   private tryResolvePendingShare(): void {
@@ -2940,82 +3236,187 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
       if (!this.pageAlive) {
         return;
       }
+      this.pendingShareStationId = '';
       if (st) {
-        this.pendingShareStationId = '';
         this.selectStation(st);
         this.cdr.markForCheck();
+        return;
       }
+      this.restoreLastPlayedStation();
+      this.cdr.markForCheck();
     });
   }
 
+  /**
+   * Same idea as TV: always put the last station back on the dial after a reload.
+   * Continuer only decides whether the stream starts by itself.
+   */
   private restoreLastPlayedStation(): void {
-    if (this.restoredLastStation || this.selectedStation || this.radioPlayer.isOpen) {
+    if (this.restoredLastStation || this.selectedStation) {
       return;
     }
-    const local = this.readLocalLastStation();
-    if (local) {
-      this.restoredLastStation = true;
-      this.selectedStation = local;
-      this.schedulePlayDefer(() => {
-        if (!this.radioPlayer.isOpen) {
-          this.playStation(local, 'restore');
-        }
-      }, 0);
-      this.syncLandscapeFullscreen();
-    }
-    if (this.isLoggedIn) {
+    const apply = (raw: RadioStation | null | undefined) => {
+      if (!this.pageAlive || this.restoredLastStation || this.selectedStation) {
+        return;
+      }
+      void this.resolveAndStart(raw);
+    };
+
+    if (this.isLoggedIn && !this.serverLastRequested) {
+      this.serverLastRequested = true;
       this.api.getRadioLastStation().pipe(catchError(() => of(null))).subscribe((st) => {
-        if (!this.pageAlive) {
+        if (st) {
+          apply(this.radioPlayer.coerceStation(st));
           return;
         }
-        if (st && !this.restoredLastStation && !this.radioPlayer.isOpen) {
-          this.restoredLastStation = true;
-          this.selectedStation = st;
-          this.schedulePlayDefer(() => {
-            if (!this.radioPlayer.isOpen) {
-              this.playStation(st, 'restore');
-            }
-          }, 0);
-          this.syncLandscapeFullscreen();
-          this.cdr.markForCheck();
-        } else if (st) {
-          this.writeLocalLastStation(st);
-        }
+        apply(this.currentRestoreCandidate());
       });
+      return;
     }
+    apply(this.currentRestoreCandidate());
+  }
+
+  private currentRestoreCandidate(): RadioStation | null {
+    const floating = this.radioPlayer.isOpen ? this.radioPlayer.snapshot.station : null;
+    if (floating?.streamUrl && floating.name) {
+      return floating;
+    }
+    return this.readLocalLastStation() || this.pendingRestoreHint;
+  }
+
+  private async resolveAndStart(raw: RadioStation | null | undefined): Promise<void> {
+    if (!this.pageAlive || this.restoredLastStation || this.selectedStation) {
+      return;
+    }
+    let station = this.radioPlayer.coerceStation(raw);
+    if (!station) {
+      return;
+    }
+    if (!station.streamUrl || !station.name) {
+      const fromFav = this.matchFavorite(station);
+      if (fromFav) {
+        station = fromFav;
+      } else if (station.id) {
+        const fromApi = await new Promise<RadioStation | null>((resolve) => {
+          this.api.getRadioStationById(station!.id).pipe(catchError(() => of(null))).subscribe((st) => {
+            resolve(this.radioPlayer.coerceStation(st));
+          });
+        });
+        if (!this.pageAlive || this.restoredLastStation || this.selectedStation) {
+          return;
+        }
+        if (fromApi?.streamUrl && fromApi.name) {
+          station = fromApi;
+        }
+      }
+    }
+    if (!station?.streamUrl || !station.name) {
+      this.pendingRestoreHint = station;
+      return;
+    }
+    this.startRestored(station);
+  }
+
+  private startRestored(station: RadioStation): void {
+    if (!this.pageAlive || this.selectedStation || !station?.streamUrl || !station.name) {
+      return;
+    }
+    this.restoredLastStation = true;
+    this.pendingRestoreHint = null;
+    this.selectedStation = station;
+    this.radioPlayer.rememberStation(station);
+    this.revealSelectedStation();
+    // Arriving on Radio always restarts the selected station. Continuer only keeps it
+    // playing when leaving for another page.
+    if (!this.radioPlayer.isOpen) {
+      this.playStation(station, 'restore');
+    }
+    this.syncLandscapeFullscreen();
+    this.cdr.markForCheck();
+  }
+
+  private matchFavorite(hint: RadioStation | null | undefined): RadioStation | null {
+    if (!hint || !this.favorites.length) {
+      return null;
+    }
+    const hintName = (hint.name || '').trim().toLowerCase();
+    return (
+      this.favorites.find((st) => this.sameStation(hint, st)) ||
+      (hintName
+        ? this.favorites.find((st) => (st.name || '').trim().toLowerCase() === hintName)
+        : undefined) ||
+      null
+    );
+  }
+
+  /** Favorites arrived after the page asked for the last station. */
+  private tryStartHintFromFavorites(): boolean {
+    if (this.selectedStation || this.restoredLastStation) {
+      return false;
+    }
+    const hint = this.pendingRestoreHint || this.readLocalLastStation();
+    const found = this.matchFavorite(hint);
+    if (!found?.streamUrl || !found.name) {
+      return false;
+    }
+    this.startRestored(found);
+    return true;
+  }
+
+  private fetchServerLastStation(): void {
+    if (this.selectedStation || this.restoredLastStation) {
+      return;
+    }
+    this.serverLastRequested = false;
+    this.restoreLastPlayedStation();
+  }
+
+  /** Put the restored station on the visible page of the list, once that list exists. */
+  private revealSelectedStation(): void {
+    if (this.revealedSelection || !this.selectedStation) {
+      return;
+    }
+    const selected = this.selectedStation;
+    const size = Math.max(1, this.listPageSize);
+    if (this.listMode === 'favorites') {
+      const idx = this.favorites.findIndex((st) => this.sameStation(selected, st));
+      if (idx < 0) {
+        return;
+      }
+      this.favoritesPage = Math.floor(idx / size) + 1;
+      this.revealedSelection = true;
+      return;
+    }
+    if (this.listMode === 'catalog') {
+      const idx = this.stations.findIndex((st) => this.sameStation(selected, st));
+      if (idx < 0) {
+        return;
+      }
+      this.catalogPage = Math.floor(idx / size) + 1;
+      this.revealedSelection = true;
+    }
+  }
+
+  sameStation(a: RadioStation | null | undefined, b: RadioStation | null | undefined): boolean {
+    if (!a || !b) {
+      return false;
+    }
+    const aId = (a.id || '').trim();
+    const bId = (b.id || '').trim();
+    if (aId && bId && aId === bId) {
+      return true;
+    }
+    const aUrl = (a.streamUrl || '').trim();
+    const bUrl = (b.streamUrl || '').trim();
+    return !!aUrl && aUrl === bUrl;
   }
 
   private persistLastStation(station: RadioStation): void {
-    this.writeLocalLastStation(station);
-    if (!this.isLoggedIn) {
-      return;
-    }
-    this.lastStationSaveSub?.unsubscribe();
-    this.lastStationSaveSub = this.api.saveRadioLastStation(station).pipe(catchError(() => of(null))).subscribe();
+    this.radioPlayer.rememberStation(station);
   }
 
   private readLocalLastStation(): RadioStation | null {
-    try {
-      const raw = localStorage.getItem(RadioWatcherComponent.LAST_STATION_STORAGE_KEY);
-      if (!raw) {
-        return null;
-      }
-      const parsed = JSON.parse(raw) as RadioStation;
-      if (!parsed?.streamUrl || !parsed?.name) {
-        return null;
-      }
-      return parsed;
-    } catch {
-      return null;
-    }
-  }
-
-  private writeLocalLastStation(station: RadioStation): void {
-    try {
-      localStorage.setItem(RadioWatcherComponent.LAST_STATION_STORAGE_KEY, JSON.stringify(station));
-    } catch {
-      // ignore quota
-    }
+    return this.radioPlayer.loadLastStation();
   }
 
   private liveShouldSurviveLeave(): boolean {
@@ -3042,19 +3443,34 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
     this.isBuffering = false;
     this.playError = '';
     this.forceAudible(media);
-    void media.play().catch(() => undefined);
     void this.engageEqualizer(media);
+    if (media.paused || media.ended) {
+      this.isBuffering = true;
+      this.tryAudiblePlay(media, this.playGeneration, station, 'restore', 0);
+    } else {
+      void media.play().catch(() => undefined);
+    }
     this.cdr.markForCheck();
   }
 
   private playStation(station: RadioStation, reason: 'user' | 'reconnect' | 'restore' = 'user'): void {
     const media = this.liveAudio;
-    if (this.pageAlive && media && this.equalizer.wantsProcessing && !this.radioPlayer.isOpen) {
+    // After F5, do not touch the equalizer before play() — a suspended graph would mute the element.
+    if (
+      reason !== 'restore' &&
+      this.pageAlive &&
+      media &&
+      this.equalizer.wantsProcessing &&
+      !this.radioPlayer.isOpen
+    ) {
       void this.equalizer.resume();
       this.equalizer.engageMedia(media);
     }
     if (!this.pageAlive || !media || !station?.streamUrl || this.radioPlayer.isOpen) {
       return;
+    }
+    if (reason !== 'reconnect') {
+      this.radioPlayer.rememberStation(station);
     }
     if (reason !== 'reconnect' && this.radioPlayer.isLive(media, station)) {
       this.continuePageLive(station, media);
@@ -3176,6 +3592,7 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private destroyPlayer(clearSrc = true, options?: { keepPip?: boolean; handoffNowPlaying?: boolean; keepLive?: boolean }): void {
     this.clearAudibleRetry();
+    this.clearSoundLiftTimer();
     if (options?.keepLive) {
       this.playbackGuard?.dispose();
       this.playbackGuard = null;

@@ -17,10 +17,11 @@ import { of } from 'rxjs';
 import Hls from 'hls.js';
 
 import { ApiService, RadioNowPlaying, RadioStation, RadioTrackImage } from '../services/api.service';
-import { RadioNowPlayingService } from '../services/radio-now-playing.service';
+import { RadioNowPlayingService, RadioTrackLine, radioTrackLines } from '../services/radio-now-playing.service';
 import { RadioFloatingState, RadioPlayerService } from '../services/radio-player.service';
 import { YoutubeEqualizerService } from '../services/youtube-equalizer.service';
 import { YoutubeEqualizerModalComponent } from '../youtube-watcher/youtube-equalizer-modal.component';
+import { RadioDeezerFavoriteButtonComponent } from './radio-deezer-favorite-button.component';
 import { isMediaSkin, MEDIA_SKIN_STORAGE_KEY } from '../services/media-skin';
 import { setDeviceMediaVolume, activeScreenKeepAliveOwner } from '../services/media-screen-keepalive';
 import { createTvHlsConfig, resetTvMediaElement, tryRecoverTvHlsError } from '../tv-watcher/tv-hls-config';
@@ -53,7 +54,7 @@ import {
 @Component({
   selector: 'app-radio-floating-player',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TranslateModule, YoutubeEqualizerModalComponent],
+  imports: [CommonModule, FormsModule, RouterModule, TranslateModule, YoutubeEqualizerModalComponent, RadioDeezerFavoriteButtonComponent],
   templateUrl: './radio-floating-player.component.html',
   styleUrls: ['./radio-watcher.component.css', './radio-skins.css', './radio-floating-player.component.css']
 })
@@ -160,6 +161,11 @@ export class RadioFloatingPlayerComponent implements OnInit, OnDestroy {
       }
       this.cdr.markForCheck();
       if (!s.open) {
+        // The first value is "closed". The page may already be playing on the shared
+        // element; wiping it here leaves Continuer with nothing selected after a reload.
+        if (!prevOpen) {
+          return;
+        }
         const keep = this.radioPlayer.takeKeepStream();
         if (keep) {
           this.destroyPlayer(false, { keepLive: true });
@@ -199,6 +205,23 @@ export class RadioFloatingPlayerComponent implements OnInit, OnDestroy {
 
   get eqActive(): boolean {
     return this.equalizer.wantsProcessing && (this.equalizer.sourceKind === 'media' || !!this.station);
+  }
+
+  get airArtist(): string {
+    return this.nowPlayingArtist;
+  }
+
+  get airTitle(): string {
+    return this.nowPlayingTitle;
+  }
+
+  /** Artist, title and album shown under the player. */
+  get airTrackLines(): RadioTrackLine[] {
+    return radioTrackLines(this.nowPlayingArtist, this.nowPlayingTitle, this.nowPlayingAlbum, this.nowPlayingLabel);
+  }
+
+  get airTrackText(): string {
+    return this.airTrackLines.map((line) => line.text).join(' — ');
   }
 
   /** Artist and title of the track on air, for a YouTube search. */
@@ -595,6 +618,9 @@ export class RadioFloatingPlayerComponent implements OnInit, OnDestroy {
     }
     if (!this.alive || !media || !station?.streamUrl) {
       return;
+    }
+    if (reason !== 'reconnect') {
+      this.radioPlayer.rememberStation(station);
     }
     if (reason !== 'reconnect' && this.radioPlayer.isLive(media, station)) {
       this.continueFloatLive(station, media);

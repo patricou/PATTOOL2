@@ -36,9 +36,16 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -79,8 +86,10 @@ public class WikiProxyService {
     private static final int PHOTO_GALLERY_MAX = 48;
     /** Half the circumference of the Earth in Web Mercator metres (EPSG:3857). */
     private static final double WEB_MERCATOR_M = 20_037_508.342789244;
-    /** Dashcam frames closer than this are the same view. */
-    private static final double KARTAVIEW_SPACING_M = 15;
+    /** Street-level frames closer than this are the same view. */
+    private static final double STREET_FRAME_SPACING_M = 15;
+    /** Candidates read around one point before the gallery picks what to keep. */
+    private static final int PHOTO_CANDIDATE_MAX = 400;
     /** A street-level 360° JPEG stays under this. Larger files are refused. */
     private static final int PANO_IMAGE_MAX_BYTES = 16_000_000;
 
@@ -101,6 +110,64 @@ public class WikiProxyService {
         return (int) Math.round(base + (max - base) * extra);
     }
 
+    /**
+     * Indexes to keep, nearest first. Each row is latitude, longitude, distance in metres.
+     * A short gallery used to stop on the nearest cluster, so the far side of the circle
+     * never appeared. Street frames closer than {@code minSpacingM} stay one view. When
+     * they still overflow, the spacing grows until the kept frames reach the edge.
+     */
+    static List<Integer> coverCircle(double[][] points, double radiusM, int cap, double minSpacingM) {
+        if (points == null || cap <= 0) {
+            return List.of();
+        }
+        List<Integer> inside = new ArrayList<>();
+        for (int i = 0; i < points.length; i++) {
+            double distance = points[i][2];
+            if (Double.isFinite(distance) && distance >= 0 && distance <= radiusM
+                    && Double.isFinite(points[i][0]) && Double.isFinite(points[i][1])) {
+                inside.add(i);
+            }
+        }
+        inside.sort(Comparator.comparingDouble(i -> points[i][2]));
+        double spacing = Math.max(0, minSpacingM);
+        if (inside.size() > cap) {
+            double low = spacing;
+            double high = Math.max(low + 1, radiusM);
+            for (int step = 0; step < 16; step++) {
+                double mid = (low + high) / 2.0;
+                if (spacedFrames(points, inside, mid, cap + 1).size() > cap) {
+                    low = mid;
+                } else {
+                    spacing = mid;
+                    high = mid;
+                }
+            }
+        }
+        return spacedFrames(points, inside, spacing, cap);
+    }
+
+    private static List<Integer> spacedFrames(double[][] points, List<Integer> inside, double spacingM, int cap) {
+        List<Integer> kept = new ArrayList<>();
+        for (int index : inside) {
+            if (kept.size() >= cap) {
+                break;
+            }
+            boolean close = false;
+            if (spacingM > 0) {
+                for (int chosen : kept) {
+                    if (haversineMeters(points[index][0], points[index][1], points[chosen][0], points[chosen][1]) < spacingM) {
+                        close = true;
+                        break;
+                    }
+                }
+            }
+            if (!close) {
+                kept.add(index);
+            }
+        }
+        return kept;
+    }
+
     private final RestTemplate restTemplate;
     /** Nominatim and Commons can take longer than the short default client. */
     private final RestTemplate photoRestTemplate;
@@ -111,6 +178,8 @@ public class WikiProxyService {
     private final String flickrApiKey;
     /** Access Key from https://unsplash.com/developers . Empty skips Unsplash. */
     private final String unsplashAccessKey;
+    /** Places API (New). Empty skips Google photos. The key stays on the server. */
+    private final String googlePlacesKey;
     /** One lookup per click, shared by the sources that need the place name. */
     private final ConcurrentHashMap<String, NearbyPlace> nearbyPlaceCache = new ConcurrentHashMap<>();
 
@@ -119,12 +188,14 @@ public class WikiProxyService {
             ObjectMapper objectMapper,
             @Value("${app.mapillary.access-token:}") String mapillaryToken,
             @Value("${app.flickr.api-key:}") String flickrApiKey,
-            @Value("${app.unsplash.access-key:}") String unsplashAccessKey) {
+            @Value("${app.unsplash.access-key:}") String unsplashAccessKey,
+            @Value("${app.google.places-api-key:}") String googlePlacesKey) {
         this.restTemplate = restTemplate;
         this.objectMapper = objectMapper;
         this.mapillaryToken = mapillaryToken == null ? "" : mapillaryToken.trim();
         this.flickrApiKey = flickrApiKey == null ? "" : flickrApiKey.trim();
         this.unsplashAccessKey = unsplashAccessKey == null ? "" : unsplashAccessKey.trim();
+        this.googlePlacesKey = googlePlacesKey == null ? "" : googlePlacesKey.trim();
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(3));
         factory.setReadTimeout(Duration.ofSeconds(8));
@@ -266,6 +337,9 @@ public class WikiProxyService {
         if (!StringUtils.hasText(out.path("imageUrl").asText()) && located && allows(only, "commons")) {
             fillFromCommonsNearby(out, label, english, lat, lng, radius);
         }
+        if (!StringUtils.hasText(out.path("imageUrl").asText()) && located && allows(only, "panoramio")) {
+            fillFromPanoramio(out, lat, lng, radius);
+        }
         if (!StringUtils.hasText(out.path("imageUrl").asText()) && located && allows(only, "camptocamp")) {
             fillFromCamptocamp(out, label, english, lat, lng, radius);
         }
@@ -292,7 +366,11 @@ public class WikiProxyService {
         if (!StringUtils.hasText(out.path("imageUrl").asText()) && located && allows(only, "kartaview")) {
             fillFromKartaView(out, lat, lng, radius);
         }
+        if (!StringUtils.hasText(out.path("imageUrl").asText()) && located && allows(only, "google")) {
+            fillFromGoogle(out, lat, lng, code, radius);
+        }
         out.put("unsplash", StringUtils.hasText(unsplashAccessKey));
+        out.put("google", StringUtils.hasText(googlePlacesKey));
         return out;
     }
 
@@ -302,7 +380,7 @@ public class WikiProxyService {
         }
         String value = raw.trim().toLowerCase(Locale.ROOT);
         return switch (value) {
-            case "wikidata", "wikipedia", "commons", "flickr", "openverse", "unsplash", "mapillary", "panoramax", "kartaview", "camptocamp", "inaturalist", "osm" -> value;
+            case "wikidata", "wikipedia", "commons", "panoramio", "flickr", "openverse", "unsplash", "mapillary", "panoramax", "kartaview", "camptocamp", "inaturalist", "osm", "google" -> value;
             default -> "";
         };
     }
@@ -585,7 +663,7 @@ public class WikiProxyService {
      * place come first. The other photographs around the point stay in the gallery.
      */
     private void fillFromCommonsNearby(ObjectNode out, String label, String english, double lat, double lng, double radiusM) {
-        int fetch = 50;
+        int fetch = 100;
         String url = "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=geosearch"
                 + "&gscoord=" + lat + "|" + lng
                 + "&gsradius=" + (int) radiusM + "&gsnamespace=6&gslimit=" + fetch;
@@ -599,7 +677,7 @@ public class WikiProxyService {
         for (JsonNode row : rows) {
             String title = textOrEmpty(row.get("title"));
             double dist = row.path("dist").asDouble(Double.MAX_VALUE);
-            if (!scenicCommonsFile(title) || dist > radiusM) {
+            if (!scenicCommonsFile(title) || panoramioFile(title) || dist > radiusM) {
                 continue;
             }
             if (samePlace(label, title, dist) || samePlace(english, title, dist)) {
@@ -614,7 +692,7 @@ public class WikiProxyService {
         List<JsonNode> chosen = new ArrayList<>(named.size() + scenic.size());
         chosen.addAll(named);
         chosen.addAll(scenic);
-        int limit = widePhotoCap(radiusM, 36, PHOTO_GALLERY_MAX);
+        int limit = PHOTO_GALLERY_MAX;
         int added = 0;
         for (JsonNode row : chosen) {
             if (added >= limit) {
@@ -628,6 +706,301 @@ public class WikiProxyService {
             }
         }
     }
+
+    /**
+     * Panoramio closed in 2016. The photos that were given to Wikimedia stay
+     * on Commons, under a title that ends with “panoramio”. They get their own
+     * button so a summit full of them does not crowd out the other files.
+     */
+    private void fillFromPanoramio(ObjectNode out, double lat, double lng, double radiusM) {
+        Map<String, Double> found = new LinkedHashMap<>();
+        String geoUrl = "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=geosearch"
+                + "&gscoord=" + lat + "|" + lng
+                + "&gsradius=" + (int) radiusM + "&gsnamespace=6&gsprimary=all&gslimit=100";
+        addPanoramioRows(found, fetchPhotoJson(geoUrl, "panoramio"), radiusM);
+        if (found.size() < PHOTO_GALLERY_MAX) {
+            String query = String.format(Locale.US, "panoramio nearcoord:%dm,%.6f,%.6f", (int) radiusM, lat, lng);
+            String searchUrl = "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search"
+                    + "&srnamespace=6&srlimit=50&srsearch=" + urlEncode(query);
+            addPanoramioByTitle(found, fetchPhotoJson(searchUrl, "panoramio search"), lat, lng, radiusM);
+        }
+        List<Map.Entry<String, Double>> ordered = new ArrayList<>(found.entrySet());
+        ordered.sort(Comparator.comparingDouble(Map.Entry::getValue));
+        int added = 0;
+        for (Map.Entry<String, Double> hit : ordered) {
+            if (added >= PHOTO_GALLERY_MAX) {
+                break;
+            }
+            int before = out.withArray("photos").size();
+            applyCommonsFile(out, hit.getKey(), true, "panoramio");
+            if (out.withArray("photos").size() > before) {
+                added++;
+            }
+        }
+    }
+
+    private void addPanoramioRows(Map<String, Double> found, JsonNode raw, double radiusM) {
+        JsonNode rows = raw == null ? null : raw.path("query").path("geosearch");
+        if (rows == null || !rows.isArray()) {
+            return;
+        }
+        for (JsonNode row : rows) {
+            String title = textOrEmpty(row.get("title"));
+            double dist = row.path("dist").asDouble(Double.MAX_VALUE);
+            if (!panoramioFile(title) || !scenicCommonsFile(title) || dist > radiusM) {
+                continue;
+            }
+            found.merge(title, dist, Math::min);
+        }
+    }
+
+    /** Titles from a word search have no distance, so the coordinates are read next. */
+    private void addPanoramioByTitle(Map<String, Double> found, JsonNode raw, double lat, double lng, double radiusM) {
+        JsonNode hits = raw == null ? null : raw.path("query").path("search");
+        if (hits == null || !hits.isArray() || hits.isEmpty()) {
+            return;
+        }
+        List<String> titles = new ArrayList<>();
+        for (JsonNode hit : hits) {
+            String title = textOrEmpty(hit.get("title"));
+            if (panoramioFile(title) && scenicCommonsFile(title) && !found.containsKey(title)) {
+                titles.add(title);
+            }
+        }
+        if (titles.isEmpty()) {
+            return;
+        }
+        StringBuilder joined = new StringBuilder();
+        for (String title : titles) {
+            if (joined.length() > 0) {
+                joined.append("%7C");
+            }
+            joined.append(urlEncode(title));
+        }
+        String url = "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=coordinates&titles="
+                + joined;
+        JsonNode loaded = fetchPhotoJson(url, "panoramio coords");
+        JsonNode pages = loaded == null ? null : loaded.path("query").path("pages");
+        if (pages == null || !pages.isObject()) {
+            return;
+        }
+        pages.fields().forEachRemaining(entry -> {
+            JsonNode page = entry.getValue();
+            String title = textOrEmpty(page.get("title"));
+            JsonNode coords = page.path("coordinates");
+            if (!panoramioFile(title) || !coords.isArray() || coords.isEmpty()) {
+                return;
+            }
+            double distance = haversineMeters(lat, lng, coords.get(0).path("lat").asDouble(), coords.get(0).path("lon").asDouble());
+            if (Double.isFinite(distance) && distance <= radiusM) {
+                found.merge(title, distance, Math::min);
+            }
+        });
+    }
+
+    /** A Commons file that came from Panoramio. The site itself no longer answers. */
+    static boolean panoramioFile(String title) {
+        String folded = fold(title);
+        return folded.contains("panoramio") || folded.contains("panoramia");
+    }
+
+    static String panoramioCaption(String fileTitle) {
+        String caption = commonsCaption(fileTitle);
+        return caption.replaceAll("(?i)\\s+-\\s+panorami[oa](?:\\s+\\(\\d+\\))?$", "").trim();
+    }
+
+    /**
+     * Photos published on Google Maps for places inside the radius. Google only
+     * returns them through Places API (New), and at most twenty places per search.
+     * The picture address is resolved here so the key never reaches the browser.
+     */
+    private void fillFromGoogle(ObjectNode out, double lat, double lng, String lang, double radiusM) {
+        if (!StringUtils.hasText(googlePlacesKey)) {
+            return;
+        }
+        ObjectNode body = objectMapper.createObjectNode();
+        body.put("maxResultCount", 20);
+        body.put("rankPreference", "DISTANCE");
+        if (SAFE_LANGS.contains(lang)) {
+            body.put("languageCode", lang);
+        }
+        ObjectNode circle = body.putObject("locationRestriction").putObject("circle");
+        ObjectNode center = circle.putObject("center");
+        center.put("latitude", lat);
+        center.put("longitude", lng);
+        circle.put("radius", radiusM);
+        JsonNode raw = postGoogleJson(
+                "https://places.googleapis.com/v1/places:searchNearby",
+                body.toString(),
+                "places.displayName,places.location,places.googleMapsUri,"
+                        + "places.photos.name,places.photos.authorAttributions.displayName,"
+                        + "places.photos.authorAttributions.uri");
+        JsonNode places = raw == null ? null : raw.get("places");
+        if (places == null || !places.isArray() || places.isEmpty()) {
+            return;
+        }
+        List<List<GooglePlacePhoto>> grouped = new ArrayList<>();
+        for (JsonNode place : places) {
+            double placeLat = place.path("location").path("latitude").asDouble(Double.NaN);
+            double placeLng = place.path("location").path("longitude").asDouble(Double.NaN);
+            double distance = haversineMeters(lat, lng, placeLat, placeLng);
+            if (!Double.isFinite(distance) || distance > radiusM) {
+                continue;
+            }
+            String placeName = textOrEmpty(place.path("displayName").path("text"));
+            String maps = googlePageUrl(textOrEmpty(place.get("googleMapsUri")));
+            JsonNode photos = place.get("photos");
+            if (photos == null || !photos.isArray()) {
+                continue;
+            }
+            List<GooglePlacePhoto> group = new ArrayList<>();
+            for (JsonNode photo : photos) {
+                String name = textOrEmpty(photo.get("name"));
+                if (!googlePhotoName(name)) {
+                    continue;
+                }
+                String author = "";
+                String authorPage = "";
+                JsonNode attributions = photo.get("authorAttributions");
+                if (attributions != null && attributions.isArray() && !attributions.isEmpty()) {
+                    author = textOrEmpty(attributions.get(0).get("displayName"));
+                    authorPage = googlePageUrl(textOrEmpty(attributions.get(0).get("uri")));
+                }
+                String caption = placeName;
+                if (StringUtils.hasText(author)) {
+                    caption = StringUtils.hasText(caption) ? caption + " · " + author : author;
+                }
+                group.add(new GooglePlacePhoto(name, StringUtils.hasText(authorPage) ? authorPage : maps, caption, distance));
+            }
+            if (!group.isEmpty()) {
+                grouped.add(group);
+            }
+        }
+        List<GooglePlacePhoto> chosen = new ArrayList<>();
+        for (int round = 0; chosen.size() < 24; round++) {
+            boolean any = false;
+            for (List<GooglePlacePhoto> group : grouped) {
+                if (round < group.size() && chosen.size() < 24) {
+                    chosen.add(group.get(round));
+                    any = true;
+                }
+            }
+            if (!any) {
+                break;
+            }
+        }
+        if (chosen.isEmpty()) {
+            return;
+        }
+        String[] images = new String[chosen.size()];
+        ExecutorService pool = Executors.newFixedThreadPool(Math.min(6, chosen.size()));
+        try {
+            List<CompletableFuture<Void>> waits = new ArrayList<>();
+            for (int i = 0; i < chosen.size(); i++) {
+                int index = i;
+                waits.add(CompletableFuture.runAsync(() -> {
+                images[index] = googlePhotoMedia(chosen.get(index).name());
+            }, pool));
+            }
+            CompletableFuture.allOf(waits.toArray(CompletableFuture[]::new)).get(12, TimeUnit.SECONDS);
+        } catch (TimeoutException ignored) {
+            // The pictures that arrived still go in the gallery.
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } catch (Exception ignored) {
+            // One failed lookup must not drop the others.
+        } finally {
+            pool.shutdownNow();
+        }
+        for (int i = 0; i < chosen.size(); i++) {
+            if (!StringUtils.hasText(images[i])) {
+                continue;
+            }
+            GooglePlacePhoto photo = chosen.get(i);
+            rememberPhoto(out, images[i], photo.page(), "google", false, photo.title(), true);
+        }
+    }
+
+    private String googlePhotoMedia(String photoName) {
+        if (!googlePhotoName(photoName)) {
+            return "";
+        }
+        String url = "https://places.googleapis.com/v1/" + photoName
+                + "/media?maxHeightPx=1200&maxWidthPx=1600&skipHttpRedirect=true";
+        JsonNode raw = postGoogleJson(url, "", "");
+        return googleImageUrl(raw == null ? "" : textOrEmpty(raw.get("photoUri")));
+    }
+
+    private JsonNode postGoogleJson(String url, String body, String fieldMask) {
+        if (!url.startsWith("https://places.googleapis.com/")) {
+            return objectMapper.nullNode();
+        }
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.set(HttpHeaders.USER_AGENT, USER_AGENT);
+            headers.set("X-Goog-Api-Key", googlePlacesKey);
+            headers.set(HttpHeaders.ACCEPT, "application/json");
+            if (StringUtils.hasText(fieldMask)) {
+                headers.set("X-Goog-FieldMask", fieldMask);
+                headers.setContentType(MediaType.APPLICATION_JSON);
+            }
+            HttpEntity<String> entity = StringUtils.hasText(body)
+                    ? new HttpEntity<>(body, headers)
+                    : new HttpEntity<>(headers);
+            ResponseEntity<String> response = photoRestTemplate.exchange(
+                    URI.create(url),
+                    StringUtils.hasText(body) ? HttpMethod.POST : HttpMethod.GET,
+                    entity,
+                    String.class);
+            String text = response.getBody();
+            if (!StringUtils.hasText(text)) {
+                return objectMapper.nullNode();
+            }
+            return objectMapper.readTree(text);
+        } catch (Exception e) {
+            log.warn("Google Places unavailable");
+            return objectMapper.nullNode();
+        }
+    }
+
+    /** Resource name Places returns, nothing else. */
+    static boolean googlePhotoName(String name) {
+        return StringUtils.hasText(name)
+                && name.matches("places/[A-Za-z0-9_-]{8,200}/photos/[A-Za-z0-9_-]{8,800}");
+    }
+
+    /** Picture host Google sends back. A foreign host is refused. */
+    static String googleImageUrl(String url) {
+        return googleHost(url, "googleusercontent.com", "ggpht.com") ? url.trim() : "";
+    }
+
+    /** Attribution or place page. Only a Google address is kept. */
+    static String googlePageUrl(String url) {
+        return googleHost(url, "google.com") ? url.trim() : "";
+    }
+
+    private static boolean googleHost(String url, String... suffixes) {
+        if (!StringUtils.hasText(url) || !url.startsWith("https://")) {
+            return false;
+        }
+        try {
+            String host = URI.create(url.trim()).getHost();
+            if (!StringUtils.hasText(host)) {
+                return false;
+            }
+            host = host.toLowerCase(Locale.ROOT);
+            for (String suffix : suffixes) {
+                if (host.equals(suffix) || host.endsWith("." + suffix)) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private record GooglePlacePhoto(String name, String page, String title, double distance) {}
 
     /**
      * Illustrated Wikipedia article within the search radius, when the
@@ -716,25 +1089,39 @@ public class WikiProxyService {
     private void fillFromPanoramax(ObjectNode out, double lat, double lng, double radiusM) {
         double dLat = radiusM / 111_320.0;
         double dLng = dLat / Math.max(0.2, Math.cos(Math.toRadians(lat)));
-        int cap = widePhotoCap(radiusM, 8, PHOTO_GALLERY_MAX);
-        int fetch = radiusM <= PHOTO_RADIUS_M ? Math.max(8, cap * 2) : Math.min(40, Math.max(16, cap * 3));
         String url = String.format(Locale.US,
-                "https://api.panoramax.xyz/api/search?limit=%d&bbox=%.5f,%.5f,%.5f,%.5f",
-                fetch,
+                "https://api.panoramax.xyz/api/search?limit=200&bbox=%.5f,%.5f,%.5f,%.5f",
                 lng - dLng, lat - dLat, lng + dLng, lat + dLat);
-        JsonNode raw = fetchPhotoJson(url, "panoramax");
-        JsonNode features = raw == null ? null : raw.get("features");
-        if (features == null || !features.isArray() || features.isEmpty()) {
-            return;
-        }
         List<JsonNode> rows = new ArrayList<>();
-        features.forEach(rows::add);
-        rows.sort(Comparator.comparingDouble(feature -> panoramaxDistance(lat, lng, feature)));
-        int added = 0;
-        for (JsonNode feature : rows) {
-            if (added >= cap || panoramaxDistance(lat, lng, feature) > radiusM) {
+        for (int page = 0; page < 2 && rows.size() < PHOTO_CANDIDATE_MAX; page++) {
+            JsonNode raw = fetchPhotoJson(url, "panoramax");
+            JsonNode features = raw == null ? null : raw.get("features");
+            if (features == null || !features.isArray() || features.isEmpty()) {
                 break;
             }
+            features.forEach(rows::add);
+            String next = panoramaxNextPage(raw);
+            if (!StringUtils.hasText(next) || features.size() < 200) {
+                break;
+            }
+            url = next;
+        }
+        if (rows.isEmpty()) {
+            return;
+        }
+        double[][] points = new double[rows.size()][3];
+        for (int i = 0; i < rows.size(); i++) {
+            JsonNode coords = rows.get(i).path("geometry").path("coordinates");
+            if (!coords.isArray() || coords.size() < 2) {
+                points[i][2] = Double.NaN;
+                continue;
+            }
+            points[i][1] = coords.get(0).asDouble();
+            points[i][0] = coords.get(1).asDouble();
+            points[i][2] = haversineMeters(lat, lng, points[i][0], points[i][1]);
+        }
+        for (int index : coverCircle(points, radiusM, PHOTO_GALLERY_MAX, STREET_FRAME_SPACING_M)) {
+            JsonNode feature = rows.get(index);
             String id = textOrEmpty(feature.get("id"));
             if (!id.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")) {
                 continue;
@@ -743,22 +1130,25 @@ public class WikiProxyService {
             if (!StringUtils.hasText(image)) {
                 continue;
             }
-            int before = out.withArray("photos").size();
             rememberPhoto(
                     out, image, "https://api.panoramax.xyz/#focus=pic&pic=" + id,
                     "panoramax", panoramaxPano(feature), "", true);
-            if (out.withArray("photos").size() > before) {
-                added++;
-            }
         }
     }
 
-    private static double panoramaxDistance(double lat, double lng, JsonNode feature) {
-        JsonNode coords = feature.path("geometry").path("coordinates");
-        if (!coords.isArray() || coords.size() < 2) {
-            return Double.MAX_VALUE;
+    /** Next search page, and only that. A foreign host is refused. */
+    static String panoramaxNextPage(JsonNode raw) {
+        JsonNode links = raw == null ? null : raw.get("links");
+        if (links == null || !links.isArray()) {
+            return "";
         }
-        return haversineMeters(lat, lng, coords.get(1).asDouble(), coords.get(0).asDouble());
+        for (JsonNode link : links) {
+            if (!"next".equals(textOrEmpty(link.get("rel")))) {
+                continue;
+            }
+            return httpsOnHost(textOrEmpty(link.get("href")), "api.panoramax.xyz", "/api/search");
+        }
+        return "";
     }
 
     /**
@@ -862,16 +1252,33 @@ public class WikiProxyService {
      */
     private void fillFromCamptocamp(
             ObjectNode out, String label, String english, double lat, double lng, double radiusM) {
-        int cap = widePhotoCap(radiusM, 8, PHOTO_GALLERY_MAX);
-        String url = "https://api.camptocamp.org/images?limit=" + Math.min(40, cap * 2)
-                + "&pl=fr&bbox=" + urlEncode(webMercatorBbox(lat, lng, radiusM));
-        JsonNode raw = fetchPhotoJson(url, "camptocamp");
-        JsonNode documents = raw == null ? null : raw.get("documents");
-        if (documents == null || !documents.isArray() || documents.isEmpty()) {
+        int cap = PHOTO_GALLERY_MAX;
+        String bbox = urlEncode(webMercatorBbox(lat, lng, radiusM));
+        List<JsonNode> rows = new ArrayList<>();
+        String firstId = "";
+        for (int offset = 0; offset <= 100 && rows.size() < PHOTO_CANDIDATE_MAX; offset += 50) {
+            String url = "https://api.camptocamp.org/images?limit=50&offset=" + offset
+                    + "&pl=fr&bbox=" + bbox;
+            JsonNode raw = fetchPhotoJson(url, "camptocamp");
+            JsonNode documents = raw == null ? null : raw.get("documents");
+            if (documents == null || !documents.isArray() || documents.isEmpty()) {
+                break;
+            }
+            String pageId = documents.get(0).path("document_id").asText("");
+            if (offset > 0 && pageId.equals(firstId)) {
+                break;
+            }
+            if (offset == 0) {
+                firstId = pageId;
+            }
+            documents.forEach(rows::add);
+            if (documents.size() < 50) {
+                break;
+            }
+        }
+        if (rows.isEmpty()) {
             return;
         }
-        List<JsonNode> rows = new ArrayList<>();
-        documents.forEach(rows::add);
         rows.sort(Comparator.comparingDouble(row -> camptocampDistance(lat, lng, row)));
         int added = 0;
         for (JsonNode row : rows) {
@@ -950,55 +1357,70 @@ public class WikiProxyService {
     }
 
     /**
-     * Nature photo from iNaturalist within the search radius. The radius is in
-     * kilometres. No account is required. One frame per observation.
+     * Nature photos from iNaturalist within the search radius. The radius is in
+     * kilometres. No account is required. One frame per observation. The whole
+     * circle is read, not only the first handful of popular observations.
      */
     private void fillFromINaturalist(
             ObjectNode out, String label, double lat, double lng, String lang, double radiusM) {
-        int cap = widePhotoCap(radiusM, 8, PHOTO_GALLERY_MAX);
         String locale = SAFE_LANGS.contains(lang) ? lang : "en";
-        String url = String.format(Locale.US,
-                "https://api.inaturalist.org/v1/observations?photos=true&order_by=votes&order=desc"
-                        + "&per_page=%d&locale=%s&lat=%.6f&lng=%.6f&radius=%.3f",
-                Math.min(30, cap + 4), locale, lat, lng, Math.max(0.05, radiusM / 1000.0));
-        JsonNode raw = fetchPhotoJson(url, "inaturalist " + label);
-        JsonNode results = raw == null ? null : raw.get("results");
-        if (results == null || !results.isArray()) {
-            return;
+        double radiusKm = Math.max(0.01, radiusM / 1000.0);
+        int perPage = 100;
+        for (int page = 1; page <= 4; page++) {
+            String url = String.format(Locale.US,
+                    "https://api.inaturalist.org/v1/observations?photos=true&order_by=votes&order=desc"
+                            + "&per_page=%d&page=%d&locale=%s&lat=%.6f&lng=%.6f&radius=%.3f",
+                    perPage, page, locale, lat, lng, radiusKm);
+            JsonNode raw = fetchPhotoJson(url, "inaturalist " + label);
+            JsonNode results = raw == null ? null : raw.get("results");
+            if (results == null || !results.isArray() || results.isEmpty()) {
+                return;
+            }
+            int seen = 0;
+            for (JsonNode row : results) {
+                seen++;
+                if (out.withArray("photos").size() >= PHOTO_GALLERY_MAX) {
+                    return;
+                }
+                double distance = inaturalistDistance(lat, lng, row);
+                if (!Double.isFinite(distance) || distance > radiusM) {
+                    continue;
+                }
+                String id = row.path("id").asText("");
+                if (!id.matches("\\d{1,12}")) {
+                    continue;
+                }
+                String image = inaturalistPhoto(row.get("photos"));
+                if (!StringUtils.hasText(image)) {
+                    continue;
+                }
+                String title = firstText(
+                        textOrEmpty(row.path("taxon").path("preferred_common_name")),
+                        textOrEmpty(row.get("species_guess")),
+                        textOrEmpty(row.path("taxon").path("name")));
+                rememberPhoto(
+                        out, image, "https://www.inaturalist.org/observations/" + id,
+                        "inaturalist", false, title, true);
+            }
+            int total = raw.path("total_results").asInt(seen);
+            if (seen < perPage || page * perPage >= total) {
+                return;
+            }
         }
-        int added = 0;
-        for (JsonNode row : results) {
-            if (added >= cap) {
-                break;
-            }
-            double distance = inaturalistDistance(lat, lng, row);
-            if (!Double.isFinite(distance) || distance > radiusM) {
-                continue;
-            }
-            String id = row.path("id").asText("");
-            if (!id.matches("\\d{1,12}")) {
-                continue;
-            }
-            JsonNode photos = row.get("photos");
-            if (photos == null || !photos.isArray() || photos.isEmpty()) {
-                continue;
-            }
-            String image = inaturalistImageUrl(textOrEmpty(photos.get(0).get("url")));
-            if (!StringUtils.hasText(image)) {
-                continue;
-            }
-            String title = firstText(
-                    textOrEmpty(row.path("taxon").path("preferred_common_name")),
-                    textOrEmpty(row.get("species_guess")),
-                    textOrEmpty(row.path("taxon").path("name")));
-            int before = out.withArray("photos").size();
-            rememberPhoto(
-                    out, image, "https://www.inaturalist.org/observations/" + id,
-                    "inaturalist", false, title, true);
-            if (out.withArray("photos").size() > before) {
-                added++;
+    }
+
+    /** First usable photo on the observation. iNaturalist serves several sizes. */
+    private static String inaturalistPhoto(JsonNode photos) {
+        if (photos == null || !photos.isArray()) {
+            return "";
+        }
+        for (JsonNode photo : photos) {
+            String image = inaturalistImageUrl(textOrEmpty(photo.get("url")));
+            if (StringUtils.hasText(image)) {
+                return image;
             }
         }
+        return "";
     }
 
     private static double inaturalistDistance(double lat, double lng, JsonNode row) {
@@ -1043,67 +1465,58 @@ public class WikiProxyService {
      * Frames a few metres apart are the same drive, so only one of them is kept.
      */
     private void fillFromKartaView(ObjectNode out, double lat, double lng, double radiusM) {
-        int cap = widePhotoCap(radiusM, 6, PHOTO_GALLERY_MAX);
-        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
-        form.add("lat", String.format(Locale.US, "%.6f", lat));
-        form.add("lng", String.format(Locale.US, "%.6f", lng));
-        form.add("radius", Integer.toString((int) Math.round(radiusM)));
-        form.add("page", "1");
-        form.add("ipp", Integer.toString(Math.min(40, cap * 4)));
-        JsonNode raw = postPhotoForm("https://api.kartaview.org/1.0/list/nearby-photos/", form, "kartaview");
-        if (raw == null || raw.path("status").path("apiCode").asInt(0) != 600) {
-            return;
-        }
-        JsonNode rows = raw.get("currentPageItems");
-        if (rows == null || !rows.isArray() || rows.isEmpty()) {
-            return;
-        }
+        int cap = PHOTO_GALLERY_MAX;
         List<JsonNode> photos = new ArrayList<>();
-        rows.forEach(photos::add);
-        photos.sort(Comparator.comparingDouble(row -> kartaviewDistance(lat, lng, row)));
-        List<double[]> kept = new ArrayList<>();
-        int added = 0;
-        for (JsonNode row : photos) {
-            if (added >= cap) {
+        for (int page = 1; page <= 4 && photos.size() < PHOTO_CANDIDATE_MAX; page++) {
+            MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+            form.add("lat", String.format(Locale.US, "%.6f", lat));
+            form.add("lng", String.format(Locale.US, "%.6f", lng));
+            form.add("radius", Integer.toString((int) Math.round(radiusM)));
+            form.add("page", Integer.toString(page));
+            form.add("ipp", "100");
+            JsonNode raw = postPhotoForm("https://api.kartaview.org/1.0/list/nearby-photos/", form, "kartaview");
+            if (raw == null || raw.path("status").path("apiCode").asInt(0) != 600) {
                 break;
             }
-            double photoLat = jsonDouble(row.get("lat"));
-            double photoLng = jsonDouble(row.get("lng"));
-            double distance = kartaviewDistance(lat, lng, row);
-            if (!Double.isFinite(photoLat) || !Double.isFinite(photoLng) || distance > radiusM) {
+            JsonNode rows = raw.get("currentPageItems");
+            if (rows == null || !rows.isArray() || rows.isEmpty()) {
                 break;
             }
-            if (kept.stream().anyMatch(point -> haversineMeters(photoLat, photoLng, point[0], point[1]) < KARTAVIEW_SPACING_M)) {
-                continue;
+            int before = photos.size();
+            rows.forEach(photos::add);
+            if (rows.size() < 100 || photos.size() == before) {
+                break;
             }
+        }
+        if (photos.isEmpty()) {
+            return;
+        }
+        double[][] points = new double[photos.size()][3];
+        for (int i = 0; i < photos.size(); i++) {
+            points[i][0] = jsonDouble(photos.get(i).get("lat"));
+            points[i][1] = jsonDouble(photos.get(i).get("lng"));
+            if (!Double.isFinite(points[i][0]) || !Double.isFinite(points[i][1])) {
+                points[i][2] = Double.NaN;
+            } else {
+                points[i][2] = haversineMeters(lat, lng, points[i][0], points[i][1]);
+            }
+        }
+        for (int index : coverCircle(points, radiusM, cap, STREET_FRAME_SPACING_M)) {
+            JsonNode row = photos.get(index);
             String image = kartaviewImageUrl(firstText(
                     textOrEmpty(row.get("lth_name")),
                     textOrEmpty(row.get("name")),
                     textOrEmpty(row.get("th_name"))));
             String sequence = textOrEmpty(row.get("sequence_id"));
-            String index = textOrEmpty(row.get("sequence_index"));
-            if (!StringUtils.hasText(image) || !sequence.matches("\\d{1,12}") || !index.matches("\\d{1,8}")) {
+            String sequenceIndex = textOrEmpty(row.get("sequence_index"));
+            if (!StringUtils.hasText(image) || !sequence.matches("\\d{1,12}") || !sequenceIndex.matches("\\d{1,8}")) {
                 continue;
             }
             boolean pano = jsonDouble(row.get("field_of_view")) >= 300;
-            int before = out.withArray("photos").size();
             rememberPhoto(
-                    out, image, "https://kartaview.org/details/" + sequence + "/" + index,
+                    out, image, "https://kartaview.org/details/" + sequence + "/" + sequenceIndex,
                     "kartaview", pano, "", true);
-            if (out.withArray("photos").size() > before) {
-                kept.add(new double[] { photoLat, photoLng });
-                added++;
-            }
         }
-    }
-
-    private static double kartaviewDistance(double lat, double lng, JsonNode row) {
-        double photoLat = jsonDouble(row.get("lat"));
-        double photoLng = jsonDouble(row.get("lng"));
-        if (!Double.isFinite(photoLat) || !Double.isFinite(photoLng)) {
-            return Double.MAX_VALUE;
-        }
-        return haversineMeters(lat, lng, photoLat, photoLng);
     }
 
     /**
@@ -1565,37 +1978,70 @@ public class WikiProxyService {
         }
         double dLat = radiusM / 111_320.0;
         double dLng = dLat / Math.max(0.2, Math.cos(Math.toRadians(lat)));
-        int cap = widePhotoCap(radiusM, 6, 18);
-        int fetch = radiusM <= PHOTO_RADIUS_M ? cap : Math.min(100, Math.max(cap * 3, (int) Math.round(radiusM / 12.0)));
         String url = String.format(Locale.US,
                 "https://graph.mapillary.com/images?fields=id,thumb_1024_url,thumb_2048_url,is_pano,computed_geometry"
-                        + "&bbox=%.6f,%.6f,%.6f,%.6f&limit=%d",
-                lng - dLng, lat - dLat, lng + dLng, lat + dLat, fetch);
-        JsonNode raw = fetchMapillary(url, "bbox");
-        JsonNode data = raw == null ? null : raw.get("data");
-        if (data == null || !data.isArray() || data.isEmpty()) {
+                        + "&bbox=%.6f,%.6f,%.6f,%.6f&limit=200",
+                lng - dLng, lat - dLat, lng + dLng, lat + dLat);
+        List<JsonNode> rows = new ArrayList<>();
+        for (int page = 0; page < 2 && rows.size() < PHOTO_CANDIDATE_MAX; page++) {
+            JsonNode raw = fetchMapillary(url, "bbox");
+            JsonNode data = raw == null ? null : raw.get("data");
+            if (data == null || !data.isArray() || data.isEmpty()) {
+                break;
+            }
+            data.forEach(rows::add);
+            String next = mapillaryNextPage(raw);
+            if (!StringUtils.hasText(next) || data.size() < 200) {
+                break;
+            }
+            url = next;
+        }
+        if (rows.isEmpty()) {
             return;
         }
-        List<JsonNode> rows = new ArrayList<>();
-        data.forEach(rows::add);
-        rows.sort(Comparator.comparingDouble(row -> {
-            JsonNode coords = row.path("computed_geometry").path("coordinates");
+        double[][] points = new double[rows.size()][3];
+        for (int i = 0; i < rows.size(); i++) {
+            JsonNode coords = rows.get(i).path("computed_geometry").path("coordinates");
             if (!coords.isArray() || coords.size() < 2) {
-                return radiusM;
+                points[i][0] = lat;
+                points[i][1] = lng;
+                points[i][2] = 0;
+                continue;
             }
-            return mapillaryDistance(lat, lng, row);
-        }));
-        int added = 0;
-        for (JsonNode row : rows) {
-            double distance = mapillaryDistance(lat, lng, row);
-            if (distance > radiusM) {
-                break;
+            points[i][1] = coords.get(0).asDouble();
+            points[i][0] = coords.get(1).asDouble();
+            points[i][2] = haversineMeters(lat, lng, points[i][0], points[i][1]);
+        }
+        for (int index : coverCircle(points, radiusM, PHOTO_GALLERY_MAX, STREET_FRAME_SPACING_M)) {
+            applyMapillaryImage(out, rows.get(index));
+        }
+    }
+
+    /** Next Mapillary page, and only that. A foreign host is refused. */
+    static String mapillaryNextPage(JsonNode raw) {
+        if (raw == null) {
+            return "";
+        }
+        return httpsOnHost(textOrEmpty(raw.path("paging").path("next")), "graph.mapillary.com", "/images");
+    }
+
+    private static String httpsOnHost(String url, String host, String pathPrefix) {
+        if (!StringUtils.hasText(url) || !url.startsWith("https://")) {
+            return "";
+        }
+        try {
+            URI uri = URI.create(url.trim());
+            String seenHost = uri.getHost();
+            String path = uri.getRawPath();
+            if (!StringUtils.hasText(seenHost) || path == null || !path.startsWith(pathPrefix)) {
+                return "";
             }
-            int before = out.withArray("photos").size();
-            applyMapillaryImage(out, row);
-            if (out.withArray("photos").size() > before && ++added >= cap) {
-                break;
+            if (!host.equals(seenHost.toLowerCase(Locale.ROOT))) {
+                return "";
             }
+            return url.trim();
+        } catch (IllegalArgumentException e) {
+            return "";
         }
     }
 
@@ -1611,15 +2057,6 @@ public class WikiProxyService {
         }
         applyMapillaryImage(out, image);
         return StringUtils.hasText(out.path("imageUrl").asText());
-    }
-
-    /** A missing position stays, because the bounding box already limits the query. */
-    private static double mapillaryDistance(double lat, double lng, JsonNode image) {
-        JsonNode coords = image.path("computed_geometry").path("coordinates");
-        if (!coords.isArray() || coords.size() < 2) {
-            return 0;
-        }
-        return haversineMeters(lat, lng, coords.get(1).asDouble(), coords.get(0).asDouble());
     }
 
     private void applyMapillaryImage(ObjectNode out, JsonNode image) {
@@ -1846,13 +2283,20 @@ public class WikiProxyService {
     }
 
     private void applyCommonsFile(ObjectNode out, String fileTitle, boolean nearby) {
+        applyCommonsFile(out, fileTitle, nearby, "commons");
+    }
+
+    private void applyCommonsFile(ObjectNode out, String fileTitle, boolean nearby, String source) {
         String filename = fileTitle;
         if (filename.regionMatches(true, 0, "file:", 0, 5)) {
             filename = filename.substring(5).trim();
         }
         String image = commonsThumbnailUrl(filename, 960);
         String page = commonsFilePageUrl(filename);
-        rememberPhoto(out, image, page, "commons", false, nearby ? commonsCaption(fileTitle) : "", nearby);
+        String caption = "panoramio".equals(source)
+                ? panoramioCaption(fileTitle)
+                : (nearby ? commonsCaption(fileTitle) : "");
+        rememberPhoto(out, image, page, source, false, caption, nearby || "panoramio".equals(source));
     }
 
     static String commonsCaption(String fileTitle) {

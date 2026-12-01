@@ -1,4 +1,5 @@
 import { Injectable, NgZone } from '@angular/core';
+import { RadioPlayerService } from './radio-player.service';
 import { NavigationStart, Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { filter } from 'rxjs/operators';
@@ -152,6 +153,7 @@ export class YoutubeEqualizerService {
     private ngZone: NgZone,
     private translate: TranslateService,
     private api: ApiService,
+    private radioPlayer: RadioPlayerService,
     router: Router
   ) {
     this.hydrateFromServer();
@@ -166,13 +168,22 @@ export class YoutubeEqualizerService {
     if (!path.includes('/tools/radio-watcher') && !path.includes('/tools/deezer') && !path.includes('/tools/tv-watcher')) {
       return;
     }
+    if (path.includes('/tools/radio-watcher')) {
+      // play() has to run before the audio graph, or Chrome spends the click on the graph and blocks the station.
+      this.radioPlayer.primeContinuePlayback();
+    }
     void this.resume();
     if (typeof document === 'undefined') {
       return;
     }
+    const enteringRadio = path.includes('/tools/radio-watcher');
     document.querySelectorAll('audio[data-pat-radio="1"]').forEach((node) => {
       const el = node as HTMLMediaElement;
       if (el.dataset['patUserPaused'] === '1' || (!el.currentSrc && !el.src)) {
+        return;
+      }
+      // A click on TV must not start a station that was still silent after a reload.
+      if (!enteringRadio && el.paused) {
         return;
       }
       el.muted = false;
@@ -244,7 +255,7 @@ export class YoutubeEqualizerService {
   private captureStream: MediaStream | null = null;
   private captureStarting = false;
   private pendingMedia: HTMLMediaElement | null = null;
-  private mediaUnlock: (() => void) | null = null;
+  private mediaUnlock: ((event: Event) => void) | null = null;
   private persistTimer: ReturnType<typeof setTimeout> | undefined;
   private hydratingFromServer = false;
   private serverPersistSub: { unsubscribe(): void } | null = null;
@@ -372,15 +383,21 @@ export class YoutubeEqualizerService {
       this.writeEngaged(!!next.enabled && !next.bypass);
     }
     this.settingsSubject.next(next);
-    try {
-      this.ensureGraph();
-    } catch {
-      /* AudioContext unavailable */
-    }
-    this.applySettings(next);
-    if (next.enabled && !next.bypass) {
-      void this.resume();
-      this.attachAudibleMedia();
+    // Never createMediaElementSource into a suspended graph after F5 — that silences
+    // the radio element until the next click (e.g. opening TV) resumes the context.
+    if (this.userGestureActive() || this.ctx?.state === 'running') {
+      try {
+        this.ensureGraph();
+      } catch {
+        /* AudioContext unavailable */
+      }
+      this.applySettings(next);
+      if (next.enabled && !next.bypass) {
+        void this.resume();
+        this.attachAudibleMedia();
+      }
+    } else {
+      this.applySettings(next);
     }
     this.syncEngaged(this.sourceKind);
     this.schedulePersist();
@@ -452,6 +469,9 @@ export class YoutubeEqualizerService {
 
   /** Playing radio / Deezer element, or the one already routed through the graph. */
   private attachAudibleMedia(): void {
+    if (!this.canRouteMedia()) {
+      return;
+    }
     const current = this.mediaElement;
     if (current && !current.paused && !current.ended && (current.currentSrc || current.src)) {
       this.attachMediaElement(current);
@@ -460,12 +480,12 @@ export class YoutubeEqualizerService {
     if (typeof document === 'undefined') {
       return;
     }
-    const nodes = document.querySelectorAll('audio[data-pat-radio="1"]');
+    const nodes = document.querySelectorAll('audio[data-pat-radio="1"], video[data-pat-tv="1"], audio[data-pat-tv="1"]');
     for (const node of Array.from(nodes)) {
       if (!(node instanceof HTMLMediaElement) || node.paused || node.ended) {
         continue;
       }
-      if (!node.currentSrc && !node.src) {
+      if (!node.currentSrc && !node.src && !(node instanceof HTMLVideoElement && node.srcObject)) {
         continue;
       }
       this.attachMediaElement(node);
@@ -481,25 +501,27 @@ export class YoutubeEqualizerService {
     if (!el || !this.wantsProcessing) {
       return;
     }
-    void this.engageMediaNow(el);
+    // Opening the panel used to be the only call that attached during a click.
+    // Do the same from play, restore, and the next click, while the panel stays closed.
+    if (this.canRouteMedia()) {
+      this.routeMediaNow(el);
+      return;
+    }
+    this.pendingMedia = el;
+    this.armMediaUnlock();
   }
 
-  private async engageMediaNow(el: HTMLMediaElement): Promise<void> {
-    if (!this.wantsProcessing) {
-      return;
-    }
-    const running = await this.resume();
-    if (!this.wantsProcessing) {
-      return;
-    }
-    if (!running) {
-      this.pendingMedia = el;
-      this.armMediaUnlock();
-      return;
-    }
-    this.clearMediaUnlock();
+  /** createMediaElementSource into a suspended context mutes the element with no way back until a click. */
+  private canRouteMedia(): boolean {
+    return this.userGestureActive() || this.ctx?.state === 'running';
+  }
+
+  /** Connect during this turn. createMediaElementSource into a suspended context would mute the element. */
+  private routeMediaNow(el: HTMLMediaElement): void {
     this.pendingMedia = null;
+    this.clearMediaUnlock();
     this.attachMediaElement(el);
+    void this.resume();
   }
 
   /** The audio graph is still locked. Attach on the next click instead of silencing the element. */
@@ -507,16 +529,19 @@ export class YoutubeEqualizerService {
     if (this.mediaUnlock || typeof document === 'undefined') {
       return;
     }
-    const kick = () => {
-      this.clearMediaUnlock();
-      const pending = this.pendingMedia;
-      this.pendingMedia = null;
-      if (pending && this.wantsProcessing) {
-        void this.engageMediaNow(pending);
+    const kick = (event: Event) => {
+      if (!event.isTrusted || !this.userGestureActive() || !this.wantsProcessing) {
+        return;
       }
+      const pending = this.pendingMedia;
+      if (!pending) {
+        return;
+      }
+      this.routeMediaNow(pending);
     };
     this.mediaUnlock = kick;
     document.addEventListener('pointerdown', kick, true);
+    document.addEventListener('click', kick, true);
   }
 
   private clearMediaUnlock(): void {
@@ -524,6 +549,7 @@ export class YoutubeEqualizerService {
       return;
     }
     document.removeEventListener('pointerdown', this.mediaUnlock, true);
+    document.removeEventListener('click', this.mediaUnlock, true);
     this.mediaUnlock = null;
   }
 
@@ -545,6 +571,12 @@ export class YoutubeEqualizerService {
 
   attachMediaElement(el: HTMLMediaElement): void {
     if (!el) {
+      return;
+    }
+    // After a reload the graph is suspended. Connecting now silences the radio until a click.
+    if (!this.canRouteMedia()) {
+      this.pendingMedia = el;
+      this.armMediaUnlock();
       return;
     }
     this.emitCaptureError('');

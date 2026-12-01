@@ -156,8 +156,10 @@ export function applyRadioMediaSession(meta: {
   }
 }
 
-/** End of the station line: `(3/4)` or `(Orange 3/4)`. */
-const RECEPTION_SUFFIX = /\s*\((?:[^()]{1,32} )?[0-4]\/4\)\s*$/;
+/** `(3/4)` or `(Orange 3/4)`, kept at the start so a cut-off car line still shows it. */
+const RECEPTION_BODY = String.raw`\((?:[^()]{1,32} )?[0-4]\/4\)`;
+const RECEPTION_SUFFIX = new RegExp(String.raw`\s*${RECEPTION_BODY}\s*$`);
+const RECEPTION_PREFIX = new RegExp(String.raw`^\s*${RECEPTION_BODY}\s*`);
 const RECEPTION_MARK = /^(?:[^()]{1,32} )?[0-4]\/4$/;
 
 function phoneReceptionMark(): string | null {
@@ -176,17 +178,17 @@ function phoneReceptionMark(): string | null {
   }
 }
 
-/** Puts `(Orange 3/4)` after the station. A previous mark is replaced. */
+/** Puts `(Orange 3/4)` before the station. A previous mark, before or after the name, is replaced. */
 function withPhoneReception(value: string, mark: string | null = phoneReceptionMark()): string {
-  const stripped = (value || '').replace(RECEPTION_SUFFIX, '');
+  const stripped = (value || '').replace(RECEPTION_SUFFIX, '').replace(RECEPTION_PREFIX, '');
   if (!mark) {
     return stripped;
   }
-  const base = stripped.replace(/\s+$/, '');
-  const suffix = ` (${mark})`;
-  const room = 512 - suffix.length;
+  const base = stripped.replace(/^\s+|\s+$/g, '');
+  const prefix = `(${mark}) `;
+  const room = 512 - prefix.length;
   const cut = base.length > room ? base.slice(0, Math.max(0, room)).replace(/\s+$/, '') : base;
-  return cut ? `${cut}${suffix}` : suffix.trim();
+  return cut ? `${prefix}${cut}` : prefix.trim();
 }
 
 let receptionListenerInstalled = false;
@@ -245,7 +247,8 @@ function patchRadioReception(mark: string | null): void {
 /**
  * Song, artist and station, each in its own Bluetooth field.
  * Title is the song, artist is the performer, album is the radio station.
- * The station field ends with the network name and bars, for example `(Orange 3/4)`.
+ * The station field starts with the network name and bars, for example `(Orange 3/4)`,
+ * so a car radio that cuts the end of the line still shows the reception.
  * A blank or repeated spaces at the end stay a single space.
  */
 export function publishRadioTrack(

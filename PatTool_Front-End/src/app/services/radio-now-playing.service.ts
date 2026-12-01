@@ -131,3 +131,46 @@ export function normalizeNowPlaying(
   }
   return { title, artist, album: (res.album || '').trim(), label, images };
 }
+
+export type RadioTrackLineKind = 'artist' | 'title' | 'album' | 'label';
+
+export interface RadioTrackLine {
+  text: string;
+  kind: RadioTrackLineKind;
+}
+
+/** Artist and title share one line. The album stays on the next line. A combined label is used only when those fields are empty. */
+export function radioTrackLines(
+  artist: string | null | undefined,
+  title: string | null | undefined,
+  album: string | null | undefined,
+  label: string | null | undefined
+): RadioTrackLine[] {
+  const artistText = (artist || '').trim();
+  const titleText = (title || '').trim();
+  const albumText = (album || '').trim();
+  let song = '';
+  if (artistText && titleText) {
+    song = titleText.toLowerCase().includes(artistText.toLowerCase())
+      ? titleText
+      : `${artistText} — ${titleText}`;
+  } else {
+    song = titleText || artistText;
+  }
+  const lines: RadioTrackLine[] = [];
+  const seen = new Set<string>();
+  const push = (text: string, kind: RadioTrackLineKind): void => {
+    const key = text.toLowerCase();
+    if (!text || seen.has(key)) {
+      return;
+    }
+    seen.add(key);
+    lines.push({ text, kind });
+  };
+  push(song, 'title');
+  push(albumText, 'album');
+  if (!lines.length) {
+    push((label || '').trim(), 'label');
+  }
+  return lines;
+}

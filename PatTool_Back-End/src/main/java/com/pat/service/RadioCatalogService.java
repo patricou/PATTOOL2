@@ -246,6 +246,9 @@ public class RadioCatalogService {
      */
     public static final int WORLDWIDE_SEARCH_MAX = 10_000;
 
+    /** Most-used genres shown in the filter. funk is about 80th. */
+    private static final int TAG_LIST_MAX = 200;
+
     public RadioStationSearchResult searchAllCountries(String query, String tag, int limit) {
         String q = query != null ? query.trim() : "";
         String tagFilter = tag != null ? tag.trim() : "";
@@ -282,7 +285,7 @@ public class RadioCatalogService {
         return counts.entrySet().stream()
                 .sorted(Map.Entry.<String, Integer>comparingByValue(Comparator.reverseOrder())
                         .thenComparing(Map.Entry.comparingByKey()))
-                .limit(80)
+                .limit(TAG_LIST_MAX)
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toList());
     }
@@ -311,7 +314,7 @@ public class RadioCatalogService {
 
     private List<String> fetchWorldwideTags() {
         try {
-            JsonNode root = getJson("/json/tags?order=stationcount&reverse=true&hidebroken=true&limit=80");
+            JsonNode root = getJson("/json/tags?order=stationcount&reverse=true&hidebroken=true&limit=" + TAG_LIST_MAX);
             if (root == null || !root.isArray()) {
                 return List.of();
             }

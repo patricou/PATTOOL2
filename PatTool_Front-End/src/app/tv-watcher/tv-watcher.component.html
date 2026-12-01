@@ -785,12 +785,15 @@
         <div
           class="tv-video-wrap"
           [class.tv-video-wrap--empty]="!selectedChannel || isFloatingOpen">
+          <!-- crossorigin: without CORS mode the equalizer only receives silence from the stream proxy. -->
           <video
             #videoEl
             class="tv-video"
             controls
             playsinline
             webkit-playsinline
+            crossorigin="anonymous"
+            data-pat-tv="1"
             [class.tv-video--hidden]="!selectedChannel || isFloatingOpen"
             [class.tv-video--error]="!!playError"
             (volumechange)="onVideoVolumeChange()"

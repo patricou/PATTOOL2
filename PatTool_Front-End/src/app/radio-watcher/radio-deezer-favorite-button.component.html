@@ -1,0 +1,49 @@
+<button
+  type="button"
+  class="radio-deezer-fav"
+  [class.radio-deezer-fav--toolbar]="toolbar"
+  [class.is-busy]="busy"
+  [disabled]="busy || !canSave"
+  (click)="save($event)"
+  [attr.aria-busy]="busy"
+  [attr.aria-haspopup]="'dialog'"
+  [attr.title]="(canSave ? 'RADIO.DEEZER_FAVORITE_HINT' : 'RADIO.DEEZER_FAVORITE_EMPTY') | translate"
+  [attr.aria-label]="'RADIO.DEEZER_FAVORITE' | translate">
+  <i class="fa fa-spinner fa-spin" *ngIf="busy" aria-hidden="true"></i>
+  <i class="fa fa-heart" *ngIf="!busy" aria-hidden="true"></i>
+  <ng-container *ngFor="let bit of favoriteBits">
+    <span *ngIf="bit.text">{{ bit.text }}</span>
+    <svg *ngIf="bit.logo" class="radio-deezer-fav-logo" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="currentColor" d="M18.81 4.16h5.19v3.03h-5.19zM6.27 8.38h5.189v3.027H6.27zm12.54 0h5.19v3.027h-5.19zM6.27 12.594h5.189v3.027H6.27zm6.271 0h5.19v3.027h-5.19zm6.27 0h5.19v3.027h-5.19zM0 16.81h5.19v3.029H0zm6.27 0h5.189v3.029H6.27zm6.271 0h5.19v3.029h-5.19zm6.27 0h5.19v3.029h-5.19z"/>
+    </svg>
+  </ng-container>
+</button>
+
+<div
+  #dialogLayer
+  class="radio-dzfav-layer"
+  popover="manual"
+  *ngIf="noticeKey"
+  (click)="close($event)">
+  <div
+    class="radio-dzfav-dialog"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="titleId"
+    (click)="$event.stopPropagation()">
+    <p class="radio-dzfav-title" [id]="titleId">
+      <i class="fa" [class.fa-heart]="noticeOk" [class.fa-exclamation-circle]="!noticeOk" aria-hidden="true"></i>
+      {{ 'RADIO.DEEZER_FAVORITE_TITLE' | translate }}
+    </p>
+    <div class="radio-dzfav-song" *ngIf="noticeTrack as track">
+      <img *ngIf="track.coverUrl" class="radio-dzfav-cover" [src]="track.coverUrl" alt="" />
+      <span *ngIf="!track.coverUrl" class="radio-dzfav-cover radio-dzfav-cover--empty" aria-hidden="true">
+        <i class="fa fa-music"></i>
+      </span>
+    </div>
+    <p class="radio-dzfav-text">{{ noticeKey | translate: noticeParams }}</p>
+    <button type="button" class="radio-dzfav-ok" autofocus (click)="close($event)">
+      {{ 'RADIO.DEEZER_FAVORITE_OK' | translate }}
+    </button>
+  </div>
+</div>

@@ -673,7 +673,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	/** Next and previous frames, already requested so the arrow does not wait on the network. */
 	private readonly poiFlatPreloads = new Map<string, HTMLImageElement>();
 	private readonly poiPanoBlobs = new Map<string, Promise<Blob>>();
-	public readonly poiPhotoSources = ['wikidata', 'wikipedia', 'commons', 'camptocamp', 'inaturalist', 'openverse', 'unsplash', 'mapillary', 'panoramax', 'kartaview'] as const;
+	public readonly poiPhotoSources = ['wikidata', 'wikipedia', 'commons', 'panoramio', 'camptocamp', 'inaturalist', 'openverse', 'unsplash', 'google', 'mapillary', 'panoramax', 'kartaview'] as const;
 	/** Photo search slider. 50 m is the short end, 1 km the far end. */
 	public readonly poiPhotoRadiusMinM = 50;
 	public readonly poiPhotoRadiusMaxM = 1000;
@@ -684,6 +684,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 	/** Unsplash stays struck out until the server reports an access key. */
 	public unsplashReady = false;
 	private unsplashKnown = false;
+	public googleReady = false;
+	private googleKnown = false;
 	public poiSaveOpen = false;
 	public poiSaveLoading = false;
 	public poiSaveMessage = '';
@@ -6346,7 +6348,13 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	public poiPhotoSourceReady(source: string): boolean {
-		return source !== 'unsplash' || this.unsplashReady;
+		if (source === 'unsplash') {
+			return this.unsplashReady;
+		}
+		if (source === 'google') {
+			return this.googleReady;
+		}
+		return true;
 	}
 
 	public togglePoiSave(): void {
@@ -6556,7 +6564,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.dropPhotoPreloads();
 		const request = ++this.reliefPoiPhotoRequest;
 		const sources = (source ? [source] : [...this.poiPhotoSources]).filter((item) =>
-			item !== 'unsplash' || !this.unsplashKnown || this.unsplashReady
+			(item !== 'unsplash' || !this.unsplashKnown || this.unsplashReady)
+			&& (item !== 'google' || !this.googleKnown || this.googleReady)
 		);
 		const shown = this.reliefPoiPhoto;
 		if (this.poiPhotoFullscreen && shown?.imageUrl) {
@@ -6595,6 +6604,10 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.unsplashReady = photo.unsplash;
 			this.unsplashKnown = true;
 		}
+		if (photo && typeof photo.google === 'boolean') {
+			this.googleReady = photo.google;
+			this.googleKnown = true;
+		}
 		const incoming = this.photosFromResponse(photo, source);
 		const hadNone = this.poiGallery.length === 0;
 		for (const hit of incoming) {
@@ -6612,7 +6625,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 	/** A named photo of the place stays in front of a picture of the surroundings. */
 	private preferredPoiIndex(): number {
-		const order = ['wikidata', 'wikipedia', 'osm', 'commons', 'camptocamp', 'flickr', 'openverse', 'unsplash', 'inaturalist', 'mapillary', 'panoramax', 'kartaview'];
+		const order = ['wikidata', 'wikipedia', 'osm', 'commons', 'panoramio', 'camptocamp', 'flickr', 'openverse', 'unsplash', 'google', 'inaturalist', 'mapillary', 'panoramax', 'kartaview'];
 		let best = 0;
 		let bestRank = 1000;
 		this.poiGallery.forEach((photo, index) => {

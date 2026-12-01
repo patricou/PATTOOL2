@@ -79,8 +79,8 @@ export interface TvHlsPlaybackHandle {
 }
 
 /**
- * Attach HLS (or native HLS) playback to a video element with unmuted-first autoplay
- * and muted fallback on NotAllowedError.
+ * Attach HLS (or native HLS) playback to a video element with audible autoplay
+ * (no mute fallback after F5).
  * Fatal errors prefer the backend JSON {@code message} when available.
  */
 export function startTvHlsPlayback(
@@ -203,7 +203,7 @@ export function startTvHlsPlayback(
       }
       if (hls && tryRecoverTvHlsError(hls, data, recoverAttempts, video, channelLabel)) {
         setBuffering(true);
-        tryPlay(false);
+        tryPlay();
         return;
       }
       // Soft recovery exhausted (or MSE poison) — ask caller to hard re-resolve once.
@@ -282,12 +282,14 @@ export function startTvHlsPlayback(
   }
   setBuffering(true);
 
-  const tryPlay = (allowMuteFallback = true) => {
+  let audibleRetries = 0;
+  const tryPlay = () => {
     if (destroyed) {
       return;
     }
-    video.muted = muted;
-    if (!muted && video.volume === 0) {
+    // Always with sound — no mute fallback after F5 / blocked autoplay.
+    setMuted(false);
+    if (video.volume === 0) {
       video.volume = 1;
     }
     const p = video.play();
@@ -300,9 +302,14 @@ export function startTvHlsPlayback(
         if (name === 'AbortError') {
           return;
         }
-        if (allowMuteFallback && !muted) {
-          setMuted(true);
-          tryPlay(false);
+        if (name === 'NotAllowedError' && audibleRetries < 12) {
+          audibleRetries += 1;
+          setBuffering(false);
+          window.setTimeout(() => {
+            if (!destroyed) {
+              tryPlay();
+            }
+          }, Math.min(2000, 250 + audibleRetries * 120));
           return;
         }
         setBuffering(false);

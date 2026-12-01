@@ -46,10 +46,28 @@ export class RadioGlobalFilterModalComponent implements OnChanges {
   };
 
   countryFilter = '';
+  tagFilter = '';
+
+  get sortedTags(): string[] {
+    return [...(this.tags || [])].sort((a, b) => this.compareLabel(a, b));
+  }
+
+  get filteredTags(): string[] {
+    const q = this.normalizeCountryNeedle(this.tagFilter);
+    const all = this.sortedTags;
+    const filtered = !q ? all : all.filter((tag) => this.normalizeCountryNeedle(tag).includes(q));
+    const selected = (this.draft.tag || '').trim();
+    if (selected && !filtered.some((tag) => tag.toLowerCase() === selected.toLowerCase())) {
+      return [selected, ...filtered];
+    }
+    return filtered;
+  }
 
   get filteredCountries(): RadioCountry[] {
     const q = this.normalizeCountryNeedle(this.countryFilter);
-    const all = this.countries || [];
+    const all = [...(this.countries || [])].sort((a, b) =>
+      this.compareLabel(a?.name || a?.code || '', b?.name || b?.code || '')
+    );
     const filtered = !q ? all : all.filter((c) => this.countryMatchesFilter(c, q));
     const selected = (this.draft.country || '').toLowerCase();
     if (selected && selected !== 'all' && !filtered.some((c) => (c.code || '').toLowerCase() === selected)) {
@@ -67,6 +85,7 @@ export class RadioGlobalFilterModalComponent implements OnChanges {
     }
     if (changes['open']?.currentValue === true) {
       this.countryFilter = '';
+      this.tagFilter = '';
     }
   }
 
@@ -91,7 +110,12 @@ export class RadioGlobalFilterModalComponent implements OnChanges {
       tag: ''
     };
     this.countryFilter = '';
+    this.tagFilter = '';
     this.cleared.emit(this.snapshot());
+  }
+
+  private compareLabel(a: string, b: string): number {
+    return (a || '').localeCompare(b || '', 'fr', { sensitivity: 'base', numeric: true });
   }
 
   private countryMatchesFilter(country: RadioCountry, needle: string): boolean {

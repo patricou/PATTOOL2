@@ -1,6 +1,9 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Subject } from 'rxjs';
-import { RadioStation } from './api.service';
+import { NavigationStart, Router } from '@angular/router';
+import { BehaviorSubject, Subject, Subscription } from 'rxjs';
+import { KeycloakService } from '../keycloak/keycloak.service';
+import { bustRadioStreamUrl } from '../radio-watcher/radio-playback-guard';
+import { ApiService, RadioStation } from './api.service';
 
 export interface RadioFloatingState {
   open: boolean;
@@ -33,6 +36,29 @@ export class RadioPlayerService {
 
   private pendingResumeStation: RadioStation | null = null;
   private favoritesSnapshot: RadioStation[] = [];
+  /** Station started from the navigation click, before the radio page exists. */
+  private primedKey = '';
+  private primedUntil = 0;
+  /** Last station key already sent to the account, so a replay does not write again. */
+  private rememberedKey = '';
+  private rememberSub?: Subscription;
+
+  constructor(
+    private api: ApiService,
+    private keycloak: KeycloakService,
+    router: Router
+  ) {
+    router.events.subscribe((event) => {
+      if (!(event instanceof NavigationStart)) {
+        return;
+      }
+      const url = (event.url || '').toLowerCase();
+      if (!url.includes('radio-watcher')) {
+        return;
+      }
+      this.primeContinuePlayback();
+    });
+  }
 
   readonly state$ = this.stateSubject.asObservable();
 
@@ -59,6 +85,7 @@ export class RadioPlayerService {
       el.setAttribute('webkit-playsinline', '');
       el.dataset['patRadio'] = '1';
       el.dataset['patKeepAlive'] = '1';
+      el.autoplay = true;
       // opacity:0 makes Chrome treat the element as hidden and refuse sound after a reload.
       el.style.cssText = 'position:fixed;width:8px;height:8px;opacity:0.02;pointer-events:none;left:0;bottom:0;';
       document.body.appendChild(el);
@@ -73,11 +100,197 @@ export class RadioPlayerService {
 
   /** True when this element is already playing that station. Do not reopen the socket. */
   isLive(el: HTMLAudioElement | null | undefined, station: { id?: string; streamUrl?: string } | null | undefined): boolean {
-    if (!el || !el.src || el.paused || el.ended || el.error) {
+    if (!el || !el.src || el.ended || el.error) {
       return false;
     }
     const key = this.stationKey(station);
-    return !!key && (el.dataset['patStationId'] || '') === key;
+    if (!key || (el.dataset['patStationId'] || '') !== key) {
+      return false;
+    }
+    if (!el.paused) {
+      return true;
+    }
+    return this.primedKey === key && Date.now() < this.primedUntil;
+  }
+
+  /**
+   * Open the last station during the click that navigates to Radio.
+   * The radio page itself loads later, after the browser has dropped that gesture.
+   * Continuer is unrelated: it only keeps playback when leaving Radio.
+   */
+  primeContinuePlayback(): void {
+    // F5 has no click. Starting play() here only races the page restore and aborts it.
+    if (typeof navigator !== 'undefined') {
+      const activation = navigator.userActivation;
+      if (activation && !activation.isActive) {
+        return;
+      }
+    }
+    const station = this.readLastStation();
+    if (!station?.streamUrl || !station.name) {
+      return;
+    }
+    const el = this.audio;
+    const key = this.stationKey(station);
+    if (this.isLive(el, station)) {
+      return;
+    }
+    delete el.dataset['patUserPaused'];
+    delete el.dataset['patSkipBackground'];
+    el.dataset['patStationId'] = key;
+    el.muted = false;
+    if (el.volume <= 0) {
+      el.volume = 1;
+    }
+    const url = (station.streamUrl || '').toLowerCase();
+    const codec = (station.codec || '').toLowerCase();
+    const hls = url.includes('.m3u8') || codec.includes('mpegurl') || codec.includes('m3u8') || codec.includes('hls');
+    if (hls && !el.src) {
+      return;
+    }
+    if (!hls) {
+      el.src = bustRadioStreamUrl(this.api.radioStreamProxyUrl(station.streamUrl));
+    }
+    this.primedKey = key;
+    this.primedUntil = Date.now() + 8000;
+    const pending = el.play();
+    if (pending && typeof pending.catch === 'function') {
+      pending.catch(() => {
+        if (this.primedKey === key) {
+          this.primedKey = '';
+          this.primedUntil = 0;
+        }
+      });
+    }
+  }
+
+  /**
+   * The station that is on air. Survives a reload so Continuer can select it again.
+   * Written for a page click and for a preset on the floating receiver.
+   */
+  rememberStation(station: RadioStation | null | undefined): void {
+    const snapshot = this.coerceStation(station);
+    if (!snapshot?.name || !snapshot.streamUrl) {
+      return;
+    }
+    // Compact payload only — a fat logo used to blow the quota and leave nothing stored.
+    const compact: RadioStation = {
+      id: snapshot.id || '',
+      name: snapshot.name,
+      streamUrl: snapshot.streamUrl,
+      country: snapshot.country,
+      codec: snapshot.codec,
+      bitrate: snapshot.bitrate
+    };
+    try {
+      if (compact.id) {
+        localStorage.setItem('pattool.radio.last-id', compact.id);
+      }
+      localStorage.setItem('pattool.radio.last-station', JSON.stringify(compact));
+      // Confirm the write. If quota still fails, drop bitrate and retry once.
+      if (!localStorage.getItem('pattool.radio.last-station')) {
+        localStorage.setItem(
+          'pattool.radio.last-station',
+          JSON.stringify({ id: compact.id, name: compact.name, streamUrl: compact.streamUrl })
+        );
+      }
+    } catch {
+      try {
+        localStorage.setItem(
+          'pattool.radio.last-station',
+          JSON.stringify({ id: compact.id, name: compact.name, streamUrl: compact.streamUrl })
+        );
+      } catch {
+        /* private mode */
+      }
+    }
+    const key = this.stationKey(compact);
+    if (!key || !this.keycloak.isLoggedIn()) {
+      return;
+    }
+    if (key === this.rememberedKey) {
+      return;
+    }
+    this.rememberedKey = key;
+    this.rememberSub?.unsubscribe();
+    this.rememberSub = this.api.saveRadioLastStation(compact).subscribe({
+      error: () => {
+        // Allow a later click to retry the account write.
+        if (this.rememberedKey === key) {
+          this.rememberedKey = '';
+        }
+      }
+    });
+  }
+
+  loadLastStation(): RadioStation | null {
+    return this.readLastStation();
+  }
+
+  /** Accepts the shapes this app and the radio catalog have stored. */
+  coerceStation(raw: unknown): RadioStation | null {
+    let value = raw;
+    if (typeof value === 'string') {
+      const text = value.trim();
+      if (!text) {
+        return null;
+      }
+      try {
+        value = JSON.parse(text);
+      } catch {
+        return { id: text, name: '', streamUrl: '' };
+      }
+    }
+    if (!value || typeof value !== 'object') {
+      return null;
+    }
+    const bag = value as Record<string, unknown>;
+    const nested = bag['station'];
+    if (nested && typeof nested === 'object') {
+      return this.coerceStation(nested);
+    }
+    const pick = (...keys: string[]): string => {
+      for (const key of keys) {
+        const v = bag[key];
+        if (typeof v === 'string' && v.trim()) {
+          return v.trim();
+        }
+      }
+      return '';
+    };
+    const id = pick('id', 'stationuuid', 'stationId');
+    const name = pick('name', 'title');
+    const streamUrl = pick('streamUrl', 'stream_url', 'url_resolved', 'url');
+    if (!id && !name && !streamUrl) {
+      return null;
+    }
+    const bitrate = Number(bag['bitrate']);
+    return {
+      id,
+      name,
+      streamUrl,
+      logo: pick('logo', 'favicon'),
+      tags: pick('tags'),
+      country: pick('country', 'countrycode'),
+      codec: pick('codec'),
+      bitrate: Number.isFinite(bitrate) ? bitrate : undefined,
+      language: pick('language'),
+      homepage: pick('homepage')
+    };
+  }
+
+  private readLastStation(): RadioStation | null {
+    try {
+      const raw = localStorage.getItem('pattool.radio.last-station');
+      const parsed = raw ? this.coerceStation(raw) : null;
+      if (parsed?.streamUrl || parsed?.name || parsed?.id) {
+        return parsed;
+      }
+      const id = (localStorage.getItem('pattool.radio.last-id') || '').trim();
+      return id ? { id, name: '', streamUrl: '' } : null;
+    } catch {
+      return null;
+    }
   }
 
   /** Favorites used as preset buttons on the floating World Receiver. */
@@ -96,6 +309,7 @@ export class RadioPlayerService {
     if (!station?.streamUrl && !station?.id) {
       return;
     }
+    this.rememberStation(station);
     this.clearPendingResume();
     const pipHostOnly = !!options?.pipHostOnly;
     const autoPip = !!options?.autoPip || pipHostOnly;
@@ -109,6 +323,7 @@ export class RadioPlayerService {
   }
 
   setStation(station: RadioStation): void {
+    this.rememberStation(station);
     if (!this.stateSubject.value.open) {
       this.openFloating(station);
       return;

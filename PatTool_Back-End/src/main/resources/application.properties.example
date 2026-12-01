@@ -307,6 +307,10 @@ app.cache.persistence.restore-on-startup=true
 # Unsplash, photo de lieu par nom. Clé d'accès (Access Key), pas le Secret :
 # https://unsplash.com/developers
 # app.unsplash.access-key=
+# Google Maps photos around a point. Enable Places API (New), then paste a key.
+# The book key is not allowed to read these photos.
+# https://console.cloud.google.com/apis/library/places.googleapis.com
+# app.google.places-api-key=
 
 # --- TMDB (Media page, films et séries) — API v3 ---
 # 1) https://www.themoviedb.org/signup

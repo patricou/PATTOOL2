@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -109,6 +111,32 @@ class WikiProxyServiceTest {
     }
 
     @Test
+    void panoramioFileKeepsTheOldCommonsCopies() {
+        assertTrue(WikiProxyService.panoramioFile(
+                "File:View from the Crêt de la Neige - panoramio (6).jpg"));
+        assertTrue(WikiProxyService.panoramioFile("File:Summit panoramia.jpg"));
+        assertFalse(WikiProxyService.panoramioFile("File:Eiffel Tower.jpg"));
+        assertEquals(
+                "View from the Crêt de la Neige",
+                WikiProxyService.panoramioCaption("File:View from the Crêt de la Neige - panoramio (6).jpg"));
+    }
+
+    @Test
+    void googlePhotoStaysOnGoogleHosts() {
+        assertTrue(WikiProxyService.googlePhotoName("places/ChIJabcdefgh/photos/AbCdEfGhIjKl"));
+        assertFalse(WikiProxyService.googlePhotoName("../secret"));
+        assertFalse(WikiProxyService.googlePhotoName("https://evil.example/a.jpg"));
+        assertEquals(
+                "https://lh3.googleusercontent.com/a/photo",
+                WikiProxyService.googleImageUrl("https://lh3.googleusercontent.com/a/photo"));
+        assertEquals("", WikiProxyService.googleImageUrl("https://evil.example/a.jpg"));
+        assertEquals(
+                "https://maps.google.com/maps/contrib/1",
+                WikiProxyService.googlePageUrl("https://maps.google.com/maps/contrib/1"));
+        assertEquals("", WikiProxyService.googlePageUrl("https://maps.evil.example/contrib"));
+    }
+
+    @Test
     void camptocampKeepsASizedFileAndDropsAnythingElse() {
         assertEquals(
                 "https://media.camptocamp.org/c2corg-active/1755253183_2074136837BI.jpg",
@@ -182,5 +210,48 @@ class WikiProxyServiceTest {
         assertTrue(WikiProxyService.titleMatches("Tour Eiffel", "Tour Eiffel"));
         assertFalse(WikiProxyService.titleMatches("Tour", "Tour Eiffel"));
         assertFalse(WikiProxyService.titleMatches("Rhone", "Sentier de l'Allondon"));
+    }
+
+    @Test
+    void circleCoverKeepsSparsePhotosAndStillReachesTheFarSide() {
+        double[][] sparse = {
+                {46.30, 5.80, 10},
+                {46.301, 5.80, 120},
+                {46.302, 5.80, 240}
+        };
+        assertEquals(3, WikiProxyService.coverCircle(sparse, 250, 48, 0).size());
+
+        double[][] line = new double[40][3];
+        for (int i = 0; i < line.length; i++) {
+            line[i][0] = 46.3 + (i * 5.0) / 111_320.0;
+            line[i][1] = 5.8;
+            line[i][2] = i * 5.0;
+        }
+        List<Integer> kept = WikiProxyService.coverCircle(line, 250, 4, 15);
+        assertTrue(kept.size() <= 4);
+        assertTrue(kept.size() >= 2);
+        double farthest = 0;
+        for (int index : kept) {
+            farthest = Math.max(farthest, line[index][2]);
+        }
+        assertTrue(farthest >= 100);
+    }
+
+    @Test
+    void nextPhotoPageStaysOnTheSourceHost() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode mapillary = mapper.readTree(
+                "{\"paging\":{\"next\":\"https://graph.mapillary.com/images?after=abc\"}}");
+        assertEquals(
+                "https://graph.mapillary.com/images?after=abc",
+                WikiProxyService.mapillaryNextPage(mapillary));
+        JsonNode foreign = mapper.readTree(
+                "{\"paging\":{\"next\":\"https://evil.example/images?after=abc\"}}");
+        assertEquals("", WikiProxyService.mapillaryNextPage(foreign));
+        JsonNode panoramax = mapper.readTree(
+                "{\"links\":[{\"rel\":\"next\",\"href\":\"https://api.panoramax.xyz/api/search?page=2\"}]}");
+        assertEquals(
+                "https://api.panoramax.xyz/api/search?page=2",
+                WikiProxyService.panoramaxNextPage(panoramax));
     }
 }

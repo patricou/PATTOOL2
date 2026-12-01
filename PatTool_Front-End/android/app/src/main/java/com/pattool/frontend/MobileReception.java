@@ -27,8 +27,10 @@ final class MobileReception {
 
     private static final int TEXT_LIMIT = 512;
     private static final int NAME_LIMIT = 24;
-    /** Matches both {@code (3/4)} and {@code (Orange 3/4)} at the end of a station line. */
-    private static final Pattern SUFFIX = Pattern.compile("\\s*\\((?:[^()]{1,32} )?[0-4]/4\\)\\s*$");
+    /** {@code (3/4)} or {@code (Orange 3/4)}, at either end of a station line. */
+    private static final Pattern MARK = Pattern.compile("\\((?:[^()]{1,32} )?[0-4]/4\\)");
+    private static final Pattern PREFIX = Pattern.compile("^\\s*" + MARK.pattern() + "\\s*");
+    private static final Pattern SUFFIX = Pattern.compile("\\s*" + MARK.pattern() + "\\s*$");
 
     private MobileReception() {}
 
@@ -45,27 +47,28 @@ final class MobileReception {
     }
 
     /**
-     * Appends {@code (Orange 3/4)} after the station text. A previous mark is replaced,
-     * so a later reading can change the name or the bars without stacking them.
+     * Puts {@code (Orange 3/4)} before the station text. Car radios cut the end of the
+     * line, so a long station name used to hide the network and the bars.
+     * A previous mark, before or after the name, is replaced.
      */
     static String decorate(String text, String mark) {
         String base = strip(text);
         if (mark == null || mark.isEmpty()) {
             return base;
         }
-        String suffix = " (" + mark + ")";
+        String prefix = "(" + mark + ") ";
         base = trimEnd(base);
-        int room = TEXT_LIMIT - suffix.length();
+        int room = TEXT_LIMIT - prefix.length();
         if (room < 1) {
-            return suffix.trim();
+            return prefix.trim();
         }
         if (base.length() > room) {
             base = trimEnd(base.substring(0, room));
         }
         if (base.isEmpty()) {
-            return suffix.trim();
+            return prefix.trim();
         }
-        return base + suffix;
+        return prefix + base;
     }
 
     private static String format(Reading reading) {
@@ -345,7 +348,8 @@ final class MobileReception {
         if (text == null || text.isEmpty()) {
             return "";
         }
-        return SUFFIX.matcher(text).replaceFirst("");
+        String stripped = SUFFIX.matcher(text).replaceFirst("");
+        return PREFIX.matcher(stripped).replaceFirst("");
     }
 
     private static String trimEnd(String value) {

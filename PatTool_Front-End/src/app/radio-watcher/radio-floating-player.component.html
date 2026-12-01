@@ -25,15 +25,6 @@
       <button
         type="button"
         class="radio-float-btn"
-        [class.radio-float-btn--on]="eqActive"
-        (click)="openEqualizer()"
-        [attr.title]="'YOUTUBE.EQ.OPEN' | translate"
-        [attr.aria-label]="'YOUTUBE.EQ.OPEN' | translate">
-        <i class="fa fa-sliders" aria-hidden="true"></i>
-      </button>
-      <button
-        type="button"
-        class="radio-float-btn"
         (click)="toggleMute()"
         [attr.title]="(isMuted ? 'RADIO.UNMUTE' : 'RADIO.MUTE') | translate">
         <i class="fa" [class.fa-volume-off]="isMuted || volumePercent === 0" [class.fa-volume-up]="!(isMuted || volumePercent === 0)"></i>
@@ -84,6 +75,12 @@
           <path fill="currentColor" d="M18.81 4.16h5.19v3.03h-5.19zM6.27 8.38h5.189v3.027H6.27zm12.54 0h5.19v3.027h-5.19zM6.27 12.594h5.189v3.027H6.27zm6.271 0h5.19v3.027h-5.19zm6.27 0h5.19v3.027h-5.19zM0 16.81h5.19v3.029H0zm6.27 0h5.189v3.029H6.27zm6.271 0h5.19v3.029h-5.19zm6.27 0h5.19v3.029h-5.19z"/>
         </svg>
       </a>
+      <app-radio-deezer-favorite
+        *ngIf="station"
+        [toolbar]="true"
+        [artist]="airArtist"
+        [title]="airTitle || nowPlayingLabel">
+      </app-radio-deezer-favorite>
       <button
         type="button"
         class="radio-float-btn"
@@ -280,9 +277,14 @@
               (error)="$any($event.target).style.display='none'" />
             <div class="radio-now-text">
               <div class="radio-now-name">{{ station.name }}</div>
-              <div class="radio-now-track" *ngIf="nowPlayingLabel">
+              <div class="radio-now-track" *ngIf="airTrackLines.length" [attr.aria-label]="('RADIO.NOW_TRACK' | translate) + ' : ' + airTrackText">
                 <i class="fa fa-music" aria-hidden="true"></i>
-                <span>{{ nowPlayingLabel }}</span>
+                <span class="radio-now-lines">
+                  <span
+                    *ngFor="let line of airTrackLines"
+                    class="radio-now-line"
+                    [class.radio-now-line--album]="line.kind === 'album'">{{ line.text }}</span>
+                </span>
               </div>
               <div class="radio-now-meta text-muted small" *ngIf="sleeveVisible">
                 <span class="radio-sleeve-count">
@@ -292,15 +294,6 @@
               </div>
             </div>
           </div>
-          <button
-            type="button"
-            class="radio-now-action radio-now-action--eq"
-            (click)="openEqualizer()"
-            [attr.title]="'YOUTUBE.EQ.OPEN' | translate"
-            [attr.aria-label]="'YOUTUBE.EQ.OPEN' | translate">
-            <i class="fa fa-sliders" aria-hidden="true"></i>
-            <span class="radio-eq-open-badge" *ngIf="eqActive" aria-hidden="true"></span>
-          </button>
         </div>
       </div>
     </div>
@@ -317,7 +310,14 @@
         [attr.aria-label]="presetTitle(slot, i)"
         [attr.aria-pressed]="!!slot && station?.id === slot.id">
         <span class="radio-preset-num">{{ i + 1 }}</span>
-        <span class="radio-preset-label">{{ slot ? shortPresetName(slot) : '—' }}</span>
+        <img
+          *ngIf="slot && stationLogo(slot) as logo"
+          class="radio-preset-logo"
+          [src]="logo"
+          alt=""
+          draggable="false"
+          (error)="$any($event.target).remove()" />
+        <span class="radio-preset-label">{{ slot?.name || '—' }}</span>
       </button>
     </div>
   </section>

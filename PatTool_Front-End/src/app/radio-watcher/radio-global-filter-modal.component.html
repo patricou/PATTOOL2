@@ -65,13 +65,24 @@
     <label class="form-label small mb-1 mt-2" for="radio-global-filter-tag">
       {{ 'RADIO.TAG' | translate }}
     </label>
+    <input
+      id="radio-global-filter-tag-search"
+      type="search"
+      class="form-control form-control-sm mb-1"
+      [(ngModel)]="tagFilter"
+      [placeholder]="'RADIO.TAG_FILTER' | translate"
+      autocomplete="off"
+      spellcheck="false" />
     <select
       id="radio-global-filter-tag"
       class="form-select form-select-sm"
       [(ngModel)]="draft.tag">
       <option value="">{{ 'RADIO.TAG_ALL' | translate }}</option>
-      <option *ngFor="let t of tags" [value]="t">{{ t }}</option>
+      <option *ngFor="let t of filteredTags" [value]="t">{{ t }}</option>
     </select>
+    <div class="form-text mb-1" *ngIf="tagFilter.trim() && filteredTags.length === 0">
+      {{ 'RADIO.TAG_FILTER_EMPTY' | translate }}
+    </div>
 
     <label class="form-label small mb-1 mt-2" for="radio-global-filter-station">
       {{ 'RADIO.SEARCH_STATION' | translate }}

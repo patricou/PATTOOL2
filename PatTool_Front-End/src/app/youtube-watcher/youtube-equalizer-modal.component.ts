@@ -327,16 +327,18 @@ export class YoutubeEqualizerModalComponent implements OnDestroy {
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = pick('--eq-spectrum-fill', 'rgba(20, 8, 8, 0.92)');
     ctx.fillRect(0, 0, w, h);
-    if (!analyser) {
-      return;
-    }
     const barHi = pick('--eq-bar-hi', '#ff6b6b');
     const barMid = pick('--eq-bar-mid', '#ff0000');
     const barLo = pick('--eq-bar-lo', '#7a0000');
-    const bins = new Uint8Array(analyser.frequencyBinCount);
-    analyser.getByteFrequencyData(bins);
     const count = 48;
-    const mags = this.magnitudes(bins, count, analyser.context.sampleRate);
+    // The analyser sits after the dry path, so it still sees audio when the
+    // equalizer is off. Hold a flat trace until Activer is checked again.
+    let mags = new Array<number>(count).fill(0);
+    if (analyser && this.settings.enabled) {
+      const bins = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(bins);
+      mags = this.magnitudes(bins, count, analyser.context.sampleRate);
+    }
     if (this.spectrumShape === 'bars') {
       this.drawBars(ctx, mags, w, h, barHi, barMid, barLo);
       return;

@@ -6772,6 +6772,8 @@ export interface PoiPhoto {
   source?: string;
   /** True when the server has an Unsplash access key. */
   unsplash?: boolean;
+  /** True when the server has a Google Places key. */
+  google?: boolean;
   photos?: Array<{ imageUrl?: string; pageUrl?: string; source?: string; title?: string; pano?: boolean; nearby?: boolean }>;
   /** Mapillary 360° photo. The viewer can turn it. */
   pano?: boolean;

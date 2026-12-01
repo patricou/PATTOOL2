@@ -88,11 +88,17 @@ export class TvFloatingPlayerComponent implements OnInit, OnDestroy {
 
   engageEqualizer(): void {
     const el = this.videoEl?.nativeElement;
-    if (!el || !this.state.open || !this.state.channel) {
+    if (!el || !this.state.open || !this.state.channel || el.paused) {
       return;
     }
+    this.prepareEqMedia(el);
     void this.equalizer.resume();
     this.equalizer.engageMedia(el);
+  }
+
+  private prepareEqMedia(el: HTMLVideoElement): void {
+    el.crossOrigin = 'anonymous';
+    el.dataset['patTv'] = '1';
   }
 
   formatPlayError(message: string | null | undefined): string {
@@ -496,6 +502,10 @@ export class TvFloatingPlayerComponent implements OnInit, OnDestroy {
         this.tvPlayer.notePlayback(video.currentTime || 0, live);
       });
     }
+    this.prepareEqMedia(video);
+    if (this.equalizer.wantsProcessing) {
+      void this.equalizer.resume();
+    }
     video.title = channel.name || 'TV';
     video.setAttribute('data-pat-media-title', channel.name || 'TV');
     video.setAttribute('data-pat-media-artist', '');
@@ -595,7 +605,6 @@ export class TvFloatingPlayerComponent implements OnInit, OnDestroy {
           : undefined
       });
       video.volume = Math.min(1, Math.max(0, this.volumePercent / 100));
-      this.engageEqualizer();
       this.suppressPipHostClose = false;
     })();
   }

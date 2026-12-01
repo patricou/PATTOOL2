@@ -1,0 +1,185 @@
+:host {
+  display: inline-flex;
+  flex: 0 0 auto;
+  max-width: none;
+  position: relative;
+  z-index: 2;
+}
+
+.radio-deezer-fav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  box-sizing: border-box;
+  position: relative;
+  max-width: 100%;
+  margin: 0;
+  height: 1.72rem;
+  padding: 0 0.55rem;
+  min-height: 0;
+  border-radius: 999px;
+  border: 1px solid var(--title-btn-border, rgba(255, 231, 163, 0.45));
+  background: var(--title-btn-active-bg, var(--title-btn-bg, rgba(12, 14, 18, 0.72)));
+  color: var(--title-btn-active-fg, var(--title-btn-fg, #ffe7a3));
+  box-shadow: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The Deezer mark is an SVG: empty pixels between the bars are not a hit
+   target and the click falls through the button. This layer covers the pill. */
+.radio-deezer-fav::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+.radio-deezer-fav--toolbar {
+  margin-top: 0;
+}
+
+.radio-deezer-fav .fa,
+.radio-deezer-fav .fa-heart {
+  color: currentColor;
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+.radio-deezer-fav-logo {
+  width: 1.05rem;
+  height: 0.78rem;
+  display: block;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1100px) {
+  .radio-deezer-fav > span {
+    display: none;
+  }
+
+  .radio-deezer-fav {
+    width: auto;
+    height: 2rem;
+    padding: 0 0.4rem;
+    gap: 0.28rem;
+    justify-content: center;
+  }
+
+  .radio-deezer-fav-logo {
+    width: 0.95rem;
+    height: 0.7rem;
+  }
+}
+
+.radio-deezer-fav:hover:not(:disabled) {
+  background: var(--title-btn-active-bg, var(--title-btn-bg, rgba(255, 231, 163, 0.16)));
+  color: var(--title-btn-active-fg, var(--title-btn-fg, #fff8e4));
+  filter: brightness(1.08);
+}
+
+.radio-deezer-fav:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.radio-deezer-fav:focus-visible,
+.radio-dzfav-ok:focus-visible {
+  outline: 2px solid var(--title-btn-border, #ffe7a3);
+  outline-offset: 2px;
+}
+
+.radio-dzfav-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.55);
+  color: #f4f1ea;
+}
+
+.radio-dzfav-dialog {
+  width: min(22rem, 100%);
+  padding: 1.1rem 1.15rem 1rem;
+  border-radius: 0.9rem;
+  background: #141820;
+  color: #f4f1ea;
+  border: 1px solid rgba(255, 231, 163, 0.4);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+}
+
+.radio-dzfav-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.radio-dzfav-title .fa-heart {
+  color: #ff4d6d;
+}
+
+.radio-dzfav-title .fa-exclamation-circle {
+  color: #ffb347;
+}
+
+.radio-dzfav-song {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.75rem;
+}
+
+.radio-dzfav-cover {
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: cover;
+  border-radius: 0.45rem;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.radio-dzfav-cover--empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffe7a3;
+  font-size: 1.3rem;
+}
+
+.radio-dzfav-text {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.radio-dzfav-ok {
+  display: block;
+  width: 100%;
+  margin-top: 0.95rem;
+  padding: 0.45rem 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(160deg, #ffe09a 0%, #e0a43a 100%);
+  color: #2a1c0c;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.radio-dzfav-ok:hover {
+  filter: brightness(1.06);
+}

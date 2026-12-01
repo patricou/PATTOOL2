@@ -181,16 +181,33 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
   videoEl?: ElementRef<HTMLVideoElement>;
   private boundEqVideo: HTMLVideoElement | null = null;
   private readonly onEqVideoPlaying = (): void => {
+    if (!this.pageAlive || this.isFloatingOpen) {
+      return;
+    }
     const el = this.boundEqVideo || this.videoEl?.nativeElement || null;
-    if (!el || this.isFloatingOpen) {
+    if (!el || el.paused) {
       return;
     }
     if (!this.selectedChannel && !this.playingRecording) {
       return;
     }
+    this.prepareEqMedia(el);
+    void this.engageEqualizer(el);
+  };
+
+  /** CORS mode before the element is captured, same as the radio player. */
+  private prepareEqMedia(el: HTMLVideoElement): void {
+    el.crossOrigin = 'anonymous';
+    el.dataset['patTv'] = '1';
+  }
+
+  private async engageEqualizer(el: HTMLVideoElement): Promise<void> {
+    if (!this.pageAlive || this.isFloatingOpen || !this.equalizer.wantsProcessing) {
+      return;
+    }
     void this.equalizer.resume();
     this.equalizer.engageMedia(el);
-  };
+  }
   @ViewChild('eqModal') eqModal?: YoutubeEqualizerModalComponent;
   @ViewChild('videoshowModalComponent') videoshowModalComponent?: VideoshowModalComponent;
   videoshowAccent = '';
@@ -320,6 +337,10 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
   isMuted = false;
   /** 0–100, mirrored to HTMLVideoElement.volume */
   volumePercent = 100;
+  /** Reload autoplay fell back to mute. Sound is retried without a click. */
+  private autoplayMuted = false;
+  private soundLiftTimer: ReturnType<typeof setTimeout> | undefined;
+  private applyingAudio = false;
   /**
    * Buffering overlay. Setter always logs so mid-play spinners cannot appear silently.
    * Prefer assigning through this field rather than a parallel flag.
@@ -605,6 +626,7 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
   openEqualizer(): void {
     const el = this.videoEl?.nativeElement;
     if (el && !this.isFloatingOpen && !this.clientRecordingActive) {
+      this.prepareEqMedia(el);
       this.equalizer.attachMediaElement(el);
     } else {
       void this.equalizer.resume();
@@ -1063,6 +1085,7 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     window.removeEventListener('patradiolook', this.onSharedSkin);
     document.removeEventListener('pointerdown', this.unlockSoundFromGesture, true);
+    this.clearSoundLiftTimer();
     this.pageAlive = false;
     if (this.boundEqVideo) {
       this.boundEqVideo.removeEventListener('playing', this.onEqVideoPlaying);
@@ -5110,11 +5133,13 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
     this.playError = '';
     this.isBuffering = true;
     this.applyAudioToVideo(video, { muted: false, ensureVolume: true });
+    this.prepareEqMedia(video);
+    void this.equalizer.resume();
     video.src = url;
     video.load();
     this.seekResumeIfNeeded(video);
-    const tryPlay = (allowMuteFallback = true) => {
-      this.applyAudioToVideo(video, { muted: allowMuteFallback ? false : true, ensureVolume: true });
+    const tryPlay = () => {
+      this.applyAudioToVideo(video, { muted: false, ensureVolume: true });
       const p = video.play();
       if (p && typeof p.then === 'function') {
         p.then(() => {
@@ -5128,19 +5153,17 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
           if (name === 'AbortError') {
             return;
           }
-          if (allowMuteFallback && name === 'NotAllowedError') {
-            tryPlay(false);
-            return;
-          }
           this.isBuffering = false;
-          this.playError = 'TV.ERR_RECORD_PLAY';
+          if (name !== 'NotAllowedError') {
+            this.playError = 'TV.ERR_RECORD_PLAY';
+          }
           this.cdr.markForCheck();
         });
       } else {
         this.isBuffering = false;
       }
     };
-    tryPlay(true);
+    tryPlay();
     this.showChrome(true);
     this.cdr.markForCheck();
   }
@@ -5542,9 +5565,12 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
     if (!video || !channel?.streamUrl) {
       return;
     }
+    // Unlock the graph during this click, but do not capture the element yet.
+    // destroyPlayer() calls load() just below; a MediaElementSource created
+    // before that reset stops hearing the new stream, so the sound stays dry
+    // until the equalizer window is opened.
     if (!this.isFloatingOpen && this.equalizer.wantsProcessing) {
       void this.equalizer.resume();
-      this.equalizer.engageMedia(video);
     }
 
     this.playingRecording = null;
@@ -5564,6 +5590,7 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
     const playGen = ++this.playGeneration;
     this.hlsRecoverAttempts = { network: 0, media: 0 };
     this.applyAudioToVideo(video, { muted: false, ensureVolume: true });
+    this.prepareEqMedia(video);
     video.title = channel.name || 'TV';
     video.setAttribute('data-pat-media-title', channel.name || 'TV');
     video.setAttribute('data-pat-media-artist', '');
@@ -5637,12 +5664,14 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
       }
     }
 
-    const tryPlay = (allowMuteFallback = true) => {
+    let audibleRetries = 0;
+    const tryPlay = () => {
       if (playGen !== this.playGeneration) {
         return;
       }
-      // First try with sound. The retry is muted so a blocked autoplay still starts the picture.
-      this.applyAudioToVideo(video, { muted: !allowMuteFallback, ensureVolume: true });
+      // Always with sound — no mute fallback after F5 (same idea as Radio).
+      this.autoplayMuted = false;
+      this.applyAudioToVideo(video, { muted: false, ensureVolume: true });
       const p = video.play();
       if (p && typeof p.then === 'function') {
         p.then(() => {
@@ -5653,7 +5682,7 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
           this.isBuffering = false;
           this.playError = '';
           this.onEqVideoPlaying();
-          this.liftMuteIfAllowed(video, playGen);
+          this.syncMuteFromVideo();
           this.cdr.markForCheck();
         }).catch((err: unknown) => {
           if (playGen !== this.playGeneration) {
@@ -5665,18 +5694,24 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
           if (name === 'AbortError') {
             return;
           }
-          if (allowMuteFallback) {
-            // Autoplay with sound blocked (async HLS loses user gesture) — start muted.
-            // Still auto-hide chrome: unmute uses the on-video hint, not a sticky bar.
-            this.applyAudioToVideo(video, { muted: true, ensureVolume: true });
+          if (name === 'NotAllowedError' && audibleRetries < 12) {
+            audibleRetries += 1;
+            this.isBuffering = false;
             this.showChrome(true);
-            tryPlay(false);
+            this.cdr.markForCheck();
+            window.setTimeout(() => {
+              if (playGen === this.playGeneration) {
+                tryPlay();
+              }
+            }, Math.min(2000, 250 + audibleRetries * 120));
             return;
           }
           this.isBuffering = false;
-          this.playError = isInternetArchiveVirtual(streamUrl) || isProgressiveVod(effectiveStreamUrl)
-            ? 'TV.IA_ERR_PLAY'
-            : 'TV.ERR_PLAY';
+          if (name !== 'NotAllowedError') {
+            this.playError = isInternetArchiveVirtual(streamUrl) || isProgressiveVod(effectiveStreamUrl)
+              ? 'TV.IA_ERR_PLAY'
+              : 'TV.ERR_PLAY';
+          }
           this.showChrome(true);
           this.cdr.markForCheck();
         });
@@ -5791,7 +5826,7 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
     channel: TvChannel,
     proxyUrl: string,
     playGen: number,
-    tryPlay: (allowMuteFallback?: boolean) => void
+    tryPlay: () => void
   ): void {
     instance.on(Hls.Events.MANIFEST_PARSED, () => {
       disableTvSubtitles(instance, this.videoEl?.nativeElement || null);
@@ -5880,7 +5915,7 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
       if (this.hls && tryRecoverTvHlsError(this.hls, data, this.hlsRecoverAttempts, videoEl, channel.name)) {
         this.isBuffering = true;
         this.cdr.markForCheck();
-        tryPlay(false);
+        tryPlay();
         return;
       }
       // Soft recovery exhausted — full rebuild (deferred).
@@ -5902,7 +5937,7 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
     channel: TvChannel,
     proxyUrl: string,
     playGen: number,
-    tryPlay: (allowMuteFallback?: boolean) => void
+    tryPlay: () => void
   ): void {
     const streamUrl = resolveTvStreamUrl(channel);
     // Official TF1 CDN (and LCI) need JWT renewals; IPTV mirrors must not swap MediaSource.
@@ -5995,6 +6030,13 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
 
   /** Keep component mute/volume flags in sync with the real media element. */
   onVideoVolumeChange(): void {
+    if (!this.applyingAudio && this.autoplayMuted) {
+      const video = this.videoEl?.nativeElement;
+      if (video?.muted) {
+        this.autoplayMuted = false;
+        this.clearSoundLiftTimer();
+      }
+    }
     this.syncMuteFromVideo();
     this.cdr.markForCheck();
   }
@@ -6017,9 +6059,11 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
     if (opts.ensureVolume && this.volumePercent <= 0) {
       this.volumePercent = 100;
     }
+    this.applyingAudio = true;
     video.volume = Math.min(1, Math.max(0, this.volumePercent / 100));
     video.muted = opts.muted;
     this.isMuted = opts.muted || this.volumePercent <= 0;
+    this.applyingAudio = false;
   }
 
   toggleMute(): void {
@@ -6031,74 +6075,101 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
       this.ensureSound();
       return;
     }
+    this.autoplayMuted = false;
+    this.clearSoundLiftTimer();
     this.applyAudioToVideo(video, { muted: true, ensureVolume: false });
     this.showChrome(true);
     this.cdr.markForCheck();
   }
 
   /**
-   * After a reload the browser often only allows a muted start. Turn sound on
-   * without a second play() when the picture is already running — a new play()
-   * is rejected and was putting the mute back.
+   * After F5 the picture may have to start muted. Keep asking for sound without a click.
+   * If the browser pauses the video when it is unmuted, put the picture back and try again.
    */
   private liftMuteIfAllowed(video: HTMLVideoElement, playGen: number): void {
-    if (playGen !== this.playGeneration || !video.muted) {
+    if (playGen !== this.playGeneration || !this.autoplayMuted) {
       this.syncMuteFromVideo();
       return;
     }
-    video.muted = false;
-    this.isMuted = false;
-    if (video.volume <= 0) {
-      this.volumePercent = 100;
-      video.volume = 1;
-    }
-    if (!video.paused) {
-      requestAnimationFrame(() => {
-        if (playGen !== this.playGeneration) {
-          return;
-        }
-        if (video.paused) {
-          this.applyAudioToVideo(video, { muted: true, ensureVolume: true });
-          void video.play().catch(() => undefined);
-        }
-        this.syncMuteFromVideo();
-        this.cdr.markForCheck();
-      });
+    this.tryLiftMute(video, playGen, 0);
+  }
+
+  private tryLiftMute(video: HTMLVideoElement, playGen: number, attempt: number): void {
+    if (!this.pageAlive || playGen !== this.playGeneration || !this.autoplayMuted) {
       return;
     }
+    if (!video.muted && video.volume > 0 && !video.paused) {
+      this.autoplayMuted = false;
+      this.clearSoundLiftTimer();
+      this.syncMuteFromVideo();
+      this.cdr.markForCheck();
+      return;
+    }
+    this.applyAudioToVideo(video, { muted: false, ensureVolume: true });
     const audible = video.play();
-    if (audible && typeof audible.then === 'function') {
-      audible.then(() => {
-        if (playGen !== this.playGeneration) {
+    const retryMuted = () => {
+      if (!this.pageAlive || playGen !== this.playGeneration || !this.autoplayMuted) {
+        return;
+      }
+      this.applyAudioToVideo(video, { muted: true, ensureVolume: true });
+      void video.play().catch(() => undefined);
+      this.clearSoundLiftTimer();
+      const delay = Math.min(1500, 300 + attempt * 100);
+      this.soundLiftTimer = setTimeout(() => this.tryLiftMute(video, playGen, attempt + 1), delay);
+      this.cdr.markForCheck();
+    };
+    if (!audible || typeof audible.then !== 'function') {
+      this.syncMuteFromVideo();
+      return;
+    }
+    audible.then(() => {
+      if (playGen !== this.playGeneration) {
+        return;
+      }
+      requestAnimationFrame(() => {
+        if (playGen !== this.playGeneration || !this.autoplayMuted) {
           return;
         }
+        if (video.paused || video.muted) {
+          retryMuted();
+          return;
+        }
+        this.autoplayMuted = false;
+        this.clearSoundLiftTimer();
         this.syncMuteFromVideo();
         this.cdr.markForCheck();
-      }).catch((err: unknown) => {
-        if (playGen !== this.playGeneration) {
-          return;
-        }
-        const name = err && typeof err === 'object' && 'name' in err ? String((err as { name: string }).name) : '';
-        if (name === 'AbortError') {
-          return;
-        }
-        this.applyAudioToVideo(video, { muted: true, ensureVolume: true });
-        void video.play().catch(() => undefined);
-        this.cdr.markForCheck();
       });
+    }).catch((err: unknown) => {
+      if (playGen !== this.playGeneration) {
+        return;
+      }
+      const name = err && typeof err === 'object' && 'name' in err ? String((err as { name: string }).name) : '';
+      if (name === 'AbortError') {
+        return;
+      }
+      retryMuted();
+    });
+  }
+
+  private clearSoundLiftTimer(): void {
+    if (this.soundLiftTimer !== undefined) {
+      clearTimeout(this.soundLiftTimer);
+      this.soundLiftTimer = undefined;
     }
   }
 
-  /** First click after a reload is a user gesture: open the sound without a banner. */
+  /** First click after a reload is a user gesture: start / unmute without a banner. */
   private readonly unlockSoundFromGesture = (): void => {
     const video = this.videoEl?.nativeElement;
     if (!this.pageAlive || !video || this.isFloatingOpen) {
       return;
     }
-    if (!video.muted && video.volume > 0 && !this.isMuted && this.volumePercent > 0) {
+    if (!video.paused && !video.muted && video.volume > 0 && !this.isMuted && this.volumePercent > 0) {
       document.removeEventListener('pointerdown', this.unlockSoundFromGesture, true);
       return;
     }
+    this.autoplayMuted = false;
+    this.clearSoundLiftTimer();
     this.applyAudioToVideo(video, { muted: false, ensureVolume: true });
     const pending = video.play();
     if (pending && typeof pending.then === 'function') {
@@ -6120,6 +6191,8 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
     if (!video || !this.selectedChannel || this.isFloatingOpen) {
       return;
     }
+    this.autoplayMuted = false;
+    this.clearSoundLiftTimer();
     this.onEqVideoPlaying();
     // Already audible — do nothing (avoids fighting the mute button).
     if (!video.muted && video.volume > 0 && !this.isMuted && this.volumePercent > 0) {

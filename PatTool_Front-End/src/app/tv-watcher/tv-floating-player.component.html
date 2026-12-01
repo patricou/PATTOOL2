@@ -142,6 +142,8 @@
         class="tv-float-video"
         controls
         playsinline
+        crossorigin="anonymous"
+        data-pat-tv="1"
         [class.tv-float-video--hidden]="!!playError"
         (click)="ensureSound($event)"
         (playing)="engageEqualizer()"
