@@ -183,6 +183,8 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   /** Évite double-clic sur le bouton téléchargement du diaporama. */
   public downloadSlideshowInProgress = false;
   private modalRef?: NgbModalRef;
+  /** Fenêtre ng-bootstrap de ce diaporama, pour la distinguer d’un autre modal ouvert. */
+  private modalWindow: HTMLElement | null = null;
 
   /** Counter UI only — not derived live in template (avoids NG0100 when index/length change mid-CD). */
   public slideshowCounterCurrent = 0;
@@ -906,6 +908,8 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
         keyboard: false,
         windowClass: 'modal-smooth-animation slideshow-modal-wide'
       });
+      const windows = document.querySelectorAll('ngb-modal-window');
+      this.modalWindow = (windows[windows.length - 1] as HTMLElement) || null;
       this.eventCards.raiseLatestModalAboveCard('slideshow-modal-wide');
       
       // Set flag that modal is open
@@ -965,6 +969,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
         this.cleanupAllMemory();
         // Unblock scroll immediately (synchronous, no delays)
         this.unblockPageScroll();
+        this.modalWindow = null;
         // Then restore scroll position after DOM is stable
         // Use requestAnimationFrame to ensure DOM updates are complete
         requestAnimationFrame(() => {
@@ -978,6 +983,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
         this.cleanupAllMemory();
         // Unblock scroll immediately (synchronous, no delays)
         this.unblockPageScroll();
+        this.modalWindow = null;
         // Then restore scroll position after DOM is stable
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
@@ -3949,6 +3955,10 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
       if (t?.closest('app-assistant-drawer')) {
         return;
       }
+      // Un autre diaporama (photos d’un lieu, ouvert depuis le trace viewer) est devant.
+      if (this.isSlideshowModalOpen && this.modalWindow && !this.thisModalIsInFront() && !this.traceViewerCoversSlideshow()) {
+        return;
+      }
       const ae = document.activeElement as HTMLElement | null;
       if (ae?.closest('app-assistant-drawer')) {
         return;
@@ -3985,7 +3995,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
       // La fenêtre de trace est devant (son en-tête a aussi .slideshow-header).
       // Ne pas avaler les flèches : elles passent à la photo précédente / suivante.
       if (
-        (this.traceViewerOpen || !!document.querySelector('.trace-viewer-leaflet-modal.show')) &&
+        this.traceViewerCoversSlideshow() &&
         (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.keyCode === 37 || event.keyCode === 39)
       ) {
         return;
@@ -4157,7 +4167,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
         this.lastKeyCode = 67;
         this.onSlideshowClose();
       } else if (event.key === 'Escape' || event.keyCode === 27) {
-        if (this.traceViewerOpen) {
+        if (this.traceViewerOpen || this.traceViewerCoversSlideshow()) {
           return;
         }
         // En mode fenêtre : Escape réinitialise le zoom
@@ -4355,6 +4365,20 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
       return '';
     }
     return this.imageFileNames.get(currentImageUrl) || '';
+  }
+
+  /** Nom de la photo affichée, omis s’il répète déjà le titre. */
+  public currentSlideTitle(): string {
+    const name = this.getCurrentImageFileName().trim();
+    if (!name) {
+      return '';
+    }
+    const bare = name.replace(/\.[^.]+$/, '').trim();
+    const eventBare = (this.eventName || '').trim();
+    if (bare && eventBare && bare.localeCompare(eventBare, undefined, { sensitivity: 'accent' }) === 0) {
+      return '';
+    }
+    return name;
   }
 
   public shouldShowFilesystemToggleButton(): boolean {
@@ -4911,6 +4935,33 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     
     // Force immediate change detection for instant UI update, especially important in fullscreen mode
     this.cdr.detectChanges();
+  }
+
+  public isModalOpen(): boolean {
+    return this.isSlideshowModalOpen && !!this.modalRef;
+  }
+
+  /** Ce diaporama est la dernière fenêtre modale visible. */
+  private thisModalIsInFront(): boolean {
+    if (!this.modalWindow) {
+      return true;
+    }
+    const windows = document.querySelectorAll('.modal.show');
+    return windows.length > 0 && windows[windows.length - 1] === this.modalWindow;
+  }
+
+  /** Le trace viewer couvre ce diaporama. Un diaporama ouvert depuis lui reste devant. */
+  private traceViewerCoversSlideshow(): boolean {
+    const windows = document.querySelectorAll('.modal.show');
+    const top = windows[windows.length - 1];
+    return !!top && top !== this.modalWindow && top.classList.contains('trace-viewer-leaflet-modal');
+  }
+
+  /** Une autre fenêtre (trace viewer, fiche…) est encore ouverte : ne pas retirer son fond. */
+  private anotherModalIsOpen(): boolean {
+    return Array.from(document.querySelectorAll('.modal.show')).some(
+      (modal) => modal !== this.modalWindow && !modal.querySelector('.slideshow-container')
+    );
   }
 
   public setTraceViewerOpen(isOpen: boolean): void {
@@ -7540,6 +7591,9 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     if (this.scrollRestoreAttempted) {
       return;
     }
+    if (this.anotherModalIsOpen()) {
+      return;
+    }
     
     // Mark as attempted immediately to prevent any duplicate calls
     this.scrollRestoreAttempted = true;
@@ -7638,6 +7692,10 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   
   // Unblock page scrolling - Ensure no scroll blocking remains
   private unblockPageScroll(): void {
+    if (this.anotherModalIsOpen()) {
+      document.body?.classList.remove('slideshow-fullscreen-active');
+      return;
+    }
     // Single cleanup function - execute once synchronously
     if (document.body) {
       document.body.classList.remove('modal-open');

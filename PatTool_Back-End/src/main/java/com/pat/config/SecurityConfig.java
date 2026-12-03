@@ -388,6 +388,8 @@ public class SecurityConfig {
                 // Sky-Map.org — DSS2 survey cutouts (img src has no Authorization header)
                 .requestMatchers(HttpMethod.GET, "/api/external/skymap/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/external/wiki/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/external/living/identify").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/external/living/taxon/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/external/audiodb/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/external/artisans/nearby", "/api/external/artisans/website", "/api/external/artisans/cache").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/external/artisans/cache/clear").permitAll()

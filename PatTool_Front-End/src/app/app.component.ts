@@ -327,6 +327,9 @@ export class AppComponent implements OnInit, AfterViewInit {
         { kind: 'other-submenu', labelKey: 'MENU.OTHER' }
     ];
     /** Relief finder, électricité et détection d’erreur. */
+    readonly navGeoLivingRaw: NavRouteMenuItem[] = [
+        { routerLink: ['api/vivant'], icon: 'fa fa-leaf', labelKey: 'MENU.LIVING_IDENTIFY', logoSrc: 'assets/images/menu-leaf.svg' }
+    ];
     readonly navGeoOtherRaw: NavRouteMenuItem[] = [
         { routerLink: ['tools/relief-finder'], icon: 'fa fa-area-chart', labelKey: 'MENU.RELIEF_FINDER', logoSrc: 'assets/images/relief-mark.svg' },
         { routerLink: ['tools/detection-error'], icon: 'fa fa-crosshairs', labelKey: 'MENU.DETECTION_ERROR', logoSrc: 'assets/images/menu-target.svg' },
@@ -456,6 +459,7 @@ export class AppComponent implements OnInit, AfterViewInit {
         { kind: 'page', page: 'monde', anchor: 'detection', icon: 'fa fa-crosshairs', labelKey: 'MENU.DETECTION_ERROR', logoSrc: 'assets/images/menu-target.svg' },
         { kind: 'page', page: 'monde', anchor: 'fuseaux', icon: 'fa fa-clock-o', labelKey: 'MENU.TIME_ZONES', logoSrc: 'assets/images/menu-clock.svg' },
         { kind: 'page', page: 'monde', anchor: 'electricite', icon: 'fa fa-bolt', labelKey: 'MENU.ELECTRICITE', logoSrc: 'assets/images/menu-bolt.svg' },
+        { kind: 'page', page: 'monde', anchor: 'vivant', icon: 'fa fa-leaf', labelKey: 'MENU.LIVING_IDENTIFY', logoSrc: 'assets/images/menu-leaf.svg' },
         { kind: 'header', labelKey: 'MENU.TRANSACTIONS' },
         { kind: 'page', page: 'business', anchor: 'devises', icon: 'fa fa-money', labelKey: 'MENU.CURRENCY_CONVERTER', logoSrc: 'assets/images/menu-money.svg' },
         { kind: 'page', page: 'business', anchor: 'bourse', icon: 'fa fa-line-chart', labelKey: 'MENU.STOCK_EXCHANGE', logoSrc: 'assets/images/menu-chart.svg' },
@@ -924,6 +928,10 @@ export class AppComponent implements OnInit, AfterViewInit {
 
     get sortedNavGeoLocal(): GeoEarthMenuRow[] {
         return this.sortMenuByLabel(this.navGeoLocalRaw);
+    }
+
+    get sortedNavGeoLiving(): NavRouteMenuItem[] {
+        return this.sortMenuByLabel(this.navGeoLivingRaw);
     }
 
     get sortedNavGeoOther(): NavRouteMenuItem[] {

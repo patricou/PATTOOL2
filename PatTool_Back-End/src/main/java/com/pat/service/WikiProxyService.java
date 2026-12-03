@@ -402,6 +402,13 @@ public class WikiProxyService {
     private void rememberPhoto(
             ObjectNode out, String imageUrl, String pageUrl, String source,
             boolean pano, String title, boolean nearby) {
+        rememberPhoto(out, imageUrl, pageUrl, source, pano, title, nearby, Double.NaN, Double.NaN);
+    }
+
+    /** {@code photoLat} and {@code photoLng} are the picture's own GPS position, when it has one. */
+    private void rememberPhoto(
+            ObjectNode out, String imageUrl, String pageUrl, String source,
+            boolean pano, String title, boolean nearby, double photoLat, double photoLng) {
         if (!StringUtils.hasText(imageUrl) || !imageUrl.startsWith("https://")) {
             return;
         }
@@ -429,6 +436,10 @@ public class WikiProxyService {
         if (nearby) {
             photo.put("nearby", true);
         }
+        if (geoPhoto(photoLat, photoLng)) {
+            photo.put("lat", photoLat);
+            photo.put("lng", photoLng);
+        }
         if (!StringUtils.hasText(out.path("imageUrl").asText())) {
             out.put("imageUrl", imageUrl);
             out.put("pageUrl", page);
@@ -438,6 +449,13 @@ public class WikiProxyService {
                 out.put("title", caption);
             }
         }
+    }
+
+    /** A picture position, not the clicked point. Out-of-range values are dropped. */
+    private static boolean geoPhoto(double lat, double lng) {
+        return Double.isFinite(lat) && Double.isFinite(lng)
+                && lat >= -90 && lat <= 90
+                && lng >= -180 && lng <= 180;
     }
 
     /** Empty {@code only} accepts every source. A named source skips the others. */
@@ -700,7 +718,9 @@ public class WikiProxyService {
             }
             boolean nearby = !named.contains(row);
             int before = out.withArray("photos").size();
-            applyCommonsFile(out, textOrEmpty(row.get("title")), nearby);
+            applyCommonsFile(
+                    out, textOrEmpty(row.get("title")), nearby, "commons",
+                    row.path("lat").asDouble(Double.NaN), row.path("lon").asDouble(Double.NaN));
             if (out.withArray("photos").size() > before) {
                 added++;
             }
@@ -713,7 +733,7 @@ public class WikiProxyService {
      * button so a summit full of them does not crowd out the other files.
      */
     private void fillFromPanoramio(ObjectNode out, double lat, double lng, double radiusM) {
-        Map<String, Double> found = new LinkedHashMap<>();
+        Map<String, PhotoSpot> found = new LinkedHashMap<>();
         String geoUrl = "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=geosearch"
                 + "&gscoord=" + lat + "|" + lng
                 + "&gsradius=" + (int) radiusM + "&gsnamespace=6&gsprimary=all&gslimit=100";
@@ -724,22 +744,23 @@ public class WikiProxyService {
                     + "&srnamespace=6&srlimit=50&srsearch=" + urlEncode(query);
             addPanoramioByTitle(found, fetchPhotoJson(searchUrl, "panoramio search"), lat, lng, radiusM);
         }
-        List<Map.Entry<String, Double>> ordered = new ArrayList<>(found.entrySet());
-        ordered.sort(Comparator.comparingDouble(Map.Entry::getValue));
+        List<Map.Entry<String, PhotoSpot>> ordered = new ArrayList<>(found.entrySet());
+        ordered.sort(Comparator.comparingDouble(entry -> entry.getValue().distance()));
         int added = 0;
-        for (Map.Entry<String, Double> hit : ordered) {
+        for (Map.Entry<String, PhotoSpot> hit : ordered) {
             if (added >= PHOTO_GALLERY_MAX) {
                 break;
             }
             int before = out.withArray("photos").size();
-            applyCommonsFile(out, hit.getKey(), true, "panoramio");
+            PhotoSpot spot = hit.getValue();
+            applyCommonsFile(out, hit.getKey(), true, "panoramio", spot.lat(), spot.lng());
             if (out.withArray("photos").size() > before) {
                 added++;
             }
         }
     }
 
-    private void addPanoramioRows(Map<String, Double> found, JsonNode raw, double radiusM) {
+    private void addPanoramioRows(Map<String, PhotoSpot> found, JsonNode raw, double radiusM) {
         JsonNode rows = raw == null ? null : raw.path("query").path("geosearch");
         if (rows == null || !rows.isArray()) {
             return;
@@ -750,12 +771,12 @@ public class WikiProxyService {
             if (!panoramioFile(title) || !scenicCommonsFile(title) || dist > radiusM) {
                 continue;
             }
-            found.merge(title, dist, Math::min);
+            keepCloser(found, title, dist, row.path("lat").asDouble(Double.NaN), row.path("lon").asDouble(Double.NaN));
         }
     }
 
     /** Titles from a word search have no distance, so the coordinates are read next. */
-    private void addPanoramioByTitle(Map<String, Double> found, JsonNode raw, double lat, double lng, double radiusM) {
+    private void addPanoramioByTitle(Map<String, PhotoSpot> found, JsonNode raw, double lat, double lng, double radiusM) {
         JsonNode hits = raw == null ? null : raw.path("query").path("search");
         if (hits == null || !hits.isArray() || hits.isEmpty()) {
             return;
@@ -791,12 +812,27 @@ public class WikiProxyService {
             if (!panoramioFile(title) || !coords.isArray() || coords.isEmpty()) {
                 return;
             }
-            double distance = haversineMeters(lat, lng, coords.get(0).path("lat").asDouble(), coords.get(0).path("lon").asDouble());
+            double photoLat = coords.get(0).path("lat").asDouble(Double.NaN);
+            double photoLng = coords.get(0).path("lon").asDouble(Double.NaN);
+            double distance = haversineMeters(lat, lng, photoLat, photoLng);
             if (Double.isFinite(distance) && distance <= radiusM) {
-                found.merge(title, distance, Math::min);
+                keepCloser(found, title, distance, photoLat, photoLng);
             }
         });
     }
+
+    /** Keeps the closer of two hits for the same file. */
+    private static void keepCloser(Map<String, PhotoSpot> found, String title, double distance, double lat, double lng) {
+        if (!StringUtils.hasText(title) || !Double.isFinite(distance)) {
+            return;
+        }
+        PhotoSpot current = found.get(title);
+        if (current == null || distance < current.distance()) {
+            found.put(title, new PhotoSpot(distance, lat, lng));
+        }
+    }
+
+    private record PhotoSpot(double distance, double lat, double lng) {}
 
     /** A Commons file that came from Panoramio. The site itself no longer answers. */
     static boolean panoramioFile(String title) {
@@ -870,7 +906,8 @@ public class WikiProxyService {
                 if (StringUtils.hasText(author)) {
                     caption = StringUtils.hasText(caption) ? caption + " · " + author : author;
                 }
-                group.add(new GooglePlacePhoto(name, StringUtils.hasText(authorPage) ? authorPage : maps, caption, distance));
+                group.add(new GooglePlacePhoto(
+                        name, StringUtils.hasText(authorPage) ? authorPage : maps, caption, distance, placeLat, placeLng));
             }
             if (!group.isEmpty()) {
                 grouped.add(group);
@@ -917,7 +954,7 @@ public class WikiProxyService {
                 continue;
             }
             GooglePlacePhoto photo = chosen.get(i);
-            rememberPhoto(out, images[i], photo.page(), "google", false, photo.title(), true);
+            rememberPhoto(out, images[i], photo.page(), "google", false, photo.title(), true, photo.lat(), photo.lng());
         }
     }
 
@@ -1000,7 +1037,7 @@ public class WikiProxyService {
         }
     }
 
-    private record GooglePlacePhoto(String name, String page, String title, double distance) {}
+    private record GooglePlacePhoto(String name, String page, String title, double distance, double lat, double lng) {}
 
     /**
      * Illustrated Wikipedia article within the search radius, when the
@@ -1040,7 +1077,9 @@ public class WikiProxyService {
             }
             tried++;
             int before = out.withArray("photos").size();
-            rememberArticle(out, fetchOne(title, lang), true);
+            rememberArticle(
+                    out, fetchOne(title, lang), true,
+                    row.path("lat").asDouble(Double.NaN), row.path("lon").asDouble(Double.NaN));
             if (out.withArray("photos").size() > before) {
                 added++;
             }
@@ -1059,6 +1098,10 @@ public class WikiProxyService {
     }
 
     private void rememberArticle(ObjectNode out, JsonNode summary, boolean nearby) {
+        rememberArticle(out, summary, nearby, Double.NaN, Double.NaN);
+    }
+
+    private void rememberArticle(ObjectNode out, JsonNode summary, boolean nearby, double photoLat, double photoLng) {
         if (!isUsable(summary)) {
             return;
         }
@@ -1071,7 +1114,7 @@ public class WikiProxyService {
         }
         String page = safePageUrl(textOrEmpty(summary.path("content_urls").path("desktop").path("page")));
         String title = textOrEmpty(summary.get("title"));
-        rememberPhoto(out, image, page, "wikipedia", false, title, nearby);
+        rememberPhoto(out, image, page, "wikipedia", false, title, nearby, photoLat, photoLng);
     }
 
     /** Wikimedia thumb URLs are 330 px. The popup is readable at 960. */
@@ -1132,7 +1175,7 @@ public class WikiProxyService {
             }
             rememberPhoto(
                     out, image, "https://api.panoramax.xyz/#focus=pic&pic=" + id,
-                    "panoramax", panoramaxPano(feature), "", true);
+                    "panoramax", panoramaxPano(feature), "", true, points[index][0], points[index][1]);
         }
     }
 
@@ -1297,9 +1340,11 @@ public class WikiProxyService {
             String title = camptocampTitle(row);
             boolean named = samePlace(label, title, distance) || samePlace(english, title, distance);
             int before = out.withArray("photos").size();
+            double[] at = camptocampLatLng(row);
             rememberPhoto(
                     out, image, "https://www.camptocamp.org/images/" + id + "/fr",
-                    "camptocamp", false, title, !named);
+                    "camptocamp", false, title, !named,
+                    at == null ? Double.NaN : at[0], at == null ? Double.NaN : at[1]);
             if (out.withArray("photos").size() > before) {
                 added++;
             }
@@ -1307,19 +1352,26 @@ public class WikiProxyService {
     }
 
     private double camptocampDistance(double lat, double lng, JsonNode row) {
+        double[] at = camptocampLatLng(row);
+        if (at == null) {
+            return Double.MAX_VALUE;
+        }
+        return haversineMeters(lat, lng, at[0], at[1]);
+    }
+
+    private double[] camptocampLatLng(JsonNode row) {
         String geom = textOrEmpty(row.path("geometry").path("geom"));
         if (!geom.startsWith("{")) {
-            return Double.MAX_VALUE;
+            return null;
         }
         try {
             JsonNode coords = objectMapper.readTree(geom).path("coordinates");
             if (!coords.isArray() || coords.size() < 2) {
-                return Double.MAX_VALUE;
+                return null;
             }
-            double[] latLng = mercatorToLatLng(coords.get(0).asDouble(), coords.get(1).asDouble());
-            return haversineMeters(lat, lng, latLng[0], latLng[1]);
+            return mercatorToLatLng(coords.get(0).asDouble(), coords.get(1).asDouble());
         } catch (Exception e) {
-            return Double.MAX_VALUE;
+            return null;
         }
     }
 
@@ -1398,9 +1450,11 @@ public class WikiProxyService {
                         textOrEmpty(row.path("taxon").path("preferred_common_name")),
                         textOrEmpty(row.get("species_guess")),
                         textOrEmpty(row.path("taxon").path("name")));
+                double[] at = inaturalistLatLng(row);
                 rememberPhoto(
                         out, image, "https://www.inaturalist.org/observations/" + id,
-                        "inaturalist", false, title, true);
+                        "inaturalist", false, title, true,
+                        at == null ? Double.NaN : at[0], at == null ? Double.NaN : at[1]);
             }
             int total = raw.path("total_results").asInt(seen);
             if (seen < perPage || page * perPage >= total) {
@@ -1424,11 +1478,19 @@ public class WikiProxyService {
     }
 
     private static double inaturalistDistance(double lat, double lng, JsonNode row) {
-        JsonNode coords = row.path("geojson").path("coordinates");
-        if (!coords.isArray() || coords.size() < 2) {
+        double[] at = inaturalistLatLng(row);
+        if (at == null) {
             return Double.NaN;
         }
-        return haversineMeters(lat, lng, coords.get(1).asDouble(), coords.get(0).asDouble());
+        return haversineMeters(lat, lng, at[0], at[1]);
+    }
+
+    private static double[] inaturalistLatLng(JsonNode row) {
+        JsonNode coords = row.path("geojson").path("coordinates");
+        if (!coords.isArray() || coords.size() < 2) {
+            return null;
+        }
+        return new double[] { coords.get(1).asDouble(), coords.get(0).asDouble() };
     }
 
     /** iNaturalist serves a square thumb. The popup uses the large rendition. */
@@ -1515,7 +1577,7 @@ public class WikiProxyService {
             boolean pano = jsonDouble(row.get("field_of_view")) >= 300;
             rememberPhoto(
                     out, image, "https://kartaview.org/details/" + sequence + "/" + sequenceIndex,
-                    "kartaview", pano, "", true);
+                    "kartaview", pano, "", true, points[index][0], points[index][1]);
         }
     }
 
@@ -2075,7 +2137,16 @@ public class WikiProxyService {
         if (!id.matches("\\d{5,30}") || !thumb.startsWith("https://")) {
             return;
         }
-        rememberPhoto(out, thumb, "https://www.mapillary.com/app/?focus=photo&pKey=" + id, "mapillary", pano);
+        JsonNode coords = image.path("computed_geometry").path("coordinates");
+        double photoLat = Double.NaN;
+        double photoLng = Double.NaN;
+        if (coords.isArray() && coords.size() >= 2) {
+            photoLng = coords.get(0).asDouble(Double.NaN);
+            photoLat = coords.get(1).asDouble(Double.NaN);
+        }
+        rememberPhoto(
+                out, thumb, "https://www.mapillary.com/app/?focus=photo&pKey=" + id,
+                "mapillary", pano, "", false, photoLat, photoLng);
     }
 
     /**
@@ -2287,6 +2358,11 @@ public class WikiProxyService {
     }
 
     private void applyCommonsFile(ObjectNode out, String fileTitle, boolean nearby, String source) {
+        applyCommonsFile(out, fileTitle, nearby, source, Double.NaN, Double.NaN);
+    }
+
+    private void applyCommonsFile(
+            ObjectNode out, String fileTitle, boolean nearby, String source, double photoLat, double photoLng) {
         String filename = fileTitle;
         if (filename.regionMatches(true, 0, "file:", 0, 5)) {
             filename = filename.substring(5).trim();
@@ -2296,7 +2372,7 @@ public class WikiProxyService {
         String caption = "panoramio".equals(source)
                 ? panoramioCaption(fileTitle)
                 : (nearby ? commonsCaption(fileTitle) : "");
-        rememberPhoto(out, image, page, source, false, caption, nearby || "panoramio".equals(source));
+        rememberPhoto(out, image, page, source, false, caption, nearby || "panoramio".equals(source), photoLat, photoLng);
     }
 
     static String commonsCaption(String fileTitle) {

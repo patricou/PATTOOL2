@@ -310,9 +310,22 @@ export interface ReliefViewHooks {
 	onAttraction?: (poi: ReliefAttraction | null) => void;
 	/** Click on a place dot (monument, viewpoint, airfield). */
 	onPlace?: (place: ReliefPlaceMark) => void;
+	/** Click on a geotagged photo thumbnail above the relief. */
+	onPhotoPin?: (imageUrl: string) => void;
 	/** Double-click on the ground, in latitude then longitude. */
 	onMapDoubleClick?: (lat: number, lng: number) => void;
 }
+
+/** Geotagged photo pin, same look as the activity miniature. */
+export type ReliefPhotoPin = {
+	imageUrl: string;
+	thumb: string;
+	title: string;
+	lat: number;
+	lng: number;
+	/** The photo currently open in the card. */
+	current?: boolean;
+};
 
 export interface ReliefTrace {
 	color: string;
@@ -366,6 +379,8 @@ export class MaptoolkitTerrainView {
 	private pinMarker: HTMLDivElement | null = null;
 	private photoMarkerPoint: { lat: number; lng: number; imageUrl?: string | null } | null = null;
 	private photoMarkerEl: HTMLDivElement | null = null;
+	private photoPins: ReliefPhotoPin[] = [];
+	private readonly photoPinNodes = new Map<string, HTMLButtonElement>();
 	private places: ReliefPlaceMark[] = [];
 	private placeNodes: HTMLDivElement[] = [];
 	private activePlaceKey = '';
@@ -886,6 +901,17 @@ export class MaptoolkitTerrainView {
 		this.layoutReliefMarkers();
 	}
 
+	/** Miniatures des photos géolocalisées, même rendu que la photo d’activité. */
+	setPhotoPins(pins: ReliefPhotoPin[]): void {
+		this.photoPins = Array.isArray(pins) ? pins.filter((pin) =>
+			!!pin?.imageUrl
+			&& Number.isFinite(pin.lat)
+			&& Number.isFinite(pin.lng)
+		) : [];
+		this.syncPhotoPinNodes();
+		this.layoutReliefMarkers();
+	}
+
 	/** Repère rouge du lieu sur lequel la carte vient d’être centrée. */
 	setPin(point: { lat: number; lng: number } | null): void {
 		this.pin = point && Number.isFinite(point.lat) && Number.isFinite(point.lng) ? point : null;
@@ -1232,6 +1258,11 @@ export class MaptoolkitTerrainView {
 		this.pinMarker = null;
 		this.photoMarkerEl = null;
 		this.photoMarkerPoint = null;
+		this.photoPins = [];
+		for (const node of this.photoPinNodes.values()) {
+			node.remove();
+		}
+		this.photoPinNodes.clear();
 		this.places = [];
 		this.placeNodes = [];
 		this.markerOverlay?.remove();
@@ -2232,9 +2263,90 @@ export class MaptoolkitTerrainView {
 		this.placeReliefMarker(this.gpsMarker, this.gps, 'center');
 		this.placeReliefMarker(this.pinMarker, this.pin, 'bottom');
 		this.placeReliefMarker(this.photoMarkerEl, this.photoMarkerPoint, 'bottom');
+		for (const pin of this.photoPins) {
+			const el = this.photoPinNodes.get(pin.imageUrl);
+			if (!el) {
+				continue;
+			}
+			this.placeReliefMarker(el, pin, 'bottom');
+			el.style.zIndex = pin.current ? '6' : '1';
+			el.style.transformOrigin = '50% 100%';
+			if (pin.current && el.style.display !== 'none') {
+				el.style.transform += ' scale(1.28)';
+				const overlay = el.parentElement;
+				if (overlay) {
+					overlay.appendChild(el);
+				}
+			}
+		}
 		for (let i = 0; i < this.placeNodes.length; i++) {
 			this.placeReliefMarker(this.placeNodes[i], this.places[i] ?? null, 'center');
 		}
+	}
+
+	private syncPhotoPinNodes(): void {
+		const overlay = this.ensureMarkerOverlay();
+		if (!overlay) {
+			return;
+		}
+		const keep = new Set(this.photoPins.map((pin) => pin.imageUrl));
+		for (const [imageUrl, node] of this.photoPinNodes) {
+			if (!keep.has(imageUrl)) {
+				node.remove();
+				this.photoPinNodes.delete(imageUrl);
+			}
+		}
+		for (const pin of this.photoPins) {
+			let node = this.photoPinNodes.get(pin.imageUrl);
+			if (!node) {
+				node = this.createPhotoPinButton(pin);
+				this.photoPinNodes.set(pin.imageUrl, node);
+			} else {
+				this.refreshPhotoPinButton(node, pin);
+			}
+			if (node.parentElement !== overlay) {
+				overlay.appendChild(node);
+			}
+		}
+	}
+
+	private createPhotoPinButton(pin: ReliefPhotoPin): HTMLButtonElement {
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.className = 'tv-relief-photo-pin';
+		button.style.position = 'absolute';
+		button.style.left = '0';
+		button.style.top = '0';
+		button.style.width = '58px';
+		button.style.height = '64px';
+		button.style.margin = '0';
+		button.style.padding = '0';
+		button.style.border = '0';
+		button.style.background = 'transparent';
+		button.style.cursor = 'pointer';
+		button.style.pointerEvents = 'auto';
+		button.addEventListener('click', (event) => {
+			event.stopPropagation();
+			this.hooks?.onPhotoPin?.(pin.imageUrl);
+		});
+		this.refreshPhotoPinButton(button, pin);
+		return button;
+	}
+
+	private refreshPhotoPinButton(button: HTMLButtonElement, pin: ReliefPhotoPin): void {
+		button.title = pin.title || '';
+		const on = pin.current === true;
+		const safeUrl = (pin.thumb || pin.imageUrl || '').replace(/"/g, '%22');
+		const edge = on ? '#16a34a' : '#fff';
+		const shadow = '0 2px 8px rgba(0,0,0,.45)';
+		const face = safeUrl
+			? `<img src="${safeUrl}" alt="" draggable="false" style="width:52px;height:52px;object-fit:cover;border-radius:10px;display:block;border:3px solid ${edge};box-shadow:${shadow};background:#e8e8e8"/>`
+			: `<div style="width:52px;height:52px;border-radius:10px;border:3px solid ${edge};box-shadow:${shadow};background:#d0d0d0"></div>`;
+		button.innerHTML = `<div style="width:58px;display:flex;flex-direction:column;align-items:center">${face}<div style="width:0;height:0;margin-top:-1px;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid ${edge};filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))"></div></div>`;
+		button.onclick = (event) => {
+			event.stopPropagation();
+			this.hooks?.onPhotoPin?.(pin.imageUrl);
+		};
 	}
 
 	private syncPlaceNodes(): void {
@@ -2291,7 +2403,7 @@ export class MaptoolkitTerrainView {
 	}
 
 	private placeReliefMarker(
-		el: HTMLDivElement | null,
+		el: HTMLElement | null,
 		point: { lat: number; lng: number } | null,
 		anchor: 'center' | 'bottom'
 	): void {

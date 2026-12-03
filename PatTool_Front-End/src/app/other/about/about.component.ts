@@ -155,6 +155,12 @@ export class AboutComponent {
       ]
     },
     {
+      titleKey: 'MENU.GEO_LIVING',
+      links: [
+        { route: '/api/vivant', icon: 'fa-leaf', labelKey: 'MENU.LIVING_IDENTIFY', descKey: 'ABOUT.FEAT_LIVING', logoSrc: 'assets/images/menu-leaf.svg' }
+      ]
+    },
+    {
       titleKey: 'MENU.GEO_WORLD_VIEWS',
       links: [
         { route: '/tools/world-globe', icon: 'fa-globe', labelKey: 'MENU.WORLD_GLOBE', descKey: 'ABOUT.FEAT_GLOBE' },

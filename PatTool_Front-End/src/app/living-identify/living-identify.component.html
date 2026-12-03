@@ -1,0 +1,244 @@
+<div class="pat-title">
+  <h2>
+    <img src="assets/images/menu-leaf.svg" alt="" class="living-mark" width="22" height="22" />
+    {{ 'LIVING.TITLE' | translate }}
+  </h2>
+</div>
+
+<div class="living-page">
+  <header class="living-bar">
+    <div class="living-photo-col">
+      <div class="living-drop" [class.living-drop-on]="dragging">
+        <img *ngIf="previewUrl" [src]="previewUrl" alt="" class="living-preview" />
+        <i *ngIf="!previewUrl" class="fa fa-leaf" aria-hidden="true"></i>
+      </div>
+      <p class="living-coord" *ngIf="useGps && gpsState === 'ok'">{{ coordLabel() }}</p>
+      <p class="living-coord" *ngIf="useGps && gpsState === 'wait'">{{ 'LIVING.GPS_WAIT' | translate }}</p>
+      <button type="button" class="btn btn-link btn-sm living-retry" *ngIf="useGps && gpsState === 'fail'" (click)="refreshGps()">
+        {{ 'LIVING.GPS_FAIL' | translate }}
+      </button>
+    </div>
+
+    <div class="living-tools">
+      <div class="living-actions">
+        <label class="btn btn-sm btn-success">
+          <i class="fa fa-camera" aria-hidden="true"></i>
+          {{ 'LIVING.TAKE' | translate }}
+          <input type="file" accept="image/*" capture="environment" class="visually-hidden" (change)="onFile($event)" />
+        </label>
+        <label class="btn btn-sm btn-outline-secondary">
+          <i class="fa fa-folder-open" aria-hidden="true"></i>
+          {{ 'LIVING.CHOOSE' | translate }}
+          <input type="file" accept="image/*" class="visually-hidden" (change)="onFile($event)" />
+        </label>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="pasteClipboard()">
+          <i class="fa fa-clipboard" aria-hidden="true"></i>
+          {{ 'LIVING.PASTE' | translate }}
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-danger" *ngIf="file" (click)="clearPhoto()">
+          <i class="fa fa-times" aria-hidden="true"></i>
+          {{ 'LIVING.CLEAR' | translate }}
+        </button>
+        <span class="living-caption">{{ 'LIVING.DROP' | translate }}</span>
+      </div>
+
+      <div class="living-switches">
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" id="living-gps" name="useGps" [(ngModel)]="useGps" (ngModelChange)="onGpsToggle()" />
+          <label class="form-check-label" for="living-gps">{{ 'LIVING.OPT_GPS' | translate }}</label>
+        </div>
+
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" id="living-date" name="useDate" [(ngModel)]="useDate" (ngModelChange)="onOptionChange()" />
+          <label class="form-check-label" for="living-date">{{ 'LIVING.OPT_DATE' | translate }}</label>
+        </div>
+
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" id="living-wiki" name="includeWikipedia" [(ngModel)]="includeWikipedia" (ngModelChange)="onOptionChange()" />
+          <label class="form-check-label" for="living-wiki">{{ 'LIVING.OPT_WIKI' | translate }}</label>
+        </div>
+
+        <div class="form-check form-switch" [attr.title]="useGps ? null : ('LIVING.NEARBY_NEED_GPS' | translate)">
+          <input class="form-check-input" type="checkbox" id="living-nearby" name="includeNearby"
+                 [(ngModel)]="includeNearby" [disabled]="!useGps" (ngModelChange)="onOptionChange()" />
+          <label class="form-check-label" for="living-nearby">{{ 'LIVING.OPT_NEARBY' | translate }}</label>
+        </div>
+      </div>
+
+      <div class="living-fields">
+        <div>
+          <label class="living-field" for="living-group">{{ 'LIVING.GROUP' | translate }}</label>
+          <select id="living-group" class="form-select form-select-sm" name="group" [(ngModel)]="group" (ngModelChange)="onOptionChange()">
+            <option *ngFor="let item of groups" [value]="item">{{ groupKey(item) | translate }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="living-field" for="living-limit" [title]="'LIVING.LIMIT' | translate">{{ 'LIVING.LIMIT' | translate }}</label>
+          <select id="living-limit" class="form-select form-select-sm" name="limit" [(ngModel)]="limit" (ngModelChange)="onOptionChange()">
+            <option *ngFor="let n of limits" [ngValue]="n">{{ n }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="living-field" for="living-radius" [title]="'LIVING.RADIUS' | translate">{{ 'LIVING.RADIUS' | translate }}</label>
+          <select id="living-radius" class="form-select form-select-sm" name="radiusKm" [(ngModel)]="radiusKm"
+                  [disabled]="!useGps || !includeNearby" (ngModelChange)="onOptionChange()">
+            <option *ngFor="let n of radii" [ngValue]="n">{{ n }} km</option>
+          </select>
+        </div>
+        <div>
+          <label class="living-field" for="living-lang" [title]="'LIVING.LANG' | translate">{{ 'LIVING.LANG' | translate }}</label>
+          <select id="living-lang" class="form-select form-select-sm" name="lang" [(ngModel)]="lang" (ngModelChange)="onOptionChange()">
+            <option *ngFor="let item of langs" [value]="item.code">{{ item.label }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="living-field" for="living-token">{{ 'LIVING.TOKEN' | translate }}</label>
+          <input id="living-token" class="form-control form-control-sm" type="password" name="inatToken" autocomplete="off"
+                 [(ngModel)]="inatToken" (ngModelChange)="onTokenChange()" [placeholder]="'LIVING.TOKEN_PLACEHOLDER' | translate" />
+        </div>
+        <div class="living-go-row">
+          <button type="button" class="btn btn-outline-success living-slides" (click)="openPageSlideshow()"
+                  [disabled]="!pagePhotos().length" [title]="'LIVING.SLIDESHOW_HINT' | translate">
+            <i class="fa fa-picture-o" aria-hidden="true"></i>
+            {{ 'LIVING.SLIDESHOW' | translate }}
+          </button>
+          <button type="button" class="btn btn-success living-go" [disabled]="!file || loading" (click)="identify()">
+            <i class="fa" [class.fa-spinner]="loading" [class.fa-spin]="loading" [class.fa-search]="!loading" aria-hidden="true"></i>
+            {{ (loading ? 'LIVING.BUSY' : 'LIVING.IDENTIFY') | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="living-drag-overlay" *ngIf="dragging">
+    <p>{{ 'LIVING.DROP' | translate }}</p>
+  </div>
+
+  <section class="living-stage">
+    <div class="alert alert-warning living-alert" *ngIf="errorKey" role="alert">
+      <i class="fa fa-exclamation-triangle me-2" aria-hidden="true"></i>{{ errorKey | translate }}
+    </div>
+
+    <div class="living-empty" *ngIf="!result && !loading && !errorKey">
+      <p>{{ 'LIVING.EMPTY' | translate }}</p>
+    </div>
+
+    <div class="living-busy" *ngIf="loading && !result">
+      <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+      {{ 'LIVING.BUSY' | translate }}
+    </div>
+
+    <ng-container *ngIf="result as card">
+      <div class="living-board">
+        <aside class="living-col living-suggest">
+          <p class="living-source">
+            {{ (card.source === 'inaturalist' ? 'LIVING.SOURCE_INAT' : 'LIVING.SOURCE_MODEL') | translate }}
+            <span *ngIf="card.gpsUsed"> · {{ 'LIVING.SENT_GPS' | translate }}</span>
+            <span *ngIf="card.dateUsed"> · {{ 'LIVING.SENT_DATE' | translate }}</span>
+          </p>
+          <p class="living-note" *ngIf="card.note">{{ card.note }}</p>
+          <p class="living-disclaimer">{{ 'LIVING.DISCLAIMER' | translate }}</p>
+          <h3 class="living-h">{{ 'LIVING.SUGGESTIONS' | translate }}</h3>
+          <div class="living-suggestions">
+            <button type="button" class="living-suggestion" *ngFor="let item of card.suggestions; trackBy: trackSuggestion"
+                    [class.living-suggestion-on]="item.taxonId === selectedId" (click)="selectSuggestion(item)">
+              <img *ngIf="item.photoUrl" [src]="item.photoUrl" alt="" />
+              <span class="living-suggestion-text">
+                <strong>{{ item.commonName || item.scientificName }}</strong>
+                <em>{{ item.scientificName }}</em>
+                <small>{{ rankLabel(item.rank) }}<span *ngIf="item.score != null"> · {{ item.score }} %</span></small>
+              </span>
+            </button>
+          </div>
+        </aside>
+
+        <ng-container *ngIf="card.detail as detail">
+          <article class="living-col living-fiche">
+            <div class="living-card-head">
+              <div>
+                <h3>{{ detail.commonName || detail.scientificName }}</h3>
+                <p class="living-latin">{{ detail.scientificName }}</p>
+                <p class="living-meta">
+                  {{ rankLabel(detail.rank) }}
+                  <span *ngIf="detail.iconicTaxon"> · {{ groupLabel(detail.iconicTaxon) }}</span>
+                  <span *ngIf="detail.extinct"> · {{ 'LIVING.EXTINCT' | translate }}</span>
+                  <span *ngIf="detail.observationsCount"> · {{ 'LIVING.OBS_COUNT' | translate:{ count: detail.observationsCount } }}</span>
+                </p>
+              </div>
+              <a class="btn btn-outline-success btn-sm" *ngIf="detail.inatUrl" [href]="detail.inatUrl" target="_blank" rel="noopener">
+                {{ 'LIVING.OPEN_INAT' | translate }}
+              </a>
+            </div>
+
+            <div class="living-photos" *ngIf="detail.photos?.length">
+              <a *ngFor="let photo of detail.photos" [href]="photo.url" target="_blank" rel="noopener">
+                <img [src]="photo.url" [alt]="detail.scientificName || ''" />
+              </a>
+            </div>
+            <p class="living-hint" *ngIf="photoAttribution(detail)">{{ photoAttribution(detail) }}</p>
+
+            <div class="living-taxon-wait" *ngIf="loadingTaxon">
+              <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+            </div>
+
+            <h3 class="living-h" *ngIf="detail.ancestors?.length">{{ 'LIVING.TAXONOMY' | translate }}</h3>
+            <ol class="living-ancestors" *ngIf="detail.ancestors?.length">
+              <li *ngFor="let ancestor of detail.ancestors">
+                <span>{{ rankLabel(ancestor.rank) }}</span>
+                <strong>{{ ancestor.name }}</strong>
+                <em *ngIf="ancestor.commonName">{{ ancestor.commonName }}</em>
+              </li>
+            </ol>
+
+            <h3 class="living-h" *ngIf="detail.conservation?.length">{{ 'LIVING.CONSERVATION' | translate }}</h3>
+            <ul class="living-conservation" *ngIf="detail.conservation?.length">
+              <li *ngFor="let status of detail.conservation">
+                <strong>{{ iucnLabel(status.status) }}</strong>
+                <span *ngIf="status.place"> · {{ status.place }}</span>
+                <span *ngIf="status.authority"> · {{ status.authority }}</span>
+                <a *ngIf="status.url" [href]="status.url" target="_blank" rel="noopener">{{ 'LIVING.SOURCE' | translate }}</a>
+              </li>
+            </ul>
+
+            <p *ngIf="detail.wikipediaSummary" class="living-inat-summary">{{ detail.wikipediaSummary }}</p>
+          </article>
+
+          <aside class="living-col living-side">
+            <ng-container *ngIf="includeWikipedia">
+              <h3 class="living-h">{{ 'LIVING.WIKI' | translate }}</h3>
+              <article class="living-wiki" *ngIf="card.wikipedia as wiki">
+                <h4>
+                  {{ wiki.title }}
+                  <a *ngIf="wiki.url" [href]="wiki.url" target="_blank" rel="noopener">{{ 'LIVING.WIKI_OPEN' | translate }}</a>
+                </h4>
+                <p class="living-meta" *ngIf="wiki.description">{{ wiki.description }}</p>
+                <div class="living-extract-wrap">
+                  <img *ngIf="wiki.thumbnail" [src]="wiki.thumbnail" alt="" class="living-wiki-thumb" />
+                  <p class="living-extract">{{ wiki.extract }}</p>
+                </div>
+                <p class="living-hint" *ngIf="wiki.truncated">{{ 'LIVING.WIKI_TRUNCATED' | translate }}</p>
+              </article>
+              <p *ngIf="!card.wikipedia" class="living-hint">{{ 'LIVING.WIKI_EMPTY' | translate }}</p>
+            </ng-container>
+
+            <ng-container *ngIf="includeNearby && useGps">
+              <h3 class="living-h">{{ 'LIVING.NEARBY' | translate }}</h3>
+              <div class="living-nearby" *ngIf="card.nearby?.length">
+                <a class="living-nearby-item" *ngFor="let obs of card.nearby" [href]="obs.url" target="_blank" rel="noopener">
+                  <img *ngIf="obs.photoUrl" [src]="obs.photoUrl" alt="" />
+                  <span>
+                    <strong>{{ obs.scientificName || detail.scientificName }}</strong>
+                    <small>{{ obs.observedOn }}<span *ngIf="obs.place"> · {{ obs.place }}</span></small>
+                  </span>
+                </a>
+              </div>
+              <p *ngIf="!card.nearby?.length" class="living-hint">{{ 'LIVING.NEARBY_EMPTY' | translate }}</p>
+            </ng-container>
+          </aside>
+        </ng-container>
+      </div>
+    </ng-container>
+  </section>
+</div>
+<app-slideshow-modal #slideshowModalComponent></app-slideshow-modal>

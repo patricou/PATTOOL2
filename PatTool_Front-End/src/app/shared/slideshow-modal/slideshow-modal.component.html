@@ -2,7 +2,7 @@
 <ng-template #slideshowModal let-c="close" let-d="dismiss">
   <div class="modal-header slideshow-header">
     <h5 class="modal-title">
-      <i class="fa fa-picture-o"></i> {{ 'EVENTELEM.SLIDESHOW_TITLE' | translate }} - {{ eventName }}
+      <i class="fa fa-picture-o"></i> {{ 'EVENTELEM.SLIDESHOW_TITLE' | translate }}<ng-container *ngIf="eventName"> - {{ eventName }}</ng-container><ng-container *ngIf="currentSlideTitle() as photoName"> - {{ photoName }}</ng-container>
     </h5>
     <button type="button" class="btn btn-outline-info btn-sm ms-2" (click)="toggleDebug()" aria-label="Debug" [title]="'EVENTELEM.DEBUG_BUTTON' | translate" style="display: none;">
       {{ 'EVENTELEM.DEBUG_BUTTON' | translate }}

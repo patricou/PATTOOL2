@@ -17,6 +17,7 @@ import { resolveWeatherStationProvider, resolveWeatherStationPointBrand, station
 import { forkJoin, of, Subject, Subscription } from 'rxjs';
 import { catchError, take, takeUntil, timeout } from 'rxjs/operators';
 import { WeatherPointTimelineComponent } from '../weather-point-timeline/weather-point-timeline.component';
+import { SlideshowImageSource, SlideshowModalComponent } from '../slideshow-modal/slideshow-modal.component';
 import { environment } from '../../../environments/environment';
 import { L, RotatableLeafletMap } from '../leaflet-rotate-setup';
 import {
@@ -257,7 +258,8 @@ function countInteriorMultiples(min: number, max: number, step: number): number 
 		FormsModule,
 		NgbModule,
 		TranslateModule,
-		WeatherPointTimelineComponent
+		WeatherPointTimelineComponent,
+		SlideshowModalComponent
 	]
 })
 export class TraceViewerModalComponent implements OnDestroy {
@@ -298,6 +300,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	@ViewChild('mapContainer', { static: false }) mapContainerRef?: ElementRef<HTMLDivElement>;
 	@ViewChild('placesList', { static: false }) placesListRef?: ElementRef<HTMLDivElement>;
 	@ViewChild('poiPhotoStage', { static: false }) poiPhotoStageRef?: ElementRef<HTMLDivElement>;
+	@ViewChild('poiSlideshow') poiSlideshow?: SlideshowModalComponent;
 
 	@ViewChild('poiPano')
 	set poiPanoCanvas(ref: ElementRef<HTMLCanvasElement> | undefined) {
@@ -666,7 +669,14 @@ export class TraceViewerModalComponent implements OnDestroy {
 	/** Photo opened from a camera icon on the 3D map. */
 	public reliefPoiPhoto: { title: string; imageUrl: string; pageUrl: string; source: string; loading: boolean; pano?: boolean } | null = null;
 	/** Photos already downloaded for the open place, in arrival order. */
-	public poiGallery: Array<{ title: string; imageUrl: string; pageUrl: string; source: string; pano?: boolean; nearby?: boolean }> = [];
+	public poiGallery: Array<{ title: string; imageUrl: string; pageUrl: string; source: string; pano?: boolean; nearby?: boolean; lat?: number; lng?: number }> = [];
+	/** Thumbnails of geotagged photos, drawn on the map. */
+	public showPoiPhotoPins = false;
+	private poiPinSpots: Array<{ imageUrl: string; thumb: string; title: string; lat: number; lng: number; current?: boolean }> = [];
+	private poiPinLayer: HTMLDivElement | null = null;
+	private readonly poiPinNodes = new Map<string, HTMLButtonElement>();
+	private poiPinCameraBound = false;
+	private readonly poiPinCameraHandler = (): void => this.layoutPoiPhotoPins();
 	public poiGalleryIndex = 0;
 	/** The viewer picked a frame. Later results must not replace it. */
 	private poiGalleryPinned = false;
@@ -674,6 +684,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private readonly poiFlatPreloads = new Map<string, HTMLImageElement>();
 	private readonly poiPanoBlobs = new Map<string, Promise<Blob>>();
 	public readonly poiPhotoSources = ['wikidata', 'wikipedia', 'commons', 'panoramio', 'camptocamp', 'inaturalist', 'openverse', 'unsplash', 'google', 'mapillary', 'panoramax', 'kartaview'] as const;
+	/** Sites the user turned off. Empty means every site is searched. */
+	private readonly disabledPoiPhotoSources = new Set<string>();
 	/** Photo search slider. 50 m is the short end, 1 km the far end. */
 	public readonly poiPhotoRadiusMinM = 50;
 	public readonly poiPhotoRadiusMaxM = 1000;
@@ -1109,6 +1121,23 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.reliefAltitudeAuto = pref.reliefAltitudeAuto;
 			this.terrainView?.setAutoRecalibrateAltitude(this.reliefAltitudeAuto);
 		}
+		if (pref.showPoiPhotoPins != null) {
+			this.showPoiPhotoPins = pref.showPoiPhotoPins;
+			this.syncPoiPhotoPins();
+		}
+		if (pref.disabledPoiPhotoSources) {
+			this.disabledPoiPhotoSources.clear();
+			for (const source of pref.disabledPoiPhotoSources) {
+				if ((this.poiPhotoSources as readonly string[]).includes(source)) {
+					this.disabledPoiPhotoSources.add(source);
+				}
+			}
+			if (this.poiPhotoQuery) {
+				for (const source of this.disabledPoiPhotoSources) {
+					this.dropDisabledPoiSource(source);
+				}
+			}
+		}
 		if (this.secondaryBaseLayerId === this.selectedBaseLayerId) {
 			this.secondaryBaseLayerId = '';
 		}
@@ -1140,7 +1169,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 			baseLayerId,
 			secondaryBaseLayerId: this.secondaryBaseLayerId === baseLayerId ? '' : this.secondaryBaseLayerId,
 			basemapBlend: this.clampBasemapBlend(this.basemapBlend),
-			reliefAltitudeAuto: this.reliefAltitudeAuto
+			reliefAltitudeAuto: this.reliefAltitudeAuto,
+			disabledPoiPhotoSources: [...this.disabledPoiPhotoSources],
+			showPoiPhotoPins: this.showPoiPhotoPins
 		}).pipe(takeUntil(this.destroy$)).subscribe({ error: () => { /* keep local value */ } });
 	}
 
@@ -1224,6 +1255,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 	@HostListener('window:keydown.escape', ['$event'])
 	onEscape(event: Event): void {
+		if (this.modalRef && this.poiSlideshowCoversTraceViewer()) {
+			return;
+		}
 		event.preventDefault();
 		if (this.poiPhotoFullscreen) {
 			this.closePoiPhotoFullscreen();
@@ -3133,6 +3167,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 				return;
 			}
 			this.isMapReady = true;
+			this.syncPoiPhotoPins();
 			this.cdr.markForCheck();
 		}, 0);
 	}
@@ -5188,6 +5223,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.cleanupLocationSelection();
 			this.cleanupMapMoveHandler();
 			this.cleanupMapMouseMoveHandler();
+			this.poiPinCameraBound = false;
+			this.clearPoiPinLayer();
 			this.map.remove();
 			this.map = undefined;
 		}
@@ -6217,6 +6254,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 				// Only if the flat map is still on the GPS fix. A basemap change must keep the place on screen.
 				this.catchUpReliefCameraToGps();
 				this.refreshReliefWeatherStations();
+				this.syncPoiPhotoPins();
 			},
 			onMoveEnd: () => {
 				this.refreshReliefWeatherStations();
@@ -6230,6 +6268,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 			},
 			onPlace: (place) => {
 				this.ngZone.run(() => this.showPlacePhoto(place));
+			},
+			onPhotoPin: (imageUrl) => {
+				this.ngZone.run(() => this.openPoiPhotoFromPin(imageUrl));
 			},
 			onMapDoubleClick: (lat, lng) => {
 				this.ngZone.run(() => this.onReliefMapDoubleClick(lat, lng));
@@ -6256,9 +6297,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 	public onShowMapPhotosChange(): void {
 		this.syncReliefDoubleClickZoom();
-		if (!this.showMapPhotos) {
-			this.closeReliefPoiPhoto();
-		}
+		// Keep the open photo + map miniatures until the panel × is clicked.
 		this.persistTraceViewerPreferences();
 	}
 
@@ -6301,7 +6340,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	/** Camera icon on the 3D map: show the Wikimedia photo when the place has one. */
 	private showReliefAttraction(poi: ReliefAttraction | null): void {
 		if (!poi) {
-			this.closeReliefPoiPhoto();
+			// Missed / empty pick must not dismiss an open gallery — only the panel × does.
 			return;
 		}
 		this.requestPoiPhoto(poi.name || poi.nameEn || poi.wikidata, {
@@ -6343,18 +6382,114 @@ export class TraceViewerModalComponent implements OnDestroy {
 		return title;
 	}
 
+	/** The photo on screen carries its own GPS position, so it can be pinned on the map. */
+	public poiPhotoHasGps(): boolean {
+		const photo = this.poiGallery[this.poiGalleryIndex];
+		return !!photo && Number.isFinite(photo.lat) && Number.isFinite(photo.lng);
+	}
+
+	/** Latitude, longitude of the photo on screen, or nothing when it has no position. */
+	public poiPhotoGpsLabel(): string {
+		const photo = this.poiGallery[this.poiGalleryIndex];
+		if (!photo || !Number.isFinite(photo.lat) || !Number.isFinite(photo.lng)) {
+			return '';
+		}
+		return `${photo.lat!.toFixed(6)}, ${photo.lng!.toFixed(6)}`;
+	}
+
 	public poiPhotoSourceKey(source: string): string {
 		return 'EVENTELEM.POI_PHOTO_SOURCE_' + source.toUpperCase();
 	}
 
 	public poiPhotoSourceReady(source: string): boolean {
-		if (source === 'unsplash') {
-			return this.unsplashReady;
+		return source !== 'unsplash' || this.unsplashReady;
+	}
+
+	public poiPhotoSourceEnabled(source: string): boolean {
+		return !this.disabledPoiPhotoSources.has(source);
+	}
+
+	public poiPhotoSourceSwitchLabel(source: string): string {
+		const name = this.translateService.instant(this.poiPhotoSourceKey(source));
+		return this.translateService.instant('EVENTELEM.POI_PHOTO_SOURCE_SWITCH', { name });
+	}
+
+	/** Turns a photo site on or off. A disabled site is not queried, and the choice is kept per user. */
+	public togglePoiPhotoSource(source: string, event?: Event): void {
+		event?.preventDefault();
+		event?.stopPropagation();
+		if (!(this.poiPhotoSources as readonly string[]).includes(source)) {
+			return;
 		}
-		if (source === 'google') {
-			return this.googleReady;
+		const enable = !this.poiPhotoSourceEnabled(source);
+		if (enable) {
+			this.disabledPoiPhotoSources.delete(source);
+		} else {
+			this.disabledPoiPhotoSources.add(source);
+			this.dropDisabledPoiSource(source);
 		}
-		return true;
+		this.persistTraceViewerPreferences();
+		if (enable && this.poiPhotoQuery && this.poiPhotoSourceReady(source)) {
+			this.fetchOnePoiSource(source);
+		}
+		this.cdr.markForCheck();
+	}
+
+	/** true when every source is on, false when every source is off, mixed otherwise. */
+	public poiPhotoSourcesSwitchState(): 'true' | 'false' | 'mixed' {
+		let enabled = 0;
+		for (const source of this.poiPhotoSources) {
+			if (this.poiPhotoSourceEnabled(source)) {
+				enabled++;
+			}
+		}
+		if (enabled === this.poiPhotoSources.length) {
+			return 'true';
+		}
+		if (enabled === 0) {
+			return 'false';
+		}
+		return 'mixed';
+	}
+
+	/** One switch for the whole row: everything on, or everything off. */
+	public toggleAllPoiPhotoSources(event?: Event): void {
+		event?.preventDefault();
+		event?.stopPropagation();
+		const enable = this.poiPhotoSourcesSwitchState() !== 'true';
+		if (enable) {
+			const turnedOn: string[] = [];
+			for (const source of this.poiPhotoSources) {
+				if (!this.poiPhotoSourceEnabled(source)) {
+					this.disabledPoiPhotoSources.delete(source);
+					turnedOn.push(source);
+				}
+			}
+			this.persistTraceViewerPreferences();
+			if (this.poiPhotoQuery) {
+				for (const source of turnedOn) {
+					if (this.poiPhotoSourceReady(source)) {
+						this.fetchOnePoiSource(source);
+					}
+				}
+			}
+		} else {
+			for (const source of this.poiPhotoSources) {
+				this.disabledPoiPhotoSources.add(source);
+				this.dropDisabledPoiSource(source);
+			}
+			this.persistTraceViewerPreferences();
+		}
+		this.cdr.markForCheck();
+	}
+
+	public togglePoiPhotoPins(event?: Event): void {
+		event?.preventDefault();
+		event?.stopPropagation();
+		this.showPoiPhotoPins = !this.showPoiPhotoPins;
+		this.persistTraceViewerPreferences();
+		this.syncPoiPhotoPins();
+		this.cdr.markForCheck();
 	}
 
 	public togglePoiSave(): void {
@@ -6562,10 +6697,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.poiGalleryPinned = false;
 		this.poiPhotoPending.clear();
 		this.dropPhotoPreloads();
+		this.syncPoiPhotoPins();
 		const request = ++this.reliefPoiPhotoRequest;
 		const sources = (source ? [source] : [...this.poiPhotoSources]).filter((item) =>
-			(item !== 'unsplash' || !this.unsplashKnown || this.unsplashReady)
-			&& (item !== 'google' || !this.googleKnown || this.googleReady)
+			this.poiPhotoSourceEnabled(item)
+			&& (item !== 'unsplash' || !this.unsplashKnown || this.unsplashReady)
 		);
 		const shown = this.reliefPoiPhoto;
 		if (this.poiPhotoFullscreen && shown?.imageUrl) {
@@ -6595,11 +6731,55 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 	}
 
+	/** One site turned back on: ask only that site, and keep the photos already shown. */
+	private fetchOnePoiSource(source: string): void {
+		const photoQuery = this.poiPhotoQuery;
+		if (!photoQuery || !this.poiPhotoSourceEnabled(source)) {
+			return;
+		}
+		const request = this.reliefPoiPhotoRequest;
+		this.poiPhotoPending.add(source);
+		if (!this.poiGallery.length && this.reliefPoiPhoto && !this.reliefPoiPhoto.imageUrl) {
+			this.reliefPoiPhoto = { ...this.reliefPoiPhoto, loading: true };
+		}
+		const cancel$ = this.poiPhotoCancel$;
+		this.apiService.getPoiPhoto({
+			...photoQuery,
+			source,
+			lang: this.translateService.currentLang || 'fr'
+		}).pipe(
+			timeout(20000),
+			catchError(() => of(null)),
+			takeUntil(cancel$),
+			takeUntil(this.destroy$)
+		).subscribe((photo) => {
+			setTimeout(() => this.applyPoiSourcePhoto(request, source, photo));
+		});
+	}
+
+	/** Drops a site that was just turned off, including a reply that arrives afterwards. */
+	private dropDisabledPoiSource(source: string): void {
+		this.poiPhotoPending.delete(source);
+		const currentUrl = this.poiGallery[this.poiGalleryIndex]?.imageUrl;
+		this.poiGallery = this.poiGallery.filter((photo) => photo.source !== source);
+		if (!this.poiGallery.length) {
+			this.poiGalleryIndex = 0;
+		} else {
+			const kept = currentUrl ? this.poiGallery.findIndex((photo) => photo.imageUrl === currentUrl) : -1;
+			this.poiGalleryIndex = kept >= 0 ? kept : Math.min(this.poiGalleryIndex, this.poiGallery.length - 1);
+		}
+		this.syncShownPoiPhoto();
+	}
+
 	private applyPoiSourcePhoto(request: number, source: string, photo: PoiPhoto | null): void {
 		if (request !== this.reliefPoiPhotoRequest) {
 			return;
 		}
 		this.poiPhotoPending.delete(source);
+		if (!this.poiPhotoSourceEnabled(source)) {
+			this.dropDisabledPoiSource(source);
+			return;
+		}
 		if (photo && typeof photo.unsplash === 'boolean') {
 			this.unsplashReady = photo.unsplash;
 			this.unsplashKnown = true;
@@ -6639,26 +6819,271 @@ export class TraceViewerModalComponent implements OnDestroy {
 		return best;
 	}
 
-	private photosFromResponse(photo: PoiPhoto | null, source: string): Array<{ title: string; imageUrl: string; pageUrl: string; source: string; pano?: boolean; nearby?: boolean }> {
+	private photosFromResponse(photo: PoiPhoto | null, source: string): Array<{ title: string; imageUrl: string; pageUrl: string; source: string; pano?: boolean; nearby?: boolean; lat?: number; lng?: number }> {
 		const rows = photo?.photos?.length
 			? photo.photos
 			: (photo?.imageUrl ? [photo] : []);
-		const hits: Array<{ title: string; imageUrl: string; pageUrl: string; source: string; pano?: boolean; nearby?: boolean }> = [];
+		const hits: Array<{ title: string; imageUrl: string; pageUrl: string; source: string; pano?: boolean; nearby?: boolean; lat?: number; lng?: number }> = [];
 		for (const row of rows) {
 			const imageUrl = this.httpsUrl(row.imageUrl);
 			if (!imageUrl) {
 				continue;
 			}
+			const lat = this.photoCoord(row.lat);
+			const lng = this.photoCoord(row.lng);
 			hits.push({
 				title: (row.title || photo?.title || this.poiPhotoTitle).trim() || this.poiPhotoTitle,
 				imageUrl,
 				pageUrl: this.httpsUrl(row.pageUrl),
 				source: (row.source || photo?.source || source).trim() || source,
 				pano: row.pano === true || (!photo?.photos?.length && photo?.pano === true),
-				nearby: row.nearby === true
+				nearby: row.nearby === true,
+				...(lat != null && lng != null ? { lat, lng } : {})
 			});
 		}
 		return hits;
+	}
+
+	private photoCoord(value: unknown): number | undefined {
+		const number = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN;
+		return Number.isFinite(number) ? number : undefined;
+	}
+
+	/** Opens the geotagged frame the same way as the map-cover button. */
+	public openPoiPhotoFromPin(imageUrl: string, event?: Event): void {
+		event?.preventDefault();
+		event?.stopPropagation();
+		const index = this.poiGallery.findIndex((photo) => photo.imageUrl === imageUrl);
+		if (index < 0) {
+			return;
+		}
+		this.poiGalleryPinned = true;
+		this.poiGalleryIndex = index;
+		this.syncShownPoiPhoto();
+		this.openPoiPhotoMapCover();
+	}
+
+	/** One thumbnail per photo that carries its own GPS position, drawn above the basemap. */
+	private syncPoiPhotoPins(): void {
+		this.poiPinSpots = [];
+		if (this.showPoiPhotoPins) {
+			const shownUrl = this.poiGallery[this.poiGalleryIndex]?.imageUrl ?? '';
+			const photos = this.poiGallery.filter((photo) => this.poiPinPoint(photo));
+			const groups = new Map<string, typeof photos>();
+			for (const photo of photos) {
+				const point = this.poiPinPoint(photo)!;
+				const key = point.lat.toFixed(5) + ',' + point.lng.toFixed(5);
+				const group = groups.get(key) ?? [];
+				group.push(photo);
+				groups.set(key, group);
+			}
+			for (const group of groups.values()) {
+				group.forEach((photo, slot) => {
+					const point = this.poiPinPoint(photo)!;
+					const at = this.spreadPoiPin(point.lat, point.lng, slot, group.length);
+					this.poiPinSpots.push({
+						imageUrl: photo.imageUrl,
+						thumb: this.poiPinThumb(photo.imageUrl),
+						title: (photo.title || '').trim(),
+						lat: at.lat,
+						lng: at.lng,
+						current: photo.imageUrl === shownUrl
+					});
+				});
+			}
+		}
+		if (this.relief3d && this.terrainView) {
+			this.clearPoiPinLayer();
+			this.terrainView.setPhotoPins(this.poiPinSpots);
+			return;
+		}
+		this.terrainView?.setPhotoPins([]);
+		this.bindPoiPinCamera();
+		this.layoutPoiPhotoPins();
+	}
+
+	private bindPoiPinCamera(): void {
+		if (!this.map || this.poiPinCameraBound) {
+			return;
+		}
+		this.poiPinCameraBound = true;
+		this.map.on('move', this.poiPinCameraHandler);
+		this.map.on('moveend', this.poiPinCameraHandler);
+		this.map.on('zoom', this.poiPinCameraHandler);
+		this.map.on('zoomend', this.poiPinCameraHandler);
+		this.map.on('rotate', this.poiPinCameraHandler);
+		this.map.on('viewreset', this.poiPinCameraHandler);
+		this.map.on('resize', this.poiPinCameraHandler);
+	}
+
+	/** Moves each thumbnail to the pixel of its GPS point for the current view. */
+	private layoutPoiPhotoPins(): void {
+		const map = this.map;
+		if (!map || !this.showPoiPhotoPins || !this.poiPinSpots.length) {
+			this.clearPoiPinLayer();
+			return;
+		}
+		const size = map.getSize();
+		if (!size || size.x < 2 || size.y < 2) {
+			return;
+		}
+		const layer = this.ensurePoiPinLayer();
+		const container = map.getContainer();
+		if (!layer) {
+			return;
+		}
+		const mapRect = container.getBoundingClientRect();
+		const layerRect = layer.getBoundingClientRect();
+		const offsetX = mapRect.left - layerRect.left;
+		const offsetY = mapRect.top - layerRect.top;
+		const current = this.poiGallery[this.poiGalleryIndex]?.imageUrl ?? '';
+		const keep = new Set<string>();
+		for (const pin of this.poiPinSpots) {
+			const point = map.latLngToContainerPoint([pin.lat, pin.lng]);
+			if (point.x < -80 || point.y < -80 || point.x > size.x + 80 || point.y > size.y + 80) {
+				continue;
+			}
+			keep.add(pin.imageUrl);
+			let button = this.poiPinNodes.get(pin.imageUrl);
+			if (!button) {
+				button = this.createPoiPinButton(pin.imageUrl, pin.thumb, pin.title);
+				this.poiPinNodes.set(pin.imageUrl, button);
+			}
+			if (button.parentElement !== layer) {
+				layer.appendChild(button);
+			}
+			const shown = pin.imageUrl === current;
+			button.style.left = `${point.x + offsetX}px`;
+			button.style.top = `${point.y + offsetY}px`;
+			button.style.zIndex = shown ? '5' : '1';
+			button.style.transform = shown ? 'translate(-50%, -100%) scale(1.35)' : 'translate(-50%, -100%)';
+			if (shown) {
+				layer.appendChild(button);
+			}
+			const img = button.querySelector('img');
+			const tip = button.querySelector('span');
+			if (img) {
+				if (img.getAttribute('src') !== pin.thumb) {
+					img.src = pin.thumb;
+				}
+				img.style.borderColor = shown ? '#16a34a' : '#fff';
+				img.style.borderWidth = shown ? '3px' : '2px';
+				img.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.45)';
+			}
+			if (tip instanceof HTMLElement) {
+				tip.style.borderTopColor = shown ? '#16a34a' : '#fff';
+			}
+		}
+		for (const [imageUrl, button] of this.poiPinNodes) {
+			if (!keep.has(imageUrl)) {
+				button.remove();
+				this.poiPinNodes.delete(imageUrl);
+			}
+		}
+	}
+
+	private ensurePoiPinLayer(): HTMLDivElement | null {
+		const host = this.map?.getContainer()?.parentElement;
+		if (!host) {
+			return null;
+		}
+		if (this.poiPinLayer?.isConnected && this.poiPinLayer.parentElement === host) {
+			return this.poiPinLayer;
+		}
+		this.poiPinLayer?.remove();
+		const layer = document.createElement('div');
+		layer.style.position = 'absolute';
+		layer.style.left = '0';
+		layer.style.top = '0';
+		layer.style.right = '0';
+		layer.style.bottom = '0';
+		layer.style.zIndex = '900';
+		layer.style.overflow = 'hidden';
+		layer.style.pointerEvents = 'none';
+		host.appendChild(layer);
+		this.poiPinLayer = layer;
+		return layer;
+	}
+
+	private createPoiPinButton(imageUrl: string, thumb: string, title: string): HTMLButtonElement {
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.title = title;
+		button.style.position = 'absolute';
+		button.style.width = '44px';
+		button.style.height = '52px';
+		button.style.margin = '0';
+		button.style.padding = '0';
+		button.style.border = '0';
+		button.style.background = 'transparent';
+		button.style.transformOrigin = '50% 100%';
+		button.style.transform = 'translate(-50%, -100%)';
+		button.style.pointerEvents = 'auto';
+		button.style.cursor = 'pointer';
+		const img = document.createElement('img');
+		img.alt = '';
+		img.draggable = false;
+		img.src = thumb;
+		img.style.display = 'block';
+		img.style.width = '40px';
+		img.style.height = '40px';
+		img.style.maxWidth = 'none';
+		img.style.margin = '0 auto';
+		img.style.objectFit = 'cover';
+		img.style.borderRadius = '8px';
+		img.style.border = '2px solid #fff';
+		img.style.boxSizing = 'border-box';
+		img.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.45)';
+		img.style.background = '#e2e8f0';
+		const tip = document.createElement('span');
+		tip.style.display = 'block';
+		tip.style.width = '0';
+		tip.style.height = '0';
+		tip.style.margin = '-1px auto 0';
+		tip.style.borderLeft = '6px solid transparent';
+		tip.style.borderRight = '6px solid transparent';
+		tip.style.borderTop = '8px solid #fff';
+		button.appendChild(img);
+		button.appendChild(tip);
+		L.DomEvent.disableClickPropagation(button);
+		L.DomEvent.disableScrollPropagation(button);
+		L.DomEvent.on(button, 'click', (event: Event) => {
+			L.DomEvent.stop(event);
+			this.ngZone.run(() => this.openPoiPhotoFromPin(imageUrl));
+		});
+		return button;
+	}
+
+	private clearPoiPinLayer(): void {
+		for (const button of this.poiPinNodes.values()) {
+			button.remove();
+		}
+		this.poiPinNodes.clear();
+		this.poiPinLayer?.remove();
+		this.poiPinLayer = null;
+	}
+
+	private poiPinThumb(url: string): string {
+		return url.includes('/960px-') ? url.replace('/960px-', '/120px-') : url;
+	}
+
+	private poiPinPoint(photo: { lat?: number; lng?: number }): { lat: number; lng: number } | null {
+		if (photo.lat == null || photo.lng == null || !Number.isFinite(photo.lat) || !Number.isFinite(photo.lng)) {
+			return null;
+		}
+		return { lat: photo.lat, lng: photo.lng };
+	}
+
+	/** The first photo stays on its GPS point. The others sit a few metres around it so each stays clickable. */
+	private spreadPoiPin(lat: number, lng: number, slot: number, total: number): { lat: number; lng: number } {
+		if (total < 2 || slot === 0) {
+			return { lat, lng };
+		}
+		const radius = 14;
+		const angle = (2 * Math.PI * (slot - 1)) / Math.max(1, total - 1);
+		const dLat = (radius * Math.cos(angle)) / 111320;
+		const dLng = (radius * Math.sin(angle)) / (111320 * Math.max(0.2, Math.cos(lat * Math.PI / 180)));
+		return { lat: lat + dLat, lng: lng + dLng };
 	}
 
 	private syncShownPoiPhoto(): void {
@@ -6680,6 +7105,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			if (!pending) {
 				this.closePoiPhotoFullscreen();
 			}
+			this.syncPoiPhotoPins();
 			this.cdr.markForCheck();
 			return;
 		}
@@ -6693,6 +7119,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.reliefPoiPhoto = { ...current, loading: false };
 		this.syncEquirectImage();
 		this.warmNeighborPhotos();
+		this.syncPoiPhotoPins();
 		this.cdr.markForCheck();
 	}
 
@@ -6895,6 +7322,60 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 		this.poiPhotoFullscreen = true;
 		this.cdr.markForCheck();
+	}
+
+	/** Ouvre la galerie du lieu dans le diaporama, à la photo affichée. */
+	public openPoiSlideshow(event?: Event): void {
+		event?.preventDefault();
+		event?.stopPropagation();
+		const photos = this.poiGallery.filter((photo) => !!photo.imageUrl);
+		if (!photos.length) {
+			return;
+		}
+		const start = Math.min(Math.max(this.poiGalleryIndex, 0), photos.length - 1);
+		const images: SlideshowImageSource[] = photos.map((photo, index) => ({
+			blobUrl: photo.imageUrl,
+			fileName: this.poiSlideshowFileName(photo, index)
+		}));
+		const title = this.poiPhotoCaption() || this.poiPhotoTitle || this.trackFileName;
+		const launch = () => {
+			if (!this.poiSlideshow) {
+				return;
+			}
+			this.poiSlideshow.open(images, title, false, 0, this.eventColor || undefined, start);
+		};
+		const fullscreen = this.document.fullscreenElement;
+		if (fullscreen) {
+			void this.document.exitFullscreen().catch(() => undefined).then(() => this.ngZone.run(launch));
+			return;
+		}
+		launch();
+	}
+
+	private poiSlideshowFileName(photo: { title: string; source: string }, index: number): string {
+		const raw = (photo.title || photo.source || 'photo').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+		return `${(raw || 'photo').slice(0, 80)}-${index + 1}.jpg`;
+	}
+
+	/** Le diaporama du lieu est la fenêtre du dessus. Les flèches et Échap lui reviennent. */
+	private poiSlideshowCoversTraceViewer(): boolean {
+		const windows = this.document.querySelectorAll('.modal.show');
+		const top = windows[windows.length - 1];
+		return !!top
+			&& top.classList.contains('slideshow-modal-wide')
+			&& !top.classList.contains('trace-viewer-leaflet-modal')
+			&& !!top.querySelector('.slideshow-container');
+	}
+
+	private closePoiSlideshow(): void {
+		if (!this.poiSlideshow?.isModalOpen()) {
+			return;
+		}
+		try {
+			this.poiSlideshow.onSlideshowClose();
+		} catch {
+			/* déjà fermé */
+		}
 	}
 
 	/** Browser fullscreen for the place photo. */
@@ -7180,6 +7661,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.poiGalleryIndex = 0;
 		this.poiPhotoPending.clear();
 		this.dropPhotoPreloads();
+		this.syncPoiPhotoPins();
 		if (!this.reliefPoiPhoto) {
 			return;
 		}
@@ -7363,7 +7845,6 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.terrainView = null;
 		this.relief3d = false;
 		this.relief3dPending = false;
-		this.closeReliefPoiPhoto();
 		this.reliefBearingLock = null;
 		if (cam && this.map) {
 			const zoom = Math.max(
@@ -7385,6 +7866,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.elevationSpan = null;
 			this.depthSpan = null;
 		}
+		this.syncPoiPhotoPins();
 		this.cdr.markForCheck();
 	}
 
@@ -10843,6 +11325,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	private closeModalInstance(): void {
+		this.closePoiSlideshow();
 		this.closeGpxStatsModal();
 		if (this.cartesGouvModalRef) {
 			if (this.document.fullscreenElement) {
@@ -10878,6 +11361,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 		this.escapeKeydownListener = (event: KeyboardEvent) => {
 			if (!this.modalRef) {
+				return;
+			}
+			if (this.poiSlideshowCoversTraceViewer()) {
 				return;
 			}
 			// Galerie de lieu ouverte : gauche/droite passent à la photo, même si le focus

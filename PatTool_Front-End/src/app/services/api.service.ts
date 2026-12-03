@@ -227,6 +227,10 @@ export interface TraceViewerPreference {
   basemapBlend?: number | null;
   /** When true, the 3D camera realigns its altitude when movement stops. */
   reliefAltitudeAuto?: boolean | null;
+  /** Photo sites the user turned off. Empty means every site is searched. */
+  disabledPoiPhotoSources?: string[] | null;
+  /** Thumbnails of geotagged photos drawn on the map. */
+  showPoiPhotoPins?: boolean | null;
   persisted?: boolean | null;
 }
 
@@ -2976,6 +2980,38 @@ export class ApiService {
       params = params.set('lang', lang);
     }
     return this._http.get<WikipediaSummary>(this.API_URL + 'external/wiki/summary', { params });
+  }
+
+  /** POST /api/external/living/identify — photo to iNaturalist + Wikipedia. */
+  identifyLiving(form: FormData): Observable<LivingIdentifyResponse> {
+    return this._http.post<LivingIdentifyResponse>(this.API_URL + 'external/living/identify', form);
+  }
+
+  /** GET /api/external/living/taxon/{id} — full card for another suggestion. */
+  getLivingTaxon(id: number, options: {
+    lang?: string;
+    useGps?: boolean;
+    lat?: number;
+    lng?: number;
+    wikipedia?: boolean;
+    nearby?: boolean;
+    radiusKm?: number;
+  }): Observable<LivingIdentifyResponse> {
+    let params = new HttpParams();
+    if (options.lang) {
+      params = params.set('lang', options.lang);
+    }
+    params = params.set('useGps', options.useGps ? 'true' : 'false');
+    if (options.useGps && options.lat != null && options.lng != null) {
+      params = params.set('lat', String(options.lat));
+      params = params.set('lng', String(options.lng));
+    }
+    params = params.set('wikipedia', options.wikipedia ? 'true' : 'false');
+    params = params.set('nearby', options.nearby ? 'true' : 'false');
+    if (options.radiusKm != null) {
+      params = params.set('radiusKm', String(options.radiusKm));
+    }
+    return this._http.get<LivingIdentifyResponse>(this.API_URL + 'external/living/taxon/' + id, { params });
   }
 
   /** Photo for a 3D-map attraction (camera icon). Empty imageUrl when none exists. */
@@ -6774,11 +6810,93 @@ export interface PoiPhoto {
   unsplash?: boolean;
   /** True when the server has a Google Places key. */
   google?: boolean;
-  photos?: Array<{ imageUrl?: string; pageUrl?: string; source?: string; title?: string; pano?: boolean; nearby?: boolean }>;
+  photos?: Array<{ imageUrl?: string; pageUrl?: string; source?: string; title?: string; pano?: boolean; nearby?: boolean; lat?: number; lng?: number }>;
+  /** The picture's own GPS position, when the source has one. */
+  lat?: number;
+  lng?: number;
   /** Mapillary 360° photo. The viewer can turn it. */
   pano?: boolean;
   /** Picture of the surroundings, not a file named after the place. */
   nearby?: boolean;
+}
+
+export interface LivingSuggestion {
+  taxonId: number;
+  scientificName?: string;
+  commonName?: string;
+  rank?: string;
+  iconicTaxon?: string;
+  photoUrl?: string;
+  score?: number | null;
+}
+
+export interface LivingAncestor {
+  id: number;
+  name?: string;
+  commonName?: string;
+  rank?: string;
+}
+
+export interface LivingConservation {
+  status?: string;
+  authority?: string;
+  place?: string;
+  url?: string;
+}
+
+export interface LivingPhoto {
+  url?: string;
+  attribution?: string;
+}
+
+export interface LivingDetail {
+  id: number;
+  scientificName?: string;
+  commonName?: string;
+  englishName?: string;
+  rank?: string;
+  iconicTaxon?: string;
+  observationsCount?: number;
+  extinct?: boolean;
+  wikipediaSummary?: string;
+  photoUrl?: string;
+  photoAttribution?: string;
+  inatUrl?: string;
+  ancestors?: LivingAncestor[];
+  conservation?: LivingConservation[];
+  photos?: LivingPhoto[];
+}
+
+export interface LivingWikipedia {
+  title?: string;
+  description?: string;
+  extract?: string;
+  lang?: string;
+  url?: string;
+  thumbnail?: string;
+  truncated?: boolean;
+}
+
+export interface LivingNearby {
+  id: number;
+  observedOn?: string;
+  place?: string;
+  user?: string;
+  url?: string;
+  photoUrl?: string;
+  scientificName?: string;
+}
+
+export interface LivingIdentifyResponse {
+  error?: string;
+  source?: 'inaturalist' | 'model' | string;
+  gpsUsed?: boolean;
+  dateUsed?: boolean;
+  note?: string;
+  suggestions?: LivingSuggestion[];
+  detail?: LivingDetail | null;
+  wikipedia?: LivingWikipedia | null;
+  nearby?: LivingNearby[];
 }
 
 export interface WikipediaSummary {

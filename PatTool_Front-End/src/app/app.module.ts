@@ -206,6 +206,10 @@ export function HttpLoaderFactory(http: HttpClient) {
 				loadComponent: () => import('./gpx-trace/gpx-trace.component').then(m => m.GpxTraceComponent)
 			},
 			{
+				path: 'api/vivant',
+				loadComponent: () => import('./living-identify/living-identify.component').then(m => m.LivingIdentifyComponent)
+			},
+			{
 				path: 'api/stock-exchange',
 				loadComponent: () => import('./stock-exchange/stock-exchange.component').then(m => m.StockExchangeComponent)
 			},

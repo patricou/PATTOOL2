@@ -2,6 +2,8 @@ package com.pat.controller.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import java.util.List;
+
 /**
  * Per-user trace viewer UI switches and basemap choice (Leaflet modal).
  */
@@ -28,5 +30,9 @@ public record TraceViewerPreferenceDto(
         Integer basemapBlend,
         /** When true, the 3D camera realigns its altitude when movement stops. */
         Boolean reliefAltitudeAuto,
+        /** Photo sites the user turned off. Missing or empty means every site is searched. */
+        List<String> disabledPoiPhotoSources,
+        /** Thumbnails of geotagged photos drawn on the map. */
+        Boolean showPoiPhotoPins,
         Boolean persisted
 ) {}

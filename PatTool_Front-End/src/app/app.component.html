@@ -226,6 +226,15 @@
                             </ul>
                         </li>
                     </ng-container>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><h6 class="dropdown-header">{{ 'MENU.GEO_LIVING' | translate }}</h6></li>
+                    <li *ngFor="let item of sortedNavGeoLiving">
+                        <a class="dropdown-item"
+                           [routerLink]="item.routerLink"
+                           (click)="closeMenu()">
+                            <ng-container *ngTemplateOutlet="menuIcon; context: {$implicit: item}"></ng-container> {{ item.labelKey | translate }}
+                        </a>
+                    </li>
                 </ul>
             </li>
 

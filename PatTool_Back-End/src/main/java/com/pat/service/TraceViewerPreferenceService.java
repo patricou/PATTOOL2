@@ -8,6 +8,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -53,6 +56,20 @@ public class TraceViewerPreferenceService {
             "thunderforest-outdoors",
             "thunderforest-landscape"
     );
+    private static final Set<String> POI_PHOTO_SOURCES = Set.of(
+            "wikidata",
+            "wikipedia",
+            "commons",
+            "panoramio",
+            "camptocamp",
+            "inaturalist",
+            "openverse",
+            "unsplash",
+            "google",
+            "mapillary",
+            "panoramax",
+            "kartaview"
+    );
 
     private final AppParameterService appParameterService;
     private final ObjectMapper objectMapper;
@@ -92,6 +109,8 @@ public class TraceViewerPreferenceService {
                 dto.secondaryBaseLayerId(),
                 dto.basemapBlend(),
                 dto.reliefAltitudeAuto(),
+                dto.disabledPoiPhotoSources(),
+                dto.showPoiPhotoPins(),
                 true
         );
     }
@@ -134,6 +153,8 @@ public class TraceViewerPreferenceService {
                 normalized.secondaryBaseLayerId(),
                 normalized.basemapBlend(),
                 normalized.reliefAltitudeAuto(),
+                normalized.disabledPoiPhotoSources(),
+                normalized.showPoiPhotoPins(),
                 true
         );
     }
@@ -176,6 +197,8 @@ public class TraceViewerPreferenceService {
                 "",
                 50,
                 true,
+                List.of(),
+                false,
                 persisted
         );
     }
@@ -206,6 +229,9 @@ public class TraceViewerPreferenceService {
                 patch.secondaryBaseLayerId() != null ? patch.secondaryBaseLayerId() : base.secondaryBaseLayerId(),
                 patch.basemapBlend() != null ? patch.basemapBlend() : base.basemapBlend(),
                 patch.reliefAltitudeAuto() != null ? patch.reliefAltitudeAuto() : base.reliefAltitudeAuto(),
+                patch.disabledPoiPhotoSources() != null
+                        ? patch.disabledPoiPhotoSources() : base.disabledPoiPhotoSources(),
+                patch.showPoiPhotoPins() != null ? patch.showPoiPhotoPins() : base.showPoiPhotoPins(),
                 null
         );
     }
@@ -234,8 +260,28 @@ public class TraceViewerPreferenceService {
                 normalizeSecondaryBaseLayerId(dto.secondaryBaseLayerId()),
                 normalizeBasemapBlend(dto.basemapBlend()),
                 boolOrDefault(dto.reliefAltitudeAuto(), true),
+                normalizeDisabledPoiPhotoSources(dto.disabledPoiPhotoSources()),
+                boolOrDefault(dto.showPoiPhotoPins(), false),
                 null
         ));
+    }
+
+    /** Unknown site ids are dropped. An empty list leaves every site enabled. */
+    private static List<String> normalizeDisabledPoiPhotoSources(List<String> raw) {
+        if (raw == null || raw.isEmpty()) {
+            return List.of();
+        }
+        LinkedHashSet<String> kept = new LinkedHashSet<>();
+        for (String item : raw) {
+            if (item == null || item.isBlank()) {
+                continue;
+            }
+            String id = item.trim().toLowerCase(Locale.ROOT);
+            if (POI_PHOTO_SOURCES.contains(id)) {
+                kept.add(id);
+            }
+        }
+        return kept.isEmpty() ? List.of() : new ArrayList<>(kept);
     }
 
     private static boolean boolOrDefault(Boolean value, boolean fallback) {

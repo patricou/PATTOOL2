@@ -121,6 +121,14 @@ export class KeycloakHttpInterceptor implements HttpInterceptor {
             return next.handle(req);
         }
 
+        // Living identification is permitAll. Waiting on getToken() sent the page to Keycloak.
+        const isLivingPublicApi =
+            /\/api\/external\/living\//i.test(req.url)
+            && (req.method === 'GET' || req.method === 'POST');
+        if (isLivingPublicApi) {
+            return next.handle(req);
+        }
+
         // Webcam catalog is permitAll. Waiting on getToken() redirected to Keycloak
         // and reloaded the webcam page in a loop. /last and /favorites stay authenticated.
         const isWebcamPublicApiGet =
@@ -328,6 +336,9 @@ export class KeycloakHttpInterceptor implements HttpInterceptor {
             return true;
         }
         if (req.method === 'GET' && /\/api\/external\/(stellarium|skymap|wiki)\//i.test(url)) {
+            return true;
+        }
+        if (/\/api\/external\/living\//i.test(url) && (req.method === 'GET' || req.method === 'POST')) {
             return true;
         }
         if (req.method === 'GET'

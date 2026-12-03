@@ -80,6 +80,26 @@
             </a>
             <button type="button"
                     class="tv-poi-photo-close"
+                    *ngIf="!reliefPoiPhoto.loading && reliefPoiPhoto.imageUrl && poiGallery.length"
+                    (click)="openPoiSlideshow($event)"
+                    [attr.aria-label]="'EVENTELEM.SLIDESHOW_TITLE' | translate"
+                    [attr.title]="'EVENTELEM.SLIDESHOW_TITLE' | translate">
+              <i class="fa fa-film" aria-hidden="true"></i>
+            </button>
+            <span class="tv-poi-photo-pins">
+              <button type="button"
+                      class="tv-poi-src-switch"
+                      role="switch"
+                      [attr.aria-checked]="showPoiPhotoPins"
+                      [attr.aria-label]="'EVENTELEM.POI_PHOTO_PINS_SWITCH' | translate"
+                      [attr.title]="'EVENTELEM.POI_PHOTO_PINS_SWITCH' | translate"
+                      (click)="togglePoiPhotoPins($event)">
+                <span class="tv-poi-src-switch-knob" aria-hidden="true"></span>
+              </button>
+              <span>{{ 'EVENTELEM.POI_PHOTO_PINS' | translate }}</span>
+            </span>
+            <button type="button"
+                    class="tv-poi-photo-close"
                     (click)="closeReliefPoiPhoto()"
                     [attr.aria-label]="'EVENTELEM.POI_PHOTO_CLOSE' | translate">
               <i class="fa fa-times" aria-hidden="true"></i>
@@ -119,9 +139,18 @@
               <i class="fa fa-chevron-right" aria-hidden="true"></i>
             </button>
           </div>
-          <p class="tv-poi-photo-caption" *ngIf="!reliefPoiPhoto.loading && reliefPoiPhoto.imageUrl && (poiPhotoCaption() || reliefPoiPhoto.pano)">
-            <ng-container *ngIf="reliefPoiPhoto.pano" [ngTemplateOutlet]="poiPhoto360Mark"></ng-container>
-            <span class="tv-poi-photo-caption-text" *ngIf="poiPhotoCaption() as caption">{{ caption }}</span>
+          <p class="tv-poi-photo-caption" *ngIf="!reliefPoiPhoto.loading && reliefPoiPhoto.imageUrl && (poiPhotoCaption() || reliefPoiPhoto.pano || poiPhotoHasGps())">
+            <span class="tv-poi-photo-caption-row">
+              <ng-container *ngIf="reliefPoiPhoto.pano" [ngTemplateOutlet]="poiPhoto360Mark"></ng-container>
+              <span class="tv-poi-photo-gps"
+                    *ngIf="poiPhotoHasGps()"
+                    [attr.title]="'EVENTELEM.POI_PHOTO_GPS' | translate"
+                    [attr.aria-label]="'EVENTELEM.POI_PHOTO_GPS' | translate">
+                <i class="fa fa-map-marker" aria-hidden="true"></i>GPS
+              </span>
+              <span class="tv-poi-photo-caption-text" *ngIf="poiPhotoCaption() as caption">{{ caption }}</span>
+            </span>
+            <span class="tv-poi-photo-gps-coords" *ngIf="poiPhotoGpsLabel() as coords">{{ coords }}</span>
           </p>
           <div class="tv-poi-save" *ngIf="poiSaveOpen && !reliefPoiPhoto.loading && reliefPoiPhoto.imageUrl">
             <ng-container *ngTemplateOutlet="poiPhotoSave"></ng-container>
@@ -141,16 +170,46 @@
             </a>
           </p>
           <div class="tv-poi-photo-sources">
-            <button type="button"
-                    *ngFor="let source of poiPhotoSources"
-                    [class.is-on]="source === reliefPoiPhoto?.source"
-                    [class.is-off]="!poiPhotoSourceReady(source)"
-                    [disabled]="!poiPhotoSourceReady(source) || !poiSourceCount(source)"
-                    (click)="loadPoiPhotoSource(source)">
-              <i class="fa fa-spinner fa-spin" *ngIf="poiSourcePending(source) && !poiSourceCount(source)" aria-hidden="true"></i>
-              {{ poiPhotoSourceKey(source) | translate }}
-              <span class="tv-poi-photo-badge" *ngIf="poiSourceBadge(source) as badge">{{ badge }}</span>
-            </button>
+            <span class="tv-poi-source-chip tv-poi-source-all"
+                  [class.is-muted]="poiPhotoSourcesSwitchState() === 'false'">
+              <button type="button"
+                      class="tv-poi-src-switch"
+                      role="switch"
+                      [attr.aria-checked]="poiPhotoSourcesSwitchState()"
+                      [attr.aria-label]="'EVENTELEM.POI_PHOTO_SOURCES_ALL_SWITCH' | translate"
+                      [attr.title]="'EVENTELEM.POI_PHOTO_SOURCES_ALL_SWITCH' | translate"
+                      (click)="toggleAllPoiPhotoSources($event)">
+                <span class="tv-poi-src-switch-knob" aria-hidden="true"></span>
+              </button>
+              <button type="button"
+                      class="tv-poi-src-name"
+                      (click)="toggleAllPoiPhotoSources($event)">
+                {{ 'EVENTELEM.POI_PHOTO_SOURCES_ALL' | translate }}
+              </button>
+            </span>
+            <span class="tv-poi-source-chip"
+                  *ngFor="let source of poiPhotoSources"
+                  [class.is-on]="poiPhotoSourceEnabled(source) && source === reliefPoiPhoto?.source"
+                  [class.is-off]="!poiPhotoSourceReady(source)"
+                  [class.is-muted]="!poiPhotoSourceEnabled(source)">
+              <button type="button"
+                      class="tv-poi-src-switch"
+                      role="switch"
+                      [attr.aria-checked]="poiPhotoSourceEnabled(source)"
+                      [attr.aria-label]="poiPhotoSourceSwitchLabel(source)"
+                      [attr.title]="poiPhotoSourceSwitchLabel(source)"
+                      (click)="togglePoiPhotoSource(source, $event)">
+                <span class="tv-poi-src-switch-knob" aria-hidden="true"></span>
+              </button>
+              <button type="button"
+                      class="tv-poi-src-name"
+                      [disabled]="!poiPhotoSourceEnabled(source) || !poiPhotoSourceReady(source) || !poiSourceCount(source)"
+                      (click)="loadPoiPhotoSource(source)">
+                <i class="fa fa-spinner fa-spin" *ngIf="poiPhotoSourceEnabled(source) && poiSourcePending(source) && !poiSourceCount(source)" aria-hidden="true"></i>
+                {{ poiPhotoSourceKey(source) | translate }}
+                <span class="tv-poi-photo-badge" *ngIf="poiPhotoSourceEnabled(source) && poiSourceBadge(source) as badge">{{ badge }}</span>
+              </button>
+            </span>
           </div>
           <div class="tv-poi-photo-radius">
             <label>
@@ -182,6 +241,14 @@
                   (click)="$event.stopPropagation(); closePoiPhotoFullscreen()"
                   [attr.aria-label]="'EVENTELEM.POI_PHOTO_CLOSE' | translate">
             <i class="fa fa-times" aria-hidden="true"></i>
+          </button>
+          <button type="button"
+                  class="tv-poi-photo-full-slideshow"
+                  *ngIf="poiGallery.length"
+                  (click)="openPoiSlideshow($event)"
+                  [attr.aria-label]="'EVENTELEM.SLIDESHOW_TITLE' | translate"
+                  [attr.title]="'EVENTELEM.SLIDESHOW_TITLE' | translate">
+            <i class="fa fa-film" aria-hidden="true"></i>
           </button>
           <div class="tv-poi-photo-zoom" (click)="$event.stopPropagation()">
             <button type="button"
@@ -234,9 +301,18 @@
                   [attr.aria-label]="'EVENTELEM.POI_PHOTO_NEXT' | translate">
             <i class="fa fa-chevron-right" aria-hidden="true"></i>
           </button>
-          <div class="tv-poi-photo-full-caption" *ngIf="reliefPoiPhoto?.pano || poiPhotoCaption()" (click)="$event.stopPropagation()">
-            <ng-container *ngIf="reliefPoiPhoto?.pano" [ngTemplateOutlet]="poiPhoto360Mark"></ng-container>
-            <span *ngIf="poiPhotoCaption() as caption">{{ caption }}</span>
+          <div class="tv-poi-photo-full-caption" *ngIf="reliefPoiPhoto?.pano || poiPhotoCaption() || poiPhotoHasGps()" (click)="$event.stopPropagation()">
+            <span class="tv-poi-photo-caption-row">
+              <ng-container *ngIf="reliefPoiPhoto?.pano" [ngTemplateOutlet]="poiPhoto360Mark"></ng-container>
+              <span class="tv-poi-photo-gps"
+                    *ngIf="poiPhotoHasGps()"
+                    [attr.title]="'EVENTELEM.POI_PHOTO_GPS' | translate"
+                    [attr.aria-label]="'EVENTELEM.POI_PHOTO_GPS' | translate">
+                <i class="fa fa-map-marker" aria-hidden="true"></i>GPS
+              </span>
+              <span *ngIf="poiPhotoCaption() as caption">{{ caption }}</span>
+            </span>
+            <span class="tv-poi-photo-gps-coords" *ngIf="poiPhotoGpsLabel() as coords">{{ coords }}</span>
           </div>
           <div class="tv-poi-photo-full-save"
                *ngIf="poiSaveOpen && reliefPoiPhoto?.imageUrl"
@@ -1895,4 +1971,6 @@
     </button>
   </div>
 </ng-template>
+
+<app-slideshow-modal #poiSlideshow></app-slideshow-modal>
 
