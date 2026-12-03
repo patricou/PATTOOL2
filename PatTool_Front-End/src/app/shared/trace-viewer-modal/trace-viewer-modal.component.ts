@@ -7335,7 +7335,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 		const start = Math.min(Math.max(this.poiGalleryIndex, 0), photos.length - 1);
 		const images: SlideshowImageSource[] = photos.map((photo, index) => ({
 			blobUrl: photo.imageUrl,
-			fileName: this.poiSlideshowFileName(photo, index)
+			fileName: this.poiSlideshowFileName(photo, index),
+			pano: photo.pano === true
 		}));
 		const title = this.poiPhotoCaption() || this.poiPhotoTitle || this.trackFileName;
 		const launch = () => {

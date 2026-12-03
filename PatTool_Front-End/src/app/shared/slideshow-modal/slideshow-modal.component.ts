@@ -15,11 +15,13 @@ import {
   ASSISTANT_VISION_IMAGE_LAUNCH_ROUTING
 } from '../../services/assistant-launch.service';
 import { KeycloakService } from '../../keycloak/keycloak.service';
-import { Observable, Subscription, Subject } from 'rxjs';
+import { Observable, Subscription, Subject, firstValueFrom } from 'rxjs';
 import { map, takeUntil, finalize } from 'rxjs/operators';
 import { isValidGeoCoordinate } from '../geo-coordinates.util';
 import { paintOpenViewerFromPage } from '../host-skin';
-import { applyMultiplicativeWheelScale, normalizeWheelDeltaPixels } from '../wheel-zoom.util';
+import { applyMultiplicativeWheelScale, normalizeWheelDeltaPixels, wheelScaleFactor } from '../wheel-zoom.util';
+import { EquirectView } from '../equirect-view';
+import { ApiService } from '../../services/api.service';
 // Note: panzoom library is available but we'll keep using custom implementation for now
 // import panzoom from 'panzoom';
 declare var EXIF: {
@@ -39,6 +41,8 @@ export interface SlideshowImageSource {
   relativePath?: string; // Optional: relative path for filesystem images
   compressFs?: boolean; // Optional: whether filesystem images were requested with compression
   patMetadata?: PatMetadata;
+  /** Photo équirectangulaire 360° : le diaporama l’affiche en vue sphérique. */
+  pano?: boolean;
 }
 
 export interface SlideshowLocationEvent {
@@ -246,6 +250,19 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   public currentSlideshowImageUrl: string = '';
   /** True until main image element has loaded+decoded for currentSlideshowImageUrl (blob ready is too early). */
   private mainImageDecodePending = false;
+  /** La diapositive courante est une photo 360°. */
+  public panoCapable = false;
+  /** Vue sphérique affichée (glisser pour regarder autour). */
+  public panoView = false;
+  private readonly equirectUrls = new Set<string>();
+  private readonly panoFlatUrls = new Set<string>();
+  private panoBrokenUrl = '';
+  private equirect: EquirectView | null = null;
+  private equirectBoundUrl = '';
+  private panoAttachScheduled = false;
+  private panoWheelHandler?: (event: WheelEvent) => void;
+  private panoPinchMove?: (event: TouchEvent) => void;
+  private panoPinchEnd?: () => void;
 
   // Flag to track when switching variants (same image, different quality)
   // Used to skip expensive background color recalculation
@@ -470,7 +487,8 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     private sanitizer: DomSanitizer,
     private assistantLaunch: AssistantLaunchService,
     private keycloak: KeycloakService,
-    private eventCards: EventCardOverlayService
+    private eventCards: EventCardOverlayService,
+    private apiService: ApiService
   ) {}
   
   ngOnInit(): void {
@@ -548,6 +566,12 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   // Centralized method to clean up all memory used by the slideshow
   // This method is idempotent - safe to call multiple times
   private cleanupAllMemory(): void {
+    this.destroySlideshowEquirect();
+    this.equirectUrls.clear();
+    this.panoFlatUrls.clear();
+    this.panoBrokenUrl = '';
+    this.panoCapable = false;
+    this.panoView = false;
     this.stopThumbnailStripAutoScroll();
     // Remove fullscreen class from body
     document.body.classList.remove('slideshow-fullscreen-active');
@@ -704,6 +728,11 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     // Clear all arrays and maps to release references
     this.slideshowImages = [];
     this.slideshowBlobs.clear();
+    this.equirectUrls.clear();
+    this.panoFlatUrls.clear();
+    this.panoBrokenUrl = '';
+    this.panoCapable = false;
+    this.panoView = false;
     this.exifDataCache.clear();
     this.imageUrlToThumbnailIndex.clear();
     this.slideshowIndexToImageIndex.clear();
@@ -801,6 +830,12 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     // Initialize slideshow state
     this.slideshowImages = [];
     this.slideshowBlobs.clear();
+    this.equirectUrls.clear();
+    this.panoFlatUrls.clear();
+    this.panoBrokenUrl = '';
+    this.panoCapable = false;
+    this.panoView = false;
+    this.destroySlideshowEquirect();
     this.exifDataCache.clear();
     this.imageFileNames.clear();
     // Set starting index if provided and valid
@@ -1457,6 +1492,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     }
 
     if (blob) {
+      void this.noteEquirectBlob(objectUrl, blob);
       const preloadExifSoon =
         slideshowIndex === this.currentSlideshowIndex ||
         (this.pendingStartIndex !== null && imageIndex === this.pendingStartIndex);
@@ -2092,6 +2128,9 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
       }
       this.mainImageDecodePending = false;
       this.initialMainSlidePainted = true;
+      if (img) {
+        this.noteEquirectDimensions(img);
+      }
       this.scheduleDeferredSlideshowTemplateFlags();
 
       this.ngZone.runOutsideAngular(() => {
@@ -2820,6 +2859,12 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     if (this.showMapView) {
       return;
     }
+    if (this.panoView && this.equirect) {
+      event.preventDefault();
+      const factor = wheelScaleFactor(normalizeWheelDeltaPixels(event));
+      this.equirect.setFov(this.equirect.fovDeg / (factor || 1));
+      return;
+    }
     
     // Empêcher le comportement par défaut (scroll de la page)
     // Mais ne PAS faire stopPropagation() ici car d'autres handlers peuvent avoir besoin de l'événement
@@ -2895,7 +2940,11 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     // Set zoom to 1 to show the full image (not zoomed in)
     this.slideshowZoom = 1; 
     this.slideshowTranslateX = 0; 
-    this.slideshowTranslateY = 0; 
+    this.slideshowTranslateY = 0;
+    if (this.panoView && this.equirect) {
+      this.equirect.setFov(80);
+      this.equirect.setAngles(0, 0);
+    } 
     // markForCheck: évite detectChanges() synchrone (très coûteux ici → violations Zone sur next/prev image)
     this.cdr.markForCheck();
     // Recalculate dimensions when resetting zoom - use setTimeout to ensure DOM is updated
@@ -3121,6 +3170,10 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   }
   
   public zoomInSlideshow(): void { 
+    if (this.panoView && this.equirect) {
+      this.equirect.setFov(this.equirect.fovDeg / 1.35);
+      return;
+    }
     const oldZoom = this.slideshowZoom;
     this.slideshowZoom = Math.min(100, parseFloat((this.slideshowZoom + 0.5).toFixed(2))); 
     
@@ -3136,6 +3189,10 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   }
   
   public zoomOutSlideshow(): void { 
+    if (this.panoView && this.equirect) {
+      this.equirect.setFov(this.equirect.fovDeg * 1.35);
+      return;
+    }
     const minZoom = this.getMinSlideshowZoom();
     const oldZoom = this.slideshowZoom;
     const newZoom = Math.max(minZoom, parseFloat((this.slideshowZoom - 0.5).toFixed(2))); 
@@ -3196,7 +3253,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   
   // Drag handlers
   public onSlideshowMouseDown(event: MouseEvent): void {
-    if (this.showMapView) {
+    if (this.showMapView || this.panoView) {
       return;
     }
     // Clic droit : démarrer la sélection rectangulaire
@@ -3243,7 +3300,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   }
   
   public onSlideshowMouseMove(event: MouseEvent): void {
-    if (this.showMapView) {
+    if (this.showMapView || this.panoView) {
       return;
     }
     
@@ -3570,6 +3627,9 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   
   // Gestionnaire de click sur le container (fallback si le click sur l'image ne se déclenche pas)
   public onSlideshowContainerClick(event: MouseEvent): void {
+    if (this.panoView) {
+      return;
+    }
     // Ne traiter que si le click n'est pas sur l'image elle-même
     const target = event.target as HTMLElement;
     if (target && target.tagName === 'IMG' && target.classList.contains('slideshow-image')) {
@@ -3585,6 +3645,10 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   }
   
   public onSlideshowImageClick(event: MouseEvent): void {
+    if (this.panoView) {
+      event.stopPropagation();
+      return;
+    }
     // Empêcher la propagation pour éviter que le container ne traite aussi le click
     event.stopPropagation();
     
@@ -3780,7 +3844,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   }
   
   public onSlideshowTouchStart(event: TouchEvent | Event): void {
-    if (this.showMapView) {
+    if (this.showMapView || this.panoView) {
       return;
     }
     const touchEvent = event as TouchEvent;
@@ -3819,7 +3883,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   }
   
   public onSlideshowTouchMove(event: TouchEvent | Event): void {
-    if (this.showMapView) {
+    if (this.showMapView || this.panoView) {
       return;
     }
     const touchEvent = event as TouchEvent;
@@ -4308,7 +4372,249 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     }
     // Update blurred background image when URL changes
     this.updateBackgroundImageStyle();
+    this.syncPanoView();
     this.scheduleDeferredSlideshowTemplateFlags();
+  }
+
+  /** Photo 360° : drapeau de la source, métadonnées équirectangulaires, ou cadre 2:1. */
+  private slideIsEquirect(url: string): boolean {
+    if (this.currentSlideImageSource()?.pano === true) {
+      return true;
+    }
+    return this.equirectUrls.has(url);
+  }
+
+  private syncPanoView(): void {
+    const url = (this.currentSlideshowImageUrl || '').trim();
+    const capable = !!url && this.slideIsEquirect(url);
+    const view = capable
+      && !this.showMapView
+      && !this.panoFlatUrls.has(url)
+      && this.panoBrokenUrl !== url;
+    this.panoCapable = capable;
+    this.panoView = view;
+    if (view) {
+      this.mainImageDecodePending = false;
+      if (!this.initialMainSlidePainted) {
+        this.initialMainSlidePainted = true;
+      }
+      if (this.equirect?.canvas.isConnected) {
+        this.pushEquirectFrame(url);
+      } else {
+        this.schedulePanoAttach();
+      }
+    } else if (this.equirect) {
+      this.destroySlideshowEquirect();
+    }
+    this.cdr.markForCheck();
+  }
+
+  /** Le canevas est dans la fenêtre modale, hors de la vue du composant. */
+  private schedulePanoAttach(): void {
+    if (this.panoAttachScheduled) {
+      return;
+    }
+    this.panoAttachScheduled = true;
+    requestAnimationFrame(() => {
+      this.panoAttachScheduled = false;
+      if (!this.panoView) {
+        return;
+      }
+      const canvas = this.modalWindow?.querySelector<HTMLCanvasElement>('canvas.slideshow-pano') ?? null;
+      if (canvas) {
+        this.bindSlideshowEquirect(canvas);
+        return;
+      }
+      setTimeout(() => {
+        if (!this.panoView || this.equirect?.canvas.isConnected) {
+          return;
+        }
+        const later = this.modalWindow?.querySelector<HTMLCanvasElement>('canvas.slideshow-pano') ?? null;
+        if (later) {
+          this.bindSlideshowEquirect(later);
+        }
+      }, 0);
+    });
+  }
+
+  private pushEquirectFrame(url: string): void {
+    if (!this.equirect || !url) {
+      return;
+    }
+    if (url !== this.equirectBoundUrl) {
+      this.equirectBoundUrl = url;
+      this.equirect.setFov(80);
+      this.equirect.setAngles(0, 0);
+    }
+    this.equirect.setImage(url);
+  }
+
+  public togglePanoView(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    const url = (this.currentSlideshowImageUrl || '').trim();
+    if (!url || !this.slideIsEquirect(url)) {
+      return;
+    }
+    if (this.panoView) {
+      this.panoFlatUrls.add(url);
+    } else {
+      this.panoFlatUrls.delete(url);
+      if (this.panoBrokenUrl === url) {
+        this.panoBrokenUrl = '';
+      }
+    }
+    this.syncPanoView();
+  }
+
+  private noteEquirectDimensions(img: HTMLImageElement): void {
+    const url = (this.currentSlideshowImageUrl || '').trim();
+    if (!url || this.equirectUrls.has(url) || this.currentSlideImageSource()?.pano === true) {
+      return;
+    }
+    const width = img.naturalWidth;
+    const height = img.naturalHeight;
+    if (width < 2000 || height < 800) {
+      return;
+    }
+    const ratio = width / height;
+    if (ratio >= 1.9 && ratio <= 2.1) {
+      this.equirectUrls.add(url);
+      this.syncPanoView();
+    }
+  }
+
+  private async noteEquirectBlob(url: string, blob: Blob): Promise<void> {
+    if (!url || this.equirectUrls.has(url)) {
+      return;
+    }
+    try {
+      const head = await blob.slice(0, 512 * 1024).text();
+      if (!/equirectangular|GPano:|UsePanoramaViewer>\s*True|RICOH\s*THETA|Insta360/i.test(head)) {
+        return;
+      }
+      this.equirectUrls.add(url);
+      if (url === (this.currentSlideshowImageUrl || '').trim()) {
+        this.ngZone.run(() => this.syncPanoView());
+      }
+    } catch {
+      /* en-tête illisible : le ratio 2:1 reste le repli */
+    }
+  }
+
+  private bindSlideshowEquirect(canvas: HTMLCanvasElement): void {
+    if (this.equirect?.canvas === canvas) {
+      this.pushEquirectFrame((this.currentSlideshowImageUrl || '').trim());
+      return;
+    }
+    this.destroySlideshowEquirect();
+    const view = new EquirectView(canvas, (url) => this.loadEquirectImage(url));
+    if (!view.supported) {
+      view.destroy();
+      this.panoBrokenUrl = (this.currentSlideshowImageUrl || '').trim();
+      this.panoView = false;
+      this.cdr.markForCheck();
+      return;
+    }
+    view.onError = () => this.ngZone.run(() => {
+      this.panoBrokenUrl = (this.currentSlideshowImageUrl || '').trim();
+      this.syncPanoView();
+    });
+    let pinchDist = 0;
+    this.panoWheelHandler = (event: WheelEvent) => {
+      if (!this.panoView) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      const factor = wheelScaleFactor(normalizeWheelDeltaPixels(event));
+      view.setFov(view.fovDeg / (factor || 1));
+    };
+    this.panoPinchMove = (event: TouchEvent) => {
+      if (!this.panoView || event.touches.length !== 2) {
+        pinchDist = 0;
+        return;
+      }
+      event.preventDefault();
+      const dx = event.touches[0].clientX - event.touches[1].clientX;
+      const dy = event.touches[0].clientY - event.touches[1].clientY;
+      const dist = Math.hypot(dx, dy);
+      if (pinchDist > 0 && dist > 0) {
+        view.setFov(view.fovDeg * (pinchDist / dist));
+      }
+      pinchDist = dist;
+    };
+    this.panoPinchEnd = () => {
+      pinchDist = 0;
+    };
+    canvas.addEventListener('wheel', this.panoWheelHandler, { passive: false });
+    canvas.addEventListener('touchmove', this.panoPinchMove, { passive: false });
+    canvas.addEventListener('touchend', this.panoPinchEnd);
+    canvas.addEventListener('touchcancel', this.panoPinchEnd);
+    this.equirect = view;
+    this.equirectBoundUrl = '';
+    this.pushEquirectFrame((this.currentSlideshowImageUrl || '').trim());
+  }
+
+  private destroySlideshowEquirect(): void {
+    const canvas = this.equirect?.canvas;
+    if (canvas) {
+      if (this.panoWheelHandler) {
+        canvas.removeEventListener('wheel', this.panoWheelHandler);
+      }
+      if (this.panoPinchMove) {
+        canvas.removeEventListener('touchmove', this.panoPinchMove);
+      }
+      if (this.panoPinchEnd) {
+        canvas.removeEventListener('touchend', this.panoPinchEnd);
+        canvas.removeEventListener('touchcancel', this.panoPinchEnd);
+      }
+    }
+    this.panoWheelHandler = undefined;
+    this.panoPinchMove = undefined;
+    this.panoPinchEnd = undefined;
+    this.equirect?.destroy();
+    this.equirect = null;
+    this.equirectBoundUrl = '';
+  }
+
+  private loadEquirectImage(url: string): Promise<HTMLImageElement> {
+    const cached = this.slideshowBlobs.get(url);
+    if (cached) {
+      return this.decodeEquirectBlob(cached);
+    }
+    if (url.startsWith('blob:') || url.startsWith('data:')) {
+      return this.decodeEquirectSrc(url, false);
+    }
+    return firstValueFrom(this.apiService.fetchPoiImage(url)).then((blob) => {
+      if (!(blob instanceof Blob) || blob.size < 32) {
+        throw new Error('pano');
+      }
+      this.slideshowBlobs.set(url, blob);
+      void this.noteEquirectBlob(url, blob);
+      return this.decodeEquirectBlob(blob);
+    });
+  }
+
+  private decodeEquirectBlob(blob: Blob): Promise<HTMLImageElement> {
+    return this.decodeEquirectSrc(URL.createObjectURL(blob), true);
+  }
+
+  private decodeEquirectSrc(src: string, ownsUrl: boolean): Promise<HTMLImageElement> {
+    return new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image();
+      if (ownsUrl) {
+        (image as HTMLImageElement & { objectUrl?: string }).objectUrl = src;
+      }
+      image.onload = () => resolve(image);
+      image.onerror = () => {
+        if (ownsUrl) {
+          URL.revokeObjectURL(src);
+        }
+        reject(new Error('pano'));
+      };
+      image.src = src;
+    });
   }
 
   // Check if current image is loading (for fileId-based images)
@@ -4932,6 +5238,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
         this.updateContainerDimensions();
       }, 0);
     }
+    this.syncPanoView();
     
     // Force immediate change detection for instant UI update, especially important in fullscreen mode
     this.cdr.detectChanges();
@@ -4970,6 +5277,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     // The location button stays on Trace.
     if (!isOpen) {
       this.showMapView = false;
+      this.syncPanoView();
       if (this.eventColor && this.modalRef) {
         setTimeout(() => {
           this.applyEventColorToSlideshow();

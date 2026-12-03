@@ -20,7 +20,7 @@
            (contextmenu)="$event.preventDefault()"
            (touchend)="onSlideshowTouchEnd($event)"
            [style.backgroundColor]="slideshowBackgroundColor"
-           [style.cursor]="showMapView ? 'default' : (isSelectingRectangle ? 'crosshair' : (isDraggingSlideshow ? 'grabbing' : (slideshowZoom > getMinSlideshowZoom() ? 'grab' : 'default')))" style="overflow:hidden; user-select: none;"
+           [style.cursor]="showMapView ? 'default' : (panoView ? 'grab' : (isSelectingRectangle ? 'crosshair' : (isDraggingSlideshow ? 'grabbing' : (slideshowZoom > getMinSlideshowZoom() ? 'grab' : 'default'))))" style="overflow:hidden; user-select: none;"
            >
         <div *ngIf="slideshowImages.length > 0 && showMapView && currentMapUrl" class="slideshow-map-container">
           <iframe [src]="currentMapUrl" frameborder="0" allowfullscreen loading="lazy"></iframe>
@@ -31,7 +31,23 @@
             <span>{{ 'EVENTELEM.MAP_LOADING' | translate }}</span>
           </div>
         </div>
-        <img #slideshowImgEl *ngIf="showMainSlideshowImage" 
+        <canvas #slideshowPano
+                *ngIf="panoView"
+                class="slideshow-pano"
+                [attr.aria-label]="'EVENTELEM.POI_PHOTO_LOOK' | translate"
+                [attr.title]="'EVENTELEM.POI_PHOTO_LOOK' | translate"></canvas>
+        <button type="button"
+                *ngIf="panoCapable && !showMapView"
+                class="slideshow-pano-toggle"
+                [class.is-on]="panoView"
+                (mousedown)="$event.stopPropagation()"
+                (click)="togglePanoView($event)"
+                [attr.aria-pressed]="panoView"
+                [attr.aria-label]="'EVENTELEM.POI_PHOTO_360' | translate"
+                [attr.title]="(panoView ? 'EVENTELEM.POI_PHOTO_LOOK' : 'EVENTELEM.POI_PHOTO_360') | translate">
+          360°
+        </button>
+        <img #slideshowImgEl *ngIf="showMainSlideshowImage && !panoView" 
              [src]="currentSlideshowImageUrl" 
              alt="Slideshow image {{ currentSlideshowIndex + 1 }}"
              [attr.crossorigin]="mainImageCrossOrigin"
@@ -65,7 +81,7 @@
           </div>
         </div>
         <!-- Grid Overlay - follows image translation but not zoom -->
-        <div *ngIf="showGrid && slideshowImages.length > 0 && (!showMapView || !currentMapUrl)" 
+        <div *ngIf="showGrid && !panoView && slideshowImages.length > 0 && (!showMapView || !currentMapUrl)" 
              class="slideshow-grid-overlay"
              [style.transform]="'translate(-50%, -50%) translate3d(' + slideshowTranslateX + 'px,' + slideshowTranslateY + 'px,0)'"
              style="transform-origin:center center;"></div>

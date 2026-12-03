@@ -412,6 +412,41 @@
     font-size: 1.2rem;
 }
 
+.slideshow-pano {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+}
+
+.slideshow-pano:active {
+    cursor: grabbing;
+}
+
+.slideshow-pano-toggle {
+    position: absolute;
+    top: 64px;
+    right: 20px;
+    z-index: 1003;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-weight: 700;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.slideshow-pano-toggle.is-on {
+    background: rgba(13, 110, 253, 0.9);
+    border-color: transparent;
+}
+
 .slideshow-image {
     max-width: 100%;
     max-height: 100%;
