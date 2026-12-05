@@ -115,7 +115,7 @@ function Stop-PattoolProcess {
         foreach ($proc in $procs) {
             if ($proc.CommandLine -and $proc.CommandLine -match 'pattool-0\.0\.1-SNAPSHOT\.jar') {
                 Write-Log "Stopping PATTOOL, PID $($proc.ProcessId)"
-                & "$env:SystemRoot\System32\taskkill.exe" /F /PID $proc.ProcessId 1>$null 2>$null
+                & "$env:SystemRoot\System32\taskkill.exe" /F /T /PID $proc.ProcessId 1>$null 2>$null
             }
         }
     }
@@ -123,7 +123,7 @@ function Stop-PattoolProcess {
     foreach ($proc in $consoles) {
         if ($proc.CommandLine -and $proc.CommandLine -match 'pattoollaunch\.bat') {
             Write-Log "Closing PATTOOL console, PID $($proc.ProcessId)"
-            & "$env:SystemRoot\System32\taskkill.exe" /F /PID $proc.ProcessId 2>&1 | Out-Null
+            & "$env:SystemRoot\System32\taskkill.exe" /F /T /PID $proc.ProcessId 2>&1 | Out-Null
         }
     }
 }
@@ -144,7 +144,7 @@ function Restart-PattoolWatcher {
     foreach ($proc in $procs) {
         if ($proc.CommandLine -and $proc.CommandLine -match 'watch-pattool-restart\.ps1') {
             Write-Log "Stopping the previous watcher, PID $($proc.ProcessId)"
-            & "$env:SystemRoot\System32\taskkill.exe" /F /PID $proc.ProcessId 2>&1 | Out-Null
+            & "$env:SystemRoot\System32\taskkill.exe" /F /T /PID $proc.ProcessId 2>&1 | Out-Null
         }
     }
     Start-Sleep -Seconds 3
@@ -310,6 +310,15 @@ function Start-Pattool {
     if (Test-JavaMatching 'pattool-0\.0\.1-SNAPSHOT\.jar') {
         Write-Log 'PATTOOL is already running'
         return
+    }
+    $handoff = Join-Path $PattoolDir 'ensure-pattool-session.ps1'
+    if (Test-Path -LiteralPath $handoff) {
+        & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
+            -NoProfile -ExecutionPolicy Bypass -File $handoff
+        if ($LASTEXITCODE -eq 2) {
+            Write-Log 'PATTOOL is starting in the logged-on session so the Photos share is visible'
+            return
+        }
     }
     Write-Log 'Starting PATTOOL'
     Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" `

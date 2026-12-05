@@ -68,13 +68,13 @@ function Stop-Pattool {
     }
     foreach ($proc in $procs) {
         Write-Log "Stopping PATTOOL, PID $($proc.ProcessId)"
-        & "$env:SystemRoot\System32\taskkill.exe" /F /PID $proc.ProcessId 1>$null 2>$null
+                & "$env:SystemRoot\System32\taskkill.exe" /F /T /PID $proc.ProcessId 1>$null 2>$null
     }
     $consoles = @(Get-CimInstance Win32_Process -Filter "Name = 'cmd.exe'" -ErrorAction SilentlyContinue)
     foreach ($proc in $consoles) {
         if ($proc.CommandLine -and $proc.CommandLine -match 'pattoollaunch\.bat') {
             Write-Log "Closing PATTOOL console, PID $($proc.ProcessId)"
-            & "$env:SystemRoot\System32\taskkill.exe" /F /PID $proc.ProcessId 2>&1 | Out-Null
+            & "$env:SystemRoot\System32\taskkill.exe" /F /T /PID $proc.ProcessId 2>&1 | Out-Null
         }
     }
     $deadline = (Get-Date).AddSeconds(30)
@@ -96,11 +96,50 @@ function Start-Pattool {
         Set-Status 'started'
         return
     }
+    $handoff = Join-Path $Dir 'ensure-pattool-session.ps1'
+    if (Test-Path -LiteralPath $handoff) {
+        & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
+            -NoProfile -ExecutionPolicy Bypass -File $handoff
+        if ($LASTEXITCODE -eq 2) {
+            Write-Log 'PATTOOL is starting in the logged-on session so the Photos share is visible'
+            Set-Status 'started'
+            return
+        }
+    }
     Write-Log 'Starting PATTOOL'
     Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" `
         -WorkingDirectory $Dir `
         -ArgumentList '/c', 'pattoollaunch.bat' | Out-Null
     Set-Status 'started'
+}
+
+function Get-InteractiveSessionId {
+    $explorers = @(Get-CimInstance Win32_Process -Filter "Name = 'explorer.exe'" -ErrorAction SilentlyContinue)
+    foreach ($proc in $explorers) {
+        $session = 0
+        try { $session = [int]$proc.SessionId } catch { $session = 0 }
+        if ($session -gt 0) {
+            return $session
+        }
+    }
+    return $null
+}
+
+function Test-PattoolOutsideInteractiveSession {
+    $sessionId = Get-InteractiveSessionId
+    if ($null -eq $sessionId) {
+        return $false
+    }
+    $procs = @(Get-PattoolProcesses)
+    if ($procs.Count -eq 0) {
+        return $false
+    }
+    foreach ($proc in $procs) {
+        if ([int]$proc.SessionId -ne $sessionId) {
+            return $true
+        }
+    }
+    return $false
 }
 
 $mutex = New-Object System.Threading.Mutex($false, 'Global\PattoolRestartWatcher')
@@ -115,9 +154,19 @@ if (-not $acquired) {
 }
 
 Write-Log 'PATTOOL restart watcher is active'
+$script:LastPhotoRestart = [datetime]::MinValue
 
 try {
     while ($true) {
+        if (Test-PattoolOutsideInteractiveSession) {
+            $elapsed = ((Get-Date) - $script:LastPhotoRestart).TotalSeconds
+            if ($elapsed -gt 180) {
+                $script:LastPhotoRestart = Get-Date
+                Write-Log 'PATTOOL is outside the logged-on session. Restarting so Photos on X: is visible'
+                Stop-Pattool
+                Start-Pattool
+            }
+        }
         if (Test-Path -LiteralPath $CommandFile) {
             $command = ''
             try {
