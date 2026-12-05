@@ -20,7 +20,7 @@
            (contextmenu)="$event.preventDefault()"
            (touchend)="onSlideshowTouchEnd($event)"
            [style.backgroundColor]="slideshowBackgroundColor"
-           [style.cursor]="showMapView ? 'default' : (panoView ? 'grab' : (isSelectingRectangle ? 'crosshair' : (isDraggingSlideshow ? 'grabbing' : (slideshowZoom > getMinSlideshowZoom() ? 'grab' : 'default'))))" style="overflow:hidden; user-select: none;"
+           [style.cursor]="showMapView ? 'default' : ((panoView || depthOn || depthPending) ? 'grab' : (isSelectingRectangle ? 'crosshair' : (isDraggingSlideshow ? 'grabbing' : (slideshowZoom > getMinSlideshowZoom() ? 'grab' : 'default'))))" style="overflow:hidden; user-select: none;"
            >
         <div *ngIf="slideshowImages.length > 0 && showMapView && currentMapUrl" class="slideshow-map-container">
           <iframe [src]="currentMapUrl" frameborder="0" allowfullscreen loading="lazy"></iframe>
@@ -47,7 +47,20 @@
                 [attr.title]="(panoView ? 'EVENTELEM.POI_PHOTO_LOOK' : 'EVENTELEM.POI_PHOTO_360') | translate">
           360°
         </button>
-        <img #slideshowImgEl *ngIf="showMainSlideshowImage && !panoView" 
+        <canvas *ngIf="depthOn && !showMapView && !panoView"
+                class="slideshow-depth"
+                [class.is-ready]="depthReady"
+                (mousedown)="$event.stopPropagation()"
+                (click)="$event.stopPropagation()"
+                [attr.aria-label]="'EVENTELEM.POI_PHOTO_DEPTH' | translate"></canvas>
+        <div *ngIf="depthPending && depthEnabled && !showMapView && !panoView" class="slideshow-depth-wait">
+          <i class="fa fa-spinner fa-spin"></i>
+          <span>{{ 'EVENTELEM.POI_PHOTO_DEPTH_LOADING' | translate }}</span>
+        </div>
+        <div *ngIf="depthOn && !depthPending" class="slideshow-depth-hint">
+          {{ 'EVENTELEM.POI_PHOTO_DEPTH_HINT' | translate }}
+        </div>
+        <img #slideshowImgEl *ngIf="showMainSlideshowImage && !panoView && !depthReady" 
              [src]="currentSlideshowImageUrl" 
              alt="Slideshow image {{ currentSlideshowIndex + 1 }}"
              [attr.crossorigin]="mainImageCrossOrigin"
@@ -66,14 +79,14 @@
              [class.fullscreen-image]="isFullscreen"
              />
         <!-- Loading spinner for filesystem variants -->
-        <div *ngIf="slideshowImages.length > 0 && isCurrentFilesystemVariantLoading()"
+        <div *ngIf="slideshowImages.length > 0 && isCurrentFilesystemVariantLoading() && !depthOn"
              class="slideshow-filesystem-loading">
           <div class="slideshow-filesystem-loading-content">
             <i class="fa fa-spinner fa-spin"></i>
           </div>
         </div>
         <!-- Loading spinner for fileId-based images (when current image URL is empty or loading); use cached flag to avoid NG0100 -->
-        <div *ngIf="showFileIdLoadingSpinner"
+        <div *ngIf="showFileIdLoadingSpinner && !depthOn && !depthPending"
              class="slideshow-filesystem-loading">
           <div class="slideshow-filesystem-loading-content">
             <i class="fa fa-spinner fa-spin"></i>
@@ -81,7 +94,7 @@
           </div>
         </div>
         <!-- Grid Overlay - follows image translation but not zoom -->
-        <div *ngIf="showGrid && !panoView && slideshowImages.length > 0 && (!showMapView || !currentMapUrl)" 
+        <div *ngIf="showGrid && !panoView && !depthOn && !depthPending && slideshowImages.length > 0 && (!showMapView || !currentMapUrl)" 
              class="slideshow-grid-overlay"
              [style.transform]="'translate(-50%, -50%) translate3d(' + slideshowTranslateX + 'px,' + slideshowTranslateY + 'px,0)'"
              style="transform-origin:center center;"></div>
@@ -187,6 +200,7 @@
         <div class="shortcuts-list">
           <div class="shortcut-item">{{ 'EVENTELEM.SHORTCUT_CLICK_ZOOM' | translate }}</div>
           <div class="shortcut-item">{{ 'EVENTELEM.SHORTCUT_CLOSE' | translate }}</div>
+          <div class="shortcut-item">{{ 'EVENTELEM.SHORTCUT_DEPTH' | translate }}</div>
           <div class="shortcut-item">{{ 'EVENTELEM.SHORTCUT_DEBUG' | translate }}</div>
           <div class="shortcut-item">{{ 'EVENTELEM.SHORTCUT_FULLSCREEN' | translate }}</div>
           <div class="shortcut-item">{{ 'EVENTELEM.SHORTCUT_GRID' | translate }}</div>
@@ -286,6 +300,16 @@
               [title]="'EVENTELEM.SLIDESHOW_DOWNLOAD_TOOLTIP' | translate">
         <i class="fa me-1" [ngClass]="downloadSlideshowInProgress ? 'fa-spinner fa-spin' : 'fa-download'"></i>
         <span>{{ 'EVENTELEM.SLIDESHOW_DOWNLOAD' | translate }}</span>
+      </button>
+      <button type="button" class="btn slideshow-footer-btn-depth"
+              [class.is-on]="depthEnabled"
+              (click)="togglePhotoDepth()"
+              [disabled]="slideshowImages.length === 0 || (showMapView && !depthEnabled)"
+              [attr.aria-pressed]="depthEnabled"
+              [attr.aria-label]="(depthError ? 'EVENTELEM.POI_PHOTO_DEPTH_ERROR' : 'EVENTELEM.POI_PHOTO_DEPTH') | translate"
+              [title]="(depthError ? 'EVENTELEM.POI_PHOTO_DEPTH_ERROR' : 'EVENTELEM.POI_PHOTO_DEPTH') | translate">
+        <i class="fa slideshow-footer-btn-depth-icon" [ngClass]="depthPending ? 'fa-spinner fa-spin' : 'fa-cube'"></i>
+        <span class="slideshow-footer-btn-depth-label">3D</span>
       </button>
       <button type="button" class="btn slideshow-footer-btn-ia"
               (click)="sendCurrentImageToAssistant()"

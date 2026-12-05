@@ -2220,7 +2220,7 @@ public class WikiProxyService {
         } catch (IOException | IllegalArgumentException e) {
             reason = "io";
         }
-        log.warn("360 photo download failed ({})", reason);
+        log.warn("photo download failed ({})", reason);
         throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "image_download");
     }
 
@@ -2246,7 +2246,50 @@ public class WikiProxyService {
     }
 
     private static boolean proxiedPanoHost(String url) {
-        return mapillaryThumbHost(url) || panoramaxImageHost(url);
+        return mapillaryThumbHost(url) || panoramaxImageHost(url) || depthImageHost(url);
+    }
+
+    /**
+     * Hosts already used for place photos. The relief view has to read pixels,
+     * and several of these CDNs omit CORS. Redirects are still checked by {@link SsrfGuard}.
+     */
+    private static boolean depthImageHost(String url) {
+        String host = httpsHost(url);
+        if (host == null) {
+            return false;
+        }
+        return hostEnds(host, "wikimedia.org")
+                || hostEnds(host, "wikipedia.org")
+                || hostEnds(host, "unsplash.com")
+                || hostEnds(host, "inaturalist.org")
+                || (host.contains("inaturalist") && hostEnds(host, "amazonaws.com"))
+                || hostEnds(host, "camptocamp.org")
+                || hostEnds(host, "googleusercontent.com")
+                || "places.googleapis.com".equals(host)
+                || "maps.googleapis.com".equals(host)
+                || hostEnds(host, "kartaview.org")
+                || hostEnds(host, "openstreetcam.org")
+                || hostEnds(host, "staticflickr.com")
+                || hostEnds(host, "flickr.com");
+    }
+
+    private static String httpsHost(String url) {
+        if (!StringUtils.hasText(url) || !url.startsWith("https://")) {
+            return null;
+        }
+        try {
+            String host = URI.create(url.trim()).getHost();
+            if (!StringUtils.hasText(host)) {
+                return null;
+            }
+            return host.toLowerCase(Locale.ROOT);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static boolean hostEnds(String host, String domain) {
+        return host.equals(domain) || host.endsWith("." + domain);
     }
 
     private static boolean mapillaryThumbHost(String url) {

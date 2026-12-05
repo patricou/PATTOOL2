@@ -33,8 +33,11 @@ const SKY_PITCH = 180;
  */
 const RECALIBRATE_ZOOM_UP = 0.75;
 const RECALIBRATE_ZOOM_DOWN = 0.4;
-/** Meters kept between the camera and the slope in front of it. */
-const RELIEF_CLEARANCE_M = 35;
+/**
+ * Meters kept between the camera and the slope in front of it.
+ * 35 stopped the wheel while the slope was still far away on a steep pitch.
+ */
+const RELIEF_CLEARANCE_M = 16;
 const TRACE_SOURCE = 'relief-traces';
 /**
  * Waymarked Trails / OpenRailwayMap rasters, bottom to top.
@@ -435,6 +438,15 @@ export class MaptoolkitTerrainView {
 	private markerLayoutFrame: number | null = null;
 	/** Pinch zoom must not be pulled back by the slope guard mid-gesture. */
 	private freeZoom = false;
+	/**
+	 * Zoom and pitch kept for one drag step or one wheel notch.
+	 * MapLibre rewrites both to climb out of the terrain, so a close view looks frozen.
+	 */
+	private flatGesture: { zoom: number; pitch: number } | null = null;
+	private releasePointer: (() => void) | null = null;
+	private pointerIdleTimer: number | null = null;
+	private pointerGesturing = false;
+	private touchGesturing = false;
 	/** holdCenterOnGround's jump fires moveend. Don't seat the camera again from that event. */
 	private seatingGround = false;
 	/** Altitude recalibration is running. Ignore the moveend it fires itself. */
@@ -516,13 +528,8 @@ export class MaptoolkitTerrainView {
 			bearingLocked: () => this.touchBearingLocked,
 			pitchLocked: () => this.touchPitchLocked,
 			setFreeZoom: (on) => { this.freeZoom = on; },
-			setGesturing: (on) => {
-				this.gesturing = on;
-				if (!on && this.altitudeRecalibratePending && this.autoRecalibrateAltitude) {
-					this.altitudeRecalibratePending = false;
-					this.recalibrateStoredAltitude();
-				}
-			},
+			setGesturing: (on) => this.setTouchGesturing(on),
+			panByPixels: (dx, dy) => this.panByPixels(dx, dy),
 			doubleTapInspects: () => !map.doubleClickZoom.isEnabled(),
 			onDoubleTap: (clientX, clientY) => {
 				if (this.map !== map) {
@@ -533,13 +540,15 @@ export class MaptoolkitTerrainView {
 				this.hooks?.onMapDoubleClick?.(lngLat.lat, lngLat.lng);
 			}
 		});
-		map.dragPan.enable(RELIEF_DRAG_PAN);
 		/*
-		 * Default mouse-wheel rate is 1/450, about 0.15 zoom per notch.
-		 * 1/100 was about half a level and jumped past the last sharp tiles.
-		 * 1/300 is about 0.2, so one notch stays on the same detail.
+		 * Built-in drag samples the terrain grid. Near the ground that grid is coarser
+		 * than the screen, so the map barely follows the mouse. The pointer handler pans in pixels.
+		 * The wheel handler replaces scrollZoom: one notch must still move the view when the
+		 * camera is already against the slope.
 		 */
-		map.scrollZoom.setWheelZoomRate(1 / 300);
+		map.dragPan.disable();
+		map.scrollZoom.disable();
+		this.releasePointer = this.attachPointerGestures(map);
 		/*
 		 * Refuse a closer zoom that would put the camera through the slope.
 		 * Applied with the gesture, so the wheel stops on the terrain instead of jumping back afterwards.
@@ -555,6 +564,10 @@ export class MaptoolkitTerrainView {
 					pitch: hold.pitch,
 					...(hold.elevation != null && Number.isFinite(hold.elevation) ? { elevation: hold.elevation } : {})
 				};
+			}
+			const flat = this.flatGesture;
+			if (flat) {
+				return { zoom: flat.zoom, pitch: flat.pitch };
 			}
 			/*
 			 * Inside a face, MapLibre rewrites pitch and zoom on every frame,
@@ -1211,6 +1224,284 @@ export class MaptoolkitTerrainView {
 		}
 	}
 
+	/**
+	 * Keep the tilt and the zoom MapLibre would otherwise replace when the camera
+	 * nears the mesh. The center change from the drag or the wheel stays.
+	 */
+	private withFlatCamera(zoom: number, pitch: number, run: () => void): void {
+		this.flatGesture = { zoom, pitch };
+		try {
+			run();
+		} finally {
+			this.flatGesture = null;
+		}
+	}
+
+	/**
+	 * Pan in screen pixels. The terrain grid is too coarse once the camera is close,
+	 * so the same drag used to barely move the map. Gain grows with zoom.
+	 */
+	private panByPixels(dx: number, dy: number): void {
+		const map = this.map;
+		if (!map || !Number.isFinite(dx) || !Number.isFinite(dy)) {
+			return;
+		}
+		if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) {
+			return;
+		}
+		/*
+		 * A close view covers few meters. Follow the hand, then add a little extra
+		 * so a short drag still crosses the slope instead of creeping.
+		 */
+		const zoom = map.getZoom();
+		const gain = zoom >= 16.5 ? 2.2 : zoom >= 14.5 ? 1.7 : zoom >= 12.5 ? 1.3 : 1;
+		this.withFlatCamera(zoom, map.getPitch(), () => {
+			map.panBy([-dx * gain, -dy * gain], { animate: false, freezeElevation: true });
+		});
+	}
+
+	private setTouchGesturing(on: boolean): void {
+		this.touchGesturing = on;
+		this.syncGestureFlag();
+		this.recalibrateAfterGesture();
+	}
+
+	private beginPointerGesture(): void {
+		if (this.pointerIdleTimer != null) {
+			window.clearTimeout(this.pointerIdleTimer);
+			this.pointerIdleTimer = null;
+		}
+		this.pointerGesturing = true;
+		this.syncGestureFlag();
+	}
+
+	private endPointerGestureSoon(): void {
+		if (this.pointerIdleTimer != null) {
+			window.clearTimeout(this.pointerIdleTimer);
+		}
+		this.pointerIdleTimer = window.setTimeout(() => {
+			this.pointerIdleTimer = null;
+			this.pointerGesturing = false;
+			this.syncGestureFlag();
+			this.recalibrateAfterGesture();
+		}, 200);
+	}
+
+	private syncGestureFlag(): void {
+		this.gesturing = this.touchGesturing || this.pointerGesturing;
+	}
+
+	private recalibrateAfterGesture(): void {
+		if (this.gesturing || !this.altitudeRecalibratePending || !this.autoRecalibrateAltitude) {
+			return;
+		}
+		this.altitudeRecalibratePending = false;
+		this.recalibrateStoredAltitude();
+	}
+
+	/**
+	 * Mouse wheel. One notch is about a third of a level when the view is wide,
+	 * and about half a level once the camera is close. Against the slope, the same
+	 * notch walks forward a short step instead of stopping.
+	 */
+	private zoomByWheel(map: MlMap, deltaY: number, clientX: number, clientY: number): void {
+		const zoom = map.getZoom();
+		const pxPerLevel = zoom >= 16 ? 200 : zoom >= 13 ? 260 : 340;
+		const desired = clampZoom(zoom - deltaY / pxPerLevel);
+		if (Math.abs(desired - zoom) < 0.001) {
+			return;
+		}
+		let zoomTo = desired;
+		if (desired > zoom + 1e-3 && map.getTerrain()) {
+			const center = map.getCenter();
+			let limit: number | null = null;
+			try {
+				limit = zoomAboveRelief(map, {
+					lng: center.lng,
+					lat: center.lat,
+					pitch: map.getPitch(),
+					bearing: map.getBearing(),
+					elevation: map.getCenterElevation(),
+					zoom: desired
+				});
+			} catch {
+				limit = null;
+			}
+			if (limit != null) {
+				const allowed = clampZoom(Math.max(zoom, Math.min(desired, limit)));
+				if (desired > allowed + 0.05 && allowed < zoom + 0.08) {
+					this.dollyForward(map, desired - zoom);
+					return;
+				}
+				zoomTo = allowed;
+			}
+		}
+		if (Math.abs(zoomTo - zoom) < 0.001) {
+			return;
+		}
+		const around = this.wheelAnchor(map, clientX, clientY);
+		const pitch = map.getPitch();
+		this.withFlatCamera(zoomTo, pitch, () => {
+			map.easeTo({
+				zoom: zoomTo,
+				...(around ? { around } : {}),
+				duration: 0,
+				animate: false,
+				freezeElevation: true
+			});
+		});
+	}
+
+	/** Move the look-at point forward when zoom cannot get any closer to the slope. */
+	private dollyForward(map: MlMap, levels: number): void {
+		const center = map.getCenter();
+		const height = cameraHeightAboveCenter(
+			map,
+			center.lat,
+			map.getCenterElevation(),
+			map.getZoom(),
+			map.getPitch()
+		);
+		const span = Math.max(28, height ?? 70);
+		const steps = Math.max(0, Math.min(1.2, levels));
+		const meters = span * 0.32 * steps;
+		if (!(meters > 1)) {
+			return;
+		}
+		const next = moveMeters(center.lng, center.lat, meters, map.getBearing());
+		const elevation = map.getCenterElevation();
+		const zoom = map.getZoom();
+		const pitch = map.getPitch();
+		this.withFlatCamera(zoom, pitch, () => {
+			map.jumpTo({
+				center: [next.lng, next.lat],
+				zoom,
+				pitch,
+				bearing: map.getBearing(),
+				...(Number.isFinite(elevation) ? { elevation } : {})
+			});
+		});
+	}
+
+	private wheelAnchor(map: MlMap, clientX: number, clientY: number): LngLat | null {
+		try {
+			const rect = map.getCanvas().getBoundingClientRect();
+			const ll = map.unproject([clientX - rect.left, clientY - rect.top]);
+			if (!Number.isFinite(ll?.lng) || !Number.isFinite(ll?.lat)) {
+				return null;
+			}
+			const center = map.getCenter();
+			if (metersBetween(center.lat, center.lng, ll.lat, ll.lng) > 80000) {
+				return null;
+			}
+			return ll;
+		} catch {
+			return null;
+		}
+	}
+
+	/** Left drag pans. The wheel zooms, and walks forward once the slope blocks a closer zoom. */
+	private attachPointerGestures(map: MlMap): () => void {
+		const el = map.getCanvasContainer();
+		el.style.cursor = 'grab';
+		let drag: { lastX: number; lastY: number; startX: number; startY: number; moved: boolean } | null = null;
+
+		const onDown = (event: MouseEvent): void => {
+			if (event.button !== 0 || event.ctrlKey || event.metaKey || drag) {
+				return;
+			}
+			const target = event.target as Element | null;
+			if (target?.closest('.maplibregl-ctrl, .maplibregl-marker, .maplibregl-popup')) {
+				return;
+			}
+			drag = {
+				lastX: event.clientX,
+				lastY: event.clientY,
+				startX: event.clientX,
+				startY: event.clientY,
+				moved: false
+			};
+			window.addEventListener('mousemove', onMove, true);
+			window.addEventListener('mouseup', onUp, true);
+		};
+
+		const onMove = (event: MouseEvent): void => {
+			if (!drag || this.map !== map) {
+				return;
+			}
+			if ((event.buttons & 1) === 0) {
+				onUp();
+				return;
+			}
+			const dx = event.clientX - drag.lastX;
+			const dy = event.clientY - drag.lastY;
+			drag.lastX = event.clientX;
+			drag.lastY = event.clientY;
+			if (!drag.moved) {
+				if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 3) {
+					return;
+				}
+				drag.moved = true;
+				el.style.cursor = 'grabbing';
+				this.beginPointerGesture();
+			}
+			event.preventDefault();
+			this.panByPixels(dx, dy);
+		};
+
+		const onUp = (): void => {
+			const moved = drag?.moved === true;
+			drag = null;
+			window.removeEventListener('mousemove', onMove, true);
+			window.removeEventListener('mouseup', onUp, true);
+			if (this.map === map) {
+				el.style.cursor = 'grab';
+			}
+			if (!moved) {
+				return;
+			}
+			const swallow = (click: Event): void => {
+				click.stopPropagation();
+				click.preventDefault();
+				el.removeEventListener('click', swallow, true);
+			};
+			el.addEventListener('click', swallow, true);
+			this.endPointerGestureSoon();
+		};
+
+		const onWheel = (event: WheelEvent): void => {
+			if (this.map !== map) {
+				return;
+			}
+			const target = event.target as Element | null;
+			if (target?.closest('.maplibregl-ctrl, .maplibregl-popup')) {
+				return;
+			}
+			let value = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * 40 : event.deltaY;
+			if (!Number.isFinite(value) || value === 0) {
+				return;
+			}
+			event.preventDefault();
+			if (event.shiftKey) {
+				value /= 4;
+			}
+			this.beginPointerGesture();
+			this.zoomByWheel(map, value, event.clientX, event.clientY);
+			this.endPointerGestureSoon();
+		};
+
+		el.addEventListener('mousedown', onDown);
+		el.addEventListener('wheel', onWheel, { passive: false });
+		return () => {
+			onUp();
+			el.removeEventListener('mousedown', onDown);
+			el.removeEventListener('wheel', onWheel);
+			if (this.map === map) {
+				el.style.cursor = '';
+			}
+		};
+	}
+
 	/** Off while a double-click should inspect the point (address, weather, photos) instead of zooming. */
 	setMapDoubleClickZoom(enabled: boolean): void {
 		const map = this.map;
@@ -1234,6 +1525,15 @@ export class MaptoolkitTerrainView {
 		this.releaseRotate = null;
 		this.releaseTouch?.();
 		this.releaseTouch = null;
+		this.releasePointer?.();
+		this.releasePointer = null;
+		if (this.pointerIdleTimer != null) {
+			window.clearTimeout(this.pointerIdleTimer);
+			this.pointerIdleTimer = null;
+		}
+		this.pointerGesturing = false;
+		this.touchGesturing = false;
+		this.flatGesture = null;
 		this.cancelAttractionHover();
 		if (this.markerLayoutFrame != null) {
 			cancelAnimationFrame(this.markerLayoutFrame);
@@ -3042,11 +3342,6 @@ function tracesToGeoJson(traces: ReliefTrace[]): ReliefFeatureCollection {
 	return { type: 'FeatureCollection', features };
 }
 
-/**
- * No coast after release. maxSpeed 0 stops the glide.
- * linearity must stay non-zero or the inertia math becomes NaN.
- */
-const RELIEF_DRAG_PAN = { linearity: 0.3, maxSpeed: 0, deceleration: 1600 };
 const PINCH_ZOOM_GAIN = 2.4;
 const TAP_DRAG_PX_PER_LEVEL = 78;
 
@@ -3060,6 +3355,8 @@ type MobileTouchHooks = {
 	pitchLocked: () => boolean;
 	setFreeZoom: (on: boolean) => void;
 	setGesturing: (on: boolean) => void;
+	/** One-finger pan in screen pixels. The built-in terrain drag barely moves when zoomed in. */
+	panByPixels: (dx: number, dy: number) => void;
 	/** Photos, address or weather: a double tap opens the point instead of zooming. */
 	doubleTapInspects: () => boolean;
 	onDoubleTap: (clientX: number, clientY: number) => void;
@@ -3092,11 +3389,7 @@ function attachMobileTouchCamera(map: MlMap, hooks: MobileTouchHooks): () => voi
 	let dragPanOff = false;
 
 	const enableDragPan = (): void => {
-		if (!dragPanOff) {
-			return;
-		}
 		dragPanOff = false;
-		map.dragPan.enable(RELIEF_DRAG_PAN);
 	};
 
 	const disableDragPan = (): void => {
@@ -3255,7 +3548,7 @@ function attachMobileTouchCamera(map: MlMap, hooks: MobileTouchHooks): () => voi
 			}
 			event.preventDefault();
 			event.stopPropagation();
-			map.panBy([-dx, -dy], { animate: false, freezeElevation: true });
+			hooks.panByPixels(dx, dy);
 		}
 	};
 
@@ -3549,7 +3842,7 @@ function reliefEscape(map: MlMap, next: ReliefCamera): { pitch: number; zoom: nu
 	if (ground == null || !Number.isFinite(ground)) {
 		return null;
 	}
-	const depth = ground + 15 - alt;
+	const depth = ground + 8 - alt;
 	if (depth <= 0) {
 		return null;
 	}
@@ -3566,7 +3859,7 @@ function reliefEscape(map: MlMap, next: ReliefCamera): { pitch: number; zoom: nu
 		zoom,
 		distancePx
 	));
-	const drop = Math.min(0.5, Math.log2((heightM + depth) / heightM));
+	const drop = Math.min(0.2, Math.log2((heightM + depth) / heightM));
 	if (!(drop > 0.02)) {
 		return null;
 	}

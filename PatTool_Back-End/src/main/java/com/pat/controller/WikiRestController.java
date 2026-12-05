@@ -63,7 +63,7 @@ public class WikiRestController {
                 id, name, nameEn, lat, lng, wikipedia, commons, image, source, lang, radius));
     }
 
-    /** Mapillary thumbnail bytes for the 360° viewer. The CDN image is not readable from the page. */
+    /** Image bytes the page cannot read itself: the 360° viewer and the photo relief. */
     @GetMapping("/image")
     public ResponseEntity<byte[]> image(@RequestParam("url") String url) {
         return wikiProxyService.fetchPublicImage(url);

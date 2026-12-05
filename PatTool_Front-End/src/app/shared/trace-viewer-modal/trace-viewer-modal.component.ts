@@ -14,7 +14,7 @@ import { ApiService, PoiPhoto, TraceViewerPreference } from '../../services/api.
 import { MembersService } from '../../services/members.service';
 import { WeatherStationMapLayerService } from '../../services/weather-station-map-layer.service';
 import { resolveWeatherStationProvider, resolveWeatherStationPointBrand, stationMarkerLatLng, WeatherStationGridPoint } from '../weather-station-map.util';
-import { forkJoin, of, Subject, Subscription } from 'rxjs';
+import { firstValueFrom, forkJoin, of, Subject, Subscription } from 'rxjs';
 import { catchError, take, takeUntil, timeout } from 'rxjs/operators';
 import { WeatherPointTimelineComponent } from '../weather-point-timeline/weather-point-timeline.component';
 import { SlideshowImageSource, SlideshowModalComponent } from '../slideshow-modal/slideshow-modal.component';
@@ -36,6 +36,8 @@ import { cachedBasemapTileUrl, createOfflineBasemapLayer } from '../leaflet-cach
 import { createVectorBasemapLayer, maptoolkitStyleForBasemap, vectorStyleForBasemap, applyGlLayerOpacity, FlatMaptoolkitBlend } from '../maptoolkit-basemap.layer';
 import { DEPTH_GRAY_CSS, ELEVATION_RAINBOW_CSS, MaptoolkitTerrainView, ReliefAttraction, ReliefPlaceMark, ReliefTrace, ReliefTrailOverlays, leafletZoomToMaplibre, maplibreZoomToLeaflet } from '../maptoolkit-terrain-view';
 import { EquirectView } from '../equirect-view';
+import { estimatePhotoDepth, PhotoDepthFrame } from '../photo-depth-model';
+import { PhotoDepthView } from '../photo-depth-view';
 import { applyMultiplicativeWheelScale, normalizeWheelDeltaPixels, wheelScaleFactor } from '../wheel-zoom.util';
 import { findSkinnedPageHost, paintModalFromHost } from '../host-skin';
 import { isBrowserOffline } from '../browser-offline.util';
@@ -310,6 +312,16 @@ export class TraceViewerModalComponent implements OnDestroy {
 	@ViewChild('poiPanoFull')
 	set poiPanoFullCanvas(ref: ElementRef<HTMLCanvasElement> | undefined) {
 		this.bindEquirect(ref?.nativeElement, true);
+	}
+
+	@ViewChild('poiDepth')
+	set poiDepthCanvas(ref: ElementRef<HTMLCanvasElement> | undefined) {
+		this.bindPhotoDepth(ref?.nativeElement, false);
+	}
+
+	@ViewChild('poiDepthFull')
+	set poiDepthFullCanvas(ref: ElementRef<HTMLCanvasElement> | undefined) {
+		this.bindPhotoDepth(ref?.nativeElement, true);
 	}
 	@ViewChild('compassRoseDial', { static: false }) compassRoseDialRef?: ElementRef<SVGSVGElement>;
 	@Output() closed = new EventEmitter<void>();
@@ -710,7 +722,27 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private panoImageUrl = '';
 	/** Image URL whose 360° viewer failed, so the flat thumbnail is shown instead. */
 	public panoBrokenUrl = '';
+	public poiDepthOn = false;
+	public poiDepthPending = false;
+	public poiDepthError = false;
+	private poiDepthToken = 0;
+	private poiDepthYaw = 0;
+	private poiDepthPitch = 0;
+	private poiDepthFrame: PhotoDepthFrame | null = null;
+	private poiDepthCard: PhotoDepthView | null = null;
+	private poiDepthFull: PhotoDepthView | null = null;
+	private readonly poiDepthCache = new Map<string, PhotoDepthFrame>();
 	public poiPhotoFullscreen = false;
+	/** La photo navigateur a remplacé un plein écran carte : Échap doit y revenir. */
+	private mapFullscreenBeforePhoto = false;
+	/** Échap va quitter le plein écran navigateur après la fermeture de la photo. */
+	private restoreMapFullscreenOnEscape = false;
+	/** Le plein écran navigateur actuel est la carte, pas seulement la photo. */
+	private traceMapHeldFullscreen = false;
+	/** Bouton ou fermeture : Échap ne doit pas rouvrir le plein écran. */
+	private intentionalFullscreenExit = false;
+	/** Le plein écran vient d’être repris après Échap : ne pas fermer le trace viewer. */
+	private suppressNextEscapeClose = false;
 	/** 1 = photo entière. Au-delà, la molette et le glisser agrandissent l’image. */
 	public poiPhotoZoom = 1;
 	public poiPhotoPanX = 0;
@@ -1245,6 +1277,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.destroy$.next();
 		this.destroy$.complete();
 		this.destroyEquirect();
+		this.releasePoiDepth();
 		this.close();
 		this.destroyMap();
 		this.cleanupFullscreenListener();
@@ -1259,8 +1292,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 			return;
 		}
 		event.preventDefault();
-		if (this.poiPhotoFullscreen) {
-			this.closePoiPhotoFullscreen();
+		if (this.suppressNextEscapeClose) {
+			this.suppressNextEscapeClose = false;
+			return;
+		}
+		if (this.escapeClosesFullscreenPhoto()) {
 			return;
 		}
 		if (this.basemapMenu) {
@@ -2900,15 +2936,20 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	public toggleFullscreen(): void {
+		this.restoreMapFullscreenOnEscape = false;
 		this.placesListOpen = false;
 		if (this.document.fullscreenElement) {
+			this.intentionalFullscreenExit = true;
+			this.unlockEscapeForPhoto();
 			this.document.exitFullscreen().catch(() => { });
 			return;
 		}
 
 		const wrapper = this.getFullscreenWrapper();
 		if (wrapper && wrapper.requestFullscreen) {
-			wrapper.requestFullscreen().then(() => {
+			// keyboardLock : Échap reste dans la page (pas de sortie / ré-entrée, donc pas de flash).
+			void wrapper.requestFullscreen({ keyboardLock: 'browser' } as FullscreenOptions).then(() => {
+				this.lockEscapeForOpenPhoto();
 				this.syncMapLayoutCore();
 				this.tryRenderPendingTrack();
 				this.tryRenderPendingPositions();
@@ -5335,7 +5376,17 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 
 		this.fullscreenChangeHandler = () => {
-			const isActive = !!this.document.fullscreenElement;
+			const current = this.document.fullscreenElement;
+			const wrapper = this.getFullscreenWrapper();
+			const stage = this.poiPhotoStageRef?.nativeElement ?? null;
+			this.intentionalFullscreenExit = false;
+			if (wrapper && current && current !== stage && (current === wrapper || current.contains(wrapper))) {
+				this.traceMapHeldFullscreen = true;
+				this.lockEscapeForOpenPhoto();
+			} else if (!current) {
+				this.traceMapHeldFullscreen = false;
+			}
+			const isActive = !!current;
 			this.isFullscreen = isActive;
 			if (isActive) {
 				this.isFullscreenOptionsExpanded = false;
@@ -7095,6 +7146,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 				this.cdr.markForCheck();
 				return;
 			}
+			this.stopPoiPhotoDepth();
 			this.reliefPoiPhoto = {
 				title: this.poiPhotoTitle,
 				imageUrl: '',
@@ -7115,6 +7167,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		const current = this.poiGallery[this.poiGalleryIndex];
 		if (current.imageUrl !== previousUrl) {
 			this.resetPoiPhotoZoom();
+			this.stopPoiPhotoDepth();
 		}
 		this.reliefPoiPhoto = { ...current, loading: false };
 		this.syncEquirectImage();
@@ -7312,6 +7365,218 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.panoBrokenUrl = '';
 	}
 
+	/** A flat photo can be tilted from an estimated depth map. A working 360° already has its own viewer. */
+	public poiDepthAvailable(): boolean {
+		const photo = this.reliefPoiPhoto;
+		if (!photo?.imageUrl || photo.loading) {
+			return false;
+		}
+		return !photo.pano || this.panoBrokenUrl === photo.imageUrl;
+	}
+
+	public togglePoiPhotoDepth(event?: Event): void {
+		event?.preventDefault();
+		event?.stopPropagation();
+		if (this.poiDepthOn || this.poiDepthPending) {
+			this.stopPoiPhotoDepth();
+			this.cdr.markForCheck();
+			return;
+		}
+		const url = this.reliefPoiPhoto?.imageUrl;
+		if (!url || !this.poiDepthAvailable()) {
+			return;
+		}
+		const cached = this.poiDepthCache.get(url);
+		if (cached) {
+			this.showPoiDepth(cached);
+			return;
+		}
+		const token = ++this.poiDepthToken;
+		this.poiDepthError = false;
+		this.poiDepthPending = true;
+		this.cdr.markForCheck();
+		void this.buildPoiPhotoDepth(url, token);
+	}
+
+	private async buildPoiPhotoDepth(url: string, token: number): Promise<void> {
+		let objectUrl: string | undefined;
+		try {
+			const loaded = await this.loadDepthImage(url);
+			objectUrl = loaded.objectUrl;
+			const frame = await estimatePhotoDepth(loaded.image);
+			frame.objectUrl = objectUrl;
+			if (token !== this.poiDepthToken || this.reliefPoiPhoto?.imageUrl !== url) {
+				if (objectUrl) {
+					URL.revokeObjectURL(objectUrl);
+				}
+				return;
+			}
+			this.rememberPoiDepth(url, frame);
+			this.showPoiDepth(frame);
+		} catch {
+			if (objectUrl) {
+				URL.revokeObjectURL(objectUrl);
+			}
+			if (token !== this.poiDepthToken) {
+				return;
+			}
+			this.poiDepthPending = false;
+			this.poiDepthError = true;
+			this.cdr.markForCheck();
+		}
+	}
+
+	private showPoiDepth(frame: PhotoDepthFrame): void {
+		this.poiDepthFrame = frame;
+		this.poiDepthYaw = 0;
+		this.poiDepthPitch = 0;
+		this.poiDepthPending = false;
+		this.poiDepthError = false;
+		this.poiDepthOn = true;
+		this.cdr.markForCheck();
+	}
+
+	private async loadDepthImage(url: string): Promise<{ image: HTMLImageElement; objectUrl?: string }> {
+		try {
+			const image = await this.decodeDepthImage(url, /^https?:/i.test(url));
+			this.assertDepthReadable(image);
+			return { image };
+		} catch {
+			const blob = await firstValueFrom(
+				this.apiService.fetchPoiImage(url).pipe(take(1), takeUntil(this.destroy$))
+			);
+			if (!(blob instanceof Blob) || blob.size < 32) {
+				throw new Error('photo');
+			}
+			const objectUrl = URL.createObjectURL(blob);
+			try {
+				const image = await this.decodeDepthImage(objectUrl, false);
+				this.assertDepthReadable(image);
+				return { image, objectUrl };
+			} catch (error) {
+				URL.revokeObjectURL(objectUrl);
+				throw error;
+			}
+		}
+	}
+
+	private decodeDepthImage(src: string, crossOrigin: boolean): Promise<HTMLImageElement> {
+		return new Promise((resolve, reject) => {
+			const image = new Image();
+			if (crossOrigin) {
+				image.crossOrigin = 'anonymous';
+			}
+			image.onload = () => resolve(image);
+			image.onerror = () => reject(new Error('photo'));
+			image.src = src;
+		});
+	}
+
+	private assertDepthReadable(image: HTMLImageElement): void {
+		const width = image.naturalWidth || image.width;
+		const height = image.naturalHeight || image.height;
+		if (width < 2 || height < 2) {
+			throw new Error('photo');
+		}
+		const canvas = document.createElement('canvas');
+		canvas.width = 1;
+		canvas.height = 1;
+		const ctx = canvas.getContext('2d', { willReadFrequently: true });
+		if (!ctx) {
+			throw new Error('photo');
+		}
+		ctx.drawImage(image, 0, 0, 1, 1);
+		ctx.getImageData(0, 0, 1, 1);
+	}
+
+	private rememberPoiDepth(url: string, frame: PhotoDepthFrame): void {
+		if (this.poiDepthCache.get(url) === frame) {
+			this.poiDepthCache.delete(url);
+			this.poiDepthCache.set(url, frame);
+			return;
+		}
+		this.poiDepthCache.delete(url);
+		this.poiDepthCache.set(url, frame);
+		while (this.poiDepthCache.size > 3) {
+			const oldest = this.poiDepthCache.keys().next().value;
+			if (!oldest) {
+				break;
+			}
+			const dropped = this.poiDepthCache.get(oldest);
+			this.poiDepthCache.delete(oldest);
+			if (dropped?.objectUrl && dropped !== frame) {
+				URL.revokeObjectURL(dropped.objectUrl);
+			}
+		}
+	}
+
+	private stopPoiPhotoDepth(): void {
+		this.poiDepthToken++;
+		this.poiDepthOn = false;
+		this.poiDepthPending = false;
+		this.poiDepthError = false;
+		this.poiDepthFrame = null;
+		this.poiDepthYaw = 0;
+		this.poiDepthPitch = 0;
+	}
+
+	private releasePoiDepth(): void {
+		this.stopPoiPhotoDepth();
+		for (const frame of this.poiDepthCache.values()) {
+			if (frame.objectUrl) {
+				URL.revokeObjectURL(frame.objectUrl);
+			}
+		}
+		this.poiDepthCache.clear();
+		this.poiDepthCard?.destroy();
+		this.poiDepthFull?.destroy();
+		this.poiDepthCard = null;
+		this.poiDepthFull = null;
+	}
+
+	private bindPhotoDepth(canvas: HTMLCanvasElement | undefined, fullscreen: boolean): void {
+		const current = fullscreen ? this.poiDepthFull : this.poiDepthCard;
+		if (!canvas) {
+			current?.destroy();
+			if (fullscreen) {
+				this.poiDepthFull = null;
+			} else {
+				this.poiDepthCard = null;
+			}
+			return;
+		}
+		if (current?.canvas === canvas) {
+			return;
+		}
+		current?.destroy();
+		const frame = this.poiDepthFrame;
+		if (!frame) {
+			return;
+		}
+		const view = new PhotoDepthView(canvas);
+		if (!view.supported) {
+			view.destroy();
+			this.poiDepthOn = false;
+			this.poiDepthError = true;
+			this.cdr.markForCheck();
+			return;
+		}
+		view.setFrame(frame);
+		view.setAngles(this.poiDepthYaw, this.poiDepthPitch);
+		view.onLook = (yaw, pitch) => {
+			this.poiDepthYaw = yaw;
+			this.poiDepthPitch = pitch;
+		};
+		if (!fullscreen) {
+			view.onTap = () => this.ngZone.run(() => this.openPoiPhotoMapCover());
+		}
+		if (fullscreen) {
+			this.poiDepthFull = view;
+		} else {
+			this.poiDepthCard = view;
+		}
+	}
+
 	/** Enlarge the place photo to cover the map area. */
 	public openPoiPhotoMapCover(): void {
 		if (!this.reliefPoiPhoto?.imageUrl) {
@@ -7321,6 +7586,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.panoBrokenUrl = '';
 		}
 		this.poiPhotoFullscreen = true;
+		this.lockEscapeForOpenPhoto();
 		this.cdr.markForCheck();
 	}
 
@@ -7384,8 +7650,18 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (!this.reliefPoiPhoto?.imageUrl) {
 			return;
 		}
+		const wrapper = this.getFullscreenWrapper();
+		const mapAlready = !!wrapper && this.document.fullscreenElement === wrapper;
+		this.mapFullscreenBeforePhoto = mapAlready || this.traceMapHeldFullscreen;
 		this.poiPhotoFullscreen = true;
 		this.cdr.detectChanges();
+		// Déjà en plein écran : la photo recouvre la carte. Un autre
+		// requestFullscreen sortirait puis rerentrerait (clignotement).
+		if (this.document.fullscreenElement) {
+			this.traceMapHeldFullscreen = true;
+			this.lockEscapeForOpenPhoto();
+			return;
+		}
 		const stage = this.poiPhotoStageRef?.nativeElement;
 		if (stage && document.fullscreenElement !== stage && stage.requestFullscreen) {
 			void stage.requestFullscreen().catch(() => undefined);
@@ -7633,12 +7909,57 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 	public closePoiPhotoFullscreen(): void {
 		const stage = this.poiPhotoStageRef?.nativeElement;
+		const photoHasBrowserFullscreen = !!stage && this.document.fullscreenElement === stage;
+		const mapStays = this.restoreMapFullscreenOnEscape || this.mapFullscreenBeforePhoto || this.traceMapHeldFullscreen;
 		this.poiPhotoFullscreen = false;
 		this.resetPoiPhotoZoom();
-		if (stage && document.fullscreenElement === stage) {
-			void document.exitFullscreen().catch(() => undefined);
+		// La photo seule était l'élément plein écran. On le quitte, sans redemander
+		// le plein écran de la carte : ce second passage fait clignoter l'écran.
+		if (photoHasBrowserFullscreen && !mapStays) {
+			this.intentionalFullscreenExit = true;
+			void this.document.exitFullscreen().catch(() => undefined);
 		}
 		this.cdr.markForCheck();
+	}
+
+	/**
+	 * Tant que la photo couvre la carte déjà en plein écran, Échap ne doit pas
+	 * sortir du plein écran navigateur. Le verrou se pose dans le clic qui ouvre la photo.
+	 */
+	private lockEscapeForOpenPhoto(): void {
+		if (!this.document.fullscreenElement) {
+			return;
+		}
+		const keyboard = (navigator as Navigator & {
+			keyboard?: { lock: (keys?: string[]) => Promise<void> };
+		}).keyboard;
+		if (!keyboard?.lock) {
+			return;
+		}
+		void keyboard.lock(['Escape']).catch(() => undefined);
+	}
+
+	private unlockEscapeForPhoto(): void {
+		const keyboard = (navigator as Navigator & {
+			keyboard?: { unlock: () => void };
+		}).keyboard;
+		keyboard?.unlock?.();
+	}
+
+	/** Échap sur la photo plein écran : ferme la photo, la carte reste en plein écran. */
+	private escapeClosesFullscreenPhoto(): boolean {
+		const stage = this.poiPhotoStageRef?.nativeElement ?? null;
+		const photoBrowserFullscreen = !!stage && this.document.fullscreenElement === stage;
+		if (!this.poiPhotoFullscreen && !photoBrowserFullscreen) {
+			return false;
+		}
+		const wrapper = this.getFullscreenWrapper();
+		const current = this.document.fullscreenElement;
+		const mapIsFullscreen = !!wrapper && !!current && current !== stage && (current === wrapper || current.contains(wrapper));
+		this.restoreMapFullscreenOnEscape = mapIsFullscreen || this.traceMapHeldFullscreen || this.mapFullscreenBeforePhoto;
+		this.mapFullscreenBeforePhoto = false;
+		this.closeReliefPoiPhoto();
+		return true;
 	}
 
 	@HostListener('document:fullscreenchange')
@@ -7654,6 +7975,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	public closeReliefPoiPhoto(): void {
 		this.closePoiPhotoFullscreen();
 		this.destroyEquirect();
+		this.releasePoiDepth();
 		this.poiPhotoCancel$.next();
 		this.poiPhotoCancel$.complete();
 		this.poiPhotoCancel$ = new Subject<void>();
@@ -11417,11 +11739,20 @@ export class TraceViewerModalComponent implements OnDestroy {
 				}
 			}
 			const key = event.key?.toLowerCase?.() ?? '';
-			if ((key === 'escape' || key === 'esc') && this.poiPhotoFullscreen) {
+			if ((key === 'escape' || key === 'esc') && this.suppressNextEscapeClose) {
+				this.suppressNextEscapeClose = false;
 				event.preventDefault();
 				event.stopPropagation();
 				event.stopImmediatePropagation?.();
-				this.ngZone.run(() => this.closePoiPhotoFullscreen());
+				return;
+			}
+			const stage = this.poiPhotoStageRef?.nativeElement ?? null;
+			const photoBrowserFullscreen = !!stage && this.document.fullscreenElement === stage;
+			if ((key === 'escape' || key === 'esc') && (this.poiPhotoFullscreen || photoBrowserFullscreen)) {
+				event.preventDefault();
+				event.stopPropagation();
+				event.stopImmediatePropagation?.();
+				this.ngZone.run(() => this.escapeClosesFullscreenPhoto());
 				return;
 			}
 			if (key === 'escape' || key === 'esc') {
@@ -11472,8 +11803,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	private removeEscapeKeydownListener(): void {
+		const view = this.document.defaultView;
 		if (this.escapeKeydownListener) {
-			this.document.defaultView?.removeEventListener('keydown', this.escapeKeydownListener, true);
+			view?.removeEventListener('keydown', this.escapeKeydownListener, true);
 			this.document.removeEventListener('keydown', this.escapeKeydownListener, true);
 			this.escapeKeydownListener = undefined;
 		}
@@ -11488,6 +11820,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.isFullscreen = false;
 		this.isFullscreenInfoVisible = false;
 		this.isFullscreenOptionsExpanded = false;
+		this.restoreMapFullscreenOnEscape = false;
+		this.mapFullscreenBeforePhoto = false;
+		this.traceMapHeldFullscreen = false;
 		this.destroyMap();
 		this.cleanupFullscreenListener();
 		this.cleanupOrientationListener();
@@ -11495,6 +11830,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 		void this.releaseScreenWakeLock();
 		this.resetTraceViewerColors();
 		if (this.document.fullscreenElement) {
+			this.intentionalFullscreenExit = true;
+			this.unlockEscapeForPhoto();
 			this.document.exitFullscreen().catch(() => { });
 		}
 		// Emit coordinates to parent component when closing (if coordinates were selected)

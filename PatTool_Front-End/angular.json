@@ -59,6 +59,16 @@
                 "output": "/assets"
               },
               {
+                "glob": "ort-wasm-simd-threaded.wasm",
+                "input": "node_modules/onnxruntime-web/dist",
+                "output": "/assets/onnx"
+              },
+              {
+                "glob": "ort-wasm-simd-threaded.mjs",
+                "input": "node_modules/onnxruntime-web/dist",
+                "output": "/assets/onnx"
+              },
+              {
                 "glob": "flag-icons.min.css",
                 "input": "node_modules/flag-icons/css",
                 "output": "/assets/vendor/flag-icons/css"
@@ -180,6 +190,16 @@
                   "output": "/assets"
                 },
                 {
+                  "glob": "ort-wasm-simd-threaded.wasm",
+                  "input": "node_modules/onnxruntime-web/dist",
+                  "output": "/assets/onnx"
+                },
+                {
+                  "glob": "ort-wasm-simd-threaded.mjs",
+                  "input": "node_modules/onnxruntime-web/dist",
+                  "output": "/assets/onnx"
+                },
+                {
                   "glob": "flag-icons.min.css",
                   "input": "node_modules/flag-icons/css",
                   "output": "/assets/vendor/flag-icons/css"
@@ -259,6 +279,16 @@
                 "glob": "pdf.worker.min.mjs",
                 "input": "node_modules/pdfjs-dist/build",
                 "output": "/assets"
+              },
+              {
+                "glob": "ort-wasm-simd-threaded.wasm",
+                "input": "node_modules/onnxruntime-web/dist",
+                "output": "/assets/onnx"
+              },
+              {
+                "glob": "ort-wasm-simd-threaded.mjs",
+                "input": "node_modules/onnxruntime-web/dist",
+                "output": "/assets/onnx"
               },
               {
                 "glob": "flag-icons.min.css",
@@ -380,6 +410,16 @@
                 "glob": "pdf.worker.min.mjs",
                 "input": "node_modules/pdfjs-dist/build",
                 "output": "/assets"
+              },
+              {
+                "glob": "ort-wasm-simd-threaded.wasm",
+                "input": "node_modules/onnxruntime-web/dist",
+                "output": "/assets/onnx"
+              },
+              {
+                "glob": "ort-wasm-simd-threaded.mjs",
+                "input": "node_modules/onnxruntime-web/dist",
+                "output": "/assets/onnx"
               }
             ],
             "styles": [

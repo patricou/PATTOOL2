@@ -21,6 +21,8 @@ import { isValidGeoCoordinate } from '../geo-coordinates.util';
 import { paintOpenViewerFromPage } from '../host-skin';
 import { applyMultiplicativeWheelScale, normalizeWheelDeltaPixels, wheelScaleFactor } from '../wheel-zoom.util';
 import { EquirectView } from '../equirect-view';
+import { estimatePhotoDepth, PhotoDepthFrame } from '../photo-depth-model';
+import { PhotoDepthView } from '../photo-depth-view';
 import { ApiService } from '../../services/api.service';
 // Note: panzoom library is available but we'll keep using custom implementation for now
 // import panzoom from 'panzoom';
@@ -187,6 +189,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   /** Évite double-clic sur le bouton téléchargement du diaporama. */
   public downloadSlideshowInProgress = false;
   private modalRef?: NgbModalRef;
+  private slideshowCloseStarted = false;
   /** Fenêtre ng-bootstrap de ce diaporama, pour la distinguer d’un autre modal ouvert. */
   private modalWindow: HTMLElement | null = null;
 
@@ -252,12 +255,28 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   private mainImageDecodePending = false;
   /** La diapositive courante est une photo 360°. */
   public panoCapable = false;
+  /** Le bouton 3D reste allumé : chaque photo affichée passe en relief. */
+  public depthEnabled = false;
+  public depthOn = false;
+  /** Vrai seulement quand le relief est dessiné. Avant ça, la photo plate reste visible. */
+  public depthReady = false;
+  public depthPending = false;
+  public depthError = false;
   /** Vue sphérique affichée (glisser pour regarder autour). */
   public panoView = false;
   private readonly equirectUrls = new Set<string>();
   private readonly panoFlatUrls = new Set<string>();
   private panoBrokenUrl = '';
   private equirect: EquirectView | null = null;
+  private depthToken = 0;
+  private depthView: PhotoDepthView | null = null;
+  private depthFrame: PhotoDepthFrame | null = null;
+  private depthYaw = 0;
+  private depthPitch = 0;
+  private depthRequestedUrl = '';
+  /** Un seul calcul à la fois : la photo déjà quittée n’est pas estimée. */
+  private depthRun: Promise<void> = Promise.resolve();
+  private readonly depthCache = new Map<string, PhotoDepthFrame>();
   private equirectBoundUrl = '';
   private panoAttachScheduled = false;
   private panoWheelHandler?: (event: WheelEvent) => void;
@@ -567,6 +586,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   // This method is idempotent - safe to call multiple times
   private cleanupAllMemory(): void {
     this.destroySlideshowEquirect();
+    this.releasePhotoDepth();
     this.equirectUrls.clear();
     this.panoFlatUrls.clear();
     this.panoBrokenUrl = '';
@@ -836,6 +856,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     this.panoCapable = false;
     this.panoView = false;
     this.destroySlideshowEquirect();
+    this.releasePhotoDepth();
     this.exifDataCache.clear();
     this.imageFileNames.clear();
     // Set starting index if provided and valid
@@ -902,6 +923,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
       return;
     }
     
+    this.slideshowCloseStarted = false;
     // Close any existing modal first to prevent duplicates
     if (this.modalRef) {
       try {
@@ -911,7 +933,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
       }
       this.modalRef = undefined;
     }
-    
+
     // Remove any existing keyboard listener
     this.removeKeyboardListener();
     
@@ -2856,7 +2878,13 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   }
   
   public onWheelSlideshow(event: WheelEvent): void {
-    if (this.showMapView) {
+    if (this.depthView) {
+      event.preventDefault();
+      this.depthView.zoomBy(wheelScaleFactor(normalizeWheelDeltaPixels(event)));
+      return;
+    }
+    if (this.showMapView || this.depthPending) {
+      event.preventDefault();
       return;
     }
     if (this.panoView && this.equirect) {
@@ -2941,6 +2969,12 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     this.slideshowZoom = 1; 
     this.slideshowTranslateX = 0; 
     this.slideshowTranslateY = 0;
+    if (this.depthView) {
+      this.depthYaw = 0;
+      this.depthPitch = 0;
+      this.depthView.setAngles(0, 0);
+      this.depthView.setZoom(1);
+    }
     if (this.panoView && this.equirect) {
       this.equirect.setFov(80);
       this.equirect.setAngles(0, 0);
@@ -3170,6 +3204,10 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   }
   
   public zoomInSlideshow(): void { 
+    if (this.depthView) {
+      this.depthView.zoomBy(1.25);
+      return;
+    }
     if (this.panoView && this.equirect) {
       this.equirect.setFov(this.equirect.fovDeg / 1.35);
       return;
@@ -3189,6 +3227,10 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   }
   
   public zoomOutSlideshow(): void { 
+    if (this.depthView) {
+      this.depthView.zoomBy(1 / 1.25);
+      return;
+    }
     if (this.panoView && this.equirect) {
       this.equirect.setFov(this.equirect.fovDeg * 1.35);
       return;
@@ -3253,7 +3295,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   
   // Drag handlers
   public onSlideshowMouseDown(event: MouseEvent): void {
-    if (this.showMapView || this.panoView) {
+    if (this.showMapView || this.panoView || this.depthOn || this.depthPending) {
       return;
     }
     // Clic droit : démarrer la sélection rectangulaire
@@ -3300,7 +3342,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   }
   
   public onSlideshowMouseMove(event: MouseEvent): void {
-    if (this.showMapView || this.panoView) {
+    if (this.showMapView || this.panoView || this.depthOn || this.depthPending) {
       return;
     }
     
@@ -3627,7 +3669,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   
   // Gestionnaire de click sur le container (fallback si le click sur l'image ne se déclenche pas)
   public onSlideshowContainerClick(event: MouseEvent): void {
-    if (this.panoView) {
+    if (this.panoView || this.depthOn || this.depthPending) {
       return;
     }
     // Ne traiter que si le click n'est pas sur l'image elle-même
@@ -3645,7 +3687,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   }
   
   public onSlideshowImageClick(event: MouseEvent): void {
-    if (this.panoView) {
+    if (this.panoView || this.depthOn || this.depthPending) {
       event.stopPropagation();
       return;
     }
@@ -3844,7 +3886,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   }
   
   public onSlideshowTouchStart(event: TouchEvent | Event): void {
-    if (this.showMapView || this.panoView) {
+    if (this.showMapView || this.panoView || this.depthOn || this.depthPending) {
       return;
     }
     const touchEvent = event as TouchEvent;
@@ -3883,7 +3925,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   }
   
   public onSlideshowTouchMove(event: TouchEvent | Event): void {
-    if (this.showMapView || this.panoView) {
+    if (this.showMapView || this.panoView || this.depthOn || this.depthPending) {
       return;
     }
     const touchEvent = event as TouchEvent;
@@ -4097,7 +4139,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
           's': 83, 'S': 83, 'i': 73, 'I': 73, 'd': 68, 'D': 68,
           'p': 80, 'P': 80, 'g': 71, 'G': 71, 'h': 72, 'H': 72,
           'e': 69, 'E': 69, 'o': 79, 'O': 79, 'r': 82, 'R': 82,
-          'f': 70, 'F': 70, 'c': 67, 'C': 67, 'Escape': 27, 'Home': 36
+          'f': 70, 'F': 70, 'c': 67, 'C': 67, '3': 51, 'Escape': 27, 'Home': 36
         };
         currentKeyCode = keyMap[event.key] || 0;
       }
@@ -4222,6 +4264,17 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
         this.lastKeyPressTime = currentTime;
         this.lastKeyCode = 70;
         this.toggleFullscreen();
+      } else if ((event.key === '3' || event.keyCode === 51) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        if (this.slideshowImages.length === 0 || (this.showMapView && !this.depthEnabled)) {
+          return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        this.lastKeyPressTime = currentTime;
+        this.lastKeyCode = 51;
+        this.ngZone.run(() => this.togglePhotoDepth());
+        return;
       } else if (event.key === 'c' || event.key === 'C' || event.keyCode === 67) {
         // C : fermer le slideshow
         event.preventDefault();
@@ -4406,6 +4459,9 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     } else if (this.equirect) {
       this.destroySlideshowEquirect();
     }
+    if (this.depthEnabled) {
+      this.syncPhotoDepthToCurrent();
+    }
     this.cdr.markForCheck();
   }
 
@@ -4576,6 +4632,257 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     this.equirect?.destroy();
     this.equirect = null;
     this.equirectBoundUrl = '';
+  }
+
+  public togglePhotoDepth(): void {
+    if (this.depthEnabled) {
+      this.stopPhotoDepth();
+      return;
+    }
+    if (this.showMapView || this.slideshowImages.length === 0) {
+      return;
+    }
+    this.depthEnabled = true;
+    this.depthError = false;
+    this.syncPhotoDepthToCurrent();
+  }
+
+  /** Affiche en relief la photo courante tant que le bouton 3D reste allumé. */
+  private syncPhotoDepthToCurrent(): void {
+    if (!this.depthEnabled || this.showMapView || this.panoView) {
+      this.pausePhotoDepth();
+      return;
+    }
+    const url = (this.currentSlideshowImageUrl || '').trim();
+    if (!url) {
+      this.depthToken++;
+      this.depthRequestedUrl = '';
+      this.depthOn = false;
+      this.depthReady = false;
+      this.depthPending = true;
+      this.depthFrame = null;
+      this.destroyPhotoDepthView();
+      this.cdr.markForCheck();
+      return;
+    }
+    if (this.depthRequestedUrl === url && (this.depthOn || this.depthPending)) {
+      return;
+    }
+    this.startPhotoDepth(url);
+  }
+
+  private startPhotoDepth(url: string): void {
+    this.depthRequestedUrl = url;
+    const cached = this.depthCache.get(url);
+    if (cached) {
+      this.depthCache.delete(url);
+      this.depthCache.set(url, cached);
+      this.depthToken++;
+      this.showPhotoDepth(cached);
+      return;
+    }
+    this.depthError = false;
+    this.depthPending = true;
+    this.depthReady = false;
+    this.depthOn = false;
+    this.depthFrame = null;
+    this.destroyPhotoDepthView();
+    this.cdr.markForCheck();
+    const token = ++this.depthToken;
+    const run = this.depthRun.then(() => {
+      if (token !== this.depthToken || !this.depthEnabled || (this.currentSlideshowImageUrl || '').trim() !== url) {
+        return;
+      }
+      return this.buildPhotoDepth(url, token);
+    });
+    this.depthRun = run.then(() => undefined, () => undefined);
+  }
+
+  private pausePhotoDepth(): void {
+    this.depthToken++;
+    this.depthRequestedUrl = '';
+    this.depthOn = false;
+    this.depthReady = false;
+    this.depthPending = false;
+    this.depthFrame = null;
+    this.destroyPhotoDepthView();
+    this.cdr.markForCheck();
+  }
+
+  private stopPhotoDepth(): void {
+    this.depthEnabled = false;
+    this.depthError = false;
+    this.pausePhotoDepth();
+  }
+
+  private releasePhotoDepth(): void {
+    this.stopPhotoDepth();
+    this.depthError = false;
+    for (const frame of this.depthCache.values()) {
+      if (frame.objectUrl) {
+        URL.revokeObjectURL(frame.objectUrl);
+      }
+    }
+    this.depthCache.clear();
+  }
+
+  private async buildPhotoDepth(url: string, token: number): Promise<void> {
+    let owned: string | undefined;
+    try {
+      const image = await this.imageForDepth(url);
+      owned = this.ownedDepthUrl(image);
+      const frame = await estimatePhotoDepth(image);
+      if (owned && owned !== url) {
+        frame.objectUrl = owned;
+        owned = undefined;
+      }
+      if (token !== this.depthToken || (this.currentSlideshowImageUrl || '').trim() !== url) {
+        if (frame.objectUrl) {
+          URL.revokeObjectURL(frame.objectUrl);
+        }
+        return;
+      }
+      this.rememberDepth(url, frame);
+      this.ngZone.run(() => this.showPhotoDepth(frame));
+    } catch {
+      if (owned) {
+        URL.revokeObjectURL(owned);
+      }
+      if (token !== this.depthToken) {
+        return;
+      }
+      this.depthPending = false;
+      this.depthOn = false;
+      this.depthReady = false;
+      this.depthError = true;
+      this.cdr.markForCheck();
+    }
+  }
+
+  private showPhotoDepth(frame: PhotoDepthFrame): void {
+    this.depthFrame = frame;
+    this.depthYaw = 0;
+    this.depthPitch = 0;
+    this.depthPending = false;
+    this.depthError = false;
+    this.depthReady = false;
+    this.depthOn = true;
+    this.mainImageDecodePending = false;
+    this.initialMainSlidePainted = true;
+    this.scheduleDeferredSlideshowTemplateFlags();
+    this.cdr.markForCheck();
+    this.scheduleDepthAttach();
+  }
+
+  private rememberDepth(url: string, frame: PhotoDepthFrame): void {
+    if (this.depthCache.has(url)) {
+      this.depthCache.delete(url);
+    }
+    this.depthCache.set(url, frame);
+    while (this.depthCache.size > 8) {
+      const oldest = this.depthCache.keys().next().value as string | undefined;
+      if (!oldest) {
+        break;
+      }
+      const dropped = this.depthCache.get(oldest);
+      this.depthCache.delete(oldest);
+      if (dropped?.objectUrl) {
+        URL.revokeObjectURL(dropped.objectUrl);
+      }
+    }
+  }
+
+  private async imageForDepth(url: string): Promise<HTMLImageElement> {
+    const blob = this.slideshowBlobs.get(url);
+    if (blob && blob.size >= 32) {
+      return this.decodeEquirectBlob(blob);
+    }
+    if (url.startsWith('blob:') || url.startsWith('data:')) {
+      return this.decodeEquirectSrc(url, false);
+    }
+    try {
+      const direct = await this.decodeEquirectSrc(url, false);
+      this.assertDepthReadable(direct);
+      return direct;
+    } catch {
+      const fetched = await firstValueFrom(this.apiService.fetchPoiImage(url));
+      if (!(fetched instanceof Blob) || fetched.size < 32) {
+        throw new Error('depth');
+      }
+      return this.decodeEquirectBlob(fetched);
+    }
+  }
+
+  private ownedDepthUrl(image: HTMLImageElement): string | undefined {
+    const value = (image as HTMLImageElement & { objectUrl?: string }).objectUrl;
+    return typeof value === 'string' ? value : undefined;
+  }
+
+  private assertDepthReadable(image: HTMLImageElement): void {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('depth');
+    }
+    ctx.drawImage(image, 0, 0, 1, 1);
+    ctx.getImageData(0, 0, 1, 1);
+  }
+
+  private scheduleDepthAttach(attempt = 0): void {
+    if (!this.depthOn || !this.depthFrame) {
+      return;
+    }
+    const canvas = this.modalWindow?.querySelector<HTMLCanvasElement>('canvas.slideshow-depth')
+      ?? document.querySelector<HTMLCanvasElement>('canvas.slideshow-depth');
+    if (canvas) {
+      this.bindPhotoDepth(canvas);
+      return;
+    }
+    if (attempt >= 30) {
+      this.depthOn = false;
+      this.depthReady = false;
+      this.depthError = true;
+      this.cdr.markForCheck();
+      return;
+    }
+    requestAnimationFrame(() => this.scheduleDepthAttach(attempt + 1));
+  }
+
+  private bindPhotoDepth(canvas: HTMLCanvasElement): void {
+    const frame = this.depthFrame;
+    if (!frame) {
+      return;
+    }
+    if (this.depthView?.canvas === canvas) {
+      this.depthView.setFrame(frame);
+      this.depthView.setAngles(this.depthYaw, this.depthPitch);
+      return;
+    }
+    this.destroyPhotoDepthView();
+    const view = new PhotoDepthView(canvas);
+    if (!view.supported) {
+      view.destroy();
+      this.depthOn = false;
+      this.depthError = true;
+      this.cdr.markForCheck();
+      return;
+    }
+    view.onLook = (yaw, pitch) => {
+      this.depthYaw = yaw;
+      this.depthPitch = pitch;
+    };
+    this.depthView = view;
+    view.setFrame(frame);
+    view.setAngles(this.depthYaw, this.depthPitch);
+    this.depthReady = true;
+    this.cdr.markForCheck();
+  }
+
+  private destroyPhotoDepthView(): void {
+    this.depthView?.destroy();
+    this.depthView = null;
   }
 
   private loadEquirectImage(url: string): Promise<HTMLImageElement> {
@@ -4982,31 +5289,31 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   
   // Close handler
   public onSlideshowClose(cRef?: any): void {
+    if (this.slideshowCloseStarted) {
+      return;
+    }
+    this.slideshowCloseStarted = true;
     try {
       if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
       }
     } catch {}
-    
-    // Remove fullscreen class from body
+
     document.body.classList.remove('slideshow-fullscreen-active');
-    
-    // Close modal - this will trigger modalRef.result handlers which will cleanup memory
+    this.stopSlideshow();
+    this.stopIndependentThumbnailGeneration();
+
+    // Une seule fermeture. Retirer le backdrop ici le fait disparaître avant
+    // le timer d’animation de ng-bootstrap, qui rappelle removeChild sur null.
     if (this.modalRef) {
-      this.modalRef.close();
+      const ref = this.modalRef;
+      this.modalRef = undefined;
+      try {
+        ref.close('Close click');
+      } catch {}
+      return;
     }
     try { if (typeof cRef === 'function') { cRef('Close click'); } } catch {}
-    // Don't use dismissAll() as it closes all modals including parent modals (like files modal)
-    // The modalRef.close() above is sufficient to close only this slideshow modal
-    
-    // Note: cleanupAllMemory() will be called automatically by modalRef.result handlers
-    // No need to call it here to avoid double cleanup
-    
-    // Unblock scroll immediately (removes Bootstrap blocking)
-    this.unblockPageScroll();
-    
-    // Unlock scroll position will be called by modalRef.result handlers after modal is fully closed
-    // Don't call it here to avoid race conditions
   }
   
   // FS Downloads cleanup
@@ -5211,6 +5518,11 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     }
     
     this.showMapView = !this.showMapView;
+    if (this.showMapView) {
+      this.pausePhotoDepth();
+    } else if (this.depthEnabled) {
+      this.syncPhotoDepthToCurrent();
+    }
     
     if (this.showMapView) {
       this.isSelectingRectangle = false;
@@ -8008,15 +8320,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     if (document.body) {
       document.body.classList.remove('modal-open');
       document.body.classList.remove('slideshow-fullscreen-active');
-      
-      // Remove any modal backdrop that might still be present
-      const backdrops = document.querySelectorAll('.modal-backdrop');
-      backdrops.forEach(backdrop => {
-        if (backdrop && backdrop.parentNode) {
-          backdrop.parentNode.removeChild(backdrop);
-        }
-      });
-      
+
       // Force remove all scroll-blocking styles with !important
       document.body.style.setProperty('overflow', 'auto', 'important');
       document.body.style.setProperty('overflow-x', 'auto', 'important');

@@ -63,6 +63,16 @@
             </button>
             <button type="button"
                     class="tv-poi-photo-close"
+                    *ngIf="poiDepthAvailable()"
+                    [class.is-on]="poiDepthOn"
+                    (click)="togglePoiPhotoDepth($event)"
+                    [attr.aria-pressed]="poiDepthOn"
+                    [attr.aria-label]="(poiDepthError ? 'EVENTELEM.POI_PHOTO_DEPTH_ERROR' : 'EVENTELEM.POI_PHOTO_DEPTH') | translate"
+                    [attr.title]="(poiDepthError ? 'EVENTELEM.POI_PHOTO_DEPTH_ERROR' : 'EVENTELEM.POI_PHOTO_DEPTH') | translate">
+              <i class="fa" [class.fa-cube]="!poiDepthPending" [class.fa-spinner]="poiDepthPending" [class.fa-spin]="poiDepthPending" aria-hidden="true"></i>
+            </button>
+            <button type="button"
+                    class="tv-poi-photo-close"
                     *ngIf="!reliefPoiPhoto.loading && reliefPoiPhoto.imageUrl"
                     (click)="openPoiPhotoBrowserFullscreen()"
                     [attr.aria-label]="'EVENTELEM.POI_PHOTO_FULLSCREEN' | translate"
@@ -119,13 +129,22 @@
             </button>
             <button type="button"
                     class="tv-poi-photo-link"
-                    *ngIf="!reliefPoiPhoto.pano || panoBrokenUrl === reliefPoiPhoto.imageUrl"
+                    *ngIf="!poiDepthOn && (!reliefPoiPhoto.pano || panoBrokenUrl === reliefPoiPhoto.imageUrl)"
                     (click)="openPoiPhotoMapCover()"
                     [attr.aria-label]="'EVENTELEM.POI_PHOTO_COVER_MAP' | translate">
               <img [src]="reliefPoiPhoto.imageUrl"
                    [alt]="poiPhotoCaption()"
                    (error)="reliefPoiPhotoFailed()" />
             </button>
+            <canvas #poiDepth
+                    class="tv-poi-photo-pano"
+                    *ngIf="poiDepthOn"
+                    [attr.aria-label]="'EVENTELEM.POI_PHOTO_DEPTH_HINT' | translate"
+                    [attr.title]="'EVENTELEM.POI_PHOTO_DEPTH_HINT' | translate"></canvas>
+            <div class="tv-poi-photo-depth-wait" *ngIf="poiDepthPending">
+              <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+              <span>{{ 'EVENTELEM.POI_PHOTO_DEPTH_LOADING' | translate }}</span>
+            </div>
             <canvas #poiPano
                     class="tv-poi-photo-pano"
                     *ngIf="reliefPoiPhoto.pano && panoBrokenUrl !== reliefPoiPhoto.imageUrl"
@@ -139,7 +158,7 @@
               <i class="fa fa-chevron-right" aria-hidden="true"></i>
             </button>
           </div>
-          <p class="tv-poi-photo-caption" *ngIf="!reliefPoiPhoto.loading && reliefPoiPhoto.imageUrl && (poiPhotoCaption() || reliefPoiPhoto.pano || poiPhotoHasGps())">
+          <p class="tv-poi-photo-caption" *ngIf="!reliefPoiPhoto.loading && reliefPoiPhoto.imageUrl && (poiPhotoCaption() || reliefPoiPhoto.pano || poiPhotoHasGps() || poiDepthOn || poiDepthError)">
             <span class="tv-poi-photo-caption-row">
               <ng-container *ngIf="reliefPoiPhoto.pano" [ngTemplateOutlet]="poiPhoto360Mark"></ng-container>
               <span class="tv-poi-photo-gps"
@@ -150,6 +169,8 @@
               </span>
               <span class="tv-poi-photo-caption-text" *ngIf="poiPhotoCaption() as caption">{{ caption }}</span>
             </span>
+            <span class="tv-poi-photo-depth-note" *ngIf="poiDepthOn">{{ 'EVENTELEM.POI_PHOTO_DEPTH_HINT' | translate }}</span>
+            <span class="tv-poi-photo-depth-note" *ngIf="poiDepthError && !poiDepthOn">{{ 'EVENTELEM.POI_PHOTO_DEPTH_ERROR' | translate }}</span>
             <span class="tv-poi-photo-gps-coords" *ngIf="poiPhotoGpsLabel() as coords">{{ coords }}</span>
           </p>
           <div class="tv-poi-save" *ngIf="poiSaveOpen && !reliefPoiPhoto.loading && reliefPoiPhoto.imageUrl">
@@ -252,12 +273,23 @@
           </button>
           <div class="tv-poi-photo-zoom" (click)="$event.stopPropagation()">
             <button type="button"
+                    *ngIf="poiDepthAvailable()"
+                    [class.is-on]="poiDepthOn"
+                    (click)="togglePoiPhotoDepth($event)"
+                    [attr.aria-pressed]="poiDepthOn"
+                    [attr.aria-label]="(poiDepthError ? 'EVENTELEM.POI_PHOTO_DEPTH_ERROR' : 'EVENTELEM.POI_PHOTO_DEPTH') | translate"
+                    [attr.title]="(poiDepthError ? 'EVENTELEM.POI_PHOTO_DEPTH_ERROR' : 'EVENTELEM.POI_PHOTO_DEPTH') | translate">
+              <i class="fa" [class.fa-cube]="!poiDepthPending" [class.fa-spinner]="poiDepthPending" [class.fa-spin]="poiDepthPending" aria-hidden="true"></i>
+            </button>
+            <button type="button"
+                    *ngIf="!poiDepthOn"
                     (click)="zoomPoiPhotoBy(1.35)"
                     [attr.aria-label]="'EVENTELEM.ZOOM_IN' | translate"
                     [attr.title]="'EVENTELEM.ZOOM_IN' | translate">
               <i class="fa fa-search-plus" aria-hidden="true"></i>
             </button>
             <button type="button"
+                    *ngIf="!poiDepthOn"
                     (click)="zoomPoiPhotoBy(1 / 1.35)"
                     [attr.aria-label]="'EVENTELEM.ZOOM_OUT' | translate"
                     [attr.title]="'EVENTELEM.ZOOM_OUT' | translate">
@@ -272,7 +304,7 @@
             <i class="fa fa-chevron-left" aria-hidden="true"></i>
           </button>
           <div class="tv-poi-photo-full-view"
-               *ngIf="!reliefPoiPhoto?.pano || panoBrokenUrl === reliefPoiPhoto?.imageUrl"
+               *ngIf="!poiDepthOn && (!reliefPoiPhoto?.pano || panoBrokenUrl === reliefPoiPhoto?.imageUrl)"
                [class.is-zoomed]="poiPhotoZoom > 1"
                [class.is-panning]="poiPhotoPanning"
                (click)="onPoiPhotoViewClick($event)"
@@ -286,6 +318,16 @@
                  draggable="false"
                  [style.transform]="poiPhotoImageTransform()"
                  (error)="reliefPoiPhotoFailed()" />
+          </div>
+          <canvas #poiDepthFull
+                  class="tv-poi-photo-pano"
+                  *ngIf="poiPhotoFullscreen && poiDepthOn"
+                  (click)="$event.stopPropagation()"
+                  [attr.aria-label]="'EVENTELEM.POI_PHOTO_DEPTH_HINT' | translate"
+                  [attr.title]="'EVENTELEM.POI_PHOTO_DEPTH_HINT' | translate"></canvas>
+          <div class="tv-poi-photo-depth-wait" *ngIf="poiPhotoFullscreen && poiDepthPending" (click)="$event.stopPropagation()">
+            <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+            <span>{{ 'EVENTELEM.POI_PHOTO_DEPTH_LOADING' | translate }}</span>
           </div>
           <canvas #poiPanoFull
                   class="tv-poi-photo-pano"
@@ -301,7 +343,7 @@
                   [attr.aria-label]="'EVENTELEM.POI_PHOTO_NEXT' | translate">
             <i class="fa fa-chevron-right" aria-hidden="true"></i>
           </button>
-          <div class="tv-poi-photo-full-caption" *ngIf="reliefPoiPhoto?.pano || poiPhotoCaption() || poiPhotoHasGps()" (click)="$event.stopPropagation()">
+          <div class="tv-poi-photo-full-caption" *ngIf="reliefPoiPhoto?.pano || poiPhotoCaption() || poiPhotoHasGps() || poiDepthOn || poiDepthError" (click)="$event.stopPropagation()">
             <span class="tv-poi-photo-caption-row">
               <ng-container *ngIf="reliefPoiPhoto?.pano" [ngTemplateOutlet]="poiPhoto360Mark"></ng-container>
               <span class="tv-poi-photo-gps"
@@ -312,6 +354,8 @@
               </span>
               <span *ngIf="poiPhotoCaption() as caption">{{ caption }}</span>
             </span>
+            <span class="tv-poi-photo-depth-note" *ngIf="poiDepthOn">{{ 'EVENTELEM.POI_PHOTO_DEPTH_HINT' | translate }}</span>
+            <span class="tv-poi-photo-depth-note" *ngIf="poiDepthError && !poiDepthOn">{{ 'EVENTELEM.POI_PHOTO_DEPTH_ERROR' | translate }}</span>
             <span class="tv-poi-photo-gps-coords" *ngIf="poiPhotoGpsLabel() as coords">{{ coords }}</span>
           </div>
           <div class="tv-poi-photo-full-save"
