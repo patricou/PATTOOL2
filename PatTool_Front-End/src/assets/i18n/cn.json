@@ -6469,6 +6469,7 @@
     "YOUTUBE_SEARCH": "在 YouTube 上搜索这首歌",
     "YOUTUBE_SEARCH_HINT": "打开 YouTube 并搜索「{{query}}」",
     "DEEZER_SEARCH": "在 Deezer 上搜索这首歌",
+    "ARTIST_INFO": "艺人信息",
     "DEEZER_SEARCH_HINT": "打开 Deezer 并搜索「{{query}}」",
     "DEEZER_FAVORITE": "加入 Deezer 收藏",
     "DEEZER_FAVORITE_HINT": "把正在播放的歌曲存入 Deezer 收藏，而不播放它",

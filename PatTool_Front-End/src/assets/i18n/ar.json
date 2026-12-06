@@ -6467,6 +6467,7 @@
     "YOUTUBE_SEARCH": "ابحث عن هذا المقطع في YouTube",
     "YOUTUBE_SEARCH_HINT": "يفتح YouTube ويبحث عن « {{query}} »",
     "DEEZER_SEARCH": "ابحث عن هذا المقطع في Deezer",
+    "ARTIST_INFO": "معلومات الفنان",
     "DEEZER_SEARCH_HINT": "يفتح Deezer ويبحث عن « {{query}} »",
     "DEEZER_FAVORITE": "المفضلة في Deezer",
     "DEEZER_FAVORITE_HINT": "يحفظ الأغنية الحالية في مفضلة Deezer دون تشغيلها",

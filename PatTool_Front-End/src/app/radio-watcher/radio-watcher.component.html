@@ -848,6 +848,18 @@
               <button
                 type="button"
                 class="radio-now-action"
+                [class.is-lit]="artistInfoOpen"
+                [disabled]="!airArtist && !airTitle"
+                (click)="openArtistInfo()"
+                [attr.title]="'RADIO.ARTIST_INFO' | translate"
+                [attr.aria-label]="'RADIO.ARTIST_INFO' | translate"
+                aria-haspopup="dialog">
+                <i class="fa fa-user" aria-hidden="true"></i>
+              </button>
+
+              <button
+                type="button"
+                class="radio-now-action"
                 [disabled]="!youtubeSearchQuery"
                 (click)="openOnYoutube()"
                 [attr.title]="(youtubeSearchQuery ? 'RADIO.YOUTUBE_SEARCH_HINT' : 'RADIO.YOUTUBE_SEARCH') | translate:{ query: youtubeSearchQuery }"
@@ -953,3 +965,9 @@
 </div>
 
 <app-youtube-equalizer-modal #eqModal theme="radio" [cabinet]="radioSkin" variant="media" [hasYoutubeVideo]="false"></app-youtube-equalizer-modal>
+<app-deezer-album-info-modal
+  #artistInfo
+  (closed)="closeArtistInfo()"
+  (artistChosen)="onArtistInfoArtist($event)"
+  (albumChosen)="onArtistInfoAlbum($event)">
+</app-deezer-album-info-modal>

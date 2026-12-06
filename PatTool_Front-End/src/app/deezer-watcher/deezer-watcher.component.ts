@@ -20,8 +20,7 @@ import {
   DeezerPlaylist,
   DeezerSearchType,
   DeezerTrack,
-  DeezerUserPlaylist,
-  WikipediaSummary
+  DeezerUserPlaylist
 } from '../services/api.service';
 import { KeycloakService } from '../keycloak/keycloak.service';
 import { YoutubeEqualizerService } from '../services/youtube-equalizer.service';
@@ -40,6 +39,11 @@ import { DeezerKeepAliveService } from './deezer-keep-alive.service';
 import { DeezerOfflineAudioStore, DeezerOfflineMeta } from './deezer-offline-audio.store';
 import { NowTickerComponent, NowTickerItem } from '../shared/now-ticker.component';
 import { VideoshowCloseState, VideoshowModalComponent, VideoshowVideoSource } from '../shared/videoshow-modal/videoshow-modal.component';
+import {
+  DeezerAlbumInfoAlbumPick,
+  DeezerAlbumInfoArtistPick,
+  DeezerAlbumInfoModalComponent
+} from './deezer-album-info-modal.component';
 
 type DzMode = 'chart' | 'search';
 type DzListMode = 'browse' | 'favorites' | 'playlists' | 'concert';
@@ -85,7 +89,7 @@ type DzFav = DeezerFavorite;
 @Component({
   selector: 'app-deezer-watcher',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, YoutubeEqualizerModalComponent, NowTickerComponent, VideoshowModalComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, YoutubeEqualizerModalComponent, NowTickerComponent, VideoshowModalComponent, DeezerAlbumInfoModalComponent],
   templateUrl: './deezer-watcher.component.html',
   styleUrls: [
     '../radio-watcher/radio-watcher.component.css',
@@ -109,6 +113,7 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
   @ViewChild('playerPanel') playerPanelEl?: ElementRef<HTMLElement>;
   @ViewChild('eqModal') eqModal?: YoutubeEqualizerModalComponent;
   @ViewChild('videoshowModalComponent') videoshowModalComponent?: VideoshowModalComponent;
+  @ViewChild('albumInfoModal') albumInfoModal?: DeezerAlbumInfoModalComponent;
   videoshowAccent = '';
   private videoshowResume = false;
   private videoshowPageAt = 0;
@@ -357,15 +362,7 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
   similarSortDesc = false;
   similarSortOpen = false;
   albumInfoOpen = false;
-  albumInfoLoading = false;
-  albumInfoError = '';
   albumInfo: DeezerAlbumPage | null = null;
-  audioDbLoading = false;
-  audioDbError = '';
-  audioDb: AudioDbDossier | null = null;
-  albumWikiLoading = false;
-  albumWiki: WikipediaSummary | null = null;
-  albumWikiAbout: 'album' | 'artist' | '' = '';
   readonly similarSortOptions: ReadonlyArray<{ id: 'relevance' | 'name' | 'fans'; key: string }> = [
     { id: 'relevance', key: 'DEEZER.SIMILAR_BY_RELEVANCE' },
     { id: 'name', key: 'DEEZER.SIMILAR_BY_NAME' },
@@ -546,14 +543,7 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
   private readonly audioRequests = new Map<string, Observable<AudioDbDossier>>();
   private warmTimer: ReturnType<typeof setTimeout> | null = null;
   private warmKey = '';
-  private albumInfoForId = 0;
-  private albumInfoSub?: Subscription;
   private readonly albumInfoCache = new Map<number, DeezerAlbumPage>();
-  private audioDbSub?: Subscription;
-  private audioDbForKey = '';
-  private albumWikiSub?: Subscription;
-  private albumWikiForKey = '';
-  private readonly albumWikiCache = new Map<string, { summary: WikipediaSummary; about: 'album' | 'artist' }>();
   private readonly audioDbCache = new Map<string, AudioDbDossier>();
   private static readonly SIDEBAR_KEY = 'pattool.deezer.sidebar';
   private static readonly YT_SEARCH_KEY = 'pattool.deezer.youtube-search';
@@ -707,9 +697,6 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
     this.concertSub?.unsubscribe();
     this.membershipSub?.unsubscribe();
     this.similarSub?.unsubscribe();
-    this.albumInfoSub?.unsubscribe();
-    this.audioDbSub?.unsubscribe();
-    this.albumWikiSub?.unsubscribe();
     this.skinLoadSub?.unsubscribe();
     this.skinSaveSub?.unsubscribe();
     this.switchesLoadSub?.unsubscribe();
@@ -3317,251 +3304,39 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
     }
     this.shareMenuOpen = false;
     this.albumInfoOpen = true;
-    this.albumInfoError = '';
-    this.albumInfoForId = albumId;
-    const cached = this.albumInfoCache.get(albumId);
-    if (cached) {
-      this.albumInfo = cached;
-      this.albumInfoLoading = false;
-    } else {
-      this.albumInfo = null;
-      this.albumInfoLoading = true;
-      this.albumInfoSub?.unsubscribe();
-      this.albumInfoSub = this.albumPage(albumId, this.current?.artistId || 0).subscribe({
-        next: (page) => {
-          if (this.albumInfoForId !== albumId) {
-            return;
-          }
-          if (!page?.album?.id) {
-            this.albumInfo = null;
-            this.albumInfoLoading = false;
-            this.albumInfoError = 'DEEZER.ALBUM_INFO_EMPTY';
-            return;
-          }
-          this.albumInfo = page;
-          this.albumInfoLoading = false;
-          this.loadAudioDb();
-          this.loadAlbumWiki();
-        },
-        error: (err: { status?: number }) => {
-          if (this.albumInfoForId !== albumId) {
-            return;
-          }
-          this.albumInfo = null;
-          this.albumInfoLoading = false;
-          this.albumInfoError = err?.status === 404 ? 'DEEZER.ALBUM_INFO_EMPTY' : 'DEEZER.ERR_LOAD';
-        }
-      });
-    }
-    this.loadAudioDb();
-    this.loadAlbumWiki();
+    this.albumInfoModal?.present({
+      albumId,
+      artistId: this.current?.artistId || 0,
+      artistName: this.current?.artistName || '',
+      albumTitle: this.current?.albumTitle || '',
+      coverUrl: this.current?.coverUrl || '',
+      page: this.albumInfoCache.get(albumId) || null
+    });
   }
 
   closeAlbumInfo(event?: Event): void {
     event?.stopPropagation();
     this.albumInfoOpen = false;
+    this.albumInfoModal?.close();
   }
 
-  private loadAudioDb(): void {
-    const artist = (this.albumInfo?.album?.artistName || this.current?.artistName || '').trim();
-    const album = (this.albumInfo?.album?.title || this.current?.albumTitle || '').trim();
-    if (!artist) {
-      this.audioDb = null;
-      this.audioDbLoading = false;
-      this.audioDbError = '';
-      return;
+  onAlbumInfoLoaded(page: DeezerAlbumPage | null): void {
+    this.albumInfo = page;
+    if (page?.album?.id) {
+      this.albumInfoCache.set(page.album.id, page);
     }
-    this.audioDbError = '';
-    const key = `${this.wikipediaLang()}|${artist}|${album}`;
-    this.audioDbForKey = key;
-    const cached = this.audioDbCache.get(key);
-    if (cached) {
-      this.audioDb = cached;
-      this.audioDbLoading = false;
-      return;
-    }
-    this.audioDb = null;
-    this.audioDbLoading = true;
-    this.audioDbSub?.unsubscribe();
-    this.audioDbSub = this.audioDossier(artist, album).subscribe({
-      next: (dossier) => {
-        if (this.audioDbForKey !== key) {
-          return;
-        }
-        this.audioDb = dossier || { artist: null, album: null };
-        this.audioDbLoading = false;
-      },
-      error: () => {
-        if (this.audioDbForKey !== key) {
-          return;
-        }
-        this.audioDb = null;
-        this.audioDbLoading = false;
-        this.audioDbError = 'DEEZER.AUDIODB_ERROR';
-      }
-    });
   }
 
-  private loadAlbumWiki(): void {
-    const artist = (this.albumInfo?.album?.artistName || this.current?.artistName || '').trim();
-    const album = (this.albumInfo?.album?.title || this.current?.albumTitle || '').trim();
-    if (!artist && !album) {
-      this.albumWiki = null;
-      this.albumWikiAbout = '';
-      this.albumWikiLoading = false;
-      return;
-    }
-    const key = `${this.wikipediaLang()}|${artist}|${album}`;
-    this.albumWikiForKey = key;
-    const cached = this.albumWikiCache.get(key);
-    if (cached) {
-      this.albumWiki = cached.summary;
-      this.albumWikiAbout = cached.about;
-      this.albumWikiLoading = false;
-      return;
-    }
-    this.albumWiki = null;
-    this.albumWikiAbout = '';
-    this.albumWikiLoading = true;
-    const lang = this.wikipediaLang();
-    this.albumWikiSub?.unsubscribe();
-    const albumQuery = [album, artist].filter(Boolean).join(' ');
-    this.albumWikiSub = this.api.searchWikipedia(albumQuery, lang, 5).pipe(
-      switchMap((found) => {
-        const albumHit = this.pickAlbumWikiPage(found?.pages, album, artist);
-        if (albumHit?.title) {
-          return this.api.getWikipediaSummary(albumHit.title, lang).pipe(
-            map((summary) => this.usableWiki(summary) ? { summary, about: 'album' as const } : null),
-            catchError(() => of(null))
-          );
-        }
-        if (!artist) {
-          return of(null);
-        }
-        return this.api.searchWikipedia(artist, lang, 4).pipe(
-          switchMap((artistFound) => {
-            const artistHit = this.pickArtistWikiPage(artistFound?.pages, artist);
-            if (!artistHit?.title) {
-              return of(null);
-            }
-            return this.api.getWikipediaSummary(artistHit.title, lang).pipe(
-              map((summary) => this.usableWiki(summary) ? { summary, about: 'artist' as const } : null),
-              catchError(() => of(null))
-            );
-          }),
-          catchError(() => of(null))
-        );
-      }),
-      catchError(() => of(null))
-    ).subscribe((hit) => {
-      if (this.albumWikiForKey !== key) {
-        return;
-      }
-      this.albumWikiLoading = false;
-      if (!hit?.summary?.extract) {
-        this.albumWiki = null;
-        this.albumWikiAbout = '';
-        return;
-      }
-      this.albumWiki = hit.summary;
-      this.albumWikiAbout = hit.about;
-      this.albumWikiCache.set(key, { summary: hit.summary, about: hit.about });
-    });
-  }
-
-  private usableWiki(summary: WikipediaSummary | null | undefined): boolean {
-    const extract = (summary?.extract || '').trim();
-    return !!extract && summary?.type !== 'disambiguation' && !/peut désigner|disambiguation/i.test(extract);
-  }
-
-  private pickAlbumWikiPage(
-    pages: { title?: string; description?: string; excerpt?: string }[] | undefined,
-    album: string,
-    artist: string
-  ): { title?: string } | null {
-    const albumWords = this.wikiWords(album);
-    if (!albumWords.length) {
-      return null;
-    }
-    for (const page of pages || []) {
-      const title = (page?.title || '').trim();
-      if (!title) {
-        continue;
-      }
-      const blob = this.foldSearch(`${title} ${page.description || ''} ${page.excerpt || ''}`);
-      if (/desambigu|disambigu|peut designer/.test(blob)) {
-        continue;
-      }
-      const titleFold = this.foldSearch(title);
-      const titleHits = albumWords.filter((word) => titleFold.includes(word)).length;
-      const blobHits = albumWords.filter((word) => blob.includes(word)).length;
-      const aboutAlbum = /album|single|ep\b|extended play/.test(blob);
-      const needed = Math.min(2, albumWords.length);
-      if (titleHits >= needed || (titleHits >= 1 && aboutAlbum && blobHits >= needed)) {
-        return page;
-      }
-    }
-    return null;
-  }
-
-  private pickArtistWikiPage(
-    pages: { title?: string; description?: string; excerpt?: string }[] | undefined,
-    artist: string
-  ): { title?: string } | null {
-    const words = this.wikiWords(artist);
-    for (const page of pages || []) {
-      const title = (page?.title || '').trim();
-      if (!title) {
-        continue;
-      }
-      const blob = this.foldSearch(`${title} ${page.description || ''}`);
-      if (/desambigu|disambigu|peut designer/.test(blob)) {
-        continue;
-      }
-      if (words.length && words.every((word) => blob.includes(word))) {
-        return page;
-      }
-    }
-    return null;
-  }
-
-  private wikiWords(value: string): string[] {
-    return this.foldSearch(value)
-      .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
-      .split(/[^a-z0-9]+/)
-      .filter((word) => word.length >= 4 && !['feat', 'with', 'from', 'the'].includes(word));
-  }
-
-  openArtistFromAlbumInfo(): void {
-    const album = this.albumInfo?.album;
-    if (!album?.artistId) {
-      return;
-    }
+  onAlbumInfoArtist(artist: DeezerAlbumInfoArtistPick): void {
     this.closeAlbumInfo();
-    this.openArtist({ id: album.artistId, name: album.artistName || '' });
+    this.openArtist({ id: artist.id, name: artist.name });
   }
 
-  showTracksFromAlbumInfo(): void {
-    const album = this.albumInfo?.album;
-    if (!album?.id) {
-      return;
-    }
+  onAlbumInfoAlbum(album: DeezerAlbumInfoAlbumPick): void {
     this.closeAlbumInfo();
-    this.loadAlbumTracks(album.id, album.title || '', album.artistName || '', album.artistId || 0, null);
+    this.loadAlbumTracks(album.id, album.title, album.artistName, album.artistId, null);
   }
 
-  /** Wikipedia search that opens the article when the title matches. */
-  wikiSearchUrl(kind: 'artist' | 'album'): string | null {
-    const artist = (this.albumInfo?.album?.artistName || this.current?.artistName || '').trim();
-    const album = (this.albumInfo?.album?.title || this.current?.albumTitle || '').trim();
-    const parts = kind === 'artist' ? [artist] : [album, artist];
-    const query = parts.filter((part, index) => part && parts.indexOf(part) === index).join(' ');
-    if (!query) {
-      return null;
-    }
-    const lang = this.wikipediaLang();
-    return `https://${lang}.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(query)}&go=Go`;
-  }
 
   private wikipediaLang(): string {
     const raw = (this.translate.currentLang || 'fr').trim().toLowerCase();

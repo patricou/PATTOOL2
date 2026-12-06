@@ -37,12 +37,25 @@ function Write-Log {
 }
 
 function Test-PhotosShare {
-    try {
-        $null = Get-ChildItem -LiteralPath ($Drive + '\') -Force -ErrorAction Stop
-        return $true
-    } catch {
+    $ps = [PowerShell]::Create()
+    $null = $ps.AddScript({
+        try {
+            Get-ChildItem -LiteralPath 'X:\' -Force -ErrorAction Stop | Out-Null
+            $true
+        } catch {
+            $false
+        }
+    })
+    $handle = $ps.BeginInvoke()
+    if (-not $handle.AsyncWaitHandle.WaitOne(5000)) {
+        $ps.Stop()
+        $ps.Dispose()
         return $false
     }
+    $result = $false
+    try { $result = [bool]$ps.EndInvoke($handle) } catch { $result = $false }
+    $ps.Dispose()
+    return $result
 }
 
 function Connect-PhotosShare {
@@ -109,8 +122,68 @@ function Get-LoggedOnUser {
     return $null
 }
 
+function Stop-KeycloakProcess {
+    foreach ($name in @('java.exe', 'javaw.exe')) {
+        $procs = @(Get-CimInstance Win32_Process -Filter "Name = '$name'" -ErrorAction SilentlyContinue)
+        foreach ($proc in $procs) {
+            if ($proc.CommandLine -and $proc.CommandLine -match 'jboss-modules\.jar|keycloak-3\.1\.0\.Final') {
+                Write-Log "Stopping Keycloak, PID $($proc.ProcessId)"
+                & "$env:SystemRoot\System32\taskkill.exe" /F /T /PID $proc.ProcessId 1>$null 2>$null
+            }
+        }
+    }
+    $consoles = @(Get-CimInstance Win32_Process -Filter "Name = 'cmd.exe'" -ErrorAction SilentlyContinue)
+    foreach ($proc in $consoles) {
+        if ($proc.CommandLine -and $proc.CommandLine -match 'standalone\.bat') {
+            Write-Log "Closing Keycloak console, PID $($proc.ProcessId)"
+            & "$env:SystemRoot\System32\taskkill.exe" /F /T /PID $proc.ProcessId 1>$null 2>$null
+        }
+    }
+}
+
+function Start-VisibleKeycloak {
+    $loggedOn = Get-LoggedOnUser
+    if (-not $loggedOn) {
+        return
+    }
+    $taskName = 'KEYCLOAK-Launch'
+    $existing = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+    if (-not $existing) {
+        try {
+            $action = New-ScheduledTaskAction `
+                -Execute "$env:SystemRoot\System32\cmd.exe" `
+                -Argument '/c standalone.bat' `
+                -WorkingDirectory 'D:\keycloak-3.1.0.Final\bin'
+            $principal = New-ScheduledTaskPrincipal -UserId $loggedOn -LogonType Interactive -RunLevel Limited
+            $settings = New-ScheduledTaskSettingsSet `
+                -AllowStartIfOnBatteries `
+                -DontStopIfGoingOnBatteries `
+                -MultipleInstances IgnoreNew `
+                -ExecutionTimeLimit ([TimeSpan]::Zero)
+            Register-ScheduledTask -TaskName $taskName -Action $action -Principal $principal -Settings $settings -ErrorAction Stop | Out-Null
+            Write-Log 'Keycloak window task registered'
+        } catch {
+            Write-Log "Could not register the Keycloak window task: $($_.Exception.Message)"
+            return
+        }
+    }
+    Stop-KeycloakProcess
+    Start-Sleep -Seconds 2
+    & "$env:SystemRoot\System32\schtasks.exe" /End /TN $taskName 1>$null 2>$null
+    try {
+        Start-ScheduledTask -TaskName $taskName -ErrorAction Stop
+        Write-Log 'Keycloak window is opening on the desktop'
+    } catch {
+        Write-Log "Keycloak window did not open: $($_.Exception.Message)"
+    }
+}
+
+if (-not $AlreadyInteractive) {
+    Start-VisibleKeycloak
+}
+
 if ($AlreadyInteractive) {
-    $deadline = (Get-Date).AddSeconds(60)
+    $deadline = (Get-Date).AddSeconds(15)
     do {
         if (Test-PhotosShare) {
             Write-Log "Photos share $Drive is already connected"
@@ -151,6 +224,8 @@ if ($loggedOn) {
         }
     }
     $started = $false
+    & "$env:SystemRoot\System32\schtasks.exe" /End /TN $TaskName 1>$null 2>$null
+    Start-Sleep -Seconds 1
     try {
         Start-ScheduledTask -TaskName $TaskName -ErrorAction Stop
         $started = $true

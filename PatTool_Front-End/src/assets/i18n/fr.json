@@ -7682,6 +7682,7 @@
     "YOUTUBE_SEARCH": "Chercher ce morceau sur YouTube",
     "YOUTUBE_SEARCH_HINT": "Ouvre YouTube et cherche « {{query}} »",
     "DEEZER_SEARCH": "Chercher ce morceau sur Deezer",
+    "ARTIST_INFO": "Infos de l'artiste",
     "DEEZER_SEARCH_HINT": "Ouvre Deezer et cherche « {{query}} »",
     "DEEZER_FAVORITE": "Favoris dans Deezer",
     "DEEZER_FAVORITE_HINT": "Enregistre le morceau en cours dans les favoris Deezer, sans le jouer",

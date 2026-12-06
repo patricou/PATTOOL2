@@ -7681,6 +7681,7 @@
     "YOUTUBE_SEARCH": "Search this track on YouTube",
     "YOUTUBE_SEARCH_HINT": "Open YouTube and search for “{{query}}”",
     "DEEZER_SEARCH": "Search this track on Deezer",
+    "ARTIST_INFO": "Artist info",
     "DEEZER_SEARCH_HINT": "Open Deezer and search for “{{query}}”",
     "DEEZER_FAVORITE": "Deezer favorites",
     "DEEZER_FAVORITE_HINT": "Save the current track to Deezer favorites without playing it",

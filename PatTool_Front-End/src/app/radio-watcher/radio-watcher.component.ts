@@ -47,6 +47,11 @@ import { YoutubeEqualizerService } from '../services/youtube-equalizer.service';
 import { YoutubeEqualizerModalComponent } from '../youtube-watcher/youtube-equalizer-modal.component';
 import { NowTickerComponent, NowTickerItem } from '../shared/now-ticker.component';
 import { RadioDeezerFavoriteButtonComponent } from './radio-deezer-favorite-button.component';
+import {
+  DeezerAlbumInfoAlbumPick,
+  DeezerAlbumInfoArtistPick,
+  DeezerAlbumInfoModalComponent
+} from '../deezer-watcher/deezer-album-info-modal.component';
 
 type RadioListMode = 'catalog' | 'favorites' | 'podcasts';
 type PodcastBrowseLevel = 'shows' | 'episodes';
@@ -124,7 +129,7 @@ const RADIO_SKINS: readonly RadioSkin[] = [
 @Component({
   selector: 'app-radio-watcher',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, DragDropModule, RadioGlobalFilterModalComponent, YoutubeEqualizerModalComponent, NowTickerComponent, RadioDeezerFavoriteButtonComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, DragDropModule, RadioGlobalFilterModalComponent, YoutubeEqualizerModalComponent, NowTickerComponent, RadioDeezerFavoriteButtonComponent, DeezerAlbumInfoModalComponent],
   templateUrl: './radio-watcher.component.html',
   styleUrls: ['./radio-watcher.component.css', './radio-skins.css']
 })
@@ -139,6 +144,8 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
   sidebarHeightPx: number | null = null;
   @ViewChild('playerPanel') playerPanelEl?: ElementRef<HTMLElement>;
   @ViewChild('eqModal') eqModal?: YoutubeEqualizerModalComponent;
+  @ViewChild('artistInfo') artistInfo?: DeezerAlbumInfoModalComponent;
+  artistInfoOpen = false;
   eqLive = false;
   private eqSourceLive = false;
   private eqSub?: Subscription;
@@ -1398,6 +1405,10 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
+    if (this.artistInfoOpen) {
+      this.closeArtistInfo();
+      return;
+    }
     if (this.landscapeFullscreen) {
       this.exitLandscapeFullscreen(true);
       return;
@@ -2458,6 +2469,48 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     void this.router.navigate(['/tools/deezer'], { queryParams: { q, view: 'track' } });
+  }
+
+  /** Artist and album sheet, the same dialog Deezer opens for the track that is playing. */
+  openArtistInfo(): void {
+    const artist = this.nowPlayingArtist.trim();
+    const title = this.nowPlayingTitle.trim();
+    if (!artist && !title) {
+      return;
+    }
+    this.shareMenuOpen = false;
+    this.artistInfoOpen = true;
+    this.artistInfo?.present({
+      artistName: artist,
+      albumTitle: this.nowPlayingAlbum,
+      trackTitle: title,
+      coverUrl: this.trackImages[0]?.url || ''
+    });
+    this.cdr.markForCheck();
+  }
+
+  closeArtistInfo(): void {
+    this.artistInfoOpen = false;
+    this.artistInfo?.close();
+    this.cdr.markForCheck();
+  }
+
+  onArtistInfoArtist(artist: DeezerAlbumInfoArtistPick): void {
+    const name = (artist.name || this.nowPlayingArtist).trim();
+    this.closeArtistInfo();
+    if (!name) {
+      return;
+    }
+    void this.router.navigate(['/tools/deezer'], { queryParams: { q: name, view: 'artist' } });
+  }
+
+  onArtistInfoAlbum(album: DeezerAlbumInfoAlbumPick): void {
+    const query = (album.title || this.nowPlayingAlbum || this.nowPlayingTitle).trim();
+    this.closeArtistInfo();
+    if (!query) {
+      return;
+    }
+    void this.router.navigate(['/tools/deezer'], { queryParams: { q: query, view: 'album' } });
   }
 
   openFloatingWindow(): void {

@@ -6473,6 +6473,7 @@
     "YOUTUBE_SEARCH": "Cerca questo brano su YouTube",
     "YOUTUBE_SEARCH_HINT": "Apre YouTube e cerca « {{query}} »",
     "DEEZER_SEARCH": "Cerca questo brano su Deezer",
+    "ARTIST_INFO": "Info artista",
     "DEEZER_SEARCH_HINT": "Apre Deezer e cerca « {{query}} »",
     "DEEZER_FAVORITE": "Preferiti su Deezer",
     "DEEZER_FAVORITE_HINT": "Salva il brano in onda nei preferiti Deezer, senza riprodurlo",

@@ -6489,6 +6489,7 @@
     "YOUTUBE_SEARCH": "Diesen Titel auf YouTube suchen",
     "YOUTUBE_SEARCH_HINT": "Öffnet YouTube und sucht nach „{{query}}“",
     "DEEZER_SEARCH": "Diesen Titel auf Deezer suchen",
+    "ARTIST_INFO": "Künstler-Infos",
     "DEEZER_SEARCH_HINT": "Öffnet Deezer und sucht nach „{{query}}“",
     "DEEZER_FAVORITE": "Deezer-Favoriten",
     "DEEZER_FAVORITE_HINT": "Speichert den laufenden Titel in den Deezer-Favoriten, ohne ihn abzuspielen",

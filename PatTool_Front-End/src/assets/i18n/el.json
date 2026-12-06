@@ -6490,6 +6490,7 @@
     "YOUTUBE_SEARCH": "Αναζήτηση αυτού του κομματιού στο YouTube",
     "YOUTUBE_SEARCH_HINT": "Ανοίγει το YouTube και αναζητά « {{query}} »",
     "DEEZER_SEARCH": "Αναζήτηση αυτού του κομματιού στο Deezer",
+    "ARTIST_INFO": "Στοιχεία καλλιτέχνη",
     "DEEZER_SEARCH_HINT": "Ανοίγει το Deezer και αναζητά « {{query}} »",
     "DEEZER_FAVORITE": "Αγαπημένα στο Deezer",
     "DEEZER_FAVORITE_HINT": "Αποθηκεύει το τρέχον κομμάτι στα αγαπημένα του Deezer χωρίς να το παίξει",

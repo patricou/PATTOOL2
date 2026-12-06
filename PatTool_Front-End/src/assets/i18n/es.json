@@ -6476,6 +6476,7 @@
     "YOUTUBE_SEARCH": "Buscar este tema en YouTube",
     "YOUTUBE_SEARCH_HINT": "Abre YouTube y busca « {{query}} »",
     "DEEZER_SEARCH": "Buscar este tema en Deezer",
+    "ARTIST_INFO": "Info del artista",
     "DEEZER_SEARCH_HINT": "Abre Deezer y busca « {{query}} »",
     "DEEZER_FAVORITE": "Favoritos en Deezer",
     "DEEZER_FAVORITE_HINT": "Guarda la canción en curso en los favoritos de Deezer, sin reproducirla",

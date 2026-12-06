@@ -6467,6 +6467,7 @@
     "YOUTUBE_SEARCH": "इस गाने को YouTube पर खोजें",
     "YOUTUBE_SEARCH_HINT": "YouTube खोलकर « {{query}} » खोजता है",
     "DEEZER_SEARCH": "इस गाने को Deezer पर खोजें",
+    "ARTIST_INFO": "कलाकार जानकारी",
     "DEEZER_SEARCH_HINT": "Deezer खोलकर « {{query}} » खोजता है",
     "DEEZER_FAVORITE": "Deezer पसंदीदा",
     "DEEZER_FAVORITE_HINT": "चल रहे गाने को बिना बजाए Deezer पसंदीदा में सहेजता है",

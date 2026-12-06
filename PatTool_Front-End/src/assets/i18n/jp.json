@@ -6493,6 +6493,7 @@
     "YOUTUBE_SEARCH": "この曲を YouTube で検索",
     "YOUTUBE_SEARCH_HINT": "YouTube を開いて「{{query}}」を検索します",
     "DEEZER_SEARCH": "この曲を Deezer で検索",
+    "ARTIST_INFO": "アーティスト情報",
     "DEEZER_SEARCH_HINT": "Deezer を開いて「{{query}}」を検索します",
     "DEEZER_FAVORITE": "Deezer のお気に入り",
     "DEEZER_FAVORITE_HINT": "再生中の曲を再生せずに Deezer のお気に入りへ保存します",

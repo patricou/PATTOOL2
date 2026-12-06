@@ -6468,6 +6468,7 @@
     "YOUTUBE_SEARCH": "חיפוש הרצועה ב-YouTube",
     "YOUTUBE_SEARCH_HINT": "פותח את YouTube ומחפש « {{query}} »",
     "DEEZER_SEARCH": "חיפוש הרצועה ב-Deezer",
+    "ARTIST_INFO": "פרטי האמן",
     "DEEZER_SEARCH_HINT": "פותח את Deezer ומחפש « {{query}} »",
     "DEEZER_FAVORITE": "מועדפים ב-Deezer",
     "DEEZER_FAVORITE_HINT": "שומר את השיר הנוכחי במועדפי Deezer בלי לנגן אותו",
