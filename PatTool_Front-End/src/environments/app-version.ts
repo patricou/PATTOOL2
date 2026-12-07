@@ -1,4 +1,4 @@
 /**
- * Stamped by build-and-deploy.ps1 for this deployment.
+ * Local / CI placeholder. build-and-deploy.ps1 stamps a real value for each deploy, then restores this.
  */
-export const APP_VERSION = '2026.12.07.205051';
+export const APP_VERSION = 'dev';

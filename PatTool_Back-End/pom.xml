@@ -162,6 +162,12 @@
             <artifactId>jsoup</artifactId>
             <version>1.17.2</version>
         </dependency>
+        <!-- SGP4/SDP4. Used when live ISS JSON feeds time out; position comes from the TLE proxy. -->
+        <dependency>
+            <groupId>uk.me.g4dpz</groupId>
+            <artifactId>predict4java</artifactId>
+            <version>1.2.2</version>
+        </dependency>
     </dependencies>
     <build>
         <plugins>

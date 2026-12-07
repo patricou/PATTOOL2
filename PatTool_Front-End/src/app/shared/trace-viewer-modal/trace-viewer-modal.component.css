@@ -4631,6 +4631,61 @@
 	gap: 0.35rem;
 }
 
+/* Hors mobile, les deux rangées se fondent dans la barre unique. */
+.fullscreen-selector-collapsed-row {
+	display: contents;
+}
+
+/*
+ * Mobile, plein écran replié : peu de boutons sur la première ligne, le reste
+ * sur la seconde. L'échelle est à droite de la première ligne.
+ */
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) {
+	.map-wrapper .fullscreen-selector.fullscreen-selector--collapsed {
+		left: 6px !important;
+		right: auto !important;
+		bottom: 3.4rem !important;
+		width: max-content !important;
+		max-width: calc(100% - 12px) !important;
+		z-index: 1200;
+		pointer-events: none;
+	}
+
+	.map-wrapper.map-has-blend-dock .fullscreen-selector.fullscreen-selector--collapsed {
+		bottom: calc(6px + 2.25rem + 8px) !important;
+	}
+
+	.map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .fullscreen-selector-collapsed-actions {
+		flex-direction: column;
+		align-items: flex-start;
+		width: max-content;
+		max-width: 100%;
+		pointer-events: none;
+	}
+
+	.map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .fullscreen-selector-collapsed-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.35rem;
+		max-width: 100%;
+		pointer-events: none;
+	}
+
+	.map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .fullscreen-selector-collapsed-row > * {
+		pointer-events: auto;
+	}
+
+	/* À droite de la première ligne, au-dessus de la rangée la plus longue. */
+	.trace-viewer-body.fullscreen .map-wrapper:has(.fullscreen-selector--collapsed) .tv-map-corner {
+		bottom: calc(3.4rem + 2.5rem + 0.35rem);
+	}
+
+	.trace-viewer-body.fullscreen .map-wrapper.map-has-blend-dock:has(.fullscreen-selector--collapsed) .tv-map-corner {
+		bottom: calc(6px + 2.25rem + 8px + 2.5rem + 0.35rem);
+	}
+}
+
 .trace-viewer-orient-dock {
 	position: absolute;
 	left: 10px;

@@ -19,8 +19,15 @@ import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
+import uk.me.g4dpz.satellite.GroundStationPosition;
+import uk.me.g4dpz.satellite.SatPos;
+import uk.me.g4dpz.satellite.Satellite;
+import uk.me.g4dpz.satellite.SatelliteFactory;
+import uk.me.g4dpz.satellite.TLE;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Date;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -134,6 +141,7 @@ public class GlobeProxyService {
     private static final String CDN_SPACE_ISS_PASSES_JSON = "https://iss.cdnspace.ca/api/passes";
 
     /** NORAD 25544 = ISS ; JSON with {@code latitude} / {@code longitude} (degrees). */
+    private static final int ISS_NORAD_ID = 25544;
     private static final String WHERE_THE_ISS_AT_ISS_JSON = "https://api.wheretheiss.at/v1/satellites/25544";
 
     /** ISS ground-track forecast (SGP4 via WhereTheISS.at), up to 10 timestamps per request. */
@@ -233,6 +241,19 @@ public class GlobeProxyService {
             "https://raw.githubusercontent.com/satvisorcom/satvisor-data/master/celestrak/tle/starlink.tle";
 
     private static final long ISS_NOW_MEMORY_CACHE_MS = 3_000L;
+    /** Last good sample if every live source and the TLE propagator fail. */
+    private static final long ISS_NOW_STALE_MAX_MS = 30 * 60_000L;
+    /**
+     * WhereTheISS.at and Open Notify often black-hole TCP from this host.
+     * One timeout skips both JSON feeds so a globe refresh is not a 20 s stall.
+     */
+    private static final long ISS_JSON_CIRCUIT_MS = 10 * 60_000L;
+    /** GM (km³/s²) for a circular-orbit speed when the propagator has no velocity vector. */
+    private static final double EARTH_MU_KM3_S2 = 398600.4418;
+    private static final double EARTH_RADIUS_KM = 6378.137;
+    /** Observer is unused for the sub-satellite point; lat/lon come from the ECI state. */
+    private static final GroundStationPosition ISS_PROPAGATION_OBSERVER =
+            new GroundStationPosition(0.0, 0.0, 0.0);
     private static final long SAT_TLE_MEMORY_CACHE_MS = 3_600_000L; // 1 h
     /** SGP4 stays usable for many hours; serve this if live TLE hosts fail. */
     private static final long SAT_TLE_STALE_MAX_MS = 24 * 3_600_000L;
@@ -256,6 +277,10 @@ public class GlobeProxyService {
     private final AtomicLong celestrakSkipUntilMs = new AtomicLong(0);
     private final AtomicBoolean celestrakAttemptInFlight = new AtomicBoolean(false);
     private final AtomicLong retlectorSkipUntilMs = new AtomicLong(0);
+    private final AtomicLong issJsonSkipUntilMs = new AtomicLong(0);
+    private final Object issNowLock = new Object();
+    /** Short timeouts: a dead ISS JSON host must not hold a Tomcat thread for the shared 10 s. */
+    private final RestTemplate issPositionRestTemplate = buildIssPositionRestTemplate();
     private final AtomicLong nasaBmngSkipUntilMs = new AtomicLong(0);
     /** Short connect timeout: a dead NASA host must not block a Tomcat thread for the shared 10 s. */
     private final RestTemplate nasaBmngRestTemplate = buildNasaBmngRestTemplate();
@@ -399,6 +424,13 @@ public class GlobeProxyService {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(3));
         factory.setReadTimeout(Duration.ofSeconds(25));
+        return new RestTemplate(factory);
+    }
+
+    private static RestTemplate buildIssPositionRestTemplate() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(3));
+        factory.setReadTimeout(Duration.ofSeconds(4));
         return new RestTemplate(factory);
     }
 
@@ -681,23 +713,34 @@ public class GlobeProxyService {
         if (cached != null && cached.isFresh(ISS_NOW_MEMORY_CACHE_MS)) {
             return cached.payload;
         }
+        synchronized (issNowLock) {
+            cached = issNowMemoryCache;
+            if (cached != null && cached.isFresh(ISS_NOW_MEMORY_CACHE_MS)) {
+                return cached.payload;
+            }
 
-        byte[] live = fetchOpenNotifyIssNowLive();
-        if (live != null) {
-            storeIssNowMemoryCache(live);
-            return live;
+            byte[] live = fetchOpenNotifyIssNowLive();
+            if (live != null) {
+                storeIssNowMemoryCache(live);
+                return live;
+            }
+
+            if (cached != null && cached.isFresh(ISS_NOW_STALE_MAX_MS)) {
+                log.info("Globe ISS: live feeds unavailable; serving stale in-memory sample.");
+                return cached.payload;
+            }
+
+            Optional<IssTraceService.IssTracePointView> latest = issTraceService.findLatestPoint();
+            if (latest.isPresent()) {
+                byte[] fromTrace = buildOpenNotifyIssNowJsonFromCoordinates(latest.get());
+                storeIssNowMemoryCache(fromTrace);
+                log.info("Globe ISS: live feeds unavailable; serving latest Mongo trace sample.");
+                return fromTrace;
+            }
+
+            log.warn("Globe ISS: all position sources failed (TLE, WhereTheISS.at, Open Notify, Mongo trace).");
+            throw new IllegalStateException("ISS position unavailable");
         }
-
-        Optional<IssTraceService.IssTracePointView> latest = issTraceService.findLatestPoint();
-        if (latest.isPresent()) {
-            byte[] fromTrace = buildOpenNotifyIssNowJsonFromCoordinates(latest.get());
-            storeIssNowMemoryCache(fromTrace);
-            log.info("Globe ISS: live feeds unavailable; serving latest Mongo trace sample.");
-            return fromTrace;
-        }
-
-        log.warn("Globe ISS: all position sources failed (WhereTheISS.at, Open Notify, Mongo trace).");
-        throw new IllegalStateException("ISS position unavailable");
     }
 
     private void storeIssNowMemoryCache(byte[] payload) {
@@ -998,53 +1041,211 @@ public class GlobeProxyService {
     }
 
     /**
-     * Live ISS position: WhereTheISS.at first (more reliable), then Open Notify.
-     * Failures are logged at debug only — callers fall back to Mongo trace samples.
+     * Live ISS position. SGP4 from the TLE proxy first: WhereTheISS.at and Open Notify
+     * often connect-time-out from this host. JSON feeds are the backup, then skipped
+     * for {@link #ISS_JSON_CIRCUIT_MS} after a host failure.
      */
     private byte[] fetchOpenNotifyIssNowLive() {
         try {
-            byte[] raw = fetchBytes(WHERE_THE_ISS_AT_ISS_JSON, MAX_BYTES_ISS_FEED, false);
+            return fetchIssNowFromTle();
+        } catch (Exception e) {
+            log.debug("Globe ISS: TLE propagation unavailable ({}).", e.getMessage());
+        }
+        if (System.currentTimeMillis() < issJsonSkipUntilMs.get()) {
+            return null;
+        }
+        try {
+            byte[] raw = fetchIssJson(WHERE_THE_ISS_AT_ISS_JSON);
             return mapWhereTheIssAtToOpenNotifyCompatibleJson(raw);
         } catch (Exception e) {
             log.debug("Globe ISS: wheretheiss.at unavailable ({}).", e.getMessage());
+            if (isUpstreamHostFailure(e)) {
+                openIssJsonCircuit(e);
+                return null;
+            }
         }
         try {
-            return fetchBytes(OPEN_NOTIFY_ISS_NOW_JSON, MAX_BYTES_ISS_FEED, false);
+            return fetchIssJson(OPEN_NOTIFY_ISS_NOW_JSON);
         } catch (Exception e) {
             log.debug("Globe ISS: Open Notify unavailable ({}).", e.getMessage());
+            if (isUpstreamHostFailure(e)) {
+                openIssJsonCircuit(e);
+            }
         }
         return null;
     }
 
+    private byte[] fetchIssJson(String url) {
+        return fetchBytes(issPositionRestTemplate, url, MAX_BYTES_ISS_FEED, false, UA, "*/*");
+    }
+
+    private void openIssJsonCircuit(Exception error) {
+        issJsonSkipUntilMs.set(System.currentTimeMillis() + ISS_JSON_CIRCUIT_MS);
+        log.warn(
+                "ISS JSON feeds unreachable ({}), skipping for {} min",
+                error.getMessage(),
+                ISS_JSON_CIRCUIT_MS / 60_000L);
+    }
+
+    /** Current ISS sub-point from NORAD 25544 TLE (ReTLEctor, then the other TLE mirrors). */
+    private byte[] fetchIssNowFromTle() {
+        Satellite satellite = issSatelliteFromTle();
+        SatPos pos = satellite.getPosition(ISS_PROPAGATION_OBSERVER, new Date());
+        double[] ll = geodeticDegrees(pos);
+        double altKm = ll[2];
+        double velKmh = circularVelocityKmh(altKm);
+        return buildOpenNotifyIssNowJson(ll[0], ll[1], altKm, velKmh, Instant.now().getEpochSecond());
+    }
+
+    private Satellite issSatelliteFromTle() {
+        byte[] raw = fetchSatelliteTle(ISS_NORAD_ID);
+        String text = new String(raw, StandardCharsets.UTF_8);
+        String name = "ISS (ZARYA)";
+        String line1 = null;
+        String line2 = null;
+        String previous = null;
+        for (String rawLine : text.split("\\R")) {
+            String line = rawLine.trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+            if (line.startsWith("1 ") && line2 == null) {
+                line1 = line;
+                if (previous != null && !previous.startsWith("1 ") && !previous.startsWith("2 ")) {
+                    name = previous;
+                }
+            } else if (line.startsWith("2 ") && line1 != null) {
+                line2 = line;
+                break;
+            }
+            previous = line;
+        }
+        if (line1 == null || line2 == null) {
+            throw new IllegalStateException("ISS TLE missing line 1/2");
+        }
+        return SatelliteFactory.createSatellite(new TLE(new String[]{name, line1, line2}));
+    }
+
+    /**
+     * {@code latitude}/{@code longitude} in degrees (east-positive, −180..180),
+     * {@code altitude} in kilometres. predict4java stores longitude as 0..2π east.
+     */
+    private static double[] geodeticDegrees(SatPos pos) {
+        double lat = Math.toDegrees(pos.getLatitude());
+        double lon = normalizeLongitudeDeg(Math.toDegrees(pos.getLongitude()));
+        double altKm = pos.getAltitude();
+        if (Double.isFinite(altKm) && altKm > 2000.0 && altKm < 2_000_000.0) {
+            altKm = altKm / 1000.0;
+        }
+        if (!Double.isFinite(lat) || !Double.isFinite(lon) || Math.abs(lat) > 90.0 || Math.abs(lon) > 180.0) {
+            throw new IllegalStateException("SGP4 produced invalid ISS coordinates: " + lat + ", " + lon);
+        }
+        if (!Double.isFinite(altKm) || altKm < 0.0 || altKm > 2000.0) {
+            altKm = Double.NaN;
+        }
+        return new double[]{lat, lon, altKm};
+    }
+
+    private static double normalizeLongitudeDeg(double lonDeg) {
+        double wrapped = lonDeg % 360.0;
+        if (wrapped < 0.0) {
+            wrapped += 360.0;
+        }
+        if (wrapped > 180.0) {
+            wrapped -= 360.0;
+        }
+        return wrapped;
+    }
+
+    private static double circularVelocityKmh(double altKm) {
+        double height = Double.isFinite(altKm) && altKm >= 0.0 ? altKm : 420.0;
+        double radius = EARTH_RADIUS_KM + height;
+        return Math.sqrt(EARTH_MU_KM3_S2 / radius) * 3600.0;
+    }
+
     private byte[] buildOpenNotifyIssNowJsonFromCoordinates(IssTraceService.IssTracePointView point) {
+        Instant at = point.recordedAt();
+        long timestamp = at != null ? at.getEpochSecond() : Instant.now().getEpochSecond();
+        return buildOpenNotifyIssNowJson(point.latitude(), point.longitude(), Double.NaN, Double.NaN, timestamp);
+    }
+
+    private byte[] buildOpenNotifyIssNowJson(
+            double lat, double lon, double altKm, double velKmh, long timestampSec) {
         try {
             ObjectNode out = objectMapper.createObjectNode();
             out.put("message", "success");
             ObjectNode pos = objectMapper.createObjectNode();
-            pos.put("latitude", String.format(Locale.US, "%.6f", point.latitude()));
-            pos.put("longitude", String.format(Locale.US, "%.6f", point.longitude()));
+            pos.put("latitude", String.format(Locale.US, "%.6f", lat));
+            pos.put("longitude", String.format(Locale.US, "%.6f", lon));
+            if (Double.isFinite(altKm) && altKm >= 0.0 && altKm <= 2000.0) {
+                pos.put("altitude_km", String.format(Locale.US, "%.2f", altKm));
+            }
+            if (Double.isFinite(velKmh) && velKmh >= 0.0 && velKmh <= 50000.0) {
+                pos.put("velocity_kmh", String.format(Locale.US, "%.1f", velKmh));
+            }
             out.set("iss_position", pos);
-            Instant at = point.recordedAt();
-            out.put("timestamp", at != null ? at.getEpochSecond() : Instant.now().getEpochSecond());
+            out.put("timestamp", timestampSec);
             return objectMapper.writeValueAsBytes(out);
         } catch (Exception e) {
-            throw new IllegalStateException("ISS trace fallback JSON failed: " + e.getMessage(), e);
+            throw new IllegalStateException("ISS position JSON failed: " + e.getMessage(), e);
         }
     }
 
     /**
      * Predicted ISS ground track from now through {@code minutesAhead}.
-     * Prefers WhereTheISS.at SGP4 positions; if that upstream is down (e.g. expired TLS),
-     * falls back to a spherical orbit approximation from the current live ISS position.
+     * Prefers SGP4 on the NORAD 25544 TLE. WhereTheISS.at is next, then a spherical approximation.
      */
     public byte[] fetchIssForecastPositions(int minutesAhead, int stepSec) {
         int minutes = Math.min(1440, Math.max(5, minutesAhead));
         int step = Math.min(600, Math.max(30, stepSec));
         try {
-            return fetchIssForecastFromWhereTheIssAt(minutes, step);
+            return fetchIssForecastFromTle(minutes, step);
         } catch (Exception e) {
-            log.warn("ISS forecast upstream unavailable ({}), using approximate track.", e.getMessage());
-            return buildApproximateIssForecast(minutes, step);
+            log.warn("ISS forecast TLE propagation unavailable ({}).", e.getMessage());
+        }
+        if (System.currentTimeMillis() >= issJsonSkipUntilMs.get()) {
+            try {
+                return fetchIssForecastFromWhereTheIssAt(minutes, step);
+            } catch (Exception e) {
+                if (isUpstreamHostFailure(e)) {
+                    openIssJsonCircuit(e);
+                }
+                log.warn("ISS forecast upstream unavailable ({}), using approximate track.", e.getMessage());
+            }
+        } else {
+            log.debug("ISS forecast: skipping WhereTheISS.at (JSON circuit open).");
+        }
+        return buildApproximateIssForecast(minutes, step);
+    }
+
+    /** Predicted ISS ground track from the same NORAD 25544 TLE used for the live marker. */
+    private byte[] fetchIssForecastFromTle(int minutes, int step) {
+        Satellite satellite = issSatelliteFromTle();
+        long nowSec = Instant.now().getEpochSecond();
+        int steps = Math.max(1, (minutes * 60) / step);
+        ArrayNode points = objectMapper.createArrayNode();
+        for (int i = 0; i <= steps; i++) {
+            long ts = nowSec + (long) i * step;
+            SatPos pos = satellite.getPosition(ISS_PROPAGATION_OBSERVER, Date.from(Instant.ofEpochSecond(ts)));
+            double[] ll = geodeticDegrees(pos);
+            ObjectNode pt = objectMapper.createObjectNode();
+            pt.put("latitude", ll[0]);
+            pt.put("longitude", ll[1]);
+            pt.put("timestamp", ts);
+            points.add(pt);
+        }
+        if (points.size() < 2) {
+            throw new IllegalStateException("SGP4 returned no usable ISS forecast points");
+        }
+        ObjectNode out = objectMapper.createObjectNode();
+        out.put("minutes", minutes);
+        out.put("stepSec", step);
+        out.put("approximate", false);
+        out.set("points", points);
+        try {
+            return objectMapper.writeValueAsBytes(out);
+        } catch (Exception e) {
+            throw new IllegalStateException("ISS TLE forecast JSON encode failed: " + e.getMessage(), e);
         }
     }
 
@@ -1072,7 +1273,7 @@ public class GlobeProxyService {
                 String url = WHERE_THE_ISS_AT_ISS_POSITIONS
                         + "?timestamps=" + tsParam
                         + "&units=kilometers";
-                byte[] raw = fetchBytes(url, MAX_BYTES_ISS_FEED, false);
+                byte[] raw = fetchBytes(issPositionRestTemplate, url, MAX_BYTES_ISS_FEED, false, UA, "*/*");
                 JsonNode arr = objectMapper.readTree(raw);
                 if (!arr.isArray()) {
                     throw new IllegalStateException("WhereTheISS.at positions response is not an array");

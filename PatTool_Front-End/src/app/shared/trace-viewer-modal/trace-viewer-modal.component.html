@@ -862,7 +862,7 @@
              class="fullscreen-selector"
              [class.fullscreen-selector--collapsed]="!isFullscreenOptionsExpanded">
           <div *ngIf="!isFullscreenOptionsExpanded" class="fullscreen-selector-collapsed-actions">
-            <ng-container *ngTemplateOutlet="placesListButton"></ng-container>
+            <div class="fullscreen-selector-collapsed-row">
             <button type="button"
                     class="btn btn-sm btn-outline-secondary fullscreen-selector-expand-btn tv-tip"
                     (click)="toggleFullscreenOptions()"
@@ -871,9 +871,12 @@
                     [attr.aria-expanded]="false">
               <i class="fa fa-sliders" aria-hidden="true"></i>
             </button>
+            </div>
+            <div class="fullscreen-selector-collapsed-row">
             <ng-container *ngIf="orientButtonsDocked">
               <ng-container *ngTemplateOutlet="mapOrientButtons"></ng-container>
             </ng-container>
+            <ng-container *ngTemplateOutlet="placesListButton"></ng-container>
             <ng-container *ngTemplateOutlet="elevationColorButton"></ng-container>
             <ng-container *ngTemplateOutlet="measureButton"></ng-container>
             <button type="button"
@@ -902,6 +905,7 @@
                      [attr.title]="'EVENTELEM.TRACK_BASEMAP_BLEND' | translate">
               <span aria-hidden="true">2</span>
             </label>
+            </div>
           </div>
           <ng-container *ngIf="isFullscreenOptionsExpanded">
             <div class="fullscreen-selector-header">
