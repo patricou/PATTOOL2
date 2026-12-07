@@ -317,6 +317,12 @@ export interface ReliefViewHooks {
 	onPhotoPin?: (imageUrl: string) => void;
 	/** Double-click on the ground, in latitude then longitude. */
 	onMapDoubleClick?: (lat: number, lng: number) => void;
+	/** Click on the ground. Return true to keep the click (no attraction popup). */
+	onMapClick?: (lat: number, lng: number) => boolean | void;
+	/** Pointer moving over the ground, in latitude then longitude. */
+	onMapPointer?: (lat: number, lng: number) => void;
+	/** Camera pan, zoom, tilt or rotation. */
+	onCamera?: () => void;
 }
 
 /** Geotagged photo pin, same look as the activity miniature. */
@@ -679,9 +685,15 @@ export class MaptoolkitTerrainView {
 			}
 			this.syncBlendCamera();
 			this.scheduleMarkerLayout();
+			this.hooks?.onCamera?.();
 		});
 		map.on('click', (event) => {
 			if (this.map !== map) {
+				return;
+			}
+			const lat = event.lngLat?.lat;
+			const lng = event.lngLat?.lng;
+			if (lat != null && lng != null && this.hooks?.onMapClick?.(lat, lng)) {
 				return;
 			}
 			this.hooks?.onAttraction?.(this.attractionAt(event.point, 10));
@@ -695,6 +707,11 @@ export class MaptoolkitTerrainView {
 		map.on('mousemove', (event) => {
 			if (this.map !== map) {
 				return;
+			}
+			const lat = event.lngLat?.lat;
+			const lng = event.lngLat?.lng;
+			if (lat != null && lng != null) {
+				this.hooks?.onMapPointer?.(lat, lng);
 			}
 			this.attractionHoverPoint = { x: event.point.x, y: event.point.y };
 			this.attractionHoverWaits = 0;
@@ -1500,6 +1517,31 @@ export class MaptoolkitTerrainView {
 				el.style.cursor = '';
 			}
 		};
+	}
+
+	/** Pixel position in the relief host, or null when the camera is not ready. */
+	project(lat: number, lng: number): { x: number; y: number } | null {
+		const map = this.map;
+		if (!map || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+			return null;
+		}
+		try {
+			const p = map.project([lng, lat]);
+			if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
+				return null;
+			}
+			return { x: p.x, y: p.y };
+		} catch {
+			return null;
+		}
+	}
+
+	/** Terrain altitude in meters, or null when the DEM has no value here. */
+	groundMeters(lat: number, lng: number): number | null {
+		if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+			return null;
+		}
+		return this.groundElevation(lng, lat);
 	}
 
 	/** Off while a double-click should inspect the point (address, weather, photos) instead of zooming. */

@@ -131,7 +131,7 @@ async function runDepth(
 	}
 	return {
 		image,
-		depth: normalizeDepth(raw.subarray(0, outW * outH), outW, outH),
+		depth: normalizeDepth(raw.subarray(0, outW * outH), outW, outH, imageLuma(image, outW, outH)),
 		width: outW,
 		height: outH
 	};
@@ -164,8 +164,11 @@ function floatDepth(data: ArrayBufferView): Float32Array {
 	throw new Error('depth');
 }
 
-/** Stretch the measured range, then soften the grid so the mesh does not flicker. */
-function normalizeDepth(raw: Float32Array, width: number, height: number): Float32Array {
+/**
+ * Stretch the measured range, then smooth inside each color region.
+ * A plain blur melts a thin flower into the grass and the mesh stretches it into bands.
+ */
+function normalizeDepth(raw: Float32Array, width: number, height: number, luma: Float32Array): Float32Array {
 	const sample: number[] = [];
 	const step = Math.max(1, Math.floor(raw.length / 4000));
 	for (let i = 0; i < raw.length; i += step) {
@@ -184,33 +187,74 @@ function normalizeDepth(raw: Float32Array, width: number, height: number): Float
 		const t = Number.isFinite(value) ? (value - lo) / span : 0.5;
 		out[i] = Math.min(1, Math.max(0, t));
 	}
-	return blurDepth(blurDepth(out, width, height), width, height);
+	return guidedSmooth(out, luma, width, height);
 }
 
-function blurDepth(source: Float32Array, width: number, height: number): Float32Array {
-	const out = new Float32Array(source.length);
-	for (let y = 0; y < height; y++) {
-		for (let x = 0; x < width; x++) {
-			let sum = 0;
-			let count = 0;
-			for (let dy = -1; dy <= 1; dy++) {
-				const yy = y + dy;
-				if (yy < 0 || yy >= height) {
-					continue;
-				}
-				for (let dx = -1; dx <= 1; dx++) {
-					const xx = x + dx;
-					if (xx < 0 || xx >= width) {
-						continue;
-					}
-					sum += source[yy * width + xx];
-					count++;
-				}
-			}
-			out[y * width + x] = sum / count;
-		}
+function imageLuma(image: HTMLImageElement, width: number, height: number): Float32Array {
+	const canvas = document.createElement('canvas');
+	canvas.width = width;
+	canvas.height = height;
+	const ctx = canvas.getContext('2d', { willReadFrequently: true });
+	const luma = new Float32Array(width * height);
+	if (!ctx) {
+		luma.fill(0.5);
+		return luma;
 	}
-	return out;
+	ctx.drawImage(image, 0, 0, width, height);
+	const pixels = ctx.getImageData(0, 0, width, height).data;
+	for (let i = 0, p = 0; i < pixels.length; i += 4, p++) {
+		luma[p] = (pixels[i] * 0.299 + pixels[i + 1] * 0.587 + pixels[i + 2] * 0.114) / 255;
+	}
+	return luma;
+}
+
+/**
+ * Flatten the model's patch stripes inside one surface, and keep the step
+ * where the photo changes color (roof against sky). Two wide passes: the
+ * network's patches are 14 px, so a radius of 2 left the shelves intact.
+ */
+function guidedSmooth(depth: Float32Array, luma: Float32Array, width: number, height: number): Float32Array {
+	const radius = 6;
+	const invColor = 1 / (2 * 0.04 * 0.04);
+	const invDepth = 1 / (2 * 0.28 * 0.28);
+	let current: Float32Array = depth;
+	let out: Float32Array = new Float32Array(depth.length);
+	for (let pass = 0; pass < 2; pass++) {
+		for (let y = 0; y < height; y++) {
+			const row = y * width;
+			for (let x = 0; x < width; x++) {
+				const i = row + x;
+				const d0 = current[i];
+				const l0 = luma[i] ?? 0.5;
+				let sum = 0;
+				let weight = 0;
+				const y0 = Math.max(0, y - radius);
+				const y1 = Math.min(height - 1, y + radius);
+				const x0 = Math.max(0, x - radius);
+				const x1 = Math.min(width - 1, x + radius);
+				for (let yy = y0; yy <= y1; yy++) {
+					const dy = yy - y;
+					const band = yy * width;
+					for (let xx = x0; xx <= x1; xx++) {
+						const dx = xx - x;
+						const j = band + xx;
+						const w = Math.exp(
+							-(dx * dx + dy * dy) * 0.1
+							- ((luma[j] ?? l0) - l0) ** 2 * invColor
+							- (current[j] - d0) ** 2 * invDepth
+						);
+						sum += current[j] * w;
+						weight += w;
+					}
+				}
+				out[i] = weight > 0 ? sum / weight : d0;
+			}
+		}
+		const swap = current;
+		current = out;
+		out = swap === depth ? new Float32Array(depth.length) : swap;
+	}
+	return current;
 }
 
 function isShapeError(error: unknown): boolean {

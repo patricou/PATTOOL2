@@ -168,8 +168,6 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
     private entriesReadyPaintToken = 0;
     /** Nombre d’activités + RDV attendus pour le fetch en cours (-1 = inconnu). */
     private pendingExpectedAgendaCount = -1;
-    /** Miniatures activité encore à charger avant de masquer le spinner. */
-    private pendingThumbIdsForPaint = new Set<string>();
     private gridLoadingOffTimer?: ReturnType<typeof setTimeout>;
     /** Libellés pour le rendu DOM natif des pastilles (évite le template Angular par événement). */
     calMongoEntryHint = '';
@@ -281,7 +279,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
         this.calendarOptions = this.buildCalendarOptions();
         this.calendarMobileUi = this.isCalendarMobileViewport();
         if (this.isAuthenticated()) {
-            this.calendarService.prewarmAuthHeaders();
+            this.calendarService.prefetchAround(this.focusDateFromQuery ?? new Date());
         }
         this.refreshCalendarEventUiStrings();
         this.loadFriendGroupsForCalendar();
@@ -330,12 +328,15 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
                 ];
             }
             const inList = (cc: string) => this.holidayCountries.some(c => c.key === cc);
+            const countryAtStart = this.holidayCountryCode;
             const finish = () => {
                 if (!inList(this.holidayCountryCode)) {
                     this.holidayCountryCode = 'FR';
                 }
                 this.cdr.markForCheck();
-                queueMicrotask(() => this.fullCalendar?.getApi()?.refetchEvents());
+                if (this.holidayCountryCode !== countryAtStart) {
+                    queueMicrotask(() => this.refetchPublicHolidaysOnly());
+                }
             };
 
             if (this.holidayCountryLockedFromStorage) {
@@ -381,7 +382,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
         } catch {
             /* ignore */
         }
-        this.fullCalendar?.getApi().refetchEvents();
+        this.refetchPublicHolidaysOnly();
     }
 
     onHolidayNamesModeChange(): void {
@@ -393,7 +394,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
         } catch {
             /* ignore */
         }
-        this.fullCalendar?.getApi().refetchEvents();
+        this.refetchPublicHolidaysOnly();
         this.cdr.markForCheck();
     }
 
@@ -1286,12 +1287,15 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
             /*
              * Deux sources : les entrées API s’affichent dès qu’elles arrivent (sans attendre Nager),
              * les jours fériés se superposent ensuite. + cache des fériés côté PublicHolidayService.
+             * Ids séparés pour recharger les fériés sans relancer activités et RDV.
              */
             eventContent: (arg: EventContentArg) => this.renderCalendarEventContent(arg),
             eventDidMount: (arg: EventMountArg) => this.onCalendarEventDidMount(arg),
             eventsSet: () => this.onCalendarEventsSet(),
             eventSources: [
-                (info, successCallback, failureCallback) => {
+                {
+                    id: 'pat-agenda-entries',
+                    events: (info, successCallback, failureCallback) => {
                     const fetchToken = this.onCalendarEntriesFetchStart();
                     this.calendarService.getEntries(info.start, info.end).subscribe({
                         next: entries => {
@@ -1302,7 +1306,6 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
                             this.applyThumbnailNeededIdsFromEntries(entries);
                             this.rebuildThumbEventIndex(entries);
                             this.pendingExpectedAgendaCount = entries.length;
-                            this.rebuildPendingThumbIdsForPaint(entries);
                             this.entriesReadyPaintToken = fetchToken;
                             successCallback(this.mapEntriesToEvents(entries));
                             this.scheduleActivityThumbnailLoads(entries);
@@ -1318,8 +1321,11 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
                             failureCallback(new Error('calendar entries'));
                         }
                     });
+                    }
                 },
-                (info, successCallback, _failureCallback) => {
+                {
+                    id: 'pat-public-holidays',
+                    events: (info, successCallback, _failureCallback) => {
                     const rawCc = (this.holidayCountryCode || 'FR').trim().toUpperCase();
                     const cc = /^[A-Z]{2}$/.test(rawCc) ? rawCc : 'FR';
                     this.holidaysForCalendarRange$(info.start, info.end).subscribe({
@@ -1332,6 +1338,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
                             this.cdr.markForCheck();
                         }
                     });
+                    }
                 }
             ],
             dayCellContent: (arg: DayCellContentArg) => this.formatDayCellContent(arg),
@@ -2223,8 +2230,6 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
             finalize(() => {
                 this.thumbnailLoadsInFlight.delete(fileId);
                 this.thumbnailLoadsActive = Math.max(0, this.thumbnailLoadsActive - 1);
-                this.pendingThumbIdsForPaint.delete(fileId);
-                this.tryCompleteCalendarEntriesPaint();
                 this.drainThumbnailLoadQueue();
             })
         ).subscribe(res => {
@@ -2276,7 +2281,6 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
         const token = ++this.pendingEntriesPaintToken;
         this.entriesReadyPaintToken = 0;
         this.pendingExpectedAgendaCount = -1;
-        this.pendingThumbIdsForPaint.clear();
         this.calendarGridLoading = true;
         this.cdr.markForCheck();
         return token;
@@ -2290,30 +2294,12 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
         this.pendingEntriesPaintToken = 0;
         this.entriesReadyPaintToken = 0;
         this.pendingExpectedAgendaCount = -1;
-        this.pendingThumbIdsForPaint.clear();
         this.calendarGridLoading = false;
         this.cdr.markForCheck();
     }
 
     private onCalendarEventsSet(): void {
         this.tryCompleteCalendarEntriesPaint();
-    }
-
-    private rebuildPendingThumbIdsForPaint(entries: CalendarEntry[]): void {
-        this.pendingThumbIdsForPaint.clear();
-        if (!this.isAuthenticated()) {
-            return;
-        }
-        for (const e of entries) {
-            if (e.kind !== 'ACTIVITY') {
-                continue;
-            }
-            const fileId = (e.thumbnailFileId || '').trim();
-            if (!fileId || this.thumbnailBlobUrls.has(fileId)) {
-                continue;
-            }
-            this.pendingThumbIdsForPaint.add(fileId);
-        }
     }
 
     private countAgendaEventsInStore(): number {
@@ -2328,8 +2314,8 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     /**
-     * Masque le spinner seulement quand toutes les activités + RDV sont dans FullCalendar
-     * et que les miniatures activité en attente sont chargées (ou absentes).
+     * Masque le spinner dès que les activités et RDV sont dans FullCalendar.
+     * Les miniatures se remplissent ensuite, sans bloquer l’affichage.
      */
     private tryCompleteCalendarEntriesPaint(): void {
         const token = this.pendingEntriesPaintToken;
@@ -2342,11 +2328,22 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
         if (this.countAgendaEventsInStore() !== this.pendingExpectedAgendaCount) {
             return;
         }
-        if (this.pendingThumbIdsForPaint.size > 0) {
-            return;
-        }
         this.pendingEntriesPaintToken = 0;
         this.scheduleGridLoadingOffAfterPaint();
+    }
+
+    /** Recharge uniquement les jours fériés, sans masquer ni recharger les RDV et activités. */
+    private refetchPublicHolidaysOnly(): void {
+        const api = this.fullCalendar?.getApi();
+        if (!api) {
+            return;
+        }
+        const source = api.getEventSourceById('pat-public-holidays');
+        if (source) {
+            source.refetch();
+            return;
+        }
+        api.refetchEvents();
     }
 
     private scheduleGridLoadingOffAfterPaint(): void {

@@ -1,10 +1,14 @@
 package com.pat.repo;
 
 import com.pat.repo.domain.Evenement;
+import com.pat.repo.domain.FileUploaded;
 import com.pat.repo.domain.Friend;
 import com.pat.repo.domain.FriendGroup;
+import com.pat.repo.domain.Member;
 import com.pat.service.AgendaSocialGraphCache;
 import com.pat.service.MemberSocialEdges;
+import com.pat.util.MemberReferenceIds;
+import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -112,23 +116,87 @@ public class EvenementsRepositoryImpl implements EvenementsRepositoryCustom {
 				Criteria.where("beginEventDate").lte(rangeEnd),
 				dateOverlap
 		));
-		// Agenda: keep the author ref (shown as the owner) and skip members, files, commentaries.
+		/*
+		 * BSON brut : mapper vers Evenement résoudrait le DBRef author et le DBRef
+		 * thumbnail.uploaderMember (un find membre par activité).
+		 */
 		query.fields()
 				.include("_id")
 				.include("evenementName")
 				.include("beginEventDate")
 				.include("endEventDate")
 				.include("comments")
-				.include("thumbnail")
-				.include("visibility")
-				.include("friendGroupId")
-				.include("friendGroupIds")
+				.include("thumbnail.fieldId")
 				.include("author");
-		List<Evenement> events = mongoTemplate.find(query, Evenement.class);
+		List<Document> docs = mongoTemplate.find(query, Document.class, "evenements");
+		List<Evenement> events = new ArrayList<>(docs.size());
+		for (Document doc : docs) {
+			Evenement ev = agendaEvenementFromDocument(doc);
+			if (ev != null) {
+				events.add(ev);
+			}
+		}
 		events.sort(Comparator
 				.comparing(Evenement::getBeginEventDate, Comparator.nullsLast(Comparator.naturalOrder()))
 				.thenComparing(e -> e.getEvenementName(), Comparator.nullsLast(String::compareToIgnoreCase)));
 		return events;
+	}
+
+	/** Activité agenda : champs affichés + id auteur, sans documents Member. */
+	private static Evenement agendaEvenementFromDocument(Document doc) {
+		if (doc == null) {
+			return null;
+		}
+		String id = scalarId(doc.get("_id"));
+		if (!StringUtils.hasText(id)) {
+			return null;
+		}
+		Evenement ev = new Evenement();
+		ev.setId(id);
+		Object name = doc.get("evenementName");
+		ev.setEvenementName(name == null ? null : name.toString());
+		ev.setBeginEventDate(asDate(doc.get("beginEventDate")));
+		ev.setEndEventDate(asDate(doc.get("endEventDate")));
+		Object comments = doc.get("comments");
+		ev.setComments(comments == null ? null : comments.toString());
+		Object thumb = doc.get("thumbnail");
+		if (thumb instanceof Document thumbDoc) {
+			Object fieldId = thumbDoc.get("fieldId");
+			if (fieldId != null && StringUtils.hasText(fieldId.toString())) {
+				FileUploaded file = new FileUploaded();
+				file.setFieldId(fieldId.toString().trim());
+				ev.setThumbnail(file);
+			}
+		}
+		String authorId = scalarId(doc.get("author"));
+		if (StringUtils.hasText(authorId)) {
+			Member author = new Member();
+			author.setId(authorId);
+			ev.setAuthor(author);
+		}
+		return ev;
+	}
+
+	private static Date asDate(Object raw) {
+		if (raw instanceof Date date) {
+			return date;
+		}
+		if (raw instanceof Number number) {
+			return new Date(number.longValue());
+		}
+		return null;
+	}
+
+	private static String scalarId(Object raw) {
+		String extracted = MemberReferenceIds.extractMemberId(raw);
+		if (StringUtils.hasText(extracted)) {
+			return extracted;
+		}
+		if (raw == null) {
+			return null;
+		}
+		String text = raw.toString().trim();
+		return text.isEmpty() ? null : text;
 	}
 
 	@Override
@@ -290,22 +358,33 @@ public class EvenementsRepositoryImpl implements EvenementsRepositoryCustom {
 				return null;
 			}
 			
-			// Build criteria: visibility="friends" AND author is in friend list
-			List<Criteria> friendAuthorCriteria = new ArrayList<>();
+			List<ObjectId> authorOids = new ArrayList<>();
+			List<String> authorPlain = new ArrayList<>();
 			for (String friendId : friendIds) {
-				try {
-					friendAuthorCriteria.add(Criteria.where("author.$id").is(new ObjectId(friendId)));
-				} catch (IllegalArgumentException ex) {
-					// Not an ObjectId, use string comparison
-					friendAuthorCriteria.add(Criteria.where("author.id").is(friendId));
+				if (ObjectId.isValid(friendId)) {
+					try {
+						authorOids.add(new ObjectId(friendId));
+						continue;
+					} catch (IllegalArgumentException ignored) {
+						// fall through to the string form
+					}
 				}
+				authorPlain.add(friendId);
 			}
-			
-			if (friendAuthorCriteria.isEmpty()) {
+			if (authorOids.isEmpty() && authorPlain.isEmpty()) {
 				return null;
 			}
-			
-			Criteria authorInFriends = new Criteria().orOperator(friendAuthorCriteria.toArray(new Criteria[0]));
+			Criteria authorInFriends;
+			if (!authorOids.isEmpty() && authorPlain.isEmpty()) {
+				authorInFriends = Criteria.where("author.$id").in(authorOids);
+			} else if (authorOids.isEmpty()) {
+				authorInFriends = Criteria.where("author.id").in(authorPlain);
+			} else {
+				authorInFriends = new Criteria().orOperator(
+						Criteria.where("author.$id").in(authorOids),
+						Criteria.where("author.id").in(authorPlain)
+				);
+			}
 			return new Criteria().andOperator(
 				Criteria.where("visibility").is("friends"),
 				authorInFriends
@@ -335,22 +414,22 @@ public class EvenementsRepositoryImpl implements EvenementsRepositoryCustom {
 			// Align with CalendarAppointmentRepositoryImpl: legacy single-group / group-name visibility,
 			// plus visibility=friendGroups with friendGroupIds overlap (multi-group activities).
 			List<Criteria> legacyMatches = new ArrayList<>();
-			for (String groupId : groupIds) {
-				try {
-					legacyMatches.add(Criteria.where("friendGroupId").is(groupId));
-				} catch (Exception ex) {
-					// Skip invalid group ID
-				}
-			}
+			legacyMatches.add(Criteria.where("friendGroupId").in(groupIds));
+			List<String> groupNames = new ArrayList<>();
 			for (FriendGroup group : userFriendGroups) {
 				if (group.getName() != null && !group.getName().trim().isEmpty()) {
-					legacyMatches.add(Criteria.where("visibility").is(group.getName()));
+					groupNames.add(group.getName().trim());
 				}
+			}
+			if (!groupNames.isEmpty()) {
+				legacyMatches.add(Criteria.where("visibility").in(groupNames));
 			}
 			if (legacyMatches.isEmpty()) {
 				return null;
 			}
-			Criteria legacyMatch = new Criteria().orOperator(legacyMatches.toArray(new Criteria[0]));
+			Criteria legacyMatch = legacyMatches.size() == 1
+					? legacyMatches.get(0)
+					: new Criteria().orOperator(legacyMatches.toArray(new Criteria[0]));
 			Criteria legacyBranch = new Criteria().andOperator(
 				Criteria.where("visibility").nin("public", "private", "friends", "friendGroups"),
 				legacyMatch

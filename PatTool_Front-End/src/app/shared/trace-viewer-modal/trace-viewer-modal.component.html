@@ -28,8 +28,45 @@
       </div>
 
       <div class="map-wrapper"
-           [class.map-has-blend-dock]="showBasemapBlend && isFullscreen && isMobileViewport">
+           [class.map-has-blend-dock]="showBasemapBlend && isFullscreen && isMobileViewport"
+           [class.tv-measure-on]="measureActive">
         <div #mapContainer id="trace-viewer-map-container" class="map-container" aria-label="Track map"></div>
+        <svg #measureSvg class="tv-measure-svg" *ngIf="measureActive" aria-hidden="true">
+          <line class="tv-measure-line-halo" x1="0" y1="0" x2="0" y2="0" visibility="hidden"></line>
+          <line class="tv-measure-line" x1="0" y1="0" x2="0" y2="0" visibility="hidden"></line>
+          <circle class="tv-measure-dot tv-measure-dot-a" cx="0" cy="0" r="6" visibility="hidden"></circle>
+          <text class="tv-measure-tag tv-measure-tag-a" x="0" y="0" visibility="hidden">A</text>
+          <circle class="tv-measure-dot tv-measure-dot-b" cx="0" cy="0" r="6" visibility="hidden"></circle>
+          <text class="tv-measure-tag tv-measure-tag-b" x="0" y="0" visibility="hidden">B</text>
+          <text class="tv-measure-tag tv-measure-line-label" x="0" y="0" visibility="hidden"></text>
+        </svg>
+        <div class="tv-measure-card" *ngIf="measureActive" role="status" aria-live="polite">
+          <div class="tv-measure-head">
+            <strong>{{ 'EVENTELEM.TRACK_MEASURE' | translate }}</strong>
+            <button type="button" class="tv-measure-close" (click)="toggleMeasure()" [attr.aria-label]="'COMMUN.CLOSE' | translate">
+              <i class="fa fa-times" aria-hidden="true"></i>
+            </button>
+          </div>
+          <p class="tv-measure-hint">{{ measureHintKey | translate }}</p>
+          <div class="tv-measure-row">
+            <span>{{ 'EVENTELEM.TRACK_MEASURE_DISTANCE' | translate }}</span>
+            <strong>{{ measureDistanceLabel || '—' }}</strong>
+          </div>
+          <div class="tv-measure-row">
+            <span>{{ 'EVENTELEM.TRACK_MEASURE_DELTA' | translate }}</span>
+            <strong [class.tv-measure-up]="measureDeltaSign === 1" [class.tv-measure-down]="measureDeltaSign === -1">
+              {{ measureAltPending ? ('EVENTELEM.TRACK_MEASURE_ALT_PENDING' | translate) : (measureDeltaAltLabel || '—') }}
+            </strong>
+          </div>
+          <p class="tv-measure-alt-detail" *ngIf="measureAltDetail">{{ measureAltDetail }}</p>
+          <div class="tv-measure-row">
+            <span>{{ 'EVENTELEM.TRACK_MEASURE_ORIENTATION' | translate }}</span>
+            <strong>{{ measureBearingLabel || '—' }}</strong>
+          </div>
+          <button type="button" class="tv-measure-clear" *ngIf="measureStep > 0" (click)="clearMeasure()">
+            {{ 'EVENTELEM.TRACK_MEASURE_CLEAR' | translate }}
+          </button>
+        </div>
         <div class="trace-relief3d-host" [class.trace-relief3d-host--on]="relief3d" [attr.aria-hidden]="relief3d ? null : true"></div>
         <div class="tv-map-corner" *ngIf="mapScaleLabel || (isFullscreen && isMapReady && !isMobileViewport)">
           <ng-container *ngIf="isFullscreen">
@@ -282,14 +319,12 @@
               <i class="fa" [class.fa-cube]="!poiDepthPending" [class.fa-spinner]="poiDepthPending" [class.fa-spin]="poiDepthPending" aria-hidden="true"></i>
             </button>
             <button type="button"
-                    *ngIf="!poiDepthOn"
                     (click)="zoomPoiPhotoBy(1.35)"
                     [attr.aria-label]="'EVENTELEM.ZOOM_IN' | translate"
                     [attr.title]="'EVENTELEM.ZOOM_IN' | translate">
               <i class="fa fa-search-plus" aria-hidden="true"></i>
             </button>
             <button type="button"
-                    *ngIf="!poiDepthOn"
                     (click)="zoomPoiPhotoBy(1 / 1.35)"
                     [attr.aria-label]="'EVENTELEM.ZOOM_OUT' | translate"
                     [attr.title]="'EVENTELEM.ZOOM_OUT' | translate">
@@ -462,11 +497,13 @@
               <line x1="40" y1="40" x2="40" y2="18"></line>
               <circle cx="40" cy="18" r="2.4"></circle>
               <text x="40" y="12">X</text>
+              <text class="axis-cardinal" x="52" y="12">N</text>
             </g>
             <g data-axis="y">
               <line x1="40" y1="40" x2="20" y2="40"></line>
               <circle cx="20" cy="40" r="2.4"></circle>
               <text x="11" y="44">Y</text>
+              <text class="axis-cardinal" x="11" y="54">O</text>
             </g>
           </svg>
           <div class="trace-viewer-axis-mode" *ngIf="!relief3d">2D</div>
@@ -538,6 +575,22 @@
                   [attr.title]="'EVENTELEM.TRACK_PLACES_LIST_HINT' | translate"
                   [attr.aria-label]="'EVENTELEM.TRACK_PLACES_LIST' | translate">
             <i class="fa fa-list" aria-hidden="true"></i>
+          </button>
+        </ng-template>
+
+        <ng-template #measureButton>
+          <button type="button"
+                  class="btn btn-sm tv-tip"
+                  [class.btn-success]="measureActive"
+                  [class.btn-outline-secondary]="!measureActive"
+                  (click)="toggleMeasure()"
+                  [attr.aria-pressed]="measureActive"
+                  [attr.data-tv-tip]="'EVENTELEM.TRACK_MEASURE_HINT' | translate"
+                  [attr.aria-label]="'EVENTELEM.TRACK_MEASURE' | translate">
+            <svg class="tv-measure-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M1.6 11.2 10.4 2.4l3.2 3.2-8.8 8.8-3.2-3.2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+              <path d="M4.1 9.6 5.3 10.8M6.2 7.5 7.4 8.7M8.3 5.4 9.5 6.6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            </svg>
           </button>
         </ng-template>
 
@@ -822,6 +875,7 @@
               <ng-container *ngTemplateOutlet="mapOrientButtons"></ng-container>
             </ng-container>
             <ng-container *ngTemplateOutlet="elevationColorButton"></ng-container>
+            <ng-container *ngTemplateOutlet="measureButton"></ng-container>
             <button type="button"
                     class="btn btn-sm btn-outline-secondary tv-relief-altitude-btn tv-tip"
                     *ngIf="relief3dAvailable && relief3d && !reliefAltitudeAuto"
@@ -1114,6 +1168,7 @@
                   [attr.aria-pressed]="placeTargetActive">
             <i class="fa fa-map-marker" aria-hidden="true"></i>
           </button>
+          <ng-container *ngTemplateOutlet="measureButton"></ng-container>
           <button type="button"
                   class="btn btn-outline-secondary btn-sm tv-tip"
                   (click)="recenterOnTrack()"
@@ -1330,6 +1385,9 @@
                 [attr.aria-pressed]="placeTargetActive">
           <i class="fa fa-map-marker" aria-hidden="true"></i>
         </button>
+        <ng-container *ngIf="!isFullscreen">
+          <ng-container *ngTemplateOutlet="measureButton"></ng-container>
+        </ng-container>
         <button type="button"
                 class="btn btn-outline-secondary tv-tip"
                 *ngIf="!isFullscreen"

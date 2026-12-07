@@ -52,6 +52,9 @@ public class MongoIndexConfig {
             createIndexIfNotExists("beginEventDate", Sort.Direction.DESC, 
                 "Index on beginEventDate for efficient sorting");
 
+            createIndexIfNotExists("endEventDate", Sort.Direction.ASC,
+                "Index on endEventDate for agenda overlap (events still running in the visible range)");
+
             // 1b. Index on creationDate (alternative sort field)
             // Used for sorting events by creation date (DESC order)
             createIndexIfNotExists("creationDate", Sort.Direction.DESC, 
@@ -179,6 +182,8 @@ public class MongoIndexConfig {
             createAssistantConversationIndexes();
 
             createIssTracePointIndexes();
+
+            createCalendarAgendaIndexes();
         } catch (Exception e) {
             log.error("Error creating MongoDB indexes", e);
         }
@@ -213,6 +218,39 @@ public class MongoIndexConfig {
             log.debug("MongoDB indexes for iot_proxy_targets done");
         } catch (Exception e) {
             log.error("Error creating iot_proxy_targets MongoDB indexes", e);
+        }
+    }
+
+    /**
+     * Agenda month load: date overlap on appointments, and the id lookups that attach
+     * a to-do list or a note without scanning those collections.
+     */
+    private void createCalendarAgendaIndexes() {
+        try {
+            log.debug("Creating MongoDB indexes for calendar agenda");
+            createIndexIfNotExists("calendar_appointments", "startDate", Sort.Direction.ASC,
+                    "Agenda: appointments starting before the visible range end");
+            createIndexIfNotExists("calendar_appointments", "endDate", Sort.Direction.ASC,
+                    "Agenda: appointments ending after the visible range start");
+            createCompoundIndexIfNotExists("calendar_appointments",
+                    new String[]{"startDate", "endDate"},
+                    new Sort.Direction[]{Sort.Direction.ASC, Sort.Direction.ASC},
+                    "Agenda: appointment overlap");
+            createIndexIfNotExists("calendar_appointments", "ownerMemberId", Sort.Direction.ASC,
+                    "Agenda: appointments owned by a member");
+            createIndexIfNotExists("calendar_appointments", "visibility", Sort.Direction.ASC,
+                    "Agenda: public appointments");
+            createIndexIfNotExists("todo_lists", "evenementId", Sort.Direction.ASC,
+                    "Agenda: to-do list linked to an activity");
+            createIndexIfNotExists("todo_lists", "calendarAppointmentId", Sort.Direction.ASC,
+                    "Agenda: to-do list linked to an appointment");
+            createIndexIfNotExists("notes", "evenementId", Sort.Direction.ASC,
+                    "Agenda: note linked to an activity");
+            createIndexIfNotExists("notes", "calendarAppointmentId", Sort.Direction.ASC,
+                    "Agenda: note linked to an appointment");
+            log.debug("MongoDB indexes for calendar agenda done");
+        } catch (Exception e) {
+            log.error("Error creating calendar agenda MongoDB indexes", e);
         }
     }
 

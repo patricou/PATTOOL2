@@ -180,6 +180,70 @@ class WikiProxyServiceTest {
     }
 
     @Test
+    void mapilioKeepsItsOwnCdnPicture() {
+        String hash = "53616c7465645f5f949359ca3bafd5590d3fbbae8143479ace545e6ee695f7f4d233fcf46548676a1a030af87ea25e38";
+        assertEquals(
+                "https://cdn.mapilio.com/im/" + hash + "/vges71708856404.jpeg/1080",
+                WikiProxyService.mapilioImageUrl(hash, "vges71708856404.jpeg", false));
+        assertEquals(
+                "https://cdn.mapilio.com/im/" + hash + "/vges71708856404.jpeg/2080",
+                WikiProxyService.mapilioImageUrl(hash, "vges71708856404.jpeg", true));
+        assertEquals("", WikiProxyService.mapilioImageUrl("../secret", "a.jpeg", false));
+        assertEquals("", WikiProxyService.mapilioImageUrl(hash, "../a.jpeg", false));
+        assertEquals("", WikiProxyService.mapilioImageUrl(hash, "notes.pdf", false));
+        assertEquals(
+                "https://mapilio.com/app?lat=41.002103&lng=28.970279&zoom=17&pId=6020963",
+                WikiProxyService.mapilioPageUrl(41.002103, 28.970279, "6020963"));
+        assertEquals("", WikiProxyService.mapilioPageUrl(41.0, 29.0, "abc"));
+        assertTrue(WikiProxyService.mapilioPano("8000x4000", 90));
+        assertTrue(WikiProxyService.mapilioPano("4000x3000", 360));
+        assertFalse(WikiProxyService.mapilioPano("4000x2252", 90.2));
+    }
+
+    @Test
+    void orthophotoUsesTheSurveyThatCoversThePoint() {
+        assertEquals(List.of("ign"), WikiProxyService.orthoProviders(46.430914, 5.346318));
+        assertEquals(List.of("swisstopo", "ign"), WikiProxyService.orthoProviders(46.2044, 6.1432));
+        assertEquals(List.of("pnoa"), WikiProxyService.orthoProviders(40.4168, -3.7038));
+        assertEquals(List.of("ign", "pnoa"), WikiProxyService.orthoProviders(42.60, 1.00));
+        assertTrue(WikiProxyService.orthoProviders(40.748, -73.986).isEmpty());
+
+        String ign = WikiProxyService.orthoImageUrl("ign", 46.430914, 5.346318, 75);
+        assertTrue(ign.startsWith("https://data.geopf.fr/wms-r/wms?"));
+        assertTrue(ign.contains("LAYERS=ORTHOIMAGERY.ORTHOPHOTOS"));
+        assertTrue(ign.contains("WIDTH=960"));
+        assertTrue(ign.contains("HEIGHT=720"));
+        int bbox = ign.indexOf("BBOX=") + 5;
+        String[] edges = ign.substring(bbox, ign.indexOf('&', bbox)).split(",");
+        double south = Double.parseDouble(edges[0]);
+        double west = Double.parseDouble(edges[1]);
+        double north = Double.parseDouble(edges[2]);
+        double east = Double.parseDouble(edges[3]);
+        assertTrue(south < 46.430914 && north > 46.430914);
+        assertTrue(west < 5.346318 && east > 5.346318);
+        assertTrue((north - south) * 111_320 < 200);
+        assertTrue(WikiProxyService.orthoPageUrl("ign", 46.430914, 5.346318)
+                .startsWith("https://www.geoportail.gouv.fr/carte?c=5.346318,46.430914"));
+        assertTrue(WikiProxyService.orthoImageUrl("swisstopo", 46.2, 6.14, 100)
+                .startsWith("https://wms.geo.admin.ch/"));
+        assertTrue(WikiProxyService.orthoImageUrl("pnoa", 40.4168, -3.7038, 100)
+                .contains("LAYERS=OI.OrthoimageCoverage"));
+        assertEquals("", WikiProxyService.orthoImageUrl("https://evil.example", 46.43, 5.34, 75));
+        assertEquals(70, WikiProxyService.orthoHalfMeters(50), 0.01);
+        assertEquals(220, WikiProxyService.orthoHalfMeters(1000), 0.01);
+
+        byte[] blank = new byte[] {(byte) 0xff, (byte) 0xd8, (byte) 0xff};
+        assertFalse(WikiProxyService.orthoJpeg(blank));
+        byte[] photo = new byte[20_000];
+        photo[0] = (byte) 0xff;
+        photo[1] = (byte) 0xd8;
+        photo[2] = (byte) 0xff;
+        assertTrue(WikiProxyService.orthoJpeg(photo));
+        photo[0] = (byte) 0x89;
+        assertFalse(WikiProxyService.orthoJpeg(photo));
+    }
+
+    @Test
     void kartaviewBuildsTheCdnUrlFromTheStoragePath() {
         assertEquals(
                 "https://cdn.kartaview.org/pr:sharp/aHR0cHM6Ly9zdG9yYWdlMTMub3BlbnN0cmVldGNhbS5vcmcvZmlsZXMvcGhvdG8vMjAyMC85LzE0L2x0aC8zMDE5NDc0XzAxYThlXzVmNWY4ZmEyYmE3Y2YuanBn",

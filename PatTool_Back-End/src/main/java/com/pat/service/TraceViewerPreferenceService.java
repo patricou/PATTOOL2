@@ -68,7 +68,9 @@ public class TraceViewerPreferenceService {
             "google",
             "mapillary",
             "panoramax",
-            "kartaview"
+            "kartaview",
+            "mapilio",
+            "ortho"
     );
 
     private final AppParameterService appParameterService;

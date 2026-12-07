@@ -50,6 +50,7 @@ public class CalendarAppointmentRepositoryImpl implements CalendarAppointmentRep
                 .include("visibility")
                 .include("friendGroupId")
                 .include("friendGroupIds")
+                .include("evenementId")
                 .include("createdAt");
         List<CalendarAppointment> list = mongoTemplate.find(query, CalendarAppointment.class);
         list.sort(Comparator
@@ -110,17 +111,9 @@ public class CalendarAppointmentRepositoryImpl implements CalendarAppointmentRep
             if (friendIds.isEmpty()) {
                 return null;
             }
-            List<Criteria> ownerCriteria = new ArrayList<>();
-            for (String friendId : friendIds) {
-                ownerCriteria.add(Criteria.where("ownerMemberId").is(friendId));
-            }
-            if (ownerCriteria.isEmpty()) {
-                return null;
-            }
-            Criteria ownerInFriends = new Criteria().orOperator(ownerCriteria.toArray(new Criteria[0]));
             return new Criteria().andOperator(
                     Criteria.where("visibility").is("friends"),
-                    ownerInFriends
+                    Criteria.where("ownerMemberId").in(friendIds)
             );
         } catch (Exception e) {
             return null;
@@ -143,18 +136,22 @@ public class CalendarAppointmentRepositoryImpl implements CalendarAppointmentRep
             }
 
             List<Criteria> legacyMatches = new ArrayList<>();
-            for (String groupId : groupIds) {
-                legacyMatches.add(Criteria.where("friendGroupId").is(groupId));
-            }
+            legacyMatches.add(Criteria.where("friendGroupId").in(groupIds));
+            List<String> groupNames = new ArrayList<>();
             for (FriendGroup group : userFriendGroups) {
                 if (group.getName() != null && !group.getName().trim().isEmpty()) {
-                    legacyMatches.add(Criteria.where("visibility").is(group.getName()));
+                    groupNames.add(group.getName().trim());
                 }
+            }
+            if (!groupNames.isEmpty()) {
+                legacyMatches.add(Criteria.where("visibility").in(groupNames));
             }
             if (legacyMatches.isEmpty()) {
                 return null;
             }
-            Criteria legacyMatch = new Criteria().orOperator(legacyMatches.toArray(new Criteria[0]));
+            Criteria legacyMatch = legacyMatches.size() == 1
+                    ? legacyMatches.get(0)
+                    : new Criteria().orOperator(legacyMatches.toArray(new Criteria[0]));
             Criteria legacyBranch = new Criteria().andOperator(
                     Criteria.where("visibility").nin("public", "private", "friends", "friendGroups"),
                     legacyMatch

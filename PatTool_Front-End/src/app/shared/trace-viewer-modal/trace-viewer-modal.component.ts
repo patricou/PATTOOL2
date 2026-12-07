@@ -324,6 +324,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.bindPhotoDepth(ref?.nativeElement, true);
 	}
 	@ViewChild('compassRoseDial', { static: false }) compassRoseDialRef?: ElementRef<SVGSVGElement>;
+	@ViewChild('measureSvg', { static: false }) measureSvg?: ElementRef<SVGSVGElement>;
 	@Output() closed = new EventEmitter<void>();
 	@Output() locationSelected = new EventEmitter<{ lat: number; lng: number; alt?: number | null }>();
 	@Output() pairSelected = new EventEmitter<{
@@ -564,6 +565,28 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private placeCoordsCache?: { input: string; point: { lat: number; lng: number; label: string } | null };
 	private readonly placeMetricsCache = new Map<string, { distance: string; bearing: number; cardinal: string }>();
 
+	/** Mesure entre deux clics : distance, dénivelé et orientation A → B. */
+	public measureActive = false;
+	public measureStep: 0 | 1 | 2 = 0;
+	public measureDistanceLabel = '';
+	public measureBearingLabel = '';
+	public measureDeltaAltLabel = '';
+	public measureAltDetail = '';
+	public measureAltPending = false;
+	public measureDeltaSign: -1 | 0 | 1 | null = null;
+	private measureA: { lat: number; lng: number } | null = null;
+	private measureB: { lat: number; lng: number } | null = null;
+	private measureHover: { lat: number; lng: number } | null = null;
+	private measureClickHandler?: (e: L.LeafletMouseEvent) => void;
+	private measureDblClickHandler?: (e: L.LeafletMouseEvent) => void;
+	private measureMoveHandler?: (e: L.LeafletMouseEvent) => void;
+	private measureCameraHandler?: () => void;
+	private measureZoomHeld = false;
+	private measureDblZoomWasEnabled = true;
+	private measureLastClickAt = 0;
+	private measureLastClick: { lat: number; lng: number } | null = null;
+	private measureAltGen = 0;
+
 	public get placeHasOrigin(): boolean {
 		return !!(this.deviceLocationLatLng ?? this.placeOrigin);
 	}
@@ -695,7 +718,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	/** Next and previous frames, already requested so the arrow does not wait on the network. */
 	private readonly poiFlatPreloads = new Map<string, HTMLImageElement>();
 	private readonly poiPanoBlobs = new Map<string, Promise<Blob>>();
-	public readonly poiPhotoSources = ['wikidata', 'wikipedia', 'commons', 'panoramio', 'camptocamp', 'inaturalist', 'openverse', 'unsplash', 'google', 'mapillary', 'panoramax', 'kartaview'] as const;
+	public readonly poiPhotoSources = ['wikidata', 'wikipedia', 'commons', 'panoramio', 'camptocamp', 'inaturalist', 'openverse', 'unsplash', 'google', 'mapillary', 'panoramax', 'kartaview', 'mapilio', 'ortho'] as const;
 	/** Sites the user turned off. Empty means every site is searched. */
 	private readonly disabledPoiPhotoSources = new Set<string>();
 	/** Photo search slider. 50 m is the short end, 1 km the far end. */
@@ -1323,6 +1346,10 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.placesListOpen = false;
 			return;
 		}
+		if (this.measureActive) {
+			this.stopMeasure();
+			return;
+		}
 		this.close();
 	}
 
@@ -1797,6 +1824,12 @@ export class TraceViewerModalComponent implements OnDestroy {
 			const wheelTarget = wheelEvent.target instanceof Element ? wheelEvent.target : null;
 			if (wheelTarget?.closest('.tv-poi-save')) {
 				wheelEvent.stopPropagation();
+				return;
+			}
+			if (this.poiDepthOn && wheelTarget?.closest('.tv-poi-photo-frame, .tv-poi-photo-full')) {
+				wheelEvent.preventDefault();
+				wheelEvent.stopPropagation();
+				this.ngZone.run(() => this.onPoiPhotoWheel(wheelEvent));
 				return;
 			}
 			if (wheelTarget?.closest('.tv-places-panel')) {
@@ -2564,6 +2597,403 @@ export class TraceViewerModalComponent implements OnDestroy {
 		const km = Math.floor(rounded / 1000);
 		const rest = rounded % 1000;
 		return rest === 0 ? `${km} km` : `${km} km ${rest} m`;
+	}
+
+	public get measureHintKey(): string {
+		if (this.measureStep === 1) {
+			return 'EVENTELEM.TRACK_MEASURE_PICK_B';
+		}
+		if (this.measureStep === 2) {
+			return 'EVENTELEM.TRACK_MEASURE_DONE';
+		}
+		return 'EVENTELEM.TRACK_MEASURE_PICK_A';
+	}
+
+	public toggleMeasure(): void {
+		if (this.selectionMode) {
+			return;
+		}
+		if (this.measureActive) {
+			this.stopMeasure();
+			return;
+		}
+		this.measureActive = true;
+		this.resetMeasureFigures();
+		this.ensureMeasureHandlers();
+		this.syncMeasureDoubleClickZoom();
+		this.syncReliefDoubleClickZoom();
+		this.cdr.markForCheck();
+	}
+
+	/** Recommence les deux points sans quitter l’outil. */
+	public clearMeasure(): void {
+		if (!this.measureActive) {
+			return;
+		}
+		this.resetMeasureFigures();
+		this.refreshMeasureGeometry();
+		this.cdr.markForCheck();
+	}
+
+	private stopMeasure(): void {
+		this.measureActive = false;
+		this.resetMeasureFigures();
+		this.syncMeasureDoubleClickZoom();
+		this.syncReliefDoubleClickZoom();
+		this.refreshMeasureGeometry();
+		this.cdr.markForCheck();
+	}
+
+	private resetMeasureFigures(): void {
+		this.measureA = null;
+		this.measureB = null;
+		this.measureHover = null;
+		this.measureStep = 0;
+		this.measureLastClickAt = 0;
+		this.measureLastClick = null;
+		this.measureDistanceLabel = '';
+		this.measureBearingLabel = '';
+		this.measureAltGen++;
+		this.measureAltPending = false;
+		this.measureDeltaAltLabel = '';
+		this.measureAltDetail = '';
+		this.measureDeltaSign = null;
+	}
+
+	private ensureMeasureHandlers(): void {
+		if (!this.map || this.measureClickHandler) {
+			return;
+		}
+		this.measureClickHandler = (e: L.LeafletMouseEvent) => {
+			if (!this.measureActive || this.relief3d || this.selectionMode) {
+				return;
+			}
+			L.DomEvent.stop(e);
+			this.placeMeasurePoint(e.latlng.lat, e.latlng.lng);
+		};
+		this.measureDblClickHandler = (e: L.LeafletMouseEvent) => {
+			if (!this.measureActive || this.relief3d) {
+				return;
+			}
+			L.DomEvent.stop(e);
+		};
+		this.measureMoveHandler = (e: L.LeafletMouseEvent) => {
+			if (this.relief3d) {
+				return;
+			}
+			this.previewMeasure(e.latlng.lat, e.latlng.lng);
+		};
+		this.measureCameraHandler = () => {
+			if (!this.measureActive || this.relief3d) {
+				return;
+			}
+			this.refreshMeasureGeometry();
+		};
+		this.map.on('click', this.measureClickHandler);
+		this.map.on('dblclick', this.measureDblClickHandler);
+		this.map.on('mousemove', this.measureMoveHandler);
+		this.map.on('move', this.measureCameraHandler);
+		this.map.on('zoom', this.measureCameraHandler);
+		this.map.on('rotate' as any, this.measureCameraHandler);
+	}
+
+	private releaseMeasureHandlers(): void {
+		if (this.map && this.measureClickHandler) {
+			this.map.off('click', this.measureClickHandler);
+			if (this.measureDblClickHandler) {
+				this.map.off('dblclick', this.measureDblClickHandler);
+			}
+			if (this.measureMoveHandler) {
+				this.map.off('mousemove', this.measureMoveHandler);
+			}
+			if (this.measureCameraHandler) {
+				this.map.off('move', this.measureCameraHandler);
+				this.map.off('zoom', this.measureCameraHandler);
+				this.map.off('rotate' as any, this.measureCameraHandler);
+			}
+			if (this.measureZoomHeld && this.measureDblZoomWasEnabled) {
+				this.map.doubleClickZoom.enable();
+			}
+		}
+		this.measureClickHandler = undefined;
+		this.measureDblClickHandler = undefined;
+		this.measureMoveHandler = undefined;
+		this.measureCameraHandler = undefined;
+		this.measureZoomHeld = false;
+	}
+
+	private syncMeasureDoubleClickZoom(): void {
+		const map = this.map;
+		if (!map) {
+			return;
+		}
+		if (this.measureActive) {
+			if (!this.measureZoomHeld) {
+				this.measureDblZoomWasEnabled = map.doubleClickZoom.enabled();
+				this.measureZoomHeld = true;
+			}
+			map.doubleClickZoom.disable();
+			return;
+		}
+		if (this.measureZoomHeld) {
+			if (this.measureDblZoomWasEnabled) {
+				map.doubleClickZoom.enable();
+			}
+			this.measureZoomHeld = false;
+		}
+	}
+
+	private placeMeasurePoint(lat: number, lng: number): void {
+		if (!this.measureActive || this.selectionMode || !isValidGeoCoordinate(lat, lng)) {
+			return;
+		}
+		const now = Date.now();
+		const prev = this.measureLastClick;
+		const rapid = prev != null && now - this.measureLastClickAt < 350;
+		this.measureLastClickAt = now;
+		this.measureLastClick = { lat, lng };
+		if (rapid && prev && this.sameScreenSpot(prev, { lat, lng })) {
+			return;
+		}
+		if (this.measureStep !== 1 || !this.measureA) {
+			this.measureA = { lat, lng };
+			this.measureB = null;
+			this.measureHover = null;
+			this.measureStep = 1;
+			this.measureDistanceLabel = '';
+			this.measureBearingLabel = '';
+			this.measureAltGen++;
+			this.measureAltPending = false;
+			this.measureDeltaAltLabel = '';
+			this.measureAltDetail = '';
+			this.measureDeltaSign = null;
+		} else {
+			this.measureB = { lat, lng };
+			this.measureHover = null;
+			this.measureStep = 2;
+			this.writeMeasureReadout(this.measureA, this.measureB);
+			this.loadMeasureAltitudes();
+		}
+		this.refreshMeasureGeometry();
+		this.cdr.markForCheck();
+	}
+
+	private previewMeasure(lat: number, lng: number): void {
+		if (!this.measureActive || this.measureStep !== 1 || !this.measureA || !isValidGeoCoordinate(lat, lng)) {
+			return;
+		}
+		this.measureHover = { lat, lng };
+		const pair = this.formatMeasurePair(this.measureA, this.measureHover);
+		const changed = pair.distance !== this.measureDistanceLabel || pair.bearing !== this.measureBearingLabel;
+		if (changed) {
+			this.measureDistanceLabel = pair.distance;
+			this.measureBearingLabel = pair.bearing;
+		}
+		this.refreshMeasureGeometry();
+		if (changed) {
+			this.ngZone.run(() => this.cdr.markForCheck());
+		}
+	}
+
+	private sameScreenSpot(
+		a: { lat: number; lng: number },
+		b: { lat: number; lng: number }
+	): boolean {
+		const pa = this.projectMeasure(a);
+		const pb = this.projectMeasure(b);
+		if (pa && pb) {
+			return Math.hypot(pa.x - pb.x, pa.y - pb.y) < 14;
+		}
+		return L.latLng(a.lat, a.lng).distanceTo(L.latLng(b.lat, b.lng)) < 8;
+	}
+
+	private formatMeasurePair(
+		from: { lat: number; lng: number },
+		to: { lat: number; lng: number }
+	): { distance: string; bearing: string } {
+		const meters = L.latLng(from.lat, from.lng).distanceTo(L.latLng(to.lat, to.lng));
+		const distance = this.formatDistanceKmM(meters) ?? '—';
+		const bearing = Math.round(this.bearingDeg(from.lat, from.lng, to.lat, to.lng)) % 360;
+		return { distance, bearing: `${bearing}° ${this.cardinalLabel(bearing)}` };
+	}
+
+	private writeMeasureReadout(
+		from: { lat: number; lng: number },
+		to: { lat: number; lng: number }
+	): void {
+		const pair = this.formatMeasurePair(from, to);
+		this.measureDistanceLabel = pair.distance;
+		this.measureBearingLabel = pair.bearing;
+	}
+
+	private loadMeasureAltitudes(): void {
+		const a = this.measureA;
+		const b = this.measureB;
+		if (!a || !b) {
+			return;
+		}
+		const gen = ++this.measureAltGen;
+		this.measureAltPending = true;
+		this.measureDeltaAltLabel = '';
+		this.measureAltDetail = '';
+		this.measureDeltaSign = null;
+		forkJoin({
+			a: this.apiService.getAllAltitudes(a.lat, a.lng, null).pipe(take(1), catchError(() => of(null))),
+			b: this.apiService.getAllAltitudes(b.lat, b.lng, null).pipe(take(1), catchError(() => of(null)))
+		}).pipe(takeUntil(this.destroy$)).subscribe((result) => {
+			if (gen !== this.measureAltGen) {
+				return;
+			}
+			this.deferWeatherUiUpdate(() => {
+				if (gen !== this.measureAltGen || !this.measureA || !this.measureB) {
+					return;
+				}
+				let altA = this.altitudeFromPayload(result.a);
+				let altB = this.altitudeFromPayload(result.b);
+				if (altA == null) {
+					altA = this.terrainView?.groundMeters(a.lat, a.lng) ?? null;
+				}
+				if (altB == null) {
+					altB = this.terrainView?.groundMeters(b.lat, b.lng) ?? null;
+				}
+				this.measureAltPending = false;
+				if (altA == null || altB == null) {
+					this.measureDeltaAltLabel = this.translate('EVENTELEM.TRACK_MEASURE_ALT_UNAVAILABLE');
+					this.measureDeltaSign = null;
+					this.measureAltDetail = '';
+					return;
+				}
+				const delta = Math.round(altB - altA);
+				this.measureDeltaSign = delta > 0 ? 1 : delta < 0 ? -1 : 0;
+				const sign = delta > 0 ? '+' : delta < 0 ? '−' : '';
+				this.measureDeltaAltLabel = `${sign}${Math.abs(delta)} m`;
+				this.measureAltDetail = `A ${Math.round(altA)} m → B ${Math.round(altB)} m`;
+			});
+		});
+	}
+
+	private altitudeFromPayload(response: unknown): number | null {
+		const altitudes = (response as { altitudes?: Array<{ altitude?: unknown }> } | null)?.altitudes;
+		const altitude = altitudes?.[0]?.altitude;
+		return typeof altitude === 'number' && Number.isFinite(altitude) ? altitude : null;
+	}
+
+	private projectMeasure(p: { lat: number; lng: number }): { x: number; y: number } | null {
+		if (this.relief3d && this.terrainView) {
+			return this.terrainView.project(p.lat, p.lng);
+		}
+		if (!this.map) {
+			return null;
+		}
+		const pt = this.map.latLngToContainerPoint([p.lat, p.lng]);
+		if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y)) {
+			return null;
+		}
+		return { x: pt.x, y: pt.y };
+	}
+
+	private refreshMeasureGeometry(): void {
+		const svg = this.measureSvg?.nativeElement;
+		if (!svg) {
+			return;
+		}
+		const halo = svg.querySelector('.tv-measure-line-halo') as SVGLineElement | null;
+		const line = svg.querySelector('.tv-measure-line') as SVGLineElement | null;
+		const dotA = svg.querySelector('.tv-measure-dot-a') as SVGCircleElement | null;
+		const dotB = svg.querySelector('.tv-measure-dot-b') as SVGCircleElement | null;
+		const tagA = svg.querySelector('.tv-measure-tag-a') as SVGTextElement | null;
+		const tagB = svg.querySelector('.tv-measure-tag-b') as SVGTextElement | null;
+		const label = svg.querySelector('.tv-measure-line-label') as SVGTextElement | null;
+		const hide = (el: SVGElement | null): void => {
+			el?.setAttribute('visibility', 'hidden');
+		};
+		const show = (el: SVGElement | null): void => {
+			el?.setAttribute('visibility', 'visible');
+		};
+		if (!this.measureActive || !this.measureA || !dotA || !line || !halo) {
+			hide(halo);
+			hide(line);
+			hide(dotA);
+			hide(dotB);
+			hide(tagA);
+			hide(tagB);
+			hide(label);
+			return;
+		}
+		const a = this.projectMeasure(this.measureA);
+		if (!a) {
+			hide(halo);
+			hide(line);
+			hide(dotA);
+			hide(dotB);
+			hide(tagA);
+			hide(tagB);
+			hide(label);
+			return;
+		}
+		show(dotA);
+		dotA.setAttribute('cx', a.x.toFixed(1));
+		dotA.setAttribute('cy', a.y.toFixed(1));
+		if (tagA) {
+			show(tagA);
+			tagA.setAttribute('x', (a.x + 10).toFixed(1));
+			tagA.setAttribute('y', (a.y - 10).toFixed(1));
+		}
+		const end = this.measureB ?? (this.measureStep === 1 ? this.measureHover : null);
+		if (!end) {
+			hide(halo);
+			hide(line);
+			hide(dotB);
+			hide(tagB);
+			hide(label);
+			return;
+		}
+		const b = this.projectMeasure(end);
+		if (!b) {
+			hide(halo);
+			hide(line);
+			hide(dotB);
+			hide(tagB);
+			hide(label);
+			return;
+		}
+		const x1 = a.x.toFixed(1);
+		const y1 = a.y.toFixed(1);
+		const x2 = b.x.toFixed(1);
+		const y2 = b.y.toFixed(1);
+		for (const seg of [halo, line]) {
+			show(seg);
+			seg.setAttribute('x1', x1);
+			seg.setAttribute('y1', y1);
+			seg.setAttribute('x2', x2);
+			seg.setAttribute('y2', y2);
+			if (this.measureB) {
+				seg.removeAttribute('stroke-dasharray');
+			} else {
+				seg.setAttribute('stroke-dasharray', '7 5');
+			}
+		}
+		if (dotB) {
+			show(dotB);
+			dotB.setAttribute('cx', x2);
+			dotB.setAttribute('cy', y2);
+		}
+		if (tagB) {
+			show(tagB);
+			tagB.setAttribute('x', (b.x + 10).toFixed(1));
+			tagB.setAttribute('y', (b.y - 10).toFixed(1));
+		}
+		if (!label) {
+			return;
+		}
+		if (!this.measureDistanceLabel) {
+			hide(label);
+			return;
+		}
+		show(label);
+		label.setAttribute('x', ((a.x + b.x) / 2).toFixed(1));
+		label.setAttribute('y', ((a.y + b.y) / 2 - 8).toFixed(1));
+		label.textContent = this.measureDistanceLabel;
 	}
 
 	/** Lit la position une fois pour afficher distance et angle avant toute action. */
@@ -5260,6 +5690,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.unregisterTraceMapWheelZoom();
 		this.unregisterTraceMapCtrlRotate();
 		if (this.map) {
+			if (this.measureActive) {
+				this.measureActive = false;
+				this.resetMeasureFigures();
+			}
+			this.releaseMeasureHandlers();
 			this.cleanupRightClickZoom();
 			this.cleanupLocationSelection();
 			this.cleanupMapMoveHandler();
@@ -6300,6 +6735,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			onReady: () => {
 				this.relief3dPending = false;
 				this.cdr.detectChanges();
+				this.refreshMeasureGeometry();
 				this.scheduleMapScale();
 				this.applySelectedBaseLayer();
 				// Only if the flat map is still on the GPS fix. A basemap change must keep the place on screen.
@@ -6325,6 +6761,19 @@ export class TraceViewerModalComponent implements OnDestroy {
 			},
 			onMapDoubleClick: (lat, lng) => {
 				this.ngZone.run(() => this.onReliefMapDoubleClick(lat, lng));
+			},
+			onMapClick: (lat, lng) => {
+				if (!this.measureActive || this.selectionMode) {
+					return false;
+				}
+				this.ngZone.run(() => this.placeMeasurePoint(lat, lng));
+				return true;
+			},
+			onMapPointer: (lat, lng) => this.previewMeasure(lat, lng),
+			onCamera: () => {
+				if (this.measureActive && this.relief3d) {
+					this.refreshMeasureGeometry();
+				}
 			}
 		});
 		this.terrainView.setAutoRecalibrateAltitude(this.reliefAltitudeAuto);
@@ -6358,11 +6807,15 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	private syncReliefDoubleClickZoom(): void {
-		this.terrainView?.setMapDoubleClickZoom(!this.reliefDoubleClickInspects());
+		this.terrainView?.setMapDoubleClickZoom(!this.measureActive && !this.reliefDoubleClickInspects());
 	}
 
 	/** Same point actions as the flat map. The relief canvas sits above Leaflet, so it must do this itself. */
 	private onReliefMapDoubleClick(lat: number, lng: number): void {
+		if (this.measureActive) {
+			this.placeMeasurePoint(lat, lng);
+			return;
+		}
 		if (this.selectionMode || !this.reliefDoubleClickInspects()) {
 			return;
 		}
@@ -6856,7 +7309,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 	/** A named photo of the place stays in front of a picture of the surroundings. */
 	private preferredPoiIndex(): number {
-		const order = ['wikidata', 'wikipedia', 'osm', 'commons', 'panoramio', 'camptocamp', 'flickr', 'openverse', 'unsplash', 'google', 'inaturalist', 'mapillary', 'panoramax', 'kartaview'];
+		const order = ['wikidata', 'wikipedia', 'osm', 'commons', 'panoramio', 'camptocamp', 'flickr', 'openverse', 'unsplash', 'google', 'inaturalist', 'mapillary', 'panoramax', 'kartaview', 'mapilio', 'ortho'];
 		let best = 0;
 		let bestRank = 1000;
 		this.poiGallery.forEach((photo, index) => {
@@ -7386,7 +7839,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (!url || !this.poiDepthAvailable()) {
 			return;
 		}
-		const cached = this.poiDepthCache.get(url);
+		const cached = this.poiDepthCache.get(`${url}\0v3`);
 		if (cached) {
 			this.showPoiDepth(cached);
 			return;
@@ -7490,13 +7943,14 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	private rememberPoiDepth(url: string, frame: PhotoDepthFrame): void {
-		if (this.poiDepthCache.get(url) === frame) {
-			this.poiDepthCache.delete(url);
-			this.poiDepthCache.set(url, frame);
+		const key = `${url}\0v3`;
+		if (this.poiDepthCache.get(key) === frame) {
+			this.poiDepthCache.delete(key);
+			this.poiDepthCache.set(key, frame);
 			return;
 		}
-		this.poiDepthCache.delete(url);
-		this.poiDepthCache.set(url, frame);
+		this.poiDepthCache.delete(key);
+		this.poiDepthCache.set(key, frame);
 		while (this.poiDepthCache.size > 3) {
 			const oldest = this.poiDepthCache.keys().next().value;
 			if (!oldest) {
@@ -7556,9 +8010,15 @@ export class TraceViewerModalComponent implements OnDestroy {
 		const view = new PhotoDepthView(canvas);
 		if (!view.supported) {
 			view.destroy();
-			this.poiDepthOn = false;
-			this.poiDepthError = true;
-			this.cdr.markForCheck();
+			const token = this.poiDepthToken;
+			queueMicrotask(() => {
+				if (token !== this.poiDepthToken) {
+					return;
+				}
+				this.poiDepthOn = false;
+				this.poiDepthError = true;
+				this.cdr.markForCheck();
+			});
 			return;
 		}
 		view.setFrame(frame);
@@ -7677,8 +8137,20 @@ export class TraceViewerModalComponent implements OnDestroy {
 		return `translate(${this.poiPhotoPanX}px, ${this.poiPhotoPanY}px) scale(${this.poiPhotoZoom})`;
 	}
 
+	private activePhotoDepth(): PhotoDepthView | null {
+		if (!this.poiDepthOn) {
+			return null;
+		}
+		return (this.poiPhotoFullscreen ? this.poiDepthFull : this.poiDepthCard) ?? this.poiDepthCard ?? this.poiDepthFull;
+	}
+
 	/** Molette sur la photo agrandie : zoom vers le curseur. Un 360° resserre le champ. */
 	public onPoiPhotoWheel(event: WheelEvent): void {
+		const depth = this.activePhotoDepth();
+		if (depth) {
+			depth.zoomByWheel(event);
+			return;
+		}
 		if (this.poiPanoActive()) {
 			const factor = wheelScaleFactor(normalizeWheelDeltaPixels(event));
 			this.setPoiPanoFov(this.currentPanoFov() / (factor || 1));
@@ -7699,6 +8171,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	public zoomPoiPhotoBy(factor: number): void {
+		const depth = this.activePhotoDepth();
+		if (depth) {
+			depth.zoomBy(factor);
+			return;
+		}
 		if (this.poiPanoActive()) {
 			this.setPoiPanoFov(this.currentPanoFov() / factor);
 			return;
@@ -8190,6 +8667,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.depthSpan = null;
 		}
 		this.syncPoiPhotoPins();
+		this.refreshMeasureGeometry();
 		this.cdr.markForCheck();
 	}
 
@@ -11050,7 +11528,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	/**
-	 * Repère bas-droite. X rouge = nord, Y vert = ouest, Z bleu = haut.
+	 * Repère haut-droite. X rouge = nord, Y vert = ouest, Z bleu = haut.
+	 * Le point cardinal suit X et Y. Z garde l’angle d’élévation : il est vertical.
 	 * Le cap MapLibre est la direction en haut de l’écran ; le pitch 0 regarde à la verticale.
 	 */
 	private updateAxisGizmo(zAngle = this.reliefZAngle): void {
@@ -11067,7 +11546,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 			gizmo.setAttribute('aria-label', `2D, ${heading}`);
 			return;
 		}
-		gizmo.setAttribute('aria-label', `X Y Z ${zAngle}°, ${heading}`);
+		const xCardinal = this.cardinalLabel(0);
+		const yCardinal = this.cardinalLabel(270);
+		gizmo.setAttribute('aria-label', `X ${xCardinal}, Y ${yCardinal}, Z ${zAngle}°, ${heading}`);
 		const svg = gizmo.querySelector('svg');
 		if (!svg) {
 			return;
@@ -11082,16 +11563,16 @@ export class TraceViewerModalComponent implements OnDestroy {
 		const cy = 40;
 		const len = 20;
 		const axes = [
-			{ id: 'x', e: 0, n: 1, u: 0 },
-			{ id: 'y', e: -1, n: 0, u: 0 },
-			{ id: 'z', e: 0, n: 0, u: 1 }
+			{ id: 'x', e: 0, n: 1, u: 0, azimuth: 0 },
+			{ id: 'y', e: -1, n: 0, u: 0, azimuth: 270 },
+			{ id: 'z', e: 0, n: 0, u: 1, azimuth: null as number | null }
 		].map((axis) => {
 			const right = axis.e * cosB - axis.n * sinB;
 			const forward = axis.e * sinB + axis.n * cosB;
 			const screenX = right;
 			const screenY = cosP * forward + sinP * axis.u;
 			const depth = cosP * axis.u - sinP * forward;
-			return { id: axis.id, screenX, screenY, depth };
+			return { id: axis.id, screenX, screenY, depth, azimuth: axis.azimuth };
 		}).sort((a, b) => a.depth - b.depth);
 		for (const axis of axes) {
 			const group = svg.querySelector(`[data-axis="${axis.id}"]`);
@@ -11101,7 +11582,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			svg.appendChild(group);
 			const line = group.querySelector('line');
 			const tip = group.querySelector('circle');
-			const label = group.querySelector('text:not(.axis-angle)');
+			const label = group.querySelector('text:not(.axis-angle):not(.axis-cardinal)');
 			const x2 = cx + axis.screenX * len;
 			const y2 = cy - axis.screenY * len;
 			const span = Math.hypot(axis.screenX, axis.screenY);
@@ -11123,9 +11604,49 @@ export class TraceViewerModalComponent implements OnDestroy {
 					angleLabel.setAttribute('x', (labelX + 7).toFixed(2));
 					angleLabel.setAttribute('y', labelY.toFixed(2));
 				}
+				const cardinal = group.querySelector('.axis-cardinal');
+				if (cardinal) {
+					if (axis.azimuth == null) {
+						cardinal.setAttribute('visibility', 'hidden');
+					} else {
+						cardinal.removeAttribute('visibility');
+						cardinal.textContent = this.cardinalLabel(axis.azimuth);
+						this.placeAxisCardinal(cardinal, labelX, labelY, axis.screenX, axis.screenY, span);
+					}
+				}
 			}
 			group.setAttribute('opacity', '1');
 		}
+	}
+
+	/** Place le point cardinal à côté de la lettre, hors du trait, en restant dans le repère. */
+	private placeAxisCardinal(
+		el: Element,
+		labelX: number,
+		labelY: number,
+		screenX: number,
+		screenY: number,
+		span: number
+	): void {
+		const gap = 11;
+		const min = 8;
+		const max = 72;
+		let x = labelX + gap;
+		let y = labelY;
+		if (span >= 0.22) {
+			const ox = -screenY / span;
+			const oy = screenX / span;
+			x = labelX + ox * gap;
+			y = labelY - oy * gap;
+			if (x < min || x > max || y < min || y > max) {
+				x = labelX - ox * gap;
+				y = labelY + oy * gap;
+			}
+		} else if (labelX + gap > max) {
+			x = labelX - gap;
+		}
+		el.setAttribute('x', Math.min(max, Math.max(min, x)).toFixed(2));
+		el.setAttribute('y', Math.min(max, Math.max(min, y)).toFixed(2));
 	}
 
 	private mapHeadingLabel(): string {
@@ -12174,7 +12695,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 		// Double-clic : marqueur + infos (simple clic ne place rien)
 		this.mapClickHandler = (e: L.LeafletMouseEvent) => {
-			if (this.selectionMode) {
+			if (this.selectionMode || this.measureActive) {
 				return;
 			}
 			L.DomEvent.stop(e);
@@ -12191,6 +12712,10 @@ export class TraceViewerModalComponent implements OnDestroy {
 		};
 
 		this.map.on('dblclick', this.mapClickHandler);
+		this.ensureMeasureHandlers();
+		if (this.measureActive) {
+			this.syncMeasureDoubleClickZoom();
+		}
 	}
 
 	/**

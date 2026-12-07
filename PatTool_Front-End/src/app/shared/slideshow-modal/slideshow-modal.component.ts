@@ -2880,7 +2880,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   public onWheelSlideshow(event: WheelEvent): void {
     if (this.depthView) {
       event.preventDefault();
-      this.depthView.zoomBy(wheelScaleFactor(normalizeWheelDeltaPixels(event)));
+      this.depthView.zoomByWheel(event);
       return;
     }
     if (this.showMapView || this.depthPending) {
@@ -4673,10 +4673,10 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
 
   private startPhotoDepth(url: string): void {
     this.depthRequestedUrl = url;
-    const cached = this.depthCache.get(url);
+    const cached = this.depthCache.get(this.depthKey(url));
     if (cached) {
-      this.depthCache.delete(url);
-      this.depthCache.set(url, cached);
+      this.depthCache.delete(this.depthKey(url));
+      this.depthCache.set(this.depthKey(url), cached);
       this.depthToken++;
       this.showPhotoDepth(cached);
       return;
@@ -4774,11 +4774,16 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     this.scheduleDepthAttach();
   }
 
+  private depthKey(url: string): string {
+    return `${url}\0v3`;
+  }
+
   private rememberDepth(url: string, frame: PhotoDepthFrame): void {
-    if (this.depthCache.has(url)) {
-      this.depthCache.delete(url);
+    const key = this.depthKey(url);
+    if (this.depthCache.has(key)) {
+      this.depthCache.delete(key);
     }
-    this.depthCache.set(url, frame);
+    this.depthCache.set(key, frame);
     while (this.depthCache.size > 8) {
       const oldest = this.depthCache.keys().next().value as string | undefined;
       if (!oldest) {

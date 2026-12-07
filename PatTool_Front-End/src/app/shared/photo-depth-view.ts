@@ -16,11 +16,17 @@ export class PhotoDepthView {
 	private vertices: WebGLBuffer | null = null;
 	private indices: WebGLBuffer | null = null;
 	private indexCount = 0;
+	private indexType: number = 0x1403;
 	private uvLoc = -1;
 	private nearLoc = -1;
 	private yaw = 0;
 	private pitch = 0;
 	private zoom = 1;
+	private panX = 0;
+	private panY = 0;
+	private orbiting = false;
+	private pinchX = 0;
+	private pinchY = 0;
 	private frame: PhotoDepthFrame | null = null;
 	private imageAspect = 1;
 	private destroyed = false;
@@ -34,11 +40,8 @@ export class PhotoDepthView {
 	private readonly onDown = (event: PointerEvent) => this.pointerDown(event);
 	private readonly onMove = (event: PointerEvent) => this.pointerMove(event);
 	private readonly onUp = (event: PointerEvent) => this.pointerUp(event);
-	private readonly onWheel = (event: WheelEvent) => {
-		event.preventDefault();
-		event.stopPropagation();
-		this.zoomBy(wheelScaleFactor(normalizeWheelDeltaPixels(event)));
-	};
+	private readonly onWheel = (event: WheelEvent) => this.zoomByWheel(event);
+	private readonly onMenu = (event: Event) => event.preventDefault();
 
 	constructor(canvas: HTMLCanvasElement) {
 		this.canvas = canvas;
@@ -61,6 +64,7 @@ export class PhotoDepthView {
 		canvas.addEventListener('pointerup', this.onUp);
 		canvas.addEventListener('pointercancel', this.onUp);
 		canvas.addEventListener('wheel', this.onWheel, { passive: false });
+		canvas.addEventListener('contextmenu', this.onMenu);
 		this.resize();
 	}
 
@@ -75,16 +79,30 @@ export class PhotoDepthView {
 	}
 
 	/** 1 = photo entière. Au-dessus, on se rapproche du relief. */
-	setZoom(zoom: number): void {
-		this.zoom = clamp(zoom, 1, 6);
-		this.draw();
+	get zoomLevel(): number {
+		return this.zoom;
 	}
 
-	zoomBy(factor: number): void {
+	setZoom(zoom: number): void {
+		this.zoomAround(zoom, null);
+	}
+
+	/** Zoom vers le point écran. Sans point, le cadre actuel reste au centre. */
+	zoomBy(factor: number, clientX?: number, clientY?: number): void {
 		if (!Number.isFinite(factor) || factor <= 0) {
 			return;
 		}
-		this.setZoom(this.zoom * factor);
+		const point =
+			clientX != null && clientY != null && Number.isFinite(clientX) && Number.isFinite(clientY)
+				? { x: clientX, y: clientY }
+				: null;
+		this.zoomAround(this.zoom * factor, point);
+	}
+
+	zoomByWheel(event: WheelEvent): void {
+		event.preventDefault();
+		event.stopPropagation();
+		this.zoomBy(wheelScaleFactor(normalizeWheelDeltaPixels(event), 60, 1.22), event.clientX, event.clientY);
 	}
 
 	setFrame(frame: PhotoDepthFrame): void {
@@ -113,6 +131,7 @@ export class PhotoDepthView {
 		this.canvas.removeEventListener('pointerup', this.onUp);
 		this.canvas.removeEventListener('pointercancel', this.onUp);
 		this.canvas.removeEventListener('wheel', this.onWheel);
+		this.canvas.removeEventListener('contextmenu', this.onMenu);
 		const gl = this.gl;
 		if (gl) {
 			if (this.texture) {
@@ -138,17 +157,23 @@ export class PhotoDepthView {
 	}
 
 	private pointerDown(event: PointerEvent): void {
-		if (event.button !== 0) {
+		if (event.button !== 0 && event.button !== 1 && event.button !== 2) {
 			return;
 		}
 		this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-		this.dragging = this.pointers.size === 1;
 		this.moved = 0;
 		this.lastX = event.clientX;
 		this.lastY = event.clientY;
-		if (this.pointers.size === 2) {
+		if (this.pointers.size >= 2) {
 			this.dragging = false;
+			this.orbiting = false;
 			this.pinchDist = this.pointerSpan();
+			const mid = this.pointerMid();
+			this.pinchX = mid.x;
+			this.pinchY = mid.y;
+		} else {
+			this.dragging = true;
+			this.orbiting = event.button === 0 && !event.shiftKey;
 		}
 		this.canvas.setPointerCapture?.(event.pointerId);
 		event.preventDefault();
@@ -162,10 +187,14 @@ export class PhotoDepthView {
 		this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 		if (this.pointers.size >= 2) {
 			const span = this.pointerSpan();
+			const mid = this.pointerMid();
 			if (this.pinchDist > 0 && span > 0) {
-				this.zoomBy(span / this.pinchDist);
+				this.panByPixels(mid.x - this.pinchX, mid.y - this.pinchY);
+				this.zoomBy(span / this.pinchDist, mid.x, mid.y);
 			}
 			this.pinchDist = span;
+			this.pinchX = mid.x;
+			this.pinchY = mid.y;
 			event.preventDefault();
 			event.stopPropagation();
 			return;
@@ -178,10 +207,14 @@ export class PhotoDepthView {
 		this.lastX = event.clientX;
 		this.lastY = event.clientY;
 		this.moved += Math.abs(dx) + Math.abs(dy);
-		this.yaw = clamp(this.yaw + dx * 0.005, -0.55, 0.55);
-		this.pitch = clamp(this.pitch - dy * 0.005, -0.34, 0.34);
-		this.draw();
-		this.onLook?.(this.yaw, this.pitch);
+		if (this.orbiting) {
+			this.yaw = clamp(this.yaw + dx * 0.005, -0.55, 0.55);
+			this.pitch = clamp(this.pitch + dy * 0.005, -0.34, 0.34);
+			this.draw();
+			this.onLook?.(this.yaw, this.pitch);
+		} else {
+			this.panByPixels(dx, dy);
+		}
 		event.preventDefault();
 		event.stopPropagation();
 	}
@@ -215,6 +248,72 @@ export class PhotoDepthView {
 			return 0;
 		}
 		return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+	}
+
+	private pointerMid(): { x: number; y: number } {
+		const points = [...this.pointers.values()];
+		if (points.length < 2) {
+			return { x: this.lastX, y: this.lastY };
+		}
+		return { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 };
+	}
+
+	private clientToNdc(clientX: number, clientY: number): { x: number; y: number } {
+		const rect = this.canvas.getBoundingClientRect();
+		const width = Math.max(1, rect.width);
+		const height = Math.max(1, rect.height);
+		return {
+			x: ((clientX - rect.left) / width) * 2 - 1,
+			y: 1 - ((clientY - rect.top) / height) * 2,
+		};
+	}
+
+	/** Demi-étendue NDC de la photo à zoom 1, même projection que le shader. */
+	private photoExtent(): { ex: number; ey: number } {
+		const canvasAspect = this.canvas.width / Math.max(1, this.canvas.height);
+		const plane = fittedPlane(this.imageAspect, canvasAspect);
+		const focal = 1 / Math.tan(0.62 * 0.5);
+		const fitted = Math.max((focal * plane.w * 0.5) / canvasAspect, focal * plane.h * 0.5);
+		const cam = fitted / 0.86;
+		return {
+			ex: (focal * plane.w * 0.5) / canvasAspect / cam,
+			ey: (focal * plane.h * 0.5) / cam,
+		};
+	}
+
+	private zoomAround(nextZoom: number, client: { x: number; y: number } | null): void {
+		const next = clamp(nextZoom, 1, 8);
+		if (next <= 1.001) {
+			this.zoom = 1;
+			this.panX = 0;
+			this.panY = 0;
+			this.draw();
+			return;
+		}
+		const cursor = client ? this.clientToNdc(client.x, client.y) : { x: 0, y: 0 };
+		const old = Math.max(this.zoom, 1);
+		const keep = next / old;
+		this.panX = cursor.x * (1 - keep) + this.panX * keep;
+		this.panY = cursor.y * (1 - keep) + this.panY * keep;
+		this.zoom = next;
+		this.clampPan();
+		this.draw();
+	}
+
+	private panByPixels(dx: number, dy: number): void {
+		const rect = this.canvas.getBoundingClientRect();
+		this.panX += (dx / Math.max(1, rect.width)) * 2;
+		this.panY -= (dy / Math.max(1, rect.height)) * 2;
+		this.clampPan();
+		this.draw();
+	}
+
+	private clampPan(): void {
+		const extent = this.photoExtent();
+		const maxX = Math.max(0, extent.ex * this.zoom - 1);
+		const maxY = Math.max(0, extent.ey * this.zoom - 1);
+		this.panX = clamp(this.panX, -maxX, maxX);
+		this.panY = clamp(this.panY, -maxY, maxY);
 	}
 
 	private resize(): void {
@@ -269,9 +368,9 @@ export class PhotoDepthView {
 	}
 
 	private uploadMesh(gl: WebGLRenderingContext, frame: PhotoDepthFrame): void {
-		const aspect = Math.max(0.2, this.imageAspect);
-		const cols = Math.max(8, Math.round(100 * Math.sqrt(aspect)));
-		const rows = Math.max(8, Math.round(100 / Math.sqrt(aspect)));
+		const grid = this.meshGrid(gl, frame);
+		const cols = grid.cols;
+		const rows = grid.rows;
 		const positions = new Float32Array((cols + 1) * (rows + 1) * 3);
 		let offset = 0;
 		for (let row = 0; row <= rows; row++) {
@@ -283,20 +382,27 @@ export class PhotoDepthView {
 				positions[offset++] = sampleDepth(frame.depth, frame.width, frame.height, u, v);
 			}
 		}
-		const index = new Uint16Array(cols * rows * 6);
+		const index = grid.uint32 ? new Uint32Array(cols * rows * 6) : new Uint16Array(cols * rows * 6);
+		this.indexType = grid.uint32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
 		let triangle = 0;
+		const stride = cols + 1;
+		const nearOf = (vertex: number): number => positions[vertex * 3 + 2];
 		for (let row = 0; row < rows; row++) {
 			for (let col = 0; col < cols; col++) {
-				const i00 = row * (cols + 1) + col;
+				const i00 = row * stride + col;
 				const i10 = i00 + 1;
-				const i01 = i00 + cols + 1;
+				const i01 = i00 + stride;
 				const i11 = i01 + 1;
-				index[triangle++] = i00;
-				index[triangle++] = i01;
-				index[triangle++] = i10;
-				index[triangle++] = i10;
-				index[triangle++] = i01;
-				index[triangle++] = i11;
+				if (depthSpan(nearOf(i00), nearOf(i10), nearOf(i01)) <= DEPTH_TEAR) {
+					index[triangle++] = i00;
+					index[triangle++] = i01;
+					index[triangle++] = i10;
+				}
+				if (depthSpan(nearOf(i10), nearOf(i01), nearOf(i11)) <= DEPTH_TEAR) {
+					index[triangle++] = i10;
+					index[triangle++] = i01;
+					index[triangle++] = i11;
+				}
 			}
 		}
 		if (!this.vertices) {
@@ -308,8 +414,21 @@ export class PhotoDepthView {
 		gl.bindBuffer(gl.ARRAY_BUFFER, this.vertices);
 		gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
 		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indices);
-		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
-		this.indexCount = index.length;
+		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index.subarray(0, triangle), gl.STATIC_DRAW);
+		this.indexCount = triangle;
+	}
+
+	/** One vertex per depth sample when the GPU accepts 32-bit indices, so a thin stem is not one giant triangle. */
+	private meshGrid(gl: WebGLRenderingContext, frame: PhotoDepthFrame): { cols: number; rows: number; uint32: boolean } {
+		let cols = Math.max(8, frame.width - 1);
+		let rows = Math.max(8, frame.height - 1);
+		const uint32 = !!gl.getExtension('OES_element_index_uint');
+		const limit = uint32 ? 250000 : 65535;
+		while ((cols + 1) * (rows + 1) > limit) {
+			cols = Math.max(8, Math.floor(cols * 0.92));
+			rows = Math.max(8, Math.floor(rows * 0.92));
+		}
+		return { cols, rows, uint32: uint32 && (cols + 1) * (rows + 1) > 65535 };
 	}
 
 	private draw(): void {
@@ -345,11 +464,12 @@ export class PhotoDepthView {
 		gl.uniform2f(gl.getUniformLocation(program, 'uRes'), this.canvas.width, this.canvas.height);
 		gl.uniform1f(gl.getUniformLocation(program, 'uCam'), cam);
 		gl.uniform1f(gl.getUniformLocation(program, 'uZoom'), this.zoom);
-		gl.uniform1f(gl.getUniformLocation(program, 'uStrength'), 0.62);
+		gl.uniform2f(gl.getUniformLocation(program, 'uPan'), this.panX, this.panY);
+		gl.uniform1f(gl.getUniformLocation(program, 'uStrength'), 0.28);
 		gl.activeTexture(gl.TEXTURE0);
 		gl.bindTexture(gl.TEXTURE_2D, this.texture);
 		gl.uniform1i(gl.getUniformLocation(program, 'uTex'), 0);
-		gl.drawElements(gl.TRIANGLES, this.indexCount, gl.UNSIGNED_SHORT, 0);
+		gl.drawElements(gl.TRIANGLES, this.indexCount, this.indexType, 0);
 	}
 
 	private createProgram(gl: WebGLRenderingContext, derivatives: boolean): WebGLProgram | null {
@@ -386,15 +506,17 @@ uniform vec2 uPlane;
 uniform vec2 uRes;
 uniform float uCam;
 uniform float uZoom;
+uniform vec2 uPan;
 uniform float uStrength;
 varying vec2 vUv;
 varying float vNear;
 void main() {
 	vUv = vec2(aUv.x, 1.0 - aUv.y);
-	vNear = aNear;
+	float relief = clamp(aNear, 0.0, 1.0);
+	vNear = relief;
 	float edge = min(min(aUv.x, 1.0 - aUv.x), min(aUv.y, 1.0 - aUv.y));
-	float fade = smoothstep(0.0, 0.055, edge);
-	float z = (aNear - 0.5) * uStrength * fade;
+	float fade = smoothstep(0.0, 0.04, edge);
+	float z = (relief - 0.5) * uStrength * fade / pow(max(uZoom, 1.0), 0.8);
 	float x = (aUv.x - 0.5) * uPlane.x;
 	float y = (0.5 - aUv.y) * uPlane.y;
 	float cy = cos(uYaw);
@@ -412,7 +534,9 @@ void main() {
 	float farP = 12.0;
 	float w = -eyeZ;
 	float zndc = ((farP + nearP) / (farP - nearP)) * w - (2.0 * farP * nearP) / (farP - nearP);
-	gl_Position = vec4(f * x1 * uZoom / canvasAspect, f * y2 * uZoom, zndc, w);
+	float screenX = f * x1 / canvasAspect;
+	float screenY = f * y2;
+	gl_Position = vec4(screenX * uZoom + uPan.x * w, screenY * uZoom + uPan.y * w, zndc, w);
 }
 `;
 
@@ -426,7 +550,7 @@ void main() {
 	vec3 color = texture2D(uTex, vUv).rgb;
 	float dx = dFdx(vNear);
 	float dy = dFdy(vNear);
-	float light = clamp(0.8 + (dx - dy) * 1.6, 0.58, 1.18);
+	float light = clamp(0.9 + (dx - dy) * 0.45, 0.78, 1.06);
 	gl_FragColor = vec4(color * light, 1.0);
 }
 `;
@@ -449,6 +573,7 @@ function compile(gl: WebGLRenderingContext, type: number, source: string): WebGL
 	gl.shaderSource(shader, source);
 	gl.compileShader(shader);
 	if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+		console.warn('photo depth shader', gl.getShaderInfoLog(shader));
 		gl.deleteShader(shader);
 		return null;
 	}
@@ -476,6 +601,13 @@ function sampleDepth(depth: Float32Array, width: number, height: number, u: numb
 	const i01 = depth[y1 * width + x0];
 	const i11 = depth[y1 * width + x1];
 	return i00 * (1 - tx) * (1 - ty) + i10 * tx * (1 - ty) + i01 * (1 - tx) * ty + i11 * tx * ty;
+}
+
+/** A quad that jumps more than this is a silhouette, not a surface. Connecting it paints the ribbons. */
+const DEPTH_TEAR = 0.16;
+
+function depthSpan(a: number, b: number, c: number): number {
+	return Math.max(a, b, c) - Math.min(a, b, c);
 }
 
 function clamp(value: number, min: number, max: number): number {

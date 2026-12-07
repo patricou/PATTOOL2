@@ -196,8 +196,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgb(255 255 255 / 0.72);
-    backdrop-filter: blur(1px);
+    background: rgb(255 255 255 / 0.82);
     pointer-events: all;
 }
 

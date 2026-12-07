@@ -7,7 +7,6 @@ import com.pat.controller.dto.CalendarVisibilityPreviewRequest;
 import com.pat.controller.dto.CalendarVisibilityRecipientDTO;
 import com.pat.repo.CalendarAppointmentRepository;
 import com.pat.repo.EvenementsRepository;
-import com.pat.repo.MembersRepository;
 import com.pat.repo.NoteRepository;
 import com.pat.repo.TodoListRepository;
 import com.pat.repo.domain.CalendarAppointment;
@@ -18,8 +17,14 @@ import com.pat.repo.domain.Note;
 import com.pat.repo.domain.TodoList;
 import com.pat.service.CalendarAppointmentReminderMailService;
 import com.pat.service.DiscussionService;
+import com.pat.util.MemberReferenceIds;
 import jakarta.validation.Valid;
+import org.bson.Document;
+import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -54,9 +59,6 @@ public class CalendarRestController {
     private EvenementsRepository evenementsRepository;
 
     @Autowired
-    private MembersRepository membersRepository;
-
-    @Autowired
     private TodoListRepository todoListRepository;
 
     @Autowired
@@ -67,6 +69,9 @@ public class CalendarRestController {
 
     @Autowired
     private DiscussionService discussionService;
+
+    @Autowired
+    private MongoTemplate mongoTemplate;
 
     @GetMapping("/entries")
     public ResponseEntity<List<CalendarEntryDTO>> entries(
@@ -188,13 +193,17 @@ public class CalendarRestController {
             });
         });
 
+        CompletableFuture<Map<String, String>> ownerNamesFuture = eventsFuture.thenCombine(
+                appointmentsFuture,
+                (evs, appts) -> ownerNames(evs, loadAppointments ? appts : List.of()));
+
         List<Evenement> events = eventsFuture.join();
         List<CalendarAppointment> appointments = appointmentsFuture.join();
         Map<String, String> eventIdToTodoListId = eventTodosFuture.join();
         Map<String, String> appointmentIdToTodoListId = appointmentTodosFuture.join();
         Map<String, String> eventIdToNoteId = eventNotesFuture.join();
         Map<String, String> appointmentIdToNoteId = appointmentNotesFuture.join();
-        Map<String, String> ownerNames = ownerNames(events, loadAppointments ? appointments : List.of());
+        Map<String, String> ownerNames = ownerNamesFuture.join();
 
         for (Evenement ev : events) {
             CalendarEntryDTO row = new CalendarEntryDTO();
@@ -475,20 +484,16 @@ public class CalendarRestController {
         entity.setFriendGroupIds(null);
     }
 
-    /** First and last name, otherwise the username. Broken author refs are skipped. */
+    /**
+     * Prénom et nom, sinon le pseudo. Projection sans l’historique GPS des membres.
+     */
     private Map<String, String> ownerNames(List<Evenement> events, List<CalendarAppointment> appointments) {
         Map<String, String> names = new HashMap<>();
         Set<String> wanted = new HashSet<>();
         for (Evenement ev : events) {
-            Member author = ev.getAuthor();
-            String id = memberId(author);
-            if (!StringUtils.hasText(id)) {
-                continue;
-            }
-            wanted.add(id);
-            String label = memberLabel(author);
-            if (label != null) {
-                names.put(id, label);
+            String id = memberId(ev.getAuthor());
+            if (StringUtils.hasText(id)) {
+                wanted.add(id);
             }
         }
         for (CalendarAppointment appointment : appointments) {
@@ -496,17 +501,48 @@ public class CalendarRestController {
                 wanted.add(appointment.getOwnerMemberId().trim());
             }
         }
-        wanted.removeAll(names.keySet());
-        if (!wanted.isEmpty()) {
-            membersRepository.findAllById(wanted).forEach(member -> {
-                String id = memberId(member);
-                String label = memberLabel(member);
-                if (StringUtils.hasText(id) && label != null) {
-                    names.put(id, label);
+        if (wanted.isEmpty()) {
+            return names;
+        }
+        List<Object> candidates = new ArrayList<>();
+        for (String id : wanted) {
+            candidates.add(id);
+            if (ObjectId.isValid(id)) {
+                try {
+                    candidates.add(new ObjectId(id));
+                } catch (IllegalArgumentException ignored) {
+                    // string form already added
                 }
-            });
+            }
+        }
+        Query query = new Query(Criteria.where("_id").in(candidates));
+        query.fields().include("firstName").include("lastName").include("userName");
+        for (Document doc : mongoTemplate.find(query, Document.class, "members")) {
+            String id = MemberReferenceIds.extractMemberId(doc.get("_id"));
+            if (!StringUtils.hasText(id)) {
+                Object raw = doc.get("_id");
+                id = raw == null ? null : raw.toString().trim();
+            }
+            String label = memberLabel(doc);
+            if (StringUtils.hasText(id) && label != null) {
+                names.put(id, label);
+            }
         }
         return names;
+    }
+
+    private static String memberLabel(Document doc) {
+        if (doc == null) {
+            return null;
+        }
+        String first = doc.get("firstName") == null ? "" : doc.get("firstName").toString().trim();
+        String last = doc.get("lastName") == null ? "" : doc.get("lastName").toString().trim();
+        String name = (first + " " + last).trim();
+        if (!name.isEmpty()) {
+            return name;
+        }
+        Object userName = doc.get("userName");
+        return userName != null && StringUtils.hasText(userName.toString()) ? userName.toString().trim() : null;
     }
 
     private static String memberId(Member member) {
@@ -515,23 +551,6 @@ public class CalendarRestController {
         }
         try {
             return StringUtils.hasText(member.getId()) ? member.getId().trim() : null;
-        } catch (RuntimeException ex) {
-            return null;
-        }
-    }
-
-    private static String memberLabel(Member member) {
-        if (member == null) {
-            return null;
-        }
-        try {
-            String first = member.getFirstName() == null ? "" : member.getFirstName().trim();
-            String last = member.getLastName() == null ? "" : member.getLastName().trim();
-            String name = (first + " " + last).trim();
-            if (!name.isEmpty()) {
-                return name;
-            }
-            return StringUtils.hasText(member.getUserName()) ? member.getUserName().trim() : null;
         } catch (RuntimeException ex) {
             return null;
         }

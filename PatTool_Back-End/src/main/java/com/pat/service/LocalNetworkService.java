@@ -131,6 +131,8 @@ public class LocalNetworkService {
             final AtomicInteger completedCount = new AtomicInteger(0);
             final AtomicInteger deviceCount = new AtomicInteger(0);
             final Set<String> discoveredIps = ConcurrentHashMap.newKeySet();
+            // ICMP-only hits with no MAC and no open port. Published only after the sweep, once a solo ping or ARP confirms them.
+            final List<Map<String, Object>> unprovenHosts = new CopyOnWriteArrayList<>();
             final Semaphore hostScanPermits = new Semaphore(MAX_CONCURRENT_HOST_SCANS);
             
             // Use large thread pool for maximum parallelism
@@ -151,7 +153,11 @@ public class LocalNetworkService {
                         reportEnglishScanStatus(englishStatusReporter,
                                 throttleHostSweepStatus(completed, totalIps, deviceCount));
 
-                        if (device != null && !device.isEmpty()) {
+                        if (device != null && !device.isEmpty() && !hasLanPresenceProof(device)) {
+                            // Parallel InetAddress.isReachable mixes echo replies on Windows.
+                            // Hold the address until the sweep is idle, then require ping or ARP.
+                            unprovenHosts.add(device);
+                        } else if (device != null && !device.isEmpty()) {
                             discoveredIps.add(ip);
                             // Quick vulnerability analysis (simplified)
                             try {
@@ -251,6 +257,9 @@ public class LocalNetworkService {
                 Thread.currentThread().interrupt();
             }
 
+            publishUnprovenHostsAfterQuietCheck(networkBase, unprovenHosts, discoveredIps, useExternalVendorAPI,
+                    callback, totalIps, deviceCount, englishStatusReporter);
+
             reconcileDevicesFromArpTable(networkBase, discoveredIps, useExternalVendorAPI, callback, totalIps,
                     deviceCount, englishStatusReporter);
 
@@ -341,6 +350,8 @@ public class LocalNetworkService {
                 executor.shutdownNow();
                 Thread.currentThread().interrupt();
             }
+
+            removeConfirmedAbsentHosts(networkBase, devices, false);
 
             // Analyze vulnerabilities
             for (Map<String, Object> device : devices) {
@@ -1546,6 +1557,182 @@ public class LocalNetworkService {
             log.debug("pingReachableQuick failed for {}: {}", ip, e.getMessage());
             return false;
         }
+    }
+
+    /**
+     * A MAC or an accepted TCP connection is independent of the parallel ICMP sweep.
+     * {@link InetAddress#isReachable(int)} alone is not: on Windows its echo replies get crossed between threads.
+     */
+    private boolean hasLanPresenceProof(Map<String, Object> device) {
+        Object mac = device.get("macAddress");
+        if (mac instanceof String && !((String) mac).trim().isEmpty()) {
+            return true;
+        }
+        Object ports = device.get("openPorts");
+        return ports instanceof Collection<?> && !((Collection<?>) ports).isEmpty();
+    }
+
+    private static String deviceIp(Map<String, Object> device) {
+        Object ip = device.get("ipAddress");
+        if (ip == null) {
+            return null;
+        }
+        String text = ip.toString().trim();
+        return text.isEmpty() ? null : text;
+    }
+
+    private void attachDiscoveredMac(Map<String, Object> device, String mac, boolean useExternalVendorAPI) {
+        if (mac == null || mac.trim().isEmpty()) {
+            return;
+        }
+        Object existing = device.get("macAddress");
+        if (existing instanceof String && !((String) existing).trim().isEmpty()) {
+            return;
+        }
+        device.put("macAddress", mac);
+        device.put("macAddressSource", "arp");
+        device.put("macAddressConflict", false);
+        try {
+            String vendor = identifyVendor(mac, useExternalVendorAPI);
+            if (vendor != null && !vendor.trim().isEmpty()) {
+                device.put("vendor", vendor);
+                Object currentType = device.get("deviceType");
+                if (currentType == null || "Unknown Device".equals(currentType)) {
+                    String typed = inferDeviceTypeFromVendor(vendor);
+                    if (typed != null && !typed.trim().isEmpty()) {
+                        device.put("deviceType", typed);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.debug("Vendor lookup failed for {}: {}", mac, e.getMessage());
+        }
+    }
+
+    /**
+     * Drops addresses that stayed unproven after the parallel sweep.
+     * An address is removed only when it is absent from ARP both before and after a solo ping, and that ping fails.
+     * Anything else is kept, including a host that answers ping but still has no MAC.
+     */
+    private void removeConfirmedAbsentHosts(String networkBase, List<Map<String, Object>> devices,
+            boolean useExternalVendorAPI) {
+        List<Map<String, Object>> unproven = new ArrayList<>();
+        for (Map<String, Object> device : devices) {
+            if (!hasLanPresenceProof(device)) {
+                unproven.add(device);
+            }
+        }
+        if (unproven.isEmpty()) {
+            return;
+        }
+        Set<String> absent = collectConfirmedAbsent(networkBase, unproven, useExternalVendorAPI);
+        if (absent.isEmpty()) {
+            return;
+        }
+        devices.removeIf(device -> absent.contains(String.valueOf(device.get("ipAddress"))));
+        log.debug("Discarded {} address(es) with no MAC, no open port, failed solo ping, and empty ARP", absent.size());
+    }
+
+    private void publishUnprovenHostsAfterQuietCheck(String networkBase, List<Map<String, Object>> unprovenHosts,
+            Set<String> discoveredIps, boolean useExternalVendorAPI, DeviceCallback callback, int totalIps,
+            AtomicInteger deviceCount, Consumer<String> englishStatusReporter) {
+        if (unprovenHosts.isEmpty()) {
+            return;
+        }
+        reportEnglishScanStatus(englishStatusReporter, String.format(Locale.ROOT,
+                "Verifying %d address%s that answered ICMP with no MAC and no open port. "
+                        + "Each is dropped only when a solo ping fails and the ARP table stays empty.",
+                unprovenHosts.size(), unprovenHosts.size() == 1 ? "" : "es"));
+
+        List<Map<String, Object>> pending = new ArrayList<>(unprovenHosts);
+        Set<String> absent = collectConfirmedAbsent(networkBase, pending, useExternalVendorAPI);
+        int published = 0;
+        for (Map<String, Object> device : pending) {
+            String ip = deviceIp(device);
+            if (ip == null || absent.contains(ip) || !discoveredIps.add(ip)) {
+                continue;
+            }
+            try {
+                device.put("vulnerabilities", analyzeVulnerabilitiesFast(device));
+            } catch (Exception e) {
+                device.put("vulnerabilities", Collections.emptyList());
+            }
+            int found = deviceCount.incrementAndGet();
+            published++;
+            log.debug("[SCAN] Confirmed ICMP-only host #{}: {}", found, ip);
+            try {
+                callback.onDeviceFound(device, totalIps, totalIps);
+            } catch (Exception e) {
+                log.debug("[SCAN] Error in callback for confirmed device {}: {}", ip, e.getMessage());
+            }
+        }
+        int dropped = absent.size();
+        if (dropped > 0) {
+            reportEnglishScanStatus(englishStatusReporter, String.format(Locale.ROOT,
+                    "Dropped %d address%s: no MAC, no open port, solo ping failed, ARP empty.",
+                    dropped, dropped == 1 ? "" : "es"));
+        } else if (published > 0) {
+            reportEnglishScanStatus(englishStatusReporter, String.format(Locale.ROOT,
+                    "Kept %d ICMP-only host%s after solo ping or ARP confirmation.",
+                    published, published == 1 ? "" : "s"));
+        }
+    }
+
+    private Set<String> collectConfirmedAbsent(String networkBase, List<Map<String, Object>> unproven,
+            boolean useExternalVendorAPI) {
+        Map<String, String> arp = parseSubnetArpEntries(networkBase);
+        List<Map<String, Object>> needPing = new ArrayList<>();
+        for (Map<String, Object> device : unproven) {
+            String ip = deviceIp(device);
+            if (ip == null) {
+                continue;
+            }
+            String mac = arp.get(ip);
+            if (mac != null) {
+                attachDiscoveredMac(device, mac, useExternalVendorAPI);
+            } else {
+                needPing.add(device);
+            }
+        }
+
+        List<Map<String, Object>> pingFailed = new ArrayList<>();
+        for (Map<String, Object> device : needPing) {
+            String ip = deviceIp(device);
+            if (ip == null) {
+                continue;
+            }
+            if (pingReachableQuick(ip)) {
+                log.debug("Address {} confirmed by solo ping", ip);
+                try {
+                    attachDiscoveredMac(device, getMacAddressFromFullARP(ip), useExternalVendorAPI);
+                } catch (Exception e) {
+                    log.debug("ARP refresh after confirmatory ping failed for {}: {}", ip, e.getMessage());
+                }
+            } else {
+                pingFailed.add(device);
+            }
+        }
+
+        Set<String> absent = new LinkedHashSet<>();
+        if (pingFailed.isEmpty()) {
+            return absent;
+        }
+        Map<String, String> arpAfter = parseSubnetArpEntries(networkBase);
+        for (Map<String, Object> device : pingFailed) {
+            String ip = deviceIp(device);
+            if (ip == null) {
+                continue;
+            }
+            String mac = arpAfter.get(ip);
+            if (mac != null) {
+                attachDiscoveredMac(device, mac, useExternalVendorAPI);
+                log.debug("Address {} confirmed by ARP after a failed ping", ip);
+            } else {
+                absent.add(ip);
+                log.debug("Discarding {}: no MAC, no open port, solo ping failed, ARP empty", ip);
+            }
+        }
+        return absent;
     }
 
     private boolean isDiscardArpIp(String ip) {

@@ -88,6 +88,14 @@ public class WikiProxyService {
     private static final double WEB_MERCATOR_M = 20_037_508.342789244;
     /** Street-level frames closer than this are the same view. */
     private static final double STREET_FRAME_SPACING_M = 15;
+    /** Orthophoto frame. Wider than this, the picture becomes a map. */
+    private static final int ORTHO_WIDTH = 960;
+    private static final int ORTHO_HEIGHT = 720;
+    /**
+     * A survey with no coverage still returns a JPEG: a flat white tile of about
+     * 11 KB at this size. A real aerial view is several times larger.
+     */
+    private static final int ORTHO_MIN_BYTES = 20_000;
     /** Candidates read around one point before the gallery picks what to keep. */
     private static final int PHOTO_CANDIDATE_MAX = 400;
     /** A street-level 360° JPEG stays under this. Larger files are refused. */
@@ -366,6 +374,12 @@ public class WikiProxyService {
         if (!StringUtils.hasText(out.path("imageUrl").asText()) && located && allows(only, "kartaview")) {
             fillFromKartaView(out, lat, lng, radius);
         }
+        if (!StringUtils.hasText(out.path("imageUrl").asText()) && located && allows(only, "mapilio")) {
+            fillFromMapilio(out, lat, lng, radius);
+        }
+        if (!StringUtils.hasText(out.path("imageUrl").asText()) && located && allows(only, "ortho")) {
+            fillFromOrtho(out, lat, lng, radius);
+        }
         if (!StringUtils.hasText(out.path("imageUrl").asText()) && located && allows(only, "google")) {
             fillFromGoogle(out, lat, lng, code, radius);
         }
@@ -380,7 +394,7 @@ public class WikiProxyService {
         }
         String value = raw.trim().toLowerCase(Locale.ROOT);
         return switch (value) {
-            case "wikidata", "wikipedia", "commons", "panoramio", "flickr", "openverse", "unsplash", "mapillary", "panoramax", "kartaview", "camptocamp", "inaturalist", "osm", "google" -> value;
+            case "wikidata", "wikipedia", "commons", "panoramio", "flickr", "openverse", "unsplash", "mapillary", "panoramax", "kartaview", "mapilio", "ortho", "camptocamp", "inaturalist", "osm", "google" -> value;
             default -> "";
         };
     }
@@ -1601,6 +1615,219 @@ public class WikiProxyService {
         return "https://cdn.kartaview.org/pr:sharp/" + token;
     }
 
+    /**
+     * Street-level photo from Mapilio. No account is required. The points come
+     * from the public coverage layer; frames a few metres apart are one drive.
+     */
+    private void fillFromMapilio(ObjectNode out, double lat, double lng, double radiusM) {
+        double dLat = radiusM / 111_320.0;
+        double dLng = dLat / Math.max(0.2, Math.cos(Math.toRadians(lat)));
+        String url = String.format(Locale.US,
+                "https://geo.mapilio.com/geoserver/mapilio/ows?service=WFS&version=1.0.0"
+                        + "&request=GetFeature&typeName=mapilio:map_points&outputFormat=application/json"
+                        + "&bbox=%.5f,%.5f,%.5f,%.5f,EPSG:4326&maxFeatures=%d",
+                lng - dLng, lat - dLat, lng + dLng, lat + dLat, PHOTO_CANDIDATE_MAX);
+        JsonNode raw = fetchPhotoJson(url, "mapilio");
+        JsonNode features = raw == null ? null : raw.get("features");
+        if (features == null || !features.isArray() || features.isEmpty()) {
+            return;
+        }
+        List<JsonNode> rows = new ArrayList<>();
+        for (JsonNode feature : features) {
+            if (rows.size() >= PHOTO_CANDIDATE_MAX) {
+                break;
+            }
+            rows.add(feature);
+        }
+        double[][] points = new double[rows.size()][3];
+        for (int i = 0; i < rows.size(); i++) {
+            JsonNode coords = rows.get(i).path("geometry").path("coordinates");
+            if (!coords.isArray() || coords.size() < 2) {
+                points[i][2] = Double.NaN;
+                continue;
+            }
+            points[i][1] = coords.get(0).asDouble();
+            points[i][0] = coords.get(1).asDouble();
+            points[i][2] = haversineMeters(lat, lng, points[i][0], points[i][1]);
+        }
+        for (int index : coverCircle(points, radiusM, PHOTO_GALLERY_MAX, STREET_FRAME_SPACING_M)) {
+            JsonNode props = rows.get(index).path("properties");
+            boolean pano = mapilioPano(textOrEmpty(props.get("resolution")), jsonDouble(props.get("fov")));
+            String image = mapilioImageUrl(
+                    textOrEmpty(props.get("uploaded_hash")),
+                    textOrEmpty(props.get("filename")),
+                    pano);
+            if (!StringUtils.hasText(image)) {
+                continue;
+            }
+            rememberPhoto(
+                    out, image, mapilioPageUrl(points[index][0], points[index][1], props.path("id").asText("")),
+                    "mapilio", pano, "", true, points[index][0], points[index][1]);
+        }
+    }
+
+    /** Resized JPEG on the Mapilio CDN. The hash and the file name are checked before use. */
+    static String mapilioImageUrl(String hash, String filename, boolean pano) {
+        if (!StringUtils.hasText(hash) || !StringUtils.hasText(filename)) {
+            return "";
+        }
+        if (!hash.trim().matches("[0-9a-fA-F]{32,128}")) {
+            return "";
+        }
+        if (!filename.trim().matches("[A-Za-z0-9._-]{1,80}\\.(jpe?g|png|webp)")) {
+            return "";
+        }
+        return "https://cdn.mapilio.com/im/" + hash.trim() + "/" + filename.trim() + "/" + (pano ? "2080" : "1080");
+    }
+
+    static String mapilioPageUrl(double lat, double lng, String id) {
+        if (!StringUtils.hasText(id) || !id.trim().matches("\\d{1,12}") || !isCoord(lat, lng)) {
+            return "";
+        }
+        return String.format(Locale.US, "https://mapilio.com/app?lat=%.6f&lng=%.6f&zoom=17&pId=%s", lat, lng, id.trim());
+    }
+
+    /** A Mapilio sphere is a 360° frame, or a picture twice as wide as it is tall. */
+    static boolean mapilioPano(String resolution, double fov) {
+        if (fov >= 300) {
+            return true;
+        }
+        if (!StringUtils.hasText(resolution)) {
+            return false;
+        }
+        Matcher matcher = Pattern.compile("^(\\d{3,5})x(\\d{3,5})$").matcher(resolution.trim());
+        if (!matcher.matches()) {
+            return false;
+        }
+        return equirectFrame(Double.parseDouble(matcher.group(1)), Double.parseDouble(matcher.group(2)));
+    }
+
+    /**
+     * Aerial photograph of the point. IGN covers France, Swisstopo Switzerland
+     * and PNOA Spain. The picture stays on the place: the search radius widens
+     * it only up to a couple of hundred metres. A white tile means no coverage.
+     */
+    private void fillFromOrtho(ObjectNode out, double lat, double lng, double radiusM) {
+        for (String provider : orthoProviders(lat, lng)) {
+            String image = orthoImageUrl(provider, lat, lng, radiusM);
+            if (!StringUtils.hasText(image) || !orthoImageExists(image)) {
+                continue;
+            }
+            rememberPhoto(out, image, orthoPageUrl(provider, lat, lng), "ortho", false, "", true, lat, lng);
+            return;
+        }
+    }
+
+    /** Surveys that publish an orthophoto for this point, preferred one first. */
+    static List<String> orthoProviders(double lat, double lng) {
+        if (!isCoord(lat, lng)) {
+            return List.of();
+        }
+        List<String> providers = new ArrayList<>();
+        if (inBox(lat, lng, 45.82, 47.81, 5.96, 10.49)) {
+            providers.add("swisstopo");
+        }
+        if (inFrance(lat, lng)) {
+            providers.add("ign");
+        }
+        if (inSpain(lat, lng)) {
+            providers.add("pnoa");
+        }
+        return providers;
+    }
+
+    /** GetMap URL for one survey. The box matches the 4:3 frame, in metres. */
+    static String orthoImageUrl(String provider, double lat, double lng, double radiusM) {
+        String layer = switch (provider == null ? "" : provider) {
+            case "ign" -> "https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ORTHOIMAGERY.ORTHOPHOTOS";
+            case "swisstopo" -> "https://wms.geo.admin.ch/?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ch.swisstopo.swissimage";
+            case "pnoa" -> "https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage";
+            default -> "";
+        };
+        if (!StringUtils.hasText(layer) || !isCoord(lat, lng)) {
+            return "";
+        }
+        double halfH = orthoHalfMeters(radiusM);
+        double halfW = halfH * ORTHO_WIDTH / (double) ORTHO_HEIGHT;
+        double dLat = halfH / 111_320.0;
+        double dLng = (halfW / 111_320.0) / Math.max(0.2, Math.cos(Math.toRadians(lat)));
+        return layer + String.format(Locale.US,
+                "&STYLES=&CRS=EPSG:4326&BBOX=%.5f,%.5f,%.5f,%.5f&WIDTH=%d&HEIGHT=%d&FORMAT=image/jpeg",
+                lat - dLat, lng - dLng, lat + dLat, lng + dLng, ORTHO_WIDTH, ORTHO_HEIGHT);
+    }
+
+    static String orthoPageUrl(String provider, double lat, double lng) {
+        if (!isCoord(lat, lng)) {
+            return "";
+        }
+        return switch (provider == null ? "" : provider) {
+            case "ign" -> String.format(Locale.US, "https://www.geoportail.gouv.fr/carte?c=%.6f,%.6f&z=18", lng, lat);
+            case "swisstopo" -> String.format(Locale.US,
+                    "https://map.geo.admin.ch/#/map?lang=fr&z=18&center=%.6f,%.6f&bgLayer=ch.swisstopo.swissimage", lng, lat);
+            case "pnoa" -> String.format(Locale.US, "https://www.ign.es/iberpix?center=%.6f,%.6f&zoom=18", lng, lat);
+            default -> "";
+        };
+    }
+
+    /** A JPEG large enough to be a photograph, not the white tile sent outside the survey. */
+    static boolean orthoJpeg(byte[] bytes) {
+        return bytes != null
+                && bytes.length >= ORTHO_MIN_BYTES
+                && (bytes[0] & 0xff) == 0xff
+                && (bytes[1] & 0xff) == 0xd8
+                && (bytes[2] & 0xff) == 0xff;
+    }
+
+    static double orthoHalfMeters(double radiusM) {
+        double radius = !Double.isFinite(radiusM) || radiusM < 10 ? PHOTO_RADIUS_M : radiusM;
+        return Math.max(70, Math.min(220, radius));
+    }
+
+    private static boolean inFrance(double lat, double lng) {
+        return inBox(lat, lng, 41.30, 51.10, -5.20, 9.70)
+                || inBox(lat, lng, 15.80, 16.60, -61.90, -61.00)
+                || inBox(lat, lng, 14.30, 14.90, -61.30, -60.80)
+                || inBox(lat, lng, -21.40, -20.80, 55.20, 55.90)
+                || inBox(lat, lng, 2.10, 5.80, -54.60, -51.60)
+                || inBox(lat, lng, -13.05, -12.60, 45.00, 45.30)
+                || inBox(lat, lng, 46.70, 47.15, -56.50, -56.10);
+    }
+
+    private static boolean inSpain(double lat, double lng) {
+        return inBox(lat, lng, 35.90, 43.85, -9.40, 4.40)
+                || inBox(lat, lng, 27.60, 29.50, -18.20, -13.30);
+    }
+
+    private static boolean inBox(double lat, double lng, double south, double north, double west, double east) {
+        return lat >= south && lat <= north && lng >= west && lng <= east;
+    }
+
+    /** Reads only the start of the JPEG. A short file is the empty tile and is refused. */
+    private boolean orthoImageExists(String url) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) URI.create(url).toURL().openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(4000);
+            conn.setReadTimeout(8000);
+            conn.setRequestProperty("User-Agent", USER_AGENT);
+            conn.setRequestProperty("Accept", "image/jpeg");
+            if (conn.getResponseCode() != 200) {
+                return false;
+            }
+            try (InputStream input = conn.getInputStream()) {
+                return orthoJpeg(input.readNBytes(ORTHO_MIN_BYTES));
+            }
+        } catch (IOException | IllegalArgumentException e) {
+            log.warn("Orthophoto unavailable");
+            return false;
+        } finally {
+            if (conn != null) {
+                conn.disconnect();
+            }
+        }
+    }
+
     /** West, south, east, north in EPSG:3857 metres, the box Camptocamp expects. */
     static String webMercatorBbox(double lat, double lng, double radiusM) {
         double pad = radiusM / Math.max(0.2, Math.cos(Math.toRadians(lat)));
@@ -2270,7 +2497,11 @@ public class WikiProxyService {
                 || hostEnds(host, "kartaview.org")
                 || hostEnds(host, "openstreetcam.org")
                 || hostEnds(host, "staticflickr.com")
-                || hostEnds(host, "flickr.com");
+                || hostEnds(host, "flickr.com")
+                || hostEnds(host, "mapilio.com")
+                || "data.geopf.fr".equals(host)
+                || "wms.geo.admin.ch".equals(host)
+                || "www.ign.es".equals(host);
     }
 
     private static String httpsHost(String url) {

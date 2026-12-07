@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable, from, forkJoin, of } from 'rxjs';
-import { map, switchMap, tap, take } from 'rxjs/operators';
+import { asyncScheduler, Observable, from, forkJoin, of } from 'rxjs';
+import { finalize, map, observeOn, shareReplay, switchMap, tap, take } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { KeycloakService } from '../keycloak/keycloak.service';
 import { MembersService } from '../services/members.service';
@@ -65,9 +65,15 @@ export class CalendarService {
 
     private cachedHeaders: HttpHeaders | null = null;
     private headersCacheExpiryMs = 0;
-    private entriesCacheKey = '';
-    private entriesCache: CalendarEntry[] | null = null;
-    private entriesCacheExpiryMs = 0;
+    /** Fenêtre déjà chargée : une requête mois ± marge sert le range exact de FullCalendar sans second GET. */
+    private windowStartMs = 0;
+    private windowEndMs = 0;
+    private windowEntries: CalendarEntry[] | null = null;
+    private windowExpiryMs = 0;
+    private inflightStartMs = 0;
+    private inflightEndMs = 0;
+    private inflight$: Observable<CalendarEntry[]> | null = null;
+    private entriesGeneration = 0;
 
     constructor(
         private http: HttpClient,
@@ -108,13 +114,35 @@ export class CalendarService {
         this.withUserHeaders().pipe(take(1)).subscribe({ error: () => undefined });
     }
 
+    /**
+     * Démarre le GET agenda dès l’ouverture de la page, avant que FullCalendar ne demande son range.
+     * La fenêtre couvre le mois visible plus la marge des jours hors mois.
+     */
+    prefetchAround(anchor: Date): void {
+        const start = new Date(anchor.getFullYear(), anchor.getMonth(), 1 - 14);
+        const end = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 1 + 14);
+        this.getEntries(start, end).pipe(take(1)).subscribe({ error: () => undefined });
+    }
+
     getEntries(rangeStart: Date, rangeEnd: Date): Observable<CalendarEntry[]> {
-        const key = `${rangeStart.getTime()}|${rangeEnd.getTime()}`;
+        const startMs = rangeStart.getTime();
+        const endMs = rangeEnd.getTime();
         const now = Date.now();
-        if (this.entriesCacheKey === key && this.entriesCache && now < this.entriesCacheExpiryMs) {
-            return of(this.entriesCache);
+        if (this.windowEntries && now < this.windowExpiryMs && startMs >= this.windowStartMs && endMs <= this.windowEndMs) {
+            return of(this.filterToRange(this.windowEntries, this.windowStartMs, this.windowEndMs, startMs, endMs)).pipe(
+                observeOn(asyncScheduler)
+            );
         }
-        return this.withUserHeaders().pipe(
+        if (this.inflight$ && startMs >= this.inflightStartMs && endMs <= this.inflightEndMs) {
+            const fetchedStart = this.inflightStartMs;
+            const fetchedEnd = this.inflightEndMs;
+            return this.inflight$.pipe(
+                map(rows => this.filterToRange(rows, fetchedStart, fetchedEnd, startMs, endMs)),
+                observeOn(asyncScheduler)
+            );
+        }
+        const generation = this.entriesGeneration;
+        const request$ = this.withUserHeaders().pipe(
             switchMap(headers =>
                 this.http.get<CalendarEntry[]>(`${environment.API_URL}calendar/entries`, {
                     headers,
@@ -125,17 +153,60 @@ export class CalendarService {
                 })
             ),
             tap(entries => {
-                this.entriesCacheKey = key;
-                this.entriesCache = entries;
-                this.entriesCacheExpiryMs = Date.now() + CalendarService.ENTRIES_CACHE_MS;
-            })
+                if (generation !== this.entriesGeneration) {
+                    return;
+                }
+                this.windowStartMs = startMs;
+                this.windowEndMs = endMs;
+                this.windowEntries = entries;
+                this.windowExpiryMs = Date.now() + CalendarService.ENTRIES_CACHE_MS;
+            }),
+            finalize(() => {
+                if (this.inflight$ === request$) {
+                    this.inflight$ = null;
+                }
+            }),
+            shareReplay(1)
+        );
+        this.inflightStartMs = startMs;
+        this.inflightEndMs = endMs;
+        this.inflight$ = request$;
+        return request$.pipe(
+            map(rows => this.filterToRange(rows, startMs, endMs, startMs, endMs)),
+            observeOn(asyncScheduler)
         );
     }
 
     invalidateEntriesCache(): void {
-        this.entriesCacheKey = '';
-        this.entriesCache = null;
-        this.entriesCacheExpiryMs = 0;
+        this.entriesGeneration++;
+        this.windowStartMs = 0;
+        this.windowEndMs = 0;
+        this.windowEntries = null;
+        this.windowExpiryMs = 0;
+        this.inflight$ = null;
+    }
+
+    /** Garde les entrées qui chevauchent le range demandé quand la fenêtre chargée est plus large. */
+    private filterToRange(
+        entries: CalendarEntry[],
+        fetchedStart: number,
+        fetchedEnd: number,
+        wantStart: number,
+        wantEnd: number
+    ): CalendarEntry[] {
+        if (wantStart <= fetchedStart && wantEnd >= fetchedEnd) {
+            return entries;
+        }
+        const out: CalendarEntry[] = [];
+        for (const entry of entries) {
+            const start = Date.parse(entry.start);
+            const endRaw = Date.parse(entry.end);
+            const end = Number.isFinite(endRaw) ? endRaw : start;
+            if (!Number.isFinite(start) || (start <= wantEnd && end >= wantStart)) {
+                out.push(entry);
+            }
+        }
+        return out;
     }
 
     getAppointment(id: string): Observable<CalendarEntry> {
