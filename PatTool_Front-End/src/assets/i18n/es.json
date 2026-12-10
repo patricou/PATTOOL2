@@ -2507,7 +2507,7 @@
     "TRACK_RELIEF_ALTITUDE_BTN": "Recalibrar",
     "TRACK_RELIEF_ALTITUDE_FIGURES": "Altitud memorizada → tras un recalibrado / suelo. El último número es el zoom añadido.",
     "TRACK_RELIEF_TILT_FOLLOW": "Inclinar el mapa con el teléfono",
-    "TRACK_RELIEF_3D_HINT": "Inclinación y relieve para Maptoolkit Hike y Ski. La traza y el punto GPS se apoyan en el terreno. En el teléfono: un dedo desplaza, pellizcar amplía, dos dedos hacia arriba inclinan. Doble toque amplía. Ctrl + arrastrar: a un lado gira la vista, hacia arriba la inclina.",
+    "TRACK_RELIEF_3D_HINT": "Inclinación y relieve para los mapas del visor. La traza y el punto GPS se apoyan en el terreno. En el teléfono: un dedo desplaza, pellizcar amplía, dos dedos hacia arriba inclinan. Doble toque amplía. Ctrl + arrastrar: a un lado gira la vista, hacia arriba la inclina.",
     "TRACK_RELIEF_TILT_FOLLOW_HINT": "En 3D con el Norte activado, la inclinación del teléfono inclina el mapa",
     "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "Active el Norte para inclinar el mapa con el teléfono"
   },

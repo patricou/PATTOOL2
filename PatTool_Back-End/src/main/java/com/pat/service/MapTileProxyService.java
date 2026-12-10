@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
+import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
@@ -137,6 +138,21 @@ public class MapTileProxyService {
                 + "&TILECOL={x}&TILEROW={y}&TILEMATRIX={z}";
     }
 
+    /** Image type without a charset. {@code image/png;charset=UTF-8} is not a tile. */
+    static MediaType imageType(String url, MediaType upstream) {
+        if (url.contains(".webp") || (upstream != null && "webp".equalsIgnoreCase(upstream.getSubtype()))) {
+            return MediaType.parseMediaType("image/webp");
+        }
+        if (upstream != null && "image".equalsIgnoreCase(upstream.getType()) && upstream.getSubtype() != null) {
+            return new MediaType("image", upstream.getSubtype());
+        }
+        String lower = url.toLowerCase(Locale.ROOT);
+        if (lower.contains(".jpg") || lower.contains(".jpeg") || lower.contains("image/jpeg") || lower.contains("image%2fjpeg")) {
+            return MediaType.IMAGE_JPEG;
+        }
+        return MediaType.IMAGE_PNG;
+    }
+
     private static String fill(String template, int z, int x, int y) {
         return template
                 .replace("{z}", Integer.toString(z))
@@ -151,8 +167,12 @@ public class MapTileProxyService {
             headers.set(HttpHeaders.ACCEPT, "image/webp,image/png,image/jpeg,image/*;q=0.8,*/*;q=0.5");
             headers.set(HttpHeaders.REFERER, "https://www.patrickdeschamps.com/");
 
+            /*
+             * exchange(String) encodes the URL again. WMTS already has FORMAT=image%2Fpng,
+             * which becomes image%252Fpng, and Géoportail answers 400. A URI is sent as-is.
+             */
             ResponseEntity<byte[]> response = restTemplate.exchange(
-                    url,
+                    URI.create(url),
                     HttpMethod.GET,
                     new HttpEntity<>(headers),
                     byte[].class
@@ -162,12 +182,7 @@ public class MapTileProxyService {
                 return ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();
             }
             HttpHeaders out = new HttpHeaders();
-            MediaType contentType = response.getHeaders().getContentType();
-            if (url.contains(".webp")) {
-                out.setContentType(MediaType.parseMediaType("image/webp"));
-            } else {
-                out.setContentType(contentType != null ? contentType : MediaType.IMAGE_PNG);
-            }
+            out.setContentType(imageType(url, response.getHeaders().getContentType()));
             out.setCacheControl(CacheControl.maxAge(Duration.ofHours(6)).cachePublic());
             return new ResponseEntity<>(body, out, HttpStatus.OK);
         } catch (HttpClientErrorException e) {

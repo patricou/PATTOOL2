@@ -34,6 +34,7 @@ import { offlineTraceIdForWall, OfflineTraceSummary, OfflineTracesStore } from '
 import { viewWindowFromMap } from '../../gps-track/gps-offline-tiles.util';
 import { cachedBasemapTileUrl, createOfflineBasemapLayer } from '../leaflet-cached-tile.layer';
 import { createVectorBasemapLayer, maptoolkitStyleForBasemap, vectorStyleForBasemap, applyGlLayerOpacity, FlatMaptoolkitBlend } from '../maptoolkit-basemap.layer';
+import { basemapSupportsRelief, reliefStyleForBasemap } from '../relief-basemap-style';
 import { DEPTH_GRAY_CSS, ELEVATION_RAINBOW_CSS, MaptoolkitTerrainView, ReliefAttraction, ReliefPlaceMark, ReliefTrace, ReliefTrailOverlays, leafletZoomToMaplibre, maplibreZoomToLeaflet } from '../maptoolkit-terrain-view';
 import { EquirectView } from '../equirect-view';
 import { estimatePhotoDepth, PhotoDepthFrame } from '../photo-depth-model';
@@ -6126,10 +6127,10 @@ export class TraceViewerModalComponent implements OnDestroy {
 						attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, &copy; <a href="https://www.thunderforest.com">Thunderforest</a>'
 					});
 					// Add to available layers list and sort alphabetically
-					const openCycleMapEntry = { id: 'opencyclemap', label: 'OpenCycleMap' };
+					const openCycleMapEntry = { id: 'opencyclemap', label: 'OpenCycleMap', relief: true };
 					this.availableBaseLayers.push(openCycleMapEntry);
-					this.availableBaseLayers.push({ id: 'thunderforest-outdoors', label: 'TF Outdoors' });
-					this.availableBaseLayers.push({ id: 'thunderforest-landscape', label: 'TF Landscape' });
+					this.availableBaseLayers.push({ id: 'thunderforest-outdoors', label: 'TF Outdoors', relief: true });
+					this.availableBaseLayers.push({ id: 'thunderforest-landscape', label: 'TF Landscape', relief: true });
 					this.availableBaseLayers.sort((a, b) => a.label.localeCompare(b.label));
 					if (this.map && (
 						this.selectedBaseLayerId === 'opencyclemap'
@@ -6310,14 +6311,14 @@ export class TraceViewerModalComponent implements OnDestroy {
 		};
 
 		this.availableBaseLayers = [
-			{ id: 'osm-standard', label: 'OpenStreetMap' },
-			{ id: 'osm-fr', label: 'OSM France' },
-			{ id: 'osm-swiss-style', label: 'OSM Swiss Style' },
-			{ id: 'esri-imagery', label: 'Esri Satellite' },
-			{ id: 'esri-topo', label: 'Esri Topo' },
-			{ id: 'opentopomap', label: 'OpenTopoMap' },
-			{ id: 'opentopomap-r', label: 'OpenTopoMap-R' },
-			{ id: 'openhikingmap', label: 'OpenHikingMap' },
+			{ id: 'osm-standard', label: 'OpenStreetMap', relief: true },
+			{ id: 'osm-fr', label: 'OSM France', relief: true },
+			{ id: 'osm-swiss-style', label: 'OSM Swiss Style', relief: true },
+			{ id: 'esri-imagery', label: 'Esri Satellite', relief: true },
+			{ id: 'esri-topo', label: 'Esri Topo', relief: true },
+			{ id: 'opentopomap', label: 'OpenTopoMap', relief: true },
+			{ id: 'opentopomap-r', label: 'OpenTopoMap-R', relief: true },
+			{ id: 'openhikingmap', label: 'OpenHikingMap', relief: true },
 			{ id: 'maptoolkit-hiking', label: 'Maptoolkit Rando', relief: true },
 			{ id: 'maptoolkit-winter', label: 'Maptoolkit Ski', relief: true },
 			{ id: 'maptoolkit-summer', label: 'Maptoolkit Été', relief: true },
@@ -6326,14 +6327,14 @@ export class TraceViewerModalComponent implements OnDestroy {
 			{ id: 'maptoolkit-light', label: 'Maptoolkit Clair', relief: true },
 			{ id: 'maptoolkit-dark', label: 'Maptoolkit Sombre', relief: true },
 			{ id: 'cartes-gouv', label: 'cartes.gouv.fr', labelKey: 'EVENTELEM.CARTES_GOUV_FR' },
-			{ id: 'ign-classic', label: 'IGN Classique' },
-			{ id: 'ign-plan', label: 'IGN Plan' },
-			{ id: 'ign-ortho', label: 'IGN Ortho' },
-			{ id: 'ign-cadastre', label: 'IGN Cadastre' },
-			{ id: 'ign-topo', label: 'IGN Topo' },
-			{ id: 'cyclosm', label: 'CyclOSM' },
-			{ id: 'swisstopo-pixelkarte', label: 'Swiss Topo', labelKey: 'EVENTELEM.SWISSSTOPO_PIXELKARTE' },
-			{ id: 'swisstopo-swissimage', label: 'SWISSIMAGE', labelKey: 'EVENTELEM.SWISSSTOPO_SWISSIMAGE' }
+			{ id: 'ign-classic', label: 'IGN Classique', relief: true },
+			{ id: 'ign-plan', label: 'IGN Plan', relief: true },
+			{ id: 'ign-ortho', label: 'IGN Ortho', relief: true },
+			{ id: 'ign-cadastre', label: 'IGN Cadastre', relief: true },
+			{ id: 'ign-topo', label: 'IGN Topo', relief: true },
+			{ id: 'cyclosm', label: 'CyclOSM', relief: true },
+			{ id: 'swisstopo-pixelkarte', label: 'Swiss Topo', labelKey: 'EVENTELEM.SWISSSTOPO_PIXELKARTE', relief: true },
+			{ id: 'swisstopo-swissimage', label: 'SWISSIMAGE', labelKey: 'EVENTELEM.SWISSSTOPO_SWISSIMAGE', relief: true }
 		].sort((a, b) => a.label.localeCompare(b.label));
 
 		if (!this.selectedBaseLayerId || !this.availableBaseLayers.some((layer) => layer.id === this.selectedBaseLayerId)) {
@@ -6363,7 +6364,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	get relief3dAvailable(): boolean {
-		return !this.usingOfflineDeviceMap && this.isMaptoolkitBasemap(this.visibleBasemapId());
+		return !this.usingOfflineDeviceMap && basemapSupportsRelief(this.visibleBasemapId());
 	}
 
 	public toggleRelief3d(): void {
@@ -6514,7 +6515,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		});
 	}
 
-	/** Maptoolkit basemaps open in the vertical 3D view unless the user just chose 2D. */
+	/** Relief basemaps open in the vertical 3D view unless the user just chose 2D. */
 	private startRelief3dFromFlat(): void {
 		if (this.relief3d || this.relief3dDismissed || !this.relief3dAvailable || !this.map) {
 			return;
@@ -6665,7 +6666,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		return maptoolkitStyleForBasemap(id) != null;
 	}
 
-	/** Keep the current 3D camera and paint the Maptoolkit map that is on screen. */
+	/** Keep the current 3D camera and paint the basemap that is on screen. */
 	private applyRelief3dStyle(): void {
 		if (!this.reliefVisibleStyle()) {
 			return;
@@ -8700,25 +8701,25 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	/**
-	 * Map actually painted. If either chosen basemap is 3D, that one is shown
-	 * and the flat one stays in the other slot.
+	 * Map actually painted. If either chosen basemap can take the relief,
+	 * that one is shown and a flat-only map stays in the other slot.
 	 */
 	private visibleBasemapId(): string {
 		const primary = (this.selectedBaseLayerId || '').trim() || 'opentopomap';
 		const secondary = (this.secondaryBaseLayerId || '').trim();
-		if (this.isMaptoolkitBasemap(primary)) {
+		if (basemapSupportsRelief(primary)) {
 			return primary;
 		}
-		if (secondary && secondary !== primary && this.isMaptoolkitBasemap(secondary)) {
+		if (secondary && secondary !== primary && basemapSupportsRelief(secondary)) {
 			return secondary;
 		}
 		return primary;
 	}
 
-	/** Open or update the pitched view when the painted map is a 3D basemap. */
+	/** Open or update the pitched view when the painted map can be draped on the terrain. */
 	private syncVisibleRelief(previousVisibleId: string): void {
 		const visible = this.visibleBasemapId();
-		if (!this.isMaptoolkitBasemap(visible)) {
+		if (!basemapSupportsRelief(visible)) {
 			if (this.relief3d) {
 				this.stopRelief3d(true);
 			}
@@ -8734,9 +8735,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.startRelief3dFromFlat();
 	}
 
-	/** 3D shows the Maptoolkit basemap, even when it sits in the second slot. */
-	private reliefVisibleStyle(): string | null {
-		return maptoolkitStyleForBasemap(this.visibleBasemapId());
+	/** 3D shows the relief basemap, even when it sits in the second slot. */
+	private reliefVisibleStyle() {
+		return reliefStyleForBasemap(this.visibleBasemapId());
 	}
 
 	/** One 3D map fills the view. Two 3D maps stack, with the slider as the top map's opacity. */
@@ -8744,7 +8745,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (!this.relief3d || !this.terrainView) {
 			return;
 		}
-		const primaryStyle = maptoolkitStyleForBasemap(this.selectedBaseLayerId);
+		const primaryStyle = reliefStyleForBasemap(this.selectedBaseLayerId);
 		const style = primaryStyle ?? this.reliefVisibleStyle();
 		if (!style) {
 			return;
@@ -8752,7 +8753,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.terrainView.setStyle(style);
 		const secondary = (this.secondaryBaseLayerId || '').trim();
 		const secondaryStyle = primaryStyle && secondary !== this.selectedBaseLayerId
-			? maptoolkitStyleForBasemap(secondary)
+			? reliefStyleForBasemap(secondary)
 			: null;
 		if (secondaryStyle) {
 			this.terrainView.setBlend(secondaryStyle, this.clampBasemapBlend(this.basemapBlend) / 100);
@@ -8872,7 +8873,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 	/**
 	 * Slider 1–2. In the flat view any two maps can be mixed, including a 3D basemap shown flat.
-	 * In the pitched view the slider stays only when both maps are 3D; a single 3D map is shown alone.
+	 * In the pitched view the slider stays only when both maps can take the relief.
 	 */
 	get showBasemapBlend(): boolean {
 		const secondary = (this.secondaryBaseLayerId || '').trim();
@@ -8882,7 +8883,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (!this.relief3d) {
 			return true;
 		}
-		return this.isMaptoolkitBasemap(this.selectedBaseLayerId) && this.isMaptoolkitBasemap(secondary);
+		return basemapSupportsRelief(this.selectedBaseLayerId) && basemapSupportsRelief(secondary);
 	}
 
 	public toggleBasemapMenu(kind: 'primary' | 'secondary', event: Event): void {
@@ -8921,10 +8922,13 @@ export class TraceViewerModalComponent implements OnDestroy {
 		return layer ? this.basemapOptionLabel(layer) : '';
 	}
 
-	/** Visible name. Relief basemaps are prefixed so the 3D ones are obvious in the list. */
-	public basemapOptionLabel(layer: { label: string; labelKey?: string; relief?: boolean }): string {
+	/** Visible name. Maptoolkit styles are the vector 3D maps; a basemap that stays flat is marked 2D. */
+	public basemapOptionLabel(layer: { id?: string; label: string; labelKey?: string; relief?: boolean }): string {
 		const name = layer.labelKey ? this.translate(layer.labelKey) : layer.label;
-		return layer.relief ? `3D ${name}` : name;
+		if (layer.id && maptoolkitStyleForBasemap(layer.id)) {
+			return `${name} (3D)`;
+		}
+		return layer.relief ? name : `${name} (2D)`;
 	}
 
 	public onSecondaryBaseLayerChange(layerId: string): void {
@@ -9164,9 +9168,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.activeBaseLayer = undefined;
 		}
 
-		// The 3D view already draws Maptoolkit. A second WebGL copy under it
+		// The 3D view already draws this basemap. A second WebGL copy under it
 		// can stop the transparent overlay from getting a graphics context.
-		if (this.relief3d && (this.isMaptoolkitBasemap(this.selectedBaseLayerId) || this.isMaptoolkitBasemap(this.secondaryBaseLayerId))) {
+		if (this.relief3d && (basemapSupportsRelief(this.selectedBaseLayerId) || basemapSupportsRelief(this.secondaryBaseLayerId))) {
 			this.destroyFlatGlBlend();
 			return;
 		}

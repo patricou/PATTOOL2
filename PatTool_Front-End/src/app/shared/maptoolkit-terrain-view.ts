@@ -1,6 +1,7 @@
 import { LngLat, Map as MlMap, MercatorCoordinate, NavigationControl, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl';
 import { cachedBasemapTileUrl } from './leaflet-cached-tile.layer';
 import { ensureMaplibreWorker, ignoreMissingStyleIcons, maptoolkitTransformRequest, whenMaptoolkitReady } from './maptoolkit-basemap.layer';
+import { reliefStyleKey, type ReliefMapStyle } from './relief-basemap-style';
 import type { WeatherStationReliefLabel } from './weather-station-map.util';
 
 /** DEM already declared in the Maptoolkit styles, used by their hillshade. */
@@ -367,17 +368,20 @@ export class MaptoolkitTerrainView {
 	private baseHost: HTMLDivElement | null = null;
 	private blendMap: MlMap | null = null;
 	private blendHost: HTMLDivElement | null = null;
-	private blendStyle: string | null = null;
+	private blendStyle: ReliefMapStyle | null = null;
 	private blendEpoch = 0;
 	/** Opacité demandée par le curseur. Reste à 0 tant que le relief de la 2e carte n’est pas calé. */
 	private blendOpacity = 0;
 	private blendReady = false;
 	private resizeObserver: ResizeObserver | null = null;
 	private hooks: ReliefViewHooks | null = null;
-	/** Style currently requested, so the same URL is not reloaded on every slider tick. */
-	private activeStyle: string | null = null;
+	/** Style currently requested, so the same map is not reloaded on every slider tick. */
+	private activeStyle: ReliefMapStyle | null = null;
 	/** Bumps when the style is replaced so a late load cannot restyle the previous map. */
 	private styleEpoch = 0;
+	/** Last painted frame, kept over the canvas while the next style's tiles arrive. */
+	private styleCover: HTMLCanvasElement | null = null;
+	private styleCoverTimer: number | null = null;
 	private controlsAdded = false;
 	private traces: ReliefTrace[] = [];
 	private gps: { lat: number; lng: number } | null = null;
@@ -422,8 +426,19 @@ export class MaptoolkitTerrainView {
 	private fitRequested = false;
 	/** Center waiting for a terrain sample so the camera looks at the ground, not sea level. */
 	private pendingGround: { lng: number; lat: number } | null = null;
-	/** Camera requested at the 2D → 3D switch, reapplied once the style and the terrain exist. */
-	private openingView: { lng: number; lat: number; zoom: number; bearing: number; pitch: number } | null = null;
+	/**
+	 * Camera to put back once the style and the terrain exist.
+	 * `lock` is a basemap swap: keep this exact view, including the stored altitude.
+	 */
+	private openingView: {
+		lng: number;
+		lat: number;
+		zoom: number;
+		bearing: number;
+		pitch: number;
+		elevation?: number;
+		lock?: boolean;
+	} | null = null;
 	/**
 	 * While a programmatic jump is running, MapLibre must not change zoom, center or bearing
 	 * to climb out of the terrain. Pitch stays the one asked for.
@@ -470,7 +485,7 @@ export class MaptoolkitTerrainView {
 
 	mount(
 		host: HTMLElement,
-		styleUrl: string,
+		styleUrl: ReliefMapStyle,
 		view: { lng: number; lat: number; zoom: number; pitch: number; bearing?: number },
 		hooks?: ReliefViewHooks
 	): void {
@@ -518,7 +533,9 @@ export class MaptoolkitTerrainView {
 			centerClampedToGround: false,
 			canvasContextAttributes: {
 				powerPreference: 'default',
-				failIfMajorPerformanceCaveat: false
+				failIfMajorPerformanceCaveat: false,
+				/* The basemap swap copies this frame. Without it the copy is blank. */
+				preserveDrawingBuffer: true
 			}
 		});
 		ignoreMissingStyleIcons(map);
@@ -774,28 +791,37 @@ export class MaptoolkitTerrainView {
 
 	/** The style request waits until we know whether Maptoolkit answered or refused. */
 	private applyActiveStyle(map: MlMap, epoch: number): void {
+		const style = this.activeStyle;
+		if (!style) {
+			return;
+		}
 		void whenMaptoolkitReady().then(() => {
 			if (this.map !== map || epoch !== this.styleEpoch) {
 				return;
 			}
-			map.setStyle(this.activeStyle, { diff: false, transformStyle: styleWithoutCamera });
+			map.setStyle(style, { diff: false, transformStyle: styleWithoutCamera });
 		});
 	}
 
-	/** Swap the Maptoolkit style without resetting center, zoom, bearing or pitch. */
-	setStyle(styleUrl: string): void {
+	/** Swap the draped style without resetting center, zoom, bearing or pitch. */
+	setStyle(styleUrl: ReliefMapStyle): void {
 		const map = this.map;
-		if (!map || this.activeStyle === styleUrl) {
+		if (!map || reliefStyleKey(this.activeStyle) === reliefStyleKey(styleUrl)) {
 			return;
 		}
 		const center = map.getCenter();
+		const elevation = map.getCenterElevation();
 		this.openingView = {
 			lng: center.lng,
 			lat: center.lat,
 			zoom: map.getZoom(),
 			bearing: map.getBearing(),
-			pitch: map.getPitch()
+			pitch: map.getPitch(),
+			...(Number.isFinite(elevation) ? { elevation } : {}),
+			lock: true
 		};
+		this.recalibrateBlockedUntil = Date.now() + 1500;
+		this.holdStyleCover(map);
 		this.activeStyle = styleUrl;
 		const epoch = ++this.styleEpoch;
 		void whenMaptoolkitReady().then(() => {
@@ -815,22 +841,106 @@ export class MaptoolkitTerrainView {
 			this.elevationTerrainMoves.delete(map);
 			this.waterPaintRestore.delete(map);
 			this.applyStyleExtras(map);
+			this.releaseStyleCoverWhenReady(map, epoch);
 		};
 		map.once('style.load', onStyle);
 	}
 
 	/**
-	 * Second Maptoolkit style drawn over the first.
+	 * The style reload paints the empty background before the next tiles exist.
+	 * Keep the previous frame on top until that paint is finished.
+	 */
+	private holdStyleCover(map: MlMap): void {
+		if (this.styleCover || !this.host) {
+			return;
+		}
+		const source = map.getCanvas();
+		if (source.width < 2 || source.height < 2) {
+			return;
+		}
+		const cover = document.createElement('canvas');
+		cover.className = 'trace-relief3d-cover';
+		cover.width = source.width;
+		cover.height = source.height;
+		cover.setAttribute('aria-hidden', 'true');
+		cover.style.position = 'absolute';
+		cover.style.inset = '0';
+		cover.style.width = '100%';
+		cover.style.height = '100%';
+		cover.style.zIndex = '5';
+		cover.style.pointerEvents = 'none';
+		cover.style.transition = 'opacity 180ms linear';
+		const ctx = cover.getContext('2d');
+		if (!ctx) {
+			return;
+		}
+		try {
+			ctx.drawImage(source, 0, 0);
+			if (!coverHasPicture(ctx, cover.width, cover.height)) {
+				return;
+			}
+		} catch {
+			return;
+		}
+		this.host.appendChild(cover);
+		this.styleCover = cover;
+		this.styleCoverTimer = window.setTimeout(() => this.clearStyleCover(), 8000);
+	}
+
+	/** Drop the frozen frame once a new tile has been painted, or when the view is destroyed. */
+	private releaseStyleCoverWhenReady(map: MlMap, epoch: number): void {
+		let sawTile = false;
+		const onData = (event: { dataType?: string; tile?: unknown }): void => {
+			if (event.dataType === 'source' && event.tile) {
+				sawTile = true;
+			}
+		};
+		const finish = (): void => {
+			if (this.map !== map || epoch !== this.styleEpoch || !this.styleCover) {
+				map.off('data', onData);
+				return;
+			}
+			if (!sawTile || !map.isStyleLoaded() || !map.areTilesLoaded()) {
+				map.once('idle', finish);
+				return;
+			}
+			map.off('data', onData);
+			this.clearStyleCover();
+		};
+		map.on('data', onData);
+		map.once('idle', finish);
+	}
+
+	private clearStyleCover(immediate = false): void {
+		if (this.styleCoverTimer != null) {
+			window.clearTimeout(this.styleCoverTimer);
+			this.styleCoverTimer = null;
+		}
+		const cover = this.styleCover;
+		this.styleCover = null;
+		if (!cover) {
+			return;
+		}
+		if (immediate || !cover.isConnected) {
+			cover.remove();
+			return;
+		}
+		cover.style.opacity = '0';
+		window.setTimeout(() => cover.remove(), 200);
+	}
+
+	/**
+	 * Second draped style drawn over the first.
 	 * `opacity` 0 hides it, 1 covers the first map. The camera stays locked to the first.
 	 */
-	setBlend(styleUrl: string | null, opacity: number): void {
+	setBlend(styleUrl: ReliefMapStyle | null, opacity: number): void {
 		const next = Math.max(0, Math.min(1, opacity));
 		if (!styleUrl || !this.map || !this.host) {
 			this.destroyBlend();
 			return;
 		}
 		this.blendOpacity = next;
-		if (this.blendMap && this.blendStyle === styleUrl) {
+		if (this.blendMap && reliefStyleKey(this.blendStyle) === reliefStyleKey(styleUrl)) {
 			this.applyBlendOpacity();
 			this.syncBlendCamera();
 			if (this.trailsMissing(this.blendMap) && (this.overlayRetryFailures.get(this.blendMap) ?? 0) <= 8) {
@@ -841,7 +951,7 @@ export class MaptoolkitTerrainView {
 		this.destroyBlend();
 		this.blendStyle = styleUrl;
 		this.blendOpacity = next;
-		this.createBlendMap(styleUrl);
+		this.createBlendMap();
 	}
 
 	setPitch(pitch: number): void {
@@ -1595,6 +1705,7 @@ export class MaptoolkitTerrainView {
 		this.pendingGround = null;
 		this.openingView = null;
 		this.holdView = null;
+		this.clearStyleCover(true);
 		this.destroyBlend();
 		this.gpsMarker = null;
 		this.pinMarker = null;
@@ -1654,8 +1765,15 @@ export class MaptoolkitTerrainView {
 		this.applyPin();
 		this.applyElevationColors();
 		this.applyFit();
-		this.restoreOpeningView();
-		this.holdCenterOnGround();
+		if (this.openingView?.lock) {
+			this.recalibrateBlockedUntil = Date.now() + 1500;
+		}
+		const kept = this.restoreOpeningView();
+		if (kept) {
+			this.pendingGround = null;
+		} else {
+			this.holdCenterOnGround();
+		}
 	}
 
 	/**
@@ -1702,18 +1820,40 @@ export class MaptoolkitTerrainView {
 		}
 	}
 
+	/**
+	 * Vector tiles stop at 15, so the mesh stays there: a finer DEM mis-samples them.
+	 * A raster basemap is sharp further, up to the published terrain zoom.
+	 */
+	private terrainMeshMaxZoom(map: MlMap): number {
+		const sources = map.getStyle()?.sources ?? {};
+		let imagery = 0;
+		for (const source of Object.values(sources)) {
+			if (source.type === 'vector') {
+				return TERRAIN_MESH_MAX_ZOOM;
+			}
+			if (source.type === 'raster') {
+				imagery = Math.max(imagery, source.maxzoom ?? 18);
+			}
+		}
+		if (imagery <= 0) {
+			return TERRAIN_MESH_MAX_ZOOM;
+		}
+		return Math.min(TERRAIN_DATA_MAX_ZOOM, imagery);
+	}
+
 	private enableTerrain(map: MlMap): void {
 		try {
+			const meshMax = this.terrainMeshMaxZoom(map);
 			if (!map.getSource(TERRAIN_MESH_SOURCE)) {
 				const declared = map.getStyle()?.sources?.[TERRAIN_SOURCE];
 				map.addSource(TERRAIN_MESH_SOURCE, declared?.type === 'raster-dem'
-					? { ...declared, maxzoom: TERRAIN_MESH_MAX_ZOOM }
+					? { ...declared, maxzoom: meshMax }
 					: {
 						type: 'raster-dem',
 						url: TERRAIN_TILEJSON,
 						encoding: 'terrarium',
 						tileSize: 512,
-						maxzoom: TERRAIN_MESH_MAX_ZOOM
+						maxzoom: meshMax
 					});
 			}
 			if (!map.getSource(TERRAIN_MESH_SOURCE)) {
@@ -2863,7 +3003,7 @@ export class MaptoolkitTerrainView {
 		}
 	}
 
-	private createBlendMap(styleUrl: string): void {
+	private createBlendMap(): void {
 		const source = this.map;
 		const parent = this.host;
 		if (!source || !parent) {
@@ -2954,10 +3094,11 @@ export class MaptoolkitTerrainView {
 			}
 		});
 		void whenMaptoolkitReady().then(() => {
-			if (this.blendMap !== map || epoch !== this.blendEpoch) {
+			const blendStyle = this.blendStyle;
+			if (this.blendMap !== map || epoch !== this.blendEpoch || !blendStyle) {
 				return;
 			}
-			map.setStyle(this.blendStyle, { diff: false, transformStyle: styleWithoutCamera });
+			map.setStyle(blendStyle, { diff: false, transformStyle: styleWithoutCamera });
 		});
 	}
 
@@ -3078,16 +3219,23 @@ export class MaptoolkitTerrainView {
 		this.lookAt(centerLng, centerLat, zoom);
 	}
 
-	/** Put back the 2D camera once the terrain mesh exists, before any later move can replace it. */
-	private restoreOpeningView(): void {
+	/**
+	 * Put back the camera once the terrain mesh exists, before any later move can replace it.
+	 * A locked view is a basemap swap: the same point, zoom and altitude, with no reseat.
+	 */
+	private restoreOpeningView(): boolean {
 		const view = this.openingView;
 		const map = this.map;
 		if (!view || !map) {
-			return;
+			return false;
 		}
 		this.openingView = null;
-		const elevation = this.groundElevation(view.lng, view.lat);
+		const locked = view.lock === true && view.elevation != null && Number.isFinite(view.elevation);
+		const elevation = locked ? view.elevation : this.groundElevation(view.lng, view.lat);
 		this.pendingGround = elevation == null ? { lng: view.lng, lat: view.lat } : null;
+		if (locked) {
+			this.recalibrateBlockedUntil = Date.now() + 1500;
+		}
 		this.jumpLocked({
 			lng: view.lng,
 			lat: view.lat,
@@ -3096,6 +3244,7 @@ export class MaptoolkitTerrainView {
 			bearing: view.bearing,
 			elevation: elevation ?? undefined
 		});
+		return locked;
 	}
 
 	/** Aim the camera at the terrain under (lng, lat). Sea level hides that point once the view is pitched. */
@@ -3327,6 +3476,25 @@ export class MaptoolkitTerrainView {
 			return null;
 		}
 	}
+}
+
+/** A cleared WebGL buffer copies as empty or flat black. That cover would hide the map for nothing. */
+function coverHasPicture(ctx: CanvasRenderingContext2D, width: number, height: number): boolean {
+	const spots: Array<[number, number]> = [
+		[width / 2, height / 2],
+		[width / 4, height / 4],
+		[(width * 3) / 4, height / 4],
+		[width / 4, (height * 3) / 4],
+		[(width * 3) / 4, (height * 3) / 4]
+	];
+	let painted = 0;
+	for (const [x, y] of spots) {
+		const pixel = ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
+		if (pixel[3] > 16 && (pixel[0] > 8 || pixel[1] > 8 || pixel[2] > 8)) {
+			painted += 1;
+		}
+	}
+	return painted >= 3;
 }
 
 /** A Maptoolkit style carries its own center. Drop it so the view stays where the user is. */

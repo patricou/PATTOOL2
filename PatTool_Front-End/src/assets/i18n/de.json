@@ -2506,7 +2506,7 @@
     "TRACK_RELIEF_ALTITUDE_BTN": "Nachführen",
     "TRACK_RELIEF_ALTITUDE_FIGURES": "Gespeicherte Höhe → nach einem Nachführen / Boden. Die letzte Zahl ist der hinzugefügte Zoom.",
     "TRACK_RELIEF_TILT_FOLLOW": "Karte mit dem Telefon neigen",
-    "TRACK_RELIEF_3D_HINT": "Neigung und Gelände für Maptoolkit Hike und Ski. Die Spur und der GPS-Punkt liegen auf dem Gelände. Auf dem Telefon: ein Finger verschiebt, Ziehen mit zwei Fingern zoomt, zwei Finger nach oben neigen. Doppeltippen zoomt hinein. Strg gedrückt ziehen: seitlich dreht, nach oben neigt.",
+    "TRACK_RELIEF_3D_HINT": "Neigung und Gelände für die Karten der Spuransicht. Die Spur und der GPS-Punkt liegen auf dem Gelände. Auf dem Telefon: ein Finger verschiebt, Ziehen mit zwei Fingern zoomt, zwei Finger nach oben neigen. Doppeltippen zoomt hinein. Strg gedrückt ziehen: seitlich dreht, nach oben neigt.",
     "TRACK_RELIEF_TILT_FOLLOW_HINT": "Im 3D-Modus mit Norden kippt die Karte mit dem Telefon",
     "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "Norden einschalten, um die Karte mit dem Telefon zu neigen"
   },

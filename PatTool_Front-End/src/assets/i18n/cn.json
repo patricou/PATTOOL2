@@ -2505,7 +2505,7 @@
     "TRACK_RELIEF_ALTITUDE_BTN": "校准",
     "TRACK_RELIEF_ALTITUDE_FIGURES": "记忆海拔 → 一次校准后 / 地面。最后一个数字是增加的缩放。",
     "TRACK_RELIEF_TILT_FOLLOW": "用手机倾斜地图",
-    "TRACK_RELIEF_3D_HINT": "Maptoolkit 徒步与滑雪地图的倾斜与地形。轨迹和 GPS 点贴在地形上。手机上：单指平移，双指缩放，两指上移倾斜。双击放大。按住 Ctrl 拖动：左右旋转，向上倾斜。",
+    "TRACK_RELIEF_3D_HINT": "轨迹查看器各地图的倾斜与地形。轨迹和 GPS 点贴在地形上。手机上：单指平移，双指缩放，两指上移倾斜。双击放大。按住 Ctrl 拖动：左右旋转，向上倾斜。",
     "TRACK_RELIEF_TILT_FOLLOW_HINT": "开启北方的 3D 下，手机的倾斜会带动地图倾斜",
     "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "打开北方后才能用手机倾斜地图"
   },

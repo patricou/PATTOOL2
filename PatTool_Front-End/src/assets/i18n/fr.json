@@ -3302,7 +3302,7 @@
     "TRACK_BASEMAP_NONE": "Aucun",
     "TRACK_BASEMAP_BLEND": "Transparence : gauche = premier fond, droite = second fond",
     "TRACK_RELIEF_3D": "Relief 3D",
-    "TRACK_RELIEF_3D_HINT": "Inclinaison et relief pour Maptoolkit Rando et Ski. La trace et le point GPS sont posés sur le terrain. Sur mobile : un doigt déplace, pincer zoome, deux doigts vers le haut inclinent. Double tap zoome. Ctrl + glisser : sur le côté la vue tourne, vers le haut elle s’incline.",
+    "TRACK_RELIEF_3D_HINT": "Inclinaison et relief pour les cartes du visualiseur. La trace et le point GPS sont posés sur le terrain. Sur mobile : un doigt déplace, pincer zoome, deux doigts vers le haut inclinent. Double tap zoome. Ctrl + glisser : sur le côté la vue tourne, vers le haut elle s’incline.",
     "TRACK_RELIEF_PITCH": "Inclinaison",
     "TRACK_RELIEF_ALTITUDE": "Recale altitude",
     "TRACK_RELIEF_ALTITUDE_HINT": "En marche, recale l'altitude à la fin d'un déplacement. Arrêté, le bouton recale.",

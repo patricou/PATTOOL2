@@ -2039,7 +2039,7 @@
     "TRACK_RELIEF_ALTITUDE_BTN": "合わせる",
     "TRACK_RELIEF_ALTITUDE_FIGURES": "記憶した高度 → 1回の再調整後 / 地面。最後の数字は加わるズーム。",
     "TRACK_RELIEF_TILT_FOLLOW": "スマホで地図を傾ける",
-    "TRACK_RELIEF_3D_HINT": "Maptoolkit のハイキングとスキー用地図の傾きと地形。軌跡と GPS 地点は地形の上に載ります。スマホでは、1本指で移動、ピンチでズーム、2本指を上に動かすと傾きます。ダブルタップで拡大。Ctrl を押しながらドラッグすると、横で回転、上で傾きます。",
+    "TRACK_RELIEF_3D_HINT": "軌跡ビューアの各地図の傾きと地形。軌跡と GPS 地点は地形の上に載ります。スマホでは、1本指で移動、ピンチでズーム、2本指を上に動かすと傾きます。ダブルタップで拡大。Ctrl を押しながらドラッグすると、横で回転、上で傾きます。",
     "TRACK_RELIEF_TILT_FOLLOW_HINT": "北をオンにした3Dでは、スマホの傾きが地図を傾けます",
     "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "スマホで地図を傾けるには北をオンにしてください"
   },

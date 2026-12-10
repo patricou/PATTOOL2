@@ -3216,7 +3216,7 @@
     "TRACK_BASEMAP_NONE": "None",
     "TRACK_BASEMAP_BLEND": "Transparency: left = first basemap, right = second basemap",
     "TRACK_RELIEF_3D": "3D relief",
-    "TRACK_RELIEF_3D_HINT": "Tilt and terrain for Maptoolkit Hike and Ski. The track and GPS point sit on the terrain. On a phone: one finger pans, pinch zooms, two fingers upward tilt. Double-tap zooms in. Hold Ctrl and drag: sideways rotates, upward tilts.",
+    "TRACK_RELIEF_3D_HINT": "Tilt and terrain for the trace viewer maps. The track and GPS point sit on the terrain. On a phone: one finger pans, pinch zooms, two fingers upward tilt. Double-tap zooms in. Hold Ctrl and drag: sideways rotates, upward tilts.",
     "TRACK_RELIEF_PITCH": "Tilt",
     "TRACK_RELIEF_ALTITUDE": "Match altitude",
     "TRACK_RELIEF_ALTITUDE_HINT": "On: realign altitude when movement stops. Off: use the button.",
