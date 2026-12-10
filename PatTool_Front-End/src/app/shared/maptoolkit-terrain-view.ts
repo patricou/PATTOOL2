@@ -1,6 +1,7 @@
-import { LngLat, Map as MlMap, MercatorCoordinate, NavigationControl, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl';
+import { LngLat, Map as MlMap, MercatorCoordinate, NavigationControl, type GeoJSONSource, type LayerSpecification, type StyleSpecification } from 'maplibre-gl';
 import { cachedBasemapTileUrl } from './leaflet-cached-tile.layer';
-import { ensureMaplibreWorker, ignoreMissingStyleIcons, maptoolkitTransformRequest, whenMaptoolkitReady } from './maptoolkit-basemap.layer';
+import { maptoolkitDetailLayerIds, maptoolkitDetailStyle } from './maptoolkit-detail-style';
+import { ensureMaplibreWorker, ignoreMissingStyleIcons, MAPTOOLKIT_PLACE_NAMES_STYLE, maptoolkitTransformRequest, whenMaptoolkitReady } from './maptoolkit-basemap.layer';
 import { reliefStyleKey, type ReliefMapStyle } from './relief-basemap-style';
 import type { WeatherStationReliefLabel } from './weather-station-map.util';
 
@@ -9,6 +10,12 @@ const TERRAIN_SOURCE = 'rgb-tiles';
 /** Separate copy: MapLibre warns and renders worse when hillshade and terrain share one source. */
 const TERRAIN_MESH_SOURCE = 'relief-terrain';
 const TERRAIN_TILEJSON = 'https://tiles.maptoolkit.org/terrainrgb.json';
+/** Same building layer as the Maptoolkit styles. Raster basemaps have no vector source of their own. */
+const BUILDING_TILEJSON = 'https://tiles.maptoolkit.org/mtk-bathymetry.json';
+const RELIEF_BUILDINGS_SOURCE = 'relief-buildings';
+const RELIEF_BUILDINGS_LAYER = 'relief-buildings';
+/** Vector lines added on a raster basemap. Not the map's own Maptoolkit source. */
+const RELIEF_DETAIL_SOURCE = 'relief-detail';
 /**
  * Mapterhorn publishes land tiles through zoom 17. The TileJSON omits maxzoom,
  * so MapLibre defaults to 22 and zoom 18+ comes back 404.
@@ -49,6 +56,7 @@ const TRAIL_RASTERS: { key: keyof ReliefTrailOverlays; id: string; tiles: string
 	{ key: 'hiking', id: 'relief-hiking-trails', tiles: cachedBasemapTileUrl('waymarked-hiking') },
 	{ key: 'cycling', id: 'relief-cycling-trails', tiles: cachedBasemapTileUrl('waymarked-cycling') },
 	{ key: 'mtb', id: 'relief-mtb-trails', tiles: cachedBasemapTileUrl('waymarked-mtb') },
+	{ key: 'riding', id: 'relief-riding-trails', tiles: cachedBasemapTileUrl('waymarked-riding') },
 	{ key: 'railway', id: 'relief-railway', tiles: cachedBasemapTileUrl('openrailwaymap') }
 ];
 const ELEVATION_COLOR_LAYER = 'relief-elevation-colors';
@@ -272,6 +280,7 @@ export interface ReliefTrailOverlays {
 	hiking: boolean;
 	cycling: boolean;
 	mtb: boolean;
+	riding: boolean;
 	railway: boolean;
 	slopes: boolean;
 }
@@ -373,6 +382,21 @@ export class MaptoolkitTerrainView {
 	/** Opacité demandée par le curseur. Reste à 0 tant que le relief de la 2e carte n’est pas calé. */
 	private blendOpacity = 0;
 	private blendReady = false;
+	/** Names stay above a second basemap. On by default. A Maptoolkit street style supplies them when neither map is 3D. */
+	private labelsOnTop = true;
+	/** Building volumes. Off by default: the camera can pass where a roof would stop it. */
+	private buildingsOn = false;
+	/** Contours, paths, lifts, pistes, cycle routes and protected areas. Off by default. */
+	private detailLinesOn = false;
+	private detailMap: MlMap | null = null;
+	private detailHost: HTMLDivElement | null = null;
+	private detailEpoch = 0;
+	private detailReady = false;
+	private labelMap: MlMap | null = null;
+	private labelHost: HTMLDivElement | null = null;
+	private labelStyleUrl = '';
+	private labelEpoch = 0;
+	private labelReady = false;
 	private resizeObserver: ResizeObserver | null = null;
 	private hooks: ReliefViewHooks | null = null;
 	/** Style currently requested, so the same map is not reloaded on every slider tick. */
@@ -406,6 +430,7 @@ export class MaptoolkitTerrainView {
 		hiking: false,
 		cycling: false,
 		mtb: false,
+		riding: false,
 		railway: false,
 		slopes: false
 	};
@@ -420,6 +445,11 @@ export class MaptoolkitTerrainView {
 	private elevationTerrainMoves = new WeakMap<MlMap, { id: string; before: string | undefined }[]>();
 	/** Couleurs d’eau d’origine, remises quand le voile d’altitude s’éteint. */
 	private waterPaintRestore = new WeakMap<MlMap, { layerId: string; prop: string; value: unknown }[]>();
+	/**
+	 * Un raster ou un fond à opacité 1 écrit la profondeur et rejette le voile
+	 * dessiné juste au-dessus. On les passe à 0,99 le temps du dégradé.
+	 */
+	private elevationCoverRestore = new WeakMap<MlMap, { layerId: string; prop: string; value: unknown }[]>();
 	private bathymetryTiles = new Map<string, ImageData | null>();
 	private bathymetrySpan: { deep: number; shallow: number } | null = null;
 	private bathymetryToken = 0;
@@ -660,6 +690,7 @@ export class MaptoolkitTerrainView {
 			}
 			this.elevationTerrainMoves.delete(map);
 			this.waterPaintRestore.delete(map);
+			this.elevationCoverRestore.delete(map);
 			this.applyStyleExtras(map);
 		};
 		map.on('style.load', boot);
@@ -701,6 +732,7 @@ export class MaptoolkitTerrainView {
 				return;
 			}
 			this.syncBlendCamera();
+			this.syncLabelCamera();
 			this.scheduleMarkerLayout();
 			this.hooks?.onCamera?.();
 		});
@@ -777,6 +809,8 @@ export class MaptoolkitTerrainView {
 				if (this.map === map) {
 					map.resize();
 					this.blendMap?.resize();
+					this.labelMap?.resize();
+					this.detailMap?.resize();
 				}
 			});
 			this.resizeObserver.observe(host);
@@ -840,7 +874,9 @@ export class MaptoolkitTerrainView {
 			}
 			this.elevationTerrainMoves.delete(map);
 			this.waterPaintRestore.delete(map);
+			this.elevationCoverRestore.delete(map);
 			this.applyStyleExtras(map);
+			this.syncLabelOverlay();
 			this.releaseStyleCoverWhenReady(map, epoch);
 		};
 		map.once('style.load', onStyle);
@@ -851,7 +887,7 @@ export class MaptoolkitTerrainView {
 	 * Keep the previous frame on top until that paint is finished.
 	 */
 	private holdStyleCover(map: MlMap): void {
-		if (this.styleCover || !this.host) {
+		if (this.styleCover || !this.baseHost) {
 			return;
 		}
 		const source = map.getCanvas();
@@ -867,7 +903,7 @@ export class MaptoolkitTerrainView {
 		cover.style.inset = '0';
 		cover.style.width = '100%';
 		cover.style.height = '100%';
-		cover.style.zIndex = '5';
+		cover.style.zIndex = '4';
 		cover.style.pointerEvents = 'none';
 		cover.style.transition = 'opacity 180ms linear';
 		const ctx = cover.getContext('2d');
@@ -882,7 +918,7 @@ export class MaptoolkitTerrainView {
 		} catch {
 			return;
 		}
-		this.host.appendChild(cover);
+		this.baseHost.appendChild(cover);
 		this.styleCover = cover;
 		this.styleCoverTimer = window.setTimeout(() => this.clearStyleCover(), 8000);
 	}
@@ -937,12 +973,14 @@ export class MaptoolkitTerrainView {
 		const next = Math.max(0, Math.min(1, opacity));
 		if (!styleUrl || !this.map || !this.host) {
 			this.destroyBlend();
+			this.syncLabelOverlay();
 			return;
 		}
 		this.blendOpacity = next;
 		if (this.blendMap && reliefStyleKey(this.blendStyle) === reliefStyleKey(styleUrl)) {
 			this.applyBlendOpacity();
 			this.syncBlendCamera();
+			this.syncLabelOverlay();
 			if (this.trailsMissing(this.blendMap) && (this.overlayRetryFailures.get(this.blendMap) ?? 0) <= 8) {
 				this.paintBlendOverlays(this.blendMap);
 			}
@@ -952,6 +990,26 @@ export class MaptoolkitTerrainView {
 		this.blendStyle = styleUrl;
 		this.blendOpacity = next;
 		this.createBlendMap();
+		this.syncLabelOverlay();
+	}
+
+	/** Keep names above the second basemap. A Maptoolkit street style supplies them when neither map is 3D. */
+	setLabelsOnTop(on: boolean): void {
+		this.labelsOnTop = on;
+		this.syncLabelOverlay();
+	}
+
+	/** Contours, paths, lifts, pistes, cycle routes and protected areas, above every basemap. */
+	setDetailLines(on: boolean): void {
+		this.detailLinesOn = on;
+		this.syncDetailOverlay();
+	}
+
+	/** Draw building volumes on this map and on the second basemap. */
+	setBuildings(on: boolean): void {
+		this.buildingsOn = on;
+		this.applyBuildingVolumes(this.map);
+		this.applyBuildingVolumes(this.blendMap);
 	}
 
 	setPitch(pitch: number): void {
@@ -1706,6 +1764,8 @@ export class MaptoolkitTerrainView {
 		this.openingView = null;
 		this.holdView = null;
 		this.clearStyleCover(true);
+		this.destroyDetailMap();
+		this.destroyLabelMap();
 		this.destroyBlend();
 		this.gpsMarker = null;
 		this.pinMarker = null;
@@ -1752,7 +1812,7 @@ export class MaptoolkitTerrainView {
 
 	private applyStyleExtras(map: MlMap): void {
 		this.enableTerrain(map);
-		this.keepBuildingsFlat(map);
+		this.applyBuildingVolumes(map);
 		this.sharpenCloseRelief(map);
 		this.applyTrailOverlays(map);
 		this.ensureOverlayLayers(map);
@@ -1774,6 +1834,8 @@ export class MaptoolkitTerrainView {
 		} else {
 			this.holdCenterOnGround();
 		}
+		this.applyLabelSymbolVisibility();
+		this.paintMapDetailLines(map);
 	}
 
 	/**
@@ -1807,17 +1869,106 @@ export class MaptoolkitTerrainView {
 	}
 
 	/**
-	 * Rue et Été extrudent les bâtiments (15–40 m). Le zoom 3D s’arrête vers cette
-	 * hauteur pour ne pas entrer dans le relief : sur un immeuble la vue bute sur
-	 * le toit, sur la rue elle continue. Les autres styles n’ont que l’empreinte.
+	 * Rue et Été ont déjà une extrusion. Les autres styles, et les fonds raster,
+	 * reçoivent la même couche bâtiment (tuiles Maptoolkit, zoom 14).
+	 * Au-delà du zoom 15 ces tuiles n’existent plus : sur un relief plus fin,
+	 * la couche s’arrête avant que MapLibre ne les étire sur une mauvaise altitude.
 	 */
-	private keepBuildingsFlat(map: MlMap): void {
+	private applyBuildingVolumes(map: MlMap | null): void {
+		if (!map || (map !== this.map && map !== this.blendMap)) {
+			return;
+		}
+		if (!this.styleDocumentReady(map)) {
+			this.queueOverlayApply(map, () => this.applyBuildingVolumes(map));
+			return;
+		}
+		try {
+			let native = false;
+			for (const layer of map.getStyle()?.layers ?? []) {
+				if (layer.type !== 'fill-extrusion' || layer.id === RELIEF_BUILDINGS_LAYER || !map.getLayer(layer.id)) {
+					continue;
+				}
+				native = true;
+				map.setLayoutProperty(layer.id, 'visibility', this.buildingsOn ? 'visible' : 'none');
+			}
+			if (!this.buildingsOn || native) {
+				if (map.getLayer(RELIEF_BUILDINGS_LAYER)) {
+					map.setLayoutProperty(RELIEF_BUILDINGS_LAYER, 'visibility', 'none');
+				}
+				return;
+			}
+			const sourceId = map.getSource('mtk') ? 'mtk' : RELIEF_BUILDINGS_SOURCE;
+			if (sourceId === RELIEF_BUILDINGS_SOURCE && !map.getSource(RELIEF_BUILDINGS_SOURCE)) {
+				map.addSource(RELIEF_BUILDINGS_SOURCE, {
+					type: 'vector',
+					url: BUILDING_TILEJSON
+				});
+			}
+			if (!map.getSource(sourceId)) {
+				return;
+			}
+			const maxzoom = this.buildingLayerMaxZoom(map, sourceId);
+			if (!map.getLayer(RELIEF_BUILDINGS_LAYER)) {
+				map.addLayer({
+					id: RELIEF_BUILDINGS_LAYER,
+					type: 'fill-extrusion',
+					source: sourceId,
+					'source-layer': 'building',
+					minzoom: 14,
+					maxzoom,
+					filter: ['==', ['get', 'extrude'], true],
+					paint: {
+						'fill-extrusion-base': ['coalesce', ['get', 'min_height'], 0],
+						'fill-extrusion-height': ['coalesce', ['get', 'height'], 0],
+						'fill-extrusion-color': [
+							'case',
+							['has', 'colour_index'],
+							['interpolate', ['linear'], ['get', 'colour_index'],
+								0, '#c4b39a',
+								5, '#e6d9c4',
+								10, '#b7a48c'
+							],
+							'#d5c6ae'
+						],
+						'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 14.8, 0.92],
+						'fill-extrusion-vertical-gradient': true
+					}
+				}, this.buildingLayerBefore(map));
+			} else {
+				map.setLayoutProperty(RELIEF_BUILDINGS_LAYER, 'visibility', 'visible');
+				map.setLayerZoomRange(RELIEF_BUILDINGS_LAYER, 14, maxzoom);
+			}
+		} catch (err) {
+			console.error('[Maptoolkit] building volumes failed', err);
+			this.queueOverlayApply(map, () => this.applyBuildingVolumes(map), true);
+		}
+	}
+
+	/** Hide volumes once the building tiles would be stretched onto a finer terrain mesh. */
+	private buildingLayerMaxZoom(map: MlMap, sourceId: string): number {
+		const source = map.getSource(sourceId) as { maxzoom?: number } | undefined;
+		const tiles = source?.maxzoom ?? 15;
+		const terrain = this.terrainMeshMaxZoom(map);
+		if (tiles + 0.01 < terrain) {
+			return tiles + 1;
+		}
+		return 24;
+	}
+
+	/** Names, traces and trail overlays stay above the volumes. The elevation veil stays below. */
+	private buildingLayerBefore(map: MlMap): string | undefined {
 		for (const layer of map.getStyle()?.layers ?? []) {
-			if (layer.type !== 'fill-extrusion' || !map.getLayer(layer.id)) {
+			if (layer.id === RELIEF_BUILDINGS_LAYER || layer.id === ELEVATION_COLOR_LAYER || layer.id === WATER_DEPTH_LAYER) {
 				continue;
 			}
-			map.setLayoutProperty(layer.id, 'visibility', 'none');
+			if (layer.id.startsWith('relief-raster')) {
+				continue;
+			}
+			if (layer.type === 'symbol' || layer.id.startsWith('relief-')) {
+				return layer.id;
+			}
 		}
+		return undefined;
 	}
 
 	/**
@@ -1827,7 +1978,10 @@ export class MaptoolkitTerrainView {
 	private terrainMeshMaxZoom(map: MlMap): number {
 		const sources = map.getStyle()?.sources ?? {};
 		let imagery = 0;
-		for (const source of Object.values(sources)) {
+		for (const [id, source] of Object.entries(sources)) {
+			if (id === RELIEF_BUILDINGS_SOURCE || id === RELIEF_DETAIL_SOURCE) {
+				continue;
+			}
 			if (source.type === 'vector') {
 				return TERRAIN_MESH_MAX_ZOOM;
 			}
@@ -1970,6 +2124,7 @@ export class MaptoolkitTerrainView {
 			if (map.getLayer(ELEVATION_COLOR_LAYER)) {
 				map.removeLayer(ELEVATION_COLOR_LAYER);
 			}
+			this.restoreElevationCover(map);
 			this.restoreElevationTerrain(map);
 			this.restoreWaterPaint(map);
 		}
@@ -2047,7 +2202,73 @@ export class MaptoolkitTerrainView {
 			this.moveLayerBefore(map, ELEVATION_COLOR_LAYER, before, false);
 			this.sinkTerrainUnderElevationColors(map, ELEVATION_COLOR_LAYER);
 		}
+		this.releaseElevationCover(map);
 		this.paintWaterSilver(map);
+	}
+
+	/**
+	 * Le voile est un color-relief translucide. Un fond raster à opacité 1
+	 * (OpenTopoMap, satellite, IGN…) écrit la profondeur du relief et le test
+	 * rejette tout ce qui est dessiné ensuite au même plan. 0,99 suffit à
+	 * ne plus écrire cette profondeur, sans changer l’image.
+	 */
+	private releaseElevationCover(map: MlMap): void {
+		const layers = map.getStyle()?.layers ?? [];
+		const colorAt = layers.findIndex((layer) => layer.id === ELEVATION_COLOR_LAYER);
+		if (colorAt < 0) {
+			return;
+		}
+		const saved = this.elevationCoverRestore.get(map) ?? [];
+		for (let index = 0; index < colorAt; index++) {
+			const layer = layers[index];
+			const prop = layer.type === 'raster'
+				? 'raster-opacity'
+				: layer.type === 'background'
+					? 'background-opacity'
+					: null;
+			if (!prop || !map.getLayer(layer.id)) {
+				continue;
+			}
+			let current: unknown = 1;
+			try {
+				current = map.getPaintProperty(layer.id, prop as never);
+			} catch {
+				continue;
+			}
+			if (typeof current === 'number' && current < 1) {
+				continue;
+			}
+			if (current != null && typeof current !== 'number') {
+				continue;
+			}
+			if (!saved.some((item) => item.layerId === layer.id && item.prop === prop)) {
+				saved.push({ layerId: layer.id, prop, value: typeof current === 'number' ? current : 1 });
+			}
+			try {
+				map.setPaintProperty(layer.id, prop as never, 0.99 as never);
+			} catch {
+				/* ce style n’a pas cette peinture */
+			}
+		}
+		this.elevationCoverRestore.set(map, saved);
+	}
+
+	private restoreElevationCover(map: MlMap): void {
+		const saved = this.elevationCoverRestore.get(map);
+		this.elevationCoverRestore.delete(map);
+		if (!saved) {
+			return;
+		}
+		for (const item of saved) {
+			if (!map.getLayer(item.layerId)) {
+				continue;
+			}
+			try {
+				map.setPaintProperty(item.layerId, item.prop as never, item.value as never);
+			} catch {
+				/* le style a déjà repris la main */
+			}
+		}
 	}
 
 	/**
@@ -3075,15 +3296,20 @@ export class MaptoolkitTerrainView {
 			}
 			this.elevationTerrainMoves.delete(map);
 			this.waterPaintRestore.delete(map);
+			this.elevationCoverRestore.delete(map);
 			this.paintBlendOverlays(map);
 			syncIfCurrent();
 			map.resize();
 		});
 		map.on('terrain', () => {
+			if (!map.getTerrain()) {
+				return;
+			}
 			terrainOn = true;
 			syncIfCurrent();
 			if (this.blendMap === map && epoch === this.blendEpoch) {
 				this.paintBlendOverlays(map);
+				this.markBlendReady(map);
 			}
 		});
 		map.on('idle', revealIfSettled);
@@ -3113,16 +3339,28 @@ export class MaptoolkitTerrainView {
 		}
 		try {
 			this.enableTerrain(map);
-			this.keepBuildingsFlat(map);
+			this.applyBuildingVolumes(map);
 			this.sharpenCloseRelief(map);
 			this.applyTrailOverlays(map);
 			this.ensureOverlayLayers(map);
 			this.applyTraces();
 			this.applyElevationColors();
+			this.markBlendReady(map);
+			this.applyLabelSymbolVisibility();
+			this.paintMapDetailLines(map);
 		} catch (err) {
 			console.error('[Maptoolkit] blend overlays failed', err);
 			this.queueOverlayApply(map, () => this.paintBlendOverlays(map), true);
 		}
+	}
+
+	/** The slider must fade this map in as soon as its terrain exists, without waiting for a later idle. */
+	private markBlendReady(map: MlMap): void {
+		if (this.blendMap !== map || this.blendReady || !map.getTerrain()) {
+			return;
+		}
+		this.blendReady = true;
+		this.applyBlendOpacity();
 	}
 
 	/** Le curseur à 0 garde la 2e carte, invisible, pour qu’elle soit déjà calée au retour. */
@@ -3176,6 +3414,357 @@ export class MaptoolkitTerrainView {
 		}
 		this.blendHost?.remove();
 		this.blendHost = null;
+	}
+
+	/**
+	 * The second map is one opaque canvas, so it covers the names of the map underneath.
+	 * A transparent copy of the vector style's symbol layers is drawn above both.
+	 */
+	private syncLabelOverlay(): void {
+		const desired = this.desiredLabelStyle();
+		if (!desired || !this.host || !this.map) {
+			this.destroyLabelMap();
+			this.applyLabelSymbolVisibility();
+			return;
+		}
+		if (this.labelMap && this.labelStyleUrl === desired.url) {
+			this.syncLabelCamera();
+			this.applyLabelSymbolVisibility();
+			return;
+		}
+		this.destroyLabelMap();
+		this.labelStyleUrl = desired.url;
+		this.createLabelMap(desired.url);
+		this.applyLabelSymbolVisibility();
+	}
+
+	private desiredLabelStyle(): { url: string; source: 'primary' | 'blend' | 'none' } | null {
+		if (!this.labelsOnTop) {
+			return null;
+		}
+		const primary = typeof this.activeStyle === 'string' ? this.activeStyle : null;
+		const blendVisible = !!this.blendMap && this.blendOpacity > 0;
+		const blend = typeof this.blendStyle === 'string' && blendVisible ? this.blendStyle : null;
+		if (primary && blendVisible) {
+			return { url: primary, source: 'primary' };
+		}
+		if (blend) {
+			return { url: blend, source: 'blend' };
+		}
+		if (!primary) {
+			return { url: MAPTOOLKIT_PLACE_NAMES_STYLE, source: 'none' };
+		}
+		return null;
+	}
+
+	private createLabelMap(styleUrl: string): void {
+		const source = this.map;
+		const parent = this.host;
+		if (!source || !parent) {
+			return;
+		}
+		this.labelReady = false;
+		const host = document.createElement('div');
+		host.className = 'trace-relief3d-labels';
+		host.style.position = 'absolute';
+		host.style.inset = '0';
+		host.style.zIndex = '5';
+		host.style.pointerEvents = 'none';
+		host.style.opacity = '0';
+		parent.appendChild(host);
+		this.labelHost = host;
+		const center = source.getCenter();
+		const elevation = source.getCenterElevation();
+		const map = new MlMap({
+			container: host,
+			style: { version: 8, sources: {}, layers: [] },
+			transformRequest: maptoolkitTransformRequest,
+			center,
+			zoom: clampZoom(source.getZoom()),
+			pitch: source.getPitch(),
+			bearing: source.getBearing(),
+			roll: source.getRoll(),
+			elevation: Number.isFinite(elevation) ? elevation : 0,
+			interactive: false,
+			attributionControl: false,
+			maxPitch: SKY_PITCH,
+			maxZoom: MAX_ZOOM,
+			centerClampedToGround: false,
+			canvasContextAttributes: {
+				powerPreference: 'default',
+				failIfMajorPerformanceCaveat: false
+			}
+		});
+		ignoreMissingStyleIcons(map);
+		this.labelMap = map;
+		const epoch = ++this.labelEpoch;
+		const reveal = (): void => {
+			if (this.labelMap !== map || epoch !== this.labelEpoch || !map.getTerrain()) {
+				return;
+			}
+			this.labelReady = true;
+			if (this.labelHost) {
+				this.labelHost.style.opacity = '1';
+			}
+			this.syncLabelCamera();
+			this.applyLabelSymbolVisibility();
+		};
+		map.on('style.load', () => {
+			if (this.labelMap !== map || epoch !== this.labelEpoch) {
+				return;
+			}
+			this.enableTerrain(map);
+			reveal();
+			map.resize();
+		});
+		map.on('terrain', reveal);
+		map.on('idle', reveal);
+		void whenMaptoolkitReady().then(() => {
+			if (this.labelMap !== map || epoch !== this.labelEpoch) {
+				return;
+			}
+			map.setStyle(styleUrl, { diff: false, transformStyle: symbolLayersOnly });
+		});
+	}
+
+	private syncLabelCamera(): void {
+		this.syncOverlayCamera(this.labelMap);
+	}
+
+	private syncOverlayCamera(target: MlMap | null): void {
+		const source = this.map;
+		if (!source || !target) {
+			return;
+		}
+		const center = source.getCenter();
+		const zoom = source.getZoom();
+		const pitch = source.getPitch();
+		const bearing = source.getBearing();
+		const roll = source.getRoll();
+		const elevation = source.getCenterElevation();
+		const current = target.getCenter();
+		const sameView = Math.abs(current.lng - center.lng) < 1e-8
+			&& Math.abs(current.lat - center.lat) < 1e-8
+			&& Math.abs(target.getZoom() - zoom) < 1e-4
+			&& Math.abs(target.getPitch() - pitch) < 0.02
+			&& Math.abs(target.getBearing() - bearing) < 0.02
+			&& Math.abs(target.getRoll() - roll) < 0.02
+			&& Math.abs(target.getCenterElevation() - elevation) < 0.25;
+		if (sameView) {
+			return;
+		}
+		target.jumpTo({
+			center,
+			zoom,
+			pitch,
+			bearing,
+			roll,
+			elevation: Number.isFinite(elevation) ? elevation : 0
+		});
+	}
+
+	/** Hide the copied names on their own map so the overlay is the only copy. */
+	private applyLabelSymbolVisibility(): void {
+		const desired = this.labelReady ? this.desiredLabelStyle() : null;
+		if (this.map) {
+			this.setSymbolVisibility(this.map, desired?.source !== 'primary');
+		}
+		if (this.blendMap) {
+			this.setSymbolVisibility(this.blendMap, desired?.source !== 'blend');
+		}
+	}
+
+	private setSymbolVisibility(map: MlMap, visible: boolean): void {
+		const visibility = visible ? 'visible' : 'none';
+		for (const layer of map.getStyle()?.layers ?? []) {
+			if (layer.type !== 'symbol' || layer.id.startsWith('relief-') || !map.getLayer(layer.id)) {
+				continue;
+			}
+			try {
+				if (map.getLayoutProperty(layer.id, 'visibility') === visibility) {
+					continue;
+				}
+				map.setLayoutProperty(layer.id, 'visibility', visibility);
+			} catch {
+				/* style reload removed the layer */
+			}
+		}
+	}
+
+	private syncDetailOverlay(): void {
+		this.destroyDetailMap();
+		this.paintMapDetailLines(this.map);
+		this.paintMapDetailLines(this.blendMap);
+	}
+
+	/**
+	 * Draw the traces on the basemap itself. A transparent map drawn on top has
+	 * no opaque mountain, so a line on the far slope stays visible.
+	 */
+	private paintMapDetailLines(map: MlMap | null): void {
+		if (this.detailMap) {
+			this.destroyDetailMap();
+		}
+		if (!map) {
+			return;
+		}
+		if (!this.styleDocumentReady(map)) {
+			this.queueOverlayApply(map, () => this.paintMapDetailLines(map));
+			return;
+		}
+		this.restoreNativeDetailLines(map);
+		if (!this.detailLinesOn) {
+			this.removeBakedDetailLines(map);
+			return;
+		}
+		const epoch = this.detailEpoch;
+		void this.bakeDetailLines(map, epoch);
+	}
+
+	private async bakeDetailLines(map: MlMap, epoch: number): Promise<void> {
+		try {
+			const style = await maptoolkitDetailStyle();
+			if (epoch !== this.detailEpoch || !this.detailLinesOn) {
+				return;
+			}
+			if (map !== this.map && map !== this.blendMap) {
+				return;
+			}
+			if (!this.styleDocumentReady(map)) {
+				return;
+			}
+			const missing = style.layers.filter((layer) => !map.getLayer(layer.id));
+			if (missing.length === 0) {
+				return;
+			}
+			const spec = style.sources['mtk'];
+			if (spec && !map.getSource(RELIEF_DETAIL_SOURCE)) {
+				map.addSource(RELIEF_DETAIL_SOURCE, spec);
+			}
+			if (style.glyphs && !map.getGlyphs()) {
+				map.setGlyphs(style.glyphs);
+			}
+			this.ensureDetailSprite(map, style.sprite);
+			for (const layer of missing) {
+				if (epoch !== this.detailEpoch || !this.detailLinesOn) {
+					return;
+				}
+				if (!map.getLayer(layer.id)) {
+					const copy = JSON.parse(JSON.stringify(layer)) as LayerSpecification;
+					if ('source' in copy) {
+						copy.source = RELIEF_DETAIL_SOURCE;
+					}
+					map.addLayer(copy, this.detailInsertBefore(map));
+				}
+			}
+		} catch (err) {
+			console.error('[Maptoolkit] detail lines failed', err);
+		}
+	}
+
+	private ensureDetailSprite(map: MlMap, sprite: StyleSpecification['sprite']): void {
+		if (!sprite || map.getSprite().length > 0) {
+			return;
+		}
+		if (typeof sprite === 'string') {
+			map.setSprite(sprite);
+			return;
+		}
+		for (const entry of sprite) {
+			if (entry.id && entry.url) {
+				map.addSprite(entry.id, entry.url);
+			}
+		}
+	}
+
+	/** Above the basemap and the altitude veil, under trails, the trace and labels. */
+	private detailInsertBefore(map: MlMap): string | undefined {
+		const detail = maptoolkitDetailLayerIds();
+		const trails = new Set(TRAIL_RASTERS.map((spec) => spec.id));
+		for (const layer of map.getStyle()?.layers ?? []) {
+			if (detail.has(layer.id)) {
+				continue;
+			}
+			if (
+				layer.id === ELEVATION_COLOR_LAYER
+				|| layer.id === WATER_DEPTH_LAYER
+				|| layer.id === 'relief-raster-bg'
+				|| layer.id.startsWith('relief-raster-')
+			) {
+				continue;
+			}
+			if (
+				trails.has(layer.id)
+				|| layer.id === 'relief-traces-line'
+				|| layer.id === 'relief-traces-ends'
+				|| layer.type === 'symbol'
+				|| layer.type === 'fill-extrusion'
+			) {
+				return layer.id;
+			}
+		}
+		return undefined;
+	}
+
+	/** A Maptoolkit basemap already draws these. Keep that copy; it sits on the relief. */
+	private restoreNativeDetailLines(map: MlMap): void {
+		for (const id of maptoolkitDetailLayerIds()) {
+			const layer = map.getLayer(id) as { source?: string } | undefined;
+			if (!layer || layer.source === RELIEF_DETAIL_SOURCE) {
+				continue;
+			}
+			try {
+				if (map.getLayoutProperty(id, 'visibility') === 'none') {
+					map.setLayoutProperty(id, 'visibility', 'visible');
+				}
+			} catch {
+				/* style reload removed the layer */
+			}
+		}
+	}
+
+	private removeBakedDetailLines(map: MlMap): void {
+		for (const id of maptoolkitDetailLayerIds()) {
+			const layer = map.getLayer(id) as { source?: string } | undefined;
+			if (!layer || layer.source !== RELIEF_DETAIL_SOURCE) {
+				continue;
+			}
+			try {
+				map.removeLayer(id);
+			} catch {
+				/* style reload already dropped it */
+			}
+		}
+		if (map.getSource(RELIEF_DETAIL_SOURCE)) {
+			try {
+				map.removeSource(RELIEF_DETAIL_SOURCE);
+			} catch {
+				/* a layer still holds it */
+			}
+		}
+	}
+
+	private destroyDetailMap(): void {
+		this.detailEpoch++;
+		this.detailReady = false;
+		if (this.detailMap) {
+			this.detailMap.remove();
+			this.detailMap = null;
+		}
+		this.detailHost?.remove();
+		this.detailHost = null;
+	}
+
+	private destroyLabelMap(): void {
+		this.labelEpoch++;
+		this.labelStyleUrl = '';
+		this.labelReady = false;
+		if (this.labelMap) {
+			this.labelMap.remove();
+			this.labelMap = null;
+		}
+		this.labelHost?.remove();
+		this.labelHost = null;
 	}
 
 	private applyFit(): void {
@@ -3495,6 +4084,22 @@ function coverHasPicture(ctx: CanvasRenderingContext2D, width: number, height: n
 		}
 	}
 	return painted >= 3;
+}
+
+/** Names, shields and other texts. Roads and land stay on the map underneath. */
+function symbolLayersOnly(_previous: StyleSpecification | undefined, next: StyleSpecification): StyleSpecification {
+	const style: StyleSpecification = {
+		...next,
+		sources: { ...next.sources },
+		layers: next.layers.filter((layer) => layer.type === 'symbol')
+	};
+	delete style.center;
+	delete style.zoom;
+	delete style.bearing;
+	delete style.pitch;
+	delete style.terrain;
+	capMapterhornDem(style);
+	return style;
 }
 
 /** A Maptoolkit style carries its own center. Drop it so the view stays where the user is. */

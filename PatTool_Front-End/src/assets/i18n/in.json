@@ -578,6 +578,9 @@
     "TRACK_FOOTER_RIDING_SHORT": "घुड़",
     "TRACK_FOOTER_RIDING_LABEL": "घुड़सवारी मार्ग",
     "TRACK_FOOTER_RIDING_HINT": "चिह्नित घुड़सवारी मार्ग",
+    "TRACK_FOOTER_SKATING_SHORT": "स्केट",
+    "TRACK_FOOTER_SKATING_LABEL": "इनलाइन स्केटिंग",
+    "TRACK_FOOTER_SKATING_HINT": "चिह्नित इनलाइन स्केटिंग मार्ग",
         "TRACK_FOOTER_RAILWAY_SHORT": "रेल",
     "TRACK_FOOTER_RAILWAY_LABEL": "रेल मार्ग",
     "TRACK_FOOTER_RAILWAY_HINT": "रेल लाइनें",
@@ -650,7 +653,16 @@
     "TRACK_RELIEF_TILT_FOLLOW": "फ़ोन से मानचित्र झुकाएँ",
     "TRACK_RELIEF_3D_HINT": "ट्रेस दर्शक के नक्शों के लिए झुकाव और भू-आकृति। ट्रैक और GPS बिंदु भू-भाग पर रहते हैं। फ़ोन पर: एक उंगली खिसकाती है, पिंच ज़ूम करता है, दो उंगलियाँ ऊपर झुकाती हैं। डबल-टैप ज़ूम इन करता है। Ctrl दबाकर खींचें: बगल में दृश्य घूमता है, ऊपर झुकता है।",
     "TRACK_RELIEF_TILT_FOLLOW_HINT": "उत्तर चालू होने पर 3D में फ़ोन का झुकाव मानचित्र को झुकाता है",
-    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "फ़ोन से मानचित्र झुकाने के लिए उत्तर चालू करें"
+    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "फ़ोन से मानचित्र झुकाने के लिए उत्तर चालू करें",
+    "TRACK_RELIEF_LABELS": "नाम आगे",
+    "TRACK_RELIEF_LABELS_SHORT": "नाम",
+    "TRACK_RELIEF_LABELS_HINT": "3D मानचित्र के नाम और पाठ को दूसरे मानचित्र के ऊपर रखता है. कोई भी 3D न हो तो Maptoolkit के नाम दिखाता है.",
+    "TRACK_RELIEF_BUILDINGS": "आयतन में इमारतें",
+    "TRACK_RELIEF_BUILDINGS_SHORT": "भवन",
+    "TRACK_RELIEF_BUILDINGS_HINT": "हर 3D मानचित्र पर इमारतों को आयतन में दिखाता है, ज़ूम 14 से.",
+    "TRACK_RELIEF_LINES": "3D मानचित्र की रेखाएँ",
+    "TRACK_RELIEF_LINES_SHORT": "रेखा",
+    "TRACK_RELIEF_LINES_HINT": "हर मानचित्र पर समोच्च रेखाएँ, पगडंडियाँ, लिफ्ट, पिस्ट, साइकिल मार्ग और संरक्षित क्षेत्र."
   },
   "MENU": {
     "BRAND": "PATTOOL",

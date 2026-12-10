@@ -18,6 +18,8 @@ public record TraceViewerPreferenceDto(
         Boolean showMtbTrailsOverlay,
         Boolean showRailwayOverlay,
         Boolean showSlopesOverlay,
+        Boolean showRidingOverlay,
+        Boolean showSkatingOverlay,
         Boolean showPlacesOverlay,
         Boolean showMapPhotos,
         Boolean followDeviceLocation,
@@ -34,5 +36,11 @@ public record TraceViewerPreferenceDto(
         List<String> disabledPoiPhotoSources,
         /** Thumbnails of geotagged photos drawn on the map. */
         Boolean showPoiPhotoPins,
+        /** Vector 3D names and texts stay above a second basemap. */
+        Boolean reliefLabelsOnTop,
+        /** Building volumes on every 3D basemap. */
+        Boolean reliefBuildings,
+        /** Contours, paths, lifts, pistes, cycle routes and protected areas on every basemap. */
+        Boolean reliefMapLines,
         Boolean persisted
 ) {}

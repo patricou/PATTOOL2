@@ -2441,6 +2441,9 @@
     "TRACK_FOOTER_RIDING_SHORT": "فروسية",
     "TRACK_FOOTER_RIDING_LABEL": "مسارات الفروسية",
     "TRACK_FOOTER_RIDING_HINT": "مسارات فروسية معلّمة",
+    "TRACK_FOOTER_SKATING_SHORT": "تزلج",
+    "TRACK_FOOTER_SKATING_LABEL": "مسارات التزلج",
+    "TRACK_FOOTER_SKATING_HINT": "مسارات تزلج معلّمة",
         "TRACK_FOOTER_RAILWAY_SHORT": "سكة",
     "TRACK_FOOTER_RAILWAY_LABEL": "سكك حديدية",
     "TRACK_FOOTER_RAILWAY_HINT": "خطوط السكك",
@@ -2506,7 +2509,16 @@
     "TRACK_RELIEF_TILT_FOLLOW": "إمالة الخريطة بالهاتف",
     "TRACK_RELIEF_3D_HINT": "إمالة وتضاريس لخرائط عارض المسار. المسار ونقطة GPS على التضاريس. على الهاتف: إصبع واحد يحرّك، والقرص يكبر، وإصبعان للأعلى يميلان. النقر المزدوج يكبّر. Ctrl مع السحب: جانبياً يدور المشهد، وللأعلى يميل.",
     "TRACK_RELIEF_TILT_FOLLOW_HINT": "في الوضع ثلاثي الأبعاد مع الشمال، إمالة الهاتف تميل الخريطة",
-    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "فعّل الشمال لإمالة الخريطة بالهاتف"
+    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "فعّل الشمال لإمالة الخريطة بالهاتف",
+    "TRACK_RELIEF_LABELS": "الأسماء في المقدمة",
+    "TRACK_RELIEF_LABELS_SHORT": "أسماء",
+    "TRACK_RELIEF_LABELS_HINT": "يبقي أسماء ونصوص الخريطة ثلاثية الأبعاد فوق الخريطة الثانية. إذا لم تكن أي منهما ثلاثية الأبعاد، يعرض أسماء Maptoolkit.",
+    "TRACK_RELIEF_BUILDINGS": "مبانٍ مجسمة",
+    "TRACK_RELIEF_BUILDINGS_SHORT": "مبانٍ",
+    "TRACK_RELIEF_BUILDINGS_HINT": "يعرض المباني مجسمة على كل خريطة ثلاثية الأبعاد، من مستوى التكبير 14.",
+    "TRACK_RELIEF_LINES": "خطوط الخرائط ثلاثية الأبعاد",
+    "TRACK_RELIEF_LINES_SHORT": "خطوط",
+    "TRACK_RELIEF_LINES_HINT": "خطوط الارتفاع والمسارات والمصاعد والمنحدرات ومسارات الدراجات والمناطق المحمية، على كل الخرائط."
   },
   "EVENTCREATION": {
     "TITLE": "إنشاء نشاط",

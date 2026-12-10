@@ -10,6 +10,8 @@ const MAPTOOLKIT_WINTER_STYLE = 'https://styles.maptoolkit.org/winter.json';
 const MAPTOOLKIT_SUMMER_STYLE = 'https://styles.maptoolkit.org/summer.json';
 const MAPTOOLKIT_CYCLING_STYLE = 'https://styles.maptoolkit.org/cycling.json';
 const MAPTOOLKIT_STREET_STYLE = 'https://styles.maptoolkit.org/street.json';
+/** Place, road and POI names, used when neither basemap is a Maptoolkit style. */
+export const MAPTOOLKIT_PLACE_NAMES_STYLE = MAPTOOLKIT_STREET_STYLE;
 const MAPTOOLKIT_LIGHT_STYLE = 'https://styles.maptoolkit.org/light.json';
 const MAPTOOLKIT_DARK_STYLE = 'https://styles.maptoolkit.org/dark.json';
 

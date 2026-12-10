@@ -2442,6 +2442,9 @@
     "TRACK_FOOTER_RIDING_SHORT": "骑马",
     "TRACK_FOOTER_RIDING_LABEL": "骑马路线",
     "TRACK_FOOTER_RIDING_HINT": "已标记的骑马路线",
+    "TRACK_FOOTER_SKATING_SHORT": "轮滑",
+    "TRACK_FOOTER_SKATING_LABEL": "轮滑路线",
+    "TRACK_FOOTER_SKATING_HINT": "已标记的轮滑路线",
         "TRACK_FOOTER_RAILWAY_SHORT": "铁路",
     "TRACK_FOOTER_RAILWAY_LABEL": "铁路线",
     "TRACK_FOOTER_RAILWAY_HINT": "铁路线路",
@@ -2507,7 +2510,16 @@
     "TRACK_RELIEF_TILT_FOLLOW": "用手机倾斜地图",
     "TRACK_RELIEF_3D_HINT": "轨迹查看器各地图的倾斜与地形。轨迹和 GPS 点贴在地形上。手机上：单指平移，双指缩放，两指上移倾斜。双击放大。按住 Ctrl 拖动：左右旋转，向上倾斜。",
     "TRACK_RELIEF_TILT_FOLLOW_HINT": "开启北方的 3D 下，手机的倾斜会带动地图倾斜",
-    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "打开北方后才能用手机倾斜地图"
+    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "打开北方后才能用手机倾斜地图",
+    "TRACK_RELIEF_LABELS": "名称置顶",
+    "TRACK_RELIEF_LABELS_SHORT": "名称",
+    "TRACK_RELIEF_LABELS_HINT": "将 3D 地图的名称和文字保持在第二张地图之上。两张都不是 3D 时，显示 Maptoolkit 的名称。",
+    "TRACK_RELIEF_BUILDINGS": "立体建筑",
+    "TRACK_RELIEF_BUILDINGS_SHORT": "建筑",
+    "TRACK_RELIEF_BUILDINGS_HINT": "在每张 3D 地图上以体积显示建筑，从缩放 14 级开始。",
+    "TRACK_RELIEF_LINES": "3D 地图线条",
+    "TRACK_RELIEF_LINES_SHORT": "线条",
+    "TRACK_RELIEF_LINES_HINT": "在所有地图上显示等高线、小路、缆车、雪道、骑行路线和保护区。"
   },
   "EVENTCREATION": {
     "TITLE": "创建活动",

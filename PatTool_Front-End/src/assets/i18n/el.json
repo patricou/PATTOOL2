@@ -1975,6 +1975,9 @@
     "TRACK_FOOTER_RIDING_SHORT": "Ιππ",
     "TRACK_FOOTER_RIDING_LABEL": "Ιππασία",
     "TRACK_FOOTER_RIDING_HINT": "Σηματοδοτημένες διαδρομές ιππασίας",
+    "TRACK_FOOTER_SKATING_SHORT": "Πατ",
+    "TRACK_FOOTER_SKATING_LABEL": "Πατινάζ",
+    "TRACK_FOOTER_SKATING_HINT": "Σηματοδοτημένες διαδρομές πατινάζ",
         "TRACK_FOOTER_RAILWAY_SHORT": "Τρένο",
     "TRACK_FOOTER_RAILWAY_LABEL": "Σιδηρόδρομοι",
     "TRACK_FOOTER_RAILWAY_HINT": "Σιδηροδρομικές γραμμές",
@@ -2040,7 +2043,16 @@
     "TRACK_RELIEF_TILT_FOLLOW": "Κλίση του χάρτη με το τηλέφωνο",
     "TRACK_RELIEF_3D_HINT": "Κλίση και ανάγλυφο για τους χάρτες της προβολής ίχνους. Η διαδρομή και το σημείο GPS κάθονται στο έδαφος. Στο τηλέφωνο: ένα δάχτυλο μετακινεί, τσίμπημα μεγεθύνει, δύο δάχτυλα προς τα πάνω γέρνουν. Διπλό πάτημα μεγεθύνει. Ctrl + σύρσιμο: στο πλάι περιστρέφει, προς τα πάνω γέρνει.",
     "TRACK_RELIEF_TILT_FOLLOW_HINT": "Σε 3D με τον Βορρά ενεργό, η κλίση του τηλεφώνου γέρνει τον χάρτη",
-    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "Ενεργοποιήστε τον Βορρά για να γείρετε τον χάρτη με το τηλέφωνο"
+    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "Ενεργοποιήστε τον Βορρά για να γείρετε τον χάρτη με το τηλέφωνο",
+    "TRACK_RELIEF_LABELS": "Ονόματα μπροστά",
+    "TRACK_RELIEF_LABELS_SHORT": "Ονόμ.",
+    "TRACK_RELIEF_LABELS_HINT": "Κρατά τα ονόματα και τα κείμενα του χάρτη 3D πάνω από τον δεύτερο. Αν κανένας δεν είναι 3D, δείχνει τα ονόματα Maptoolkit.",
+    "TRACK_RELIEF_BUILDINGS": "Κτίρια σε όγκο",
+    "TRACK_RELIEF_BUILDINGS_SHORT": "Κτίρ.",
+    "TRACK_RELIEF_BUILDINGS_HINT": "Δείχνει τα κτίρια σε όγκο σε κάθε χάρτη 3D, από το ζουμ 14.",
+    "TRACK_RELIEF_LINES": "Γραμμές χαρτών 3D",
+    "TRACK_RELIEF_LINES_SHORT": "Γραμ.",
+    "TRACK_RELIEF_LINES_HINT": "Ισοϋψείς, μονοπάτια, αναβατήρες, πίστες, ποδηλατικές διαδρομές και προστατευόμενες περιοχές, σε κάθε χάρτη."
   },
   "EVENTCREATION": {
     "TITLE": "Δημιουργία Δραστηριότητας",

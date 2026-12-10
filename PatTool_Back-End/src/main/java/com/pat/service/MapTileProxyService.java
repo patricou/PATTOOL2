@@ -67,6 +67,7 @@ public class MapTileProxyService {
             Map.entry("waymarked-hiking", List.of("https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png")),
             Map.entry("waymarked-cycling", List.of("https://tile.waymarkedtrails.org/cycling/{z}/{x}/{y}.png")),
             Map.entry("waymarked-mtb", List.of("https://tile.waymarkedtrails.org/mtb/{z}/{x}/{y}.png")),
+            Map.entry("waymarked-riding", List.of("https://tile.waymarkedtrails.org/riding/{z}/{x}/{y}.png")),
             Map.entry("openrailwaymap", List.of("https://a.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png")),
             // Bathymétrie (Léman compris). MapLibre charge le raster-dem en fetch :
             // la CSP prod (connect-src) bloque tiles.openwaters.io.

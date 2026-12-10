@@ -579,6 +579,9 @@
     "TRACK_FOOTER_RIDING_SHORT": "Конн",
     "TRACK_FOOTER_RIDING_LABEL": "Конные маршруты",
     "TRACK_FOOTER_RIDING_HINT": "Маркированные конные маршруты",
+    "TRACK_FOOTER_SKATING_SHORT": "Рол",
+    "TRACK_FOOTER_SKATING_LABEL": "Роликовые маршруты",
+    "TRACK_FOOTER_SKATING_HINT": "Маркированные роликовые маршруты",
         "TRACK_FOOTER_RAILWAY_SHORT": "Ж/д",
     "TRACK_FOOTER_RAILWAY_LABEL": "Железные дороги",
     "TRACK_FOOTER_RAILWAY_HINT": "Железнодорожные линии",
@@ -650,7 +653,16 @@
     "TRACK_RELIEF_TILT_FOLLOW": "Наклонять карту телефоном",
     "TRACK_RELIEF_3D_HINT": "Наклон и рельеф для карт просмотра трека. Трек и точка GPS лежат на рельефе. На телефоне: один палец сдвигает, щипок масштабирует, два пальца вверх наклоняют. Двойное касание приближает. Ctrl и перетаскивание: вбок вращает, вверх наклоняет.",
     "TRACK_RELIEF_TILT_FOLLOW_HINT": "В 3D с включённым севером наклон телефона наклоняет карту",
-    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "Включите север, чтобы наклонять карту телефоном"
+    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "Включите север, чтобы наклонять карту телефоном",
+    "TRACK_RELIEF_LABELS": "Названия сверху",
+    "TRACK_RELIEF_LABELS_SHORT": "Имена",
+    "TRACK_RELIEF_LABELS_HINT": "Названия и подписи 3D-карты остаются поверх второй карты. Если ни одна карта не 3D, показывает названия Maptoolkit.",
+    "TRACK_RELIEF_BUILDINGS": "Здания объёмом",
+    "TRACK_RELIEF_BUILDINGS_SHORT": "Здан.",
+    "TRACK_RELIEF_BUILDINGS_HINT": "Показывает здания объёмом на каждой 3D-карте, с масштаба 14.",
+    "TRACK_RELIEF_LINES": "Линии 3D-карт",
+    "TRACK_RELIEF_LINES_SHORT": "Линии",
+    "TRACK_RELIEF_LINES_HINT": "Горизонтали, тропы, подъёмники, трассы, веломаршруты и охранные зоны на всех картах."
   },
   "MENU": {
     "BRAND": "PATTOOL",

@@ -458,6 +458,13 @@ export class TraceViewerModalComponent implements OnDestroy {
 	public showHikingTrailsOverlay = false;
 	public showCyclingTrailsOverlay = false;
 	public showMtbTrailsOverlay = false;
+	public showRidingOverlay = false;
+	/** Names and texts of the vector 3D map stay above the second basemap. */
+	public reliefLabelsOnTop = true;
+	/** Building volumes on every 3D basemap. Off: roofs do not stop the camera. */
+	public reliefBuildings = false;
+	/** Contours, paths, lifts, pistes, cycle routes and protected areas on every basemap. */
+	public reliefMapLines = false;
 	public showRailwayOverlay = false;
 	public showSlopesOverlay = false;
 	/** Monuments, musées, points de vue et aéroports de la zone affichée. */
@@ -1140,6 +1147,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (pref.showMtbTrailsOverlay != null) {
 			this.showMtbTrailsOverlay = pref.showMtbTrailsOverlay;
 		}
+		if (pref.showRidingOverlay != null) {
+			this.showRidingOverlay = pref.showRidingOverlay;
+		}
 		if (pref.showRailwayOverlay != null) {
 			this.showRailwayOverlay = pref.showRailwayOverlay;
 		}
@@ -1181,6 +1191,18 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.showPoiPhotoPins = pref.showPoiPhotoPins;
 			this.syncPoiPhotoPins();
 		}
+		if (pref.reliefLabelsOnTop != null) {
+			this.reliefLabelsOnTop = pref.reliefLabelsOnTop;
+			this.terrainView?.setLabelsOnTop(this.reliefLabelsOnTop);
+		}
+		if (pref.reliefBuildings != null) {
+			this.reliefBuildings = pref.reliefBuildings;
+			this.terrainView?.setBuildings(this.reliefBuildings);
+		}
+		if (pref.reliefMapLines != null) {
+			this.reliefMapLines = pref.reliefMapLines;
+			this.terrainView?.setDetailLines(this.reliefMapLines);
+		}
 		if (pref.disabledPoiPhotoSources) {
 			this.disabledPoiPhotoSources.clear();
 			for (const source of pref.disabledPoiPhotoSources) {
@@ -1215,6 +1237,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			showHikingTrailsOverlay: this.showHikingTrailsOverlay,
 			showCyclingTrailsOverlay: this.showCyclingTrailsOverlay,
 			showMtbTrailsOverlay: this.showMtbTrailsOverlay,
+			showRidingOverlay: this.showRidingOverlay,
 			showRailwayOverlay: this.showRailwayOverlay,
 			showSlopesOverlay: this.showSlopesOverlay,
 			showPlacesOverlay: this.showPlacesOverlay,
@@ -1227,7 +1250,10 @@ export class TraceViewerModalComponent implements OnDestroy {
 			basemapBlend: this.clampBasemapBlend(this.basemapBlend),
 			reliefAltitudeAuto: this.reliefAltitudeAuto,
 			disabledPoiPhotoSources: [...this.disabledPoiPhotoSources],
-			showPoiPhotoPins: this.showPoiPhotoPins
+			showPoiPhotoPins: this.showPoiPhotoPins,
+			reliefLabelsOnTop: this.reliefLabelsOnTop,
+			reliefBuildings: this.reliefBuildings,
+			reliefMapLines: this.reliefMapLines
 		}).pipe(takeUntil(this.destroy$)).subscribe({ error: () => { /* keep local value */ } });
 	}
 
@@ -6778,6 +6804,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 			}
 		});
 		this.terrainView.setAutoRecalibrateAltitude(this.reliefAltitudeAuto);
+		this.terrainView.setLabelsOnTop(this.reliefLabelsOnTop);
+		this.terrainView.setBuildings(this.reliefBuildings);
+		this.terrainView.setDetailLines(this.reliefMapLines);
 		this.syncReliefDoubleClickZoom();
 		this.syncRelief3dOverlays();
 		this.syncRelief3dBlend();
@@ -9487,6 +9516,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			hiking: this.showHikingTrailsOverlay,
 			cycling: this.showCyclingTrailsOverlay,
 			mtb: this.showMtbTrailsOverlay,
+			riding: this.showRidingOverlay,
 			railway: this.showRailwayOverlay,
 			slopes: this.showSlopesOverlay
 		};
@@ -9514,7 +9544,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 			{ key: 'hiking', style: 'waymarked-hiking', zIndex: 10 },
 			{ key: 'cycling', style: 'waymarked-cycling', zIndex: 11 },
 			{ key: 'mtb', style: 'waymarked-mtb', zIndex: 12 },
-			{ key: 'railway', style: 'openrailwaymap', zIndex: 13 }
+			{ key: 'riding', style: 'waymarked-riding', zIndex: 13 },
+			{ key: 'railway', style: 'openrailwaymap', zIndex: 15 }
 		];
 		const flags = this.reliefTrailOverlays();
 		for (const spec of specs) {
@@ -9534,6 +9565,21 @@ export class TraceViewerModalComponent implements OnDestroy {
 			}
 			this.trailOverlayLayers[spec.key]!.addTo(this.map);
 		}
+	}
+
+	public onReliefLabelsOnTopChange(): void {
+		this.terrainView?.setLabelsOnTop(this.reliefLabelsOnTop);
+		this.persistTraceViewerPreferences();
+	}
+
+	public onReliefBuildingsChange(): void {
+		this.terrainView?.setBuildings(this.reliefBuildings);
+		this.persistTraceViewerPreferences();
+	}
+
+	public onReliefMapLinesChange(): void {
+		this.terrainView?.setDetailLines(this.reliefMapLines);
+		this.persistTraceViewerPreferences();
 	}
 
 	public onTrailOverlayChange(): void {

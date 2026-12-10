@@ -102,6 +102,8 @@ public class TraceViewerPreferenceService {
                 dto.showMtbTrailsOverlay(),
                 dto.showRailwayOverlay(),
                 dto.showSlopesOverlay(),
+                dto.showRidingOverlay(),
+                dto.showSkatingOverlay(),
                 dto.showPlacesOverlay(),
                 dto.showMapPhotos(),
                 dto.followDeviceLocation(),
@@ -113,6 +115,9 @@ public class TraceViewerPreferenceService {
                 dto.reliefAltitudeAuto(),
                 dto.disabledPoiPhotoSources(),
                 dto.showPoiPhotoPins(),
+                dto.reliefLabelsOnTop(),
+                dto.reliefBuildings(),
+                dto.reliefMapLines(),
                 true
         );
     }
@@ -146,6 +151,8 @@ public class TraceViewerPreferenceService {
                 normalized.showMtbTrailsOverlay(),
                 normalized.showRailwayOverlay(),
                 normalized.showSlopesOverlay(),
+                normalized.showRidingOverlay(),
+                normalized.showSkatingOverlay(),
                 normalized.showPlacesOverlay(),
                 normalized.showMapPhotos(),
                 normalized.followDeviceLocation(),
@@ -157,6 +164,9 @@ public class TraceViewerPreferenceService {
                 normalized.reliefAltitudeAuto(),
                 normalized.disabledPoiPhotoSources(),
                 normalized.showPoiPhotoPins(),
+                normalized.reliefLabelsOnTop(),
+                normalized.reliefBuildings(),
+                normalized.reliefMapLines(),
                 true
         );
     }
@@ -195,11 +205,16 @@ public class TraceViewerPreferenceService {
                 false,
                 false,
                 false,
+                false,
+                false,
                 "opentopomap",
                 "",
                 50,
                 true,
                 List.of(),
+                false,
+                true,
+                false,
                 false,
                 persisted
         );
@@ -221,6 +236,10 @@ public class TraceViewerPreferenceService {
                         ? patch.showRailwayOverlay() : base.showRailwayOverlay(),
                 patch.showSlopesOverlay() != null
                         ? patch.showSlopesOverlay() : base.showSlopesOverlay(),
+                patch.showRidingOverlay() != null
+                        ? patch.showRidingOverlay() : base.showRidingOverlay(),
+                patch.showSkatingOverlay() != null
+                        ? patch.showSkatingOverlay() : base.showSkatingOverlay(),
                 patch.showPlacesOverlay() != null
                         ? patch.showPlacesOverlay() : base.showPlacesOverlay(),
                 patch.showMapPhotos() != null ? patch.showMapPhotos() : base.showMapPhotos(),
@@ -234,6 +253,9 @@ public class TraceViewerPreferenceService {
                 patch.disabledPoiPhotoSources() != null
                         ? patch.disabledPoiPhotoSources() : base.disabledPoiPhotoSources(),
                 patch.showPoiPhotoPins() != null ? patch.showPoiPhotoPins() : base.showPoiPhotoPins(),
+                patch.reliefLabelsOnTop() != null ? patch.reliefLabelsOnTop() : base.reliefLabelsOnTop(),
+                patch.reliefBuildings() != null ? patch.reliefBuildings() : base.reliefBuildings(),
+                patch.reliefMapLines() != null ? patch.reliefMapLines() : base.reliefMapLines(),
                 null
         );
     }
@@ -253,6 +275,8 @@ public class TraceViewerPreferenceService {
                 boolOrDefault(dto.showMtbTrailsOverlay(), false),
                 boolOrDefault(dto.showRailwayOverlay(), false),
                 boolOrDefault(dto.showSlopesOverlay(), false),
+                boolOrDefault(dto.showRidingOverlay(), false),
+                boolOrDefault(dto.showSkatingOverlay(), false),
                 boolOrDefault(dto.showPlacesOverlay(), false),
                 boolOrDefault(dto.showMapPhotos(), false),
                 boolOrDefault(dto.followDeviceLocation(), false),
@@ -264,6 +288,9 @@ public class TraceViewerPreferenceService {
                 boolOrDefault(dto.reliefAltitudeAuto(), true),
                 normalizeDisabledPoiPhotoSources(dto.disabledPoiPhotoSources()),
                 boolOrDefault(dto.showPoiPhotoPins(), false),
+                boolOrDefault(dto.reliefLabelsOnTop(), true),
+                boolOrDefault(dto.reliefBuildings(), false),
+                boolOrDefault(dto.reliefMapLines(), false),
                 null
         ));
     }

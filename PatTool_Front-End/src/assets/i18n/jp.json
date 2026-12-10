@@ -1976,6 +1976,9 @@
     "TRACK_FOOTER_RIDING_SHORT": "乗馬",
     "TRACK_FOOTER_RIDING_LABEL": "乗馬ルート",
     "TRACK_FOOTER_RIDING_HINT": "標識付き乗馬ルート",
+    "TRACK_FOOTER_SKATING_SHORT": "スケート",
+    "TRACK_FOOTER_SKATING_LABEL": "インラインスケート",
+    "TRACK_FOOTER_SKATING_HINT": "標識付きインラインスケートルート",
         "TRACK_FOOTER_RAILWAY_SHORT": "鉄道",
     "TRACK_FOOTER_RAILWAY_LABEL": "鉄道路線",
     "TRACK_FOOTER_RAILWAY_HINT": "鉄道路線",
@@ -2041,7 +2044,16 @@
     "TRACK_RELIEF_TILT_FOLLOW": "スマホで地図を傾ける",
     "TRACK_RELIEF_3D_HINT": "軌跡ビューアの各地図の傾きと地形。軌跡と GPS 地点は地形の上に載ります。スマホでは、1本指で移動、ピンチでズーム、2本指を上に動かすと傾きます。ダブルタップで拡大。Ctrl を押しながらドラッグすると、横で回転、上で傾きます。",
     "TRACK_RELIEF_TILT_FOLLOW_HINT": "北をオンにした3Dでは、スマホの傾きが地図を傾けます",
-    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "スマホで地図を傾けるには北をオンにしてください"
+    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "スマホで地図を傾けるには北をオンにしてください",
+    "TRACK_RELIEF_LABELS": "名前を手前に",
+    "TRACK_RELIEF_LABELS_SHORT": "名前",
+    "TRACK_RELIEF_LABELS_HINT": "3D 地図の名前と文字を2枚目の地図より手前に保ちます。どちらも 3D でないときは Maptoolkit の名前を表示します。",
+    "TRACK_RELIEF_BUILDINGS": "建物を立体で",
+    "TRACK_RELIEF_BUILDINGS_SHORT": "建物",
+    "TRACK_RELIEF_BUILDINGS_HINT": "すべての 3D 地図で建物を立体表示します。ズーム 14 から。",
+    "TRACK_RELIEF_LINES": "3D 地図の線",
+    "TRACK_RELIEF_LINES_SHORT": "線",
+    "TRACK_RELIEF_LINES_HINT": "等高線、歩道、リフト、ゲレンデ、自転車ルート、保護区をすべての地図に表示します。"
   },
   "EVENTCREATION": {
     "TITLE": "活動の作成",

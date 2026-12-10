@@ -2444,6 +2444,9 @@
     "TRACK_FOOTER_RIDING_SHORT": "Equi",
     "TRACK_FOOTER_RIDING_LABEL": "Rutas ecuestres",
     "TRACK_FOOTER_RIDING_HINT": "Rutas ecuestres balizadas",
+    "TRACK_FOOTER_SKATING_SHORT": "Patín",
+    "TRACK_FOOTER_SKATING_LABEL": "Patinaje",
+    "TRACK_FOOTER_SKATING_HINT": "Rutas de patinaje balizadas",
         "TRACK_FOOTER_RAILWAY_SHORT": "Tren",
     "TRACK_FOOTER_RAILWAY_LABEL": "Vías férreas",
     "TRACK_FOOTER_RAILWAY_HINT": "Líneas de ferrocarril",
@@ -2509,7 +2512,16 @@
     "TRACK_RELIEF_TILT_FOLLOW": "Inclinar el mapa con el teléfono",
     "TRACK_RELIEF_3D_HINT": "Inclinación y relieve para los mapas del visor. La traza y el punto GPS se apoyan en el terreno. En el teléfono: un dedo desplaza, pellizcar amplía, dos dedos hacia arriba inclinan. Doble toque amplía. Ctrl + arrastrar: a un lado gira la vista, hacia arriba la inclina.",
     "TRACK_RELIEF_TILT_FOLLOW_HINT": "En 3D con el Norte activado, la inclinación del teléfono inclina el mapa",
-    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "Active el Norte para inclinar el mapa con el teléfono"
+    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "Active el Norte para inclinar el mapa con el teléfono",
+    "TRACK_RELIEF_LABELS": "Nombres delante",
+    "TRACK_RELIEF_LABELS_SHORT": "Nombres",
+    "TRACK_RELIEF_LABELS_HINT": "Mantiene los nombres y textos del mapa 3D encima del segundo mapa. Si ninguno es 3D, muestra los nombres Maptoolkit.",
+    "TRACK_RELIEF_BUILDINGS": "Edificios en volumen",
+    "TRACK_RELIEF_BUILDINGS_SHORT": "Edif.",
+    "TRACK_RELIEF_BUILDINGS_HINT": "Muestra los edificios en volumen en cada mapa 3D, desde el zoom 14.",
+    "TRACK_RELIEF_LINES": "Trazos de los mapas 3D",
+    "TRACK_RELIEF_LINES_SHORT": "Trazos",
+    "TRACK_RELIEF_LINES_HINT": "Curvas de nivel, senderos, remontes, pistas, rutas ciclistas y zonas protegidas, en todos los mapas."
   },
   "EVENTCREATION": {
     "TITLE": "Creación de actividad",

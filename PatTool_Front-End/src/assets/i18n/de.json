@@ -2304,6 +2304,9 @@
     "TRACK_FOOTER_RIDING_SHORT": "Reit",
     "TRACK_FOOTER_RIDING_LABEL": "Reitwege",
     "TRACK_FOOTER_RIDING_HINT": "Markierte Reitwege",
+    "TRACK_FOOTER_SKATING_SHORT": "Skate",
+    "TRACK_FOOTER_SKATING_LABEL": "Inlineskaten",
+    "TRACK_FOOTER_SKATING_HINT": "Markierte Inlineskate-Routen",
         "TRACK_FOOTER_RAILWAY_SHORT": "Bahn",
     "TRACK_FOOTER_RAILWAY_LABEL": "Bahnstrecken",
     "TRACK_FOOTER_RAILWAY_HINT": "Bahnlinien",
@@ -2508,7 +2511,16 @@
     "TRACK_RELIEF_TILT_FOLLOW": "Karte mit dem Telefon neigen",
     "TRACK_RELIEF_3D_HINT": "Neigung und Gelände für die Karten der Spuransicht. Die Spur und der GPS-Punkt liegen auf dem Gelände. Auf dem Telefon: ein Finger verschiebt, Ziehen mit zwei Fingern zoomt, zwei Finger nach oben neigen. Doppeltippen zoomt hinein. Strg gedrückt ziehen: seitlich dreht, nach oben neigt.",
     "TRACK_RELIEF_TILT_FOLLOW_HINT": "Im 3D-Modus mit Norden kippt die Karte mit dem Telefon",
-    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "Norden einschalten, um die Karte mit dem Telefon zu neigen"
+    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "Norden einschalten, um die Karte mit dem Telefon zu neigen",
+    "TRACK_RELIEF_LABELS": "Namen im Vordergrund",
+    "TRACK_RELIEF_LABELS_SHORT": "Namen",
+    "TRACK_RELIEF_LABELS_HINT": "Namen und Texte der 3D-Karte über der zweiten Karte halten. Ohne 3D-Karte die Maptoolkit-Namen anzeigen.",
+    "TRACK_RELIEF_BUILDINGS": "Gebäude als Volumen",
+    "TRACK_RELIEF_BUILDINGS_SHORT": "Geb.",
+    "TRACK_RELIEF_BUILDINGS_HINT": "Zeigt Gebäude als Volumen auf jeder 3D-Karte, ab Zoom 14.",
+    "TRACK_RELIEF_LINES": "Linien der 3D-Karten",
+    "TRACK_RELIEF_LINES_SHORT": "Linien",
+    "TRACK_RELIEF_LINES_HINT": "Höhenlinien, Wege, Lifte, Pisten, Radrouten und Schutzgebiete auf jeder Karte."
   },
   "EVENTCREATION": {
     "TITLE": "Veranstaltung erstellen",

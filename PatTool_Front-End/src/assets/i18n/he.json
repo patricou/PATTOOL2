@@ -2546,6 +2546,9 @@
     "TRACK_FOOTER_RIDING_SHORT": "רכיבה",
     "TRACK_FOOTER_RIDING_LABEL": "רכיבה על סוסים",
     "TRACK_FOOTER_RIDING_HINT": "מסלולי רכיבה מסומנים",
+    "TRACK_FOOTER_SKATING_SHORT": "גלג",
+    "TRACK_FOOTER_SKATING_LABEL": "גלגיליות",
+    "TRACK_FOOTER_SKATING_HINT": "מסלולי גלגיליות מסומנים",
         "TRACK_FOOTER_RAILWAY_SHORT": "רכבת",
     "TRACK_FOOTER_RAILWAY_LABEL": "מסילות",
     "TRACK_FOOTER_RAILWAY_HINT": "קווי רכבת",
@@ -2611,7 +2614,16 @@
     "TRACK_RELIEF_TILT_FOLLOW": "הטיית המפה עם הטלפון",
     "TRACK_RELIEF_3D_HINT": "הטיה ותבליט עבור מפות מציג המסלול. המסלול ונקודת ה-GPS יושבים על פני השטח. בטלפון: אצבע אחת מזיזה, צביטה מגדילה, שתי אצבעות כלפי מעלה מטות. הקשה כפולה מגדילה. Ctrl וגרירה: לצדדים מסובב, כלפי מעלה מטה.",
     "TRACK_RELIEF_TILT_FOLLOW_HINT": "בתלת-ממד עם צפון פעיל, הטיית הטלפון מטה את המפה",
-    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "הפעילו את הצפון כדי להטות את המפה עם הטלפון"
+    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "הפעילו את הצפון כדי להטות את המפה עם הטלפון",
+    "TRACK_RELIEF_LABELS": "שמות בחזית",
+    "TRACK_RELIEF_LABELS_SHORT": "שמות",
+    "TRACK_RELIEF_LABELS_HINT": "שומר את השמות והטקסטים של מפת התלת-ממד מעל המפה השנייה. אם אף אחת אינה תלת-ממד, מציג שמות Maptoolkit.",
+    "TRACK_RELIEF_BUILDINGS": "בניינים בנפח",
+    "TRACK_RELIEF_BUILDINGS_SHORT": "בניין",
+    "TRACK_RELIEF_BUILDINGS_HINT": "מציג בניינים בנפח על כל מפת תלת-ממד, מרמת זום 14.",
+    "TRACK_RELIEF_LINES": "קווי מפות תלת-ממד",
+    "TRACK_RELIEF_LINES_SHORT": "קווים",
+    "TRACK_RELIEF_LINES_HINT": "קווי גובה, שבילים, רכבלים, מסלולי סקי, מסלולי אופניים ואזורים מוגנים, על כל המפות."
   },
   "CAROUSEL": {
     "START_AUTOPLAY": "התחל גלילה אוטומטית",

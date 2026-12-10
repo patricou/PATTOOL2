@@ -2443,6 +2443,9 @@
     "TRACK_FOOTER_RIDING_SHORT": "Equi",
     "TRACK_FOOTER_RIDING_LABEL": "Equitazione",
     "TRACK_FOOTER_RIDING_HINT": "Itinerari equestri",
+    "TRACK_FOOTER_SKATING_SHORT": "Patt",
+    "TRACK_FOOTER_SKATING_LABEL": "Pattinaggio",
+    "TRACK_FOOTER_SKATING_HINT": "Itinerari di pattinaggio segnalati",
         "TRACK_FOOTER_RAILWAY_SHORT": "Ferro",
     "TRACK_FOOTER_RAILWAY_LABEL": "Ferrovie",
     "TRACK_FOOTER_RAILWAY_HINT": "Linee ferroviarie",
@@ -2508,7 +2511,16 @@
     "TRACK_RELIEF_TILT_FOLLOW": "Inclina la mappa con il telefono",
     "TRACK_RELIEF_3D_HINT": "Inclinazione e rilievo per le carte del visualizzatore. La traccia e il punto GPS poggiano sul terreno. Sul telefono: un dito sposta, il pizzico zooma, due dita verso l'alto inclinano. Doppio tocco ingrandisce. Ctrl + trascinare: di lato ruota la vista, verso l'alto la inclina.",
     "TRACK_RELIEF_TILT_FOLLOW_HINT": "In 3D con il Nord attivo, l'inclinazione del telefono inclina la mappa",
-    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "Attiva il Nord per inclinare la mappa con il telefono"
+    "TRACK_RELIEF_TILT_FOLLOW_NEED_NORTH": "Attiva il Nord per inclinare la mappa con il telefono",
+    "TRACK_RELIEF_LABELS": "Nomi in primo piano",
+    "TRACK_RELIEF_LABELS_SHORT": "Nomi",
+    "TRACK_RELIEF_LABELS_HINT": "Tiene i nomi e i testi della mappa 3D sopra la seconda mappa. Se nessuna è 3D, mostra i nomi Maptoolkit.",
+    "TRACK_RELIEF_BUILDINGS": "Edifici in volume",
+    "TRACK_RELIEF_BUILDINGS_SHORT": "Edif.",
+    "TRACK_RELIEF_BUILDINGS_HINT": "Mostra gli edifici in volume su ogni mappa 3D, dallo zoom 14.",
+    "TRACK_RELIEF_LINES": "Tracciati delle mappe 3D",
+    "TRACK_RELIEF_LINES_SHORT": "Tracce",
+    "TRACK_RELIEF_LINES_HINT": "Curve di livello, sentieri, impianti, piste, itinerari bici e aree protette, su ogni mappa."
   },
   "EVENTCREATION": {
     "TITLE": "Creazione di un'Attività",

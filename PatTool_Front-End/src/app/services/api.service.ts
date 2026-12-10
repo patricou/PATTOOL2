@@ -214,6 +214,7 @@ export interface TraceViewerPreference {
   showMtbTrailsOverlay?: boolean | null;
   showRailwayOverlay?: boolean | null;
   showSlopesOverlay?: boolean | null;
+  showRidingOverlay?: boolean | null;
   showPlacesOverlay?: boolean | null;
   /** Double-click the map to show photos around that point. */
   showMapPhotos?: boolean | null;
@@ -231,6 +232,12 @@ export interface TraceViewerPreference {
   disabledPoiPhotoSources?: string[] | null;
   /** Thumbnails of geotagged photos drawn on the map. */
   showPoiPhotoPins?: boolean | null;
+  /** Vector 3D names and texts stay above a second basemap. */
+  reliefLabelsOnTop?: boolean | null;
+  /** Building volumes on every 3D basemap. */
+  reliefBuildings?: boolean | null;
+  /** Contours, paths, lifts, pistes, cycle routes and protected areas on every basemap. */
+  reliefMapLines?: boolean | null;
   persisted?: boolean | null;
 }
 

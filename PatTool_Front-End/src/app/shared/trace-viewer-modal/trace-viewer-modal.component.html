@@ -871,6 +871,13 @@
                     [attr.aria-expanded]="false">
               <i class="fa fa-sliders" aria-hidden="true"></i>
             </button>
+            <button type="button"
+                    class="btn btn-sm btn-secondary fullscreen-exit-btn tv-tip"
+                    (click)="toggleFullscreen()"
+                    [attr.data-tv-tip]="'EVENTELEM.EXIT_FULLSCREEN' | translate"
+                    [attr.aria-label]="'EVENTELEM.EXIT_FULLSCREEN' | translate">
+              <i class="fa fa-compress" aria-hidden="true"></i>
+            </button>
             </div>
             <div class="fullscreen-selector-collapsed-row">
             <ng-container *ngIf="orientButtonsDocked">
@@ -887,13 +894,6 @@
                     [attr.title]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_HINT' | translate"
                     [attr.aria-label]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_BTN' | translate">
               <i class="fa fa-arrows-v" aria-hidden="true"></i>
-            </button>
-            <button type="button"
-                    class="btn btn-sm btn-secondary fullscreen-exit-btn tv-tip"
-                    (click)="toggleFullscreen()"
-                    [attr.data-tv-tip]="'EVENTELEM.EXIT_FULLSCREEN' | translate"
-                    [attr.aria-label]="'EVENTELEM.EXIT_FULLSCREEN' | translate">
-              <i class="fa fa-compress" aria-hidden="true"></i>
             </button>
             <label class="trace-basemap-blend trace-basemap-blend--dock"
                    *ngIf="showBasemapBlend && !isMobileViewport">
@@ -1093,6 +1093,14 @@
             </label>
           </div>
           <div class="form-check form-switch mt-2">
+            <input class="form-check-input" type="checkbox" id="show-riding-overlay-fullscreen"
+                   [(ngModel)]="showRidingOverlay"
+                   (ngModelChange)="onTrailOverlayChange()">
+            <label class="form-check-label gps-switch-label" for="show-riding-overlay-fullscreen" [title]="'EVENTELEM.TRACK_FOOTER_RIDING_HINT' | translate">
+              <i class="fa fa-flag"></i> <span class="tv-fs-label-full">{{ 'EVENTELEM.TRACK_FOOTER_RIDING_LABEL' | translate }}</span><span class="tv-fs-label-short">{{ 'EVENTELEM.TRACK_FOOTER_RIDING_SHORT' | translate }}</span>
+            </label>
+          </div>
+          <div class="form-check form-switch mt-2">
             <input class="form-check-input" type="checkbox" id="show-railway-overlay-fullscreen"
                    [(ngModel)]="showRailwayOverlay"
                    (ngModelChange)="onTrailOverlayChange()">
@@ -1122,6 +1130,30 @@
                    (ngModelChange)="onTrailOverlayChange()">
             <label class="form-check-label gps-switch-label" for="show-slopes-overlay-fullscreen" [title]="'EVENTELEM.TRACK_FOOTER_SLOPES_HINT' | translate">
               <i class="fa fa-snowflake-o"></i> <span class="tv-fs-label-full">{{ 'EVENTELEM.TRACK_FOOTER_SLOPES_LABEL' | translate }}</span><span class="tv-fs-label-short">{{ 'EVENTELEM.TRACK_FOOTER_SLOPES_SHORT' | translate }}</span>
+            </label>
+          </div>
+          <div class="form-check form-switch mt-2">
+            <input class="form-check-input" type="checkbox" id="relief-labels-on-top-fullscreen"
+                   [(ngModel)]="reliefLabelsOnTop"
+                   (ngModelChange)="onReliefLabelsOnTopChange()">
+            <label class="form-check-label gps-switch-label" for="relief-labels-on-top-fullscreen" [title]="'EVENTELEM.TRACK_RELIEF_LABELS_HINT' | translate">
+              <i class="fa fa-font"></i> <span class="tv-fs-label-full">{{ 'EVENTELEM.TRACK_RELIEF_LABELS' | translate }}</span><span class="tv-fs-label-short">{{ 'EVENTELEM.TRACK_RELIEF_LABELS_SHORT' | translate }}</span>
+            </label>
+          </div>
+          <div class="form-check form-switch mt-2">
+            <input class="form-check-input" type="checkbox" id="relief-map-lines-fullscreen"
+                   [(ngModel)]="reliefMapLines"
+                   (ngModelChange)="onReliefMapLinesChange()">
+            <label class="form-check-label gps-switch-label" for="relief-map-lines-fullscreen" [title]="'EVENTELEM.TRACK_RELIEF_LINES_HINT' | translate">
+              <i class="fa fa-road"></i> <span class="tv-fs-label-full">{{ 'EVENTELEM.TRACK_RELIEF_LINES' | translate }}</span><span class="tv-fs-label-short">{{ 'EVENTELEM.TRACK_RELIEF_LINES_SHORT' | translate }}</span>
+            </label>
+          </div>
+          <div class="form-check form-switch mt-2">
+            <input class="form-check-input" type="checkbox" id="relief-buildings-fullscreen"
+                   [(ngModel)]="reliefBuildings"
+                   (ngModelChange)="onReliefBuildingsChange()">
+            <label class="form-check-label gps-switch-label" for="relief-buildings-fullscreen" [title]="'EVENTELEM.TRACK_RELIEF_BUILDINGS_HINT' | translate">
+              <i class="fa fa-building"></i> <span class="tv-fs-label-full">{{ 'EVENTELEM.TRACK_RELIEF_BUILDINGS' | translate }}</span><span class="tv-fs-label-short">{{ 'EVENTELEM.TRACK_RELIEF_BUILDINGS_SHORT' | translate }}</span>
             </label>
           </div>
           <div class="trace-viewer-footer-switches-group d-flex flex-wrap align-items-center">
@@ -1425,18 +1457,11 @@
           <i class="fa fa-map" aria-hidden="true"></i>
         </button>
         <button type="button"
-                class="btn btn-secondary tv-tip"
+                class="btn btn-secondary tv-tip tv-fullscreen-btn"
                 (click)="toggleFullscreen()"
                 [attr.data-tv-tip]="isFullscreen ? ('EVENTELEM.EXIT_FULLSCREEN' | translate) : ('EVENTELEM.FULLSCREEN' | translate)"
                 [attr.aria-label]="isFullscreen ? ('EVENTELEM.EXIT_FULLSCREEN' | translate) : ('EVENTELEM.FULLSCREEN' | translate)">
           <i class="fa" [ngClass]="isFullscreen ? 'fa-compress' : 'fa-arrows-alt'" aria-hidden="true"></i>
-        </button>
-        <button type="button"
-                class="btn btn-secondary tv-tip"
-                (click)="close()"
-                [attr.data-tv-tip]="'COMMUN.CLOSE' | translate"
-                [attr.aria-label]="'COMMUN.CLOSE' | translate">
-          <i class="fa fa-times" aria-hidden="true"></i>
         </button>
         </div>
         <ng-container *ngTemplateOutlet="zoomReadout"></ng-container>
@@ -1539,6 +1564,17 @@
         </label>
       </div>
       <div class="form-check form-switch d-flex align-items-center flex-shrink-0 tv-tip"
+           [attr.data-tv-tip]="'EVENTELEM.TRACK_FOOTER_RIDING_HINT' | translate">
+        <input class="form-check-input" type="checkbox" id="show-riding-overlay-switch"
+               [(ngModel)]="showRidingOverlay"
+               (ngModelChange)="onTrailOverlayChange()"
+               [attr.aria-label]="'EVENTELEM.TRACK_FOOTER_RIDING_HINT' | translate">
+        <label class="form-check-label ms-1 gps-switch-label" for="show-riding-overlay-switch">
+          <i class="fa fa-flag" aria-hidden="true"></i>
+          <span class="tv-trail-short">{{ 'EVENTELEM.TRACK_FOOTER_RIDING_SHORT' | translate }}</span>
+        </label>
+      </div>
+      <div class="form-check form-switch d-flex align-items-center flex-shrink-0 tv-tip"
            [attr.data-tv-tip]="'EVENTELEM.TRACK_FOOTER_RAILWAY_HINT' | translate">
         <input class="form-check-input" type="checkbox" id="show-railway-overlay-switch"
                [(ngModel)]="showRailwayOverlay"
@@ -1580,6 +1616,39 @@
         <label class="form-check-label ms-1 gps-switch-label" for="show-slopes-overlay-switch">
           <i class="fa fa-snowflake-o" aria-hidden="true"></i>
           <span class="tv-trail-short">{{ 'EVENTELEM.TRACK_FOOTER_SLOPES_SHORT' | translate }}</span>
+        </label>
+      </div>
+      <div class="form-check form-switch d-flex align-items-center flex-shrink-0 tv-tip"
+           [attr.data-tv-tip]="'EVENTELEM.TRACK_RELIEF_LABELS_HINT' | translate">
+        <input class="form-check-input" type="checkbox" id="relief-labels-on-top-switch"
+               [(ngModel)]="reliefLabelsOnTop"
+               (ngModelChange)="onReliefLabelsOnTopChange()"
+               [attr.aria-label]="'EVENTELEM.TRACK_RELIEF_LABELS_HINT' | translate">
+        <label class="form-check-label ms-1 gps-switch-label" for="relief-labels-on-top-switch">
+          <i class="fa fa-font" aria-hidden="true"></i>
+          <span class="tv-trail-short">{{ 'EVENTELEM.TRACK_RELIEF_LABELS_SHORT' | translate }}</span>
+        </label>
+      </div>
+      <div class="form-check form-switch d-flex align-items-center flex-shrink-0 tv-tip"
+           [attr.data-tv-tip]="'EVENTELEM.TRACK_RELIEF_LINES_HINT' | translate">
+        <input class="form-check-input" type="checkbox" id="relief-map-lines-switch"
+               [(ngModel)]="reliefMapLines"
+               (ngModelChange)="onReliefMapLinesChange()"
+               [attr.aria-label]="'EVENTELEM.TRACK_RELIEF_LINES_HINT' | translate">
+        <label class="form-check-label ms-1 gps-switch-label" for="relief-map-lines-switch">
+          <i class="fa fa-road" aria-hidden="true"></i>
+          <span class="tv-trail-short">{{ 'EVENTELEM.TRACK_RELIEF_LINES_SHORT' | translate }}</span>
+        </label>
+      </div>
+      <div class="form-check form-switch d-flex align-items-center flex-shrink-0 tv-tip"
+           [attr.data-tv-tip]="'EVENTELEM.TRACK_RELIEF_BUILDINGS_HINT' | translate">
+        <input class="form-check-input" type="checkbox" id="relief-buildings-switch"
+               [(ngModel)]="reliefBuildings"
+               (ngModelChange)="onReliefBuildingsChange()"
+               [attr.aria-label]="'EVENTELEM.TRACK_RELIEF_BUILDINGS_HINT' | translate">
+        <label class="form-check-label ms-1 gps-switch-label" for="relief-buildings-switch">
+          <i class="fa fa-building" aria-hidden="true"></i>
+          <span class="tv-trail-short">{{ 'EVENTELEM.TRACK_RELIEF_BUILDINGS_SHORT' | translate }}</span>
         </label>
       </div>
       <div class="form-check form-switch d-flex align-items-center flex-shrink-0 trace-viewer-follow-switch tv-tip"
