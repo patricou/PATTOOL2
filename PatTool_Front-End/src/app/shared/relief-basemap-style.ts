@@ -156,13 +156,18 @@ export function reliefStyleKey(style: ReliefMapStyle | null | undefined): string
 	return '';
 }
 
-/** MapLibre resolves a style-object tile URL against the page. A root-relative proxy path must be absolute. */
+/**
+ * MapLibre resolves a style-object tile URL against the page, so a root-relative
+ * proxy path must be absolute. `new URL()` percent-encodes `{z}`, and MapLibre
+ * then requests that text literally. Production uses `/api/…`; dev is already absolute.
+ */
 function absoluteTileUrl(url: string): string {
 	if (/^https?:\/\//i.test(url) || typeof document === 'undefined') {
 		return url;
 	}
 	try {
-		return new URL(url, document.baseURI).href;
+		const origin = new URL(document.baseURI).origin;
+		return origin + (url.startsWith('/') ? url : `/${url}`);
 	} catch {
 		return url;
 	}

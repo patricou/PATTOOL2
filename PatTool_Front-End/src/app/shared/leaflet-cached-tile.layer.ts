@@ -10,7 +10,24 @@ import {
 
 export function cachedBasemapTileUrl(style: string, part = 0): string {
   const base = environment.API_URL.endsWith('/') ? environment.API_URL : `${environment.API_URL}/`;
-  return `${base}external/map/tile/{z}/{x}/{y}?style=${encodeURIComponent(style)}&part=${part}`;
+  const url = `${base}external/map/tile/{z}/{x}/{y}?style=${encodeURIComponent(style)}&part=${part}`;
+  return absoluteProxyTileUrl(url);
+}
+
+/**
+ * Production `API_URL` is `/api/…`. MapLibre needs an absolute tile template, and
+ * `new URL()` would turn `{z}` into `%7Bz%7D`, so every raster request misses.
+ */
+function absoluteProxyTileUrl(url: string): string {
+  if (/^https?:\/\//i.test(url) || typeof document === 'undefined') {
+    return url;
+  }
+  try {
+    const origin = new URL(document.baseURI).origin;
+    return origin + (url.startsWith('/') ? url : `/${url}`);
+  } catch {
+    return url;
+  }
 }
 
 export function cachedOsmTileUrl(): string {
