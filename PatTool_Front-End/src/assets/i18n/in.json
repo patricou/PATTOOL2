@@ -370,6 +370,8 @@
     "TRACK_DISPLAY_NAME_PLACEHOLDER": "प्रदर्शित नाम (फ़ोटो दीवार, सूचियाँ)",
     "TRACK_VIEWER_TITLE": "GPS ट्रैक - {{ fileName }}",
     "POI_PHOTO_CLOSE": "बंद करें",
+    "POI_PHOTO_MOVE": "खिसकाने के लिए खींचें. मूल स्थान के लिए डबल-क्लिक",
+    "POI_PHOTO_RESIZE": "आकार बदलने के लिए खींचें",
     "POI_PHOTO_PREV": "पिछली फ़ोटो",
     "POI_PHOTO_NEXT": "अगली फ़ोटो",
     "POI_PHOTO_FULLSCREEN": "पूर्ण स्क्रीन",

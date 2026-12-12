@@ -2236,6 +2236,8 @@
     "TRACK_DISPLAY_NAME_PLACEHOLDER": "Nombre mostrado (muro de fotos, listas)",
     "TRACK_VIEWER_TITLE": "Traza GPS - {{ fileName }}",
     "POI_PHOTO_CLOSE": "Cerrar",
+    "POI_PHOTO_MOVE": "Arrastrar para mover. Doble clic para la posición original",
+    "POI_PHOTO_RESIZE": "Arrastrar para cambiar el tamaño",
     "POI_PHOTO_PREV": "Foto anterior",
     "POI_PHOTO_NEXT": "Foto siguiente",
     "POI_PHOTO_FULLSCREEN": "Pantalla completa",

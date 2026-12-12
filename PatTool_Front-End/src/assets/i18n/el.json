@@ -1767,6 +1767,8 @@
     "TRACK_DISPLAY_NAME_PLACEHOLDER": "Εμφανιζόμενο όνομα (τοίχος φωτογραφιών, λίστες)",
     "TRACK_VIEWER_TITLE": "Διαδρομή GPS - {{ fileName }}",
     "POI_PHOTO_CLOSE": "Κλείσιμο",
+    "POI_PHOTO_MOVE": "Σύρετε για μετακίνηση. Διπλό κλικ για την αρχική θέση",
+    "POI_PHOTO_RESIZE": "Σύρετε για αλλαγή μεγέθους",
     "POI_PHOTO_PREV": "Προηγούμενη φωτογραφία",
     "POI_PHOTO_NEXT": "Επόμενη φωτογραφία",
     "POI_PHOTO_FULLSCREEN": "Πλήρης οθόνη",

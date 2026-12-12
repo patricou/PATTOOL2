@@ -251,6 +251,16 @@ function countInteriorMultiples(min: number, max: number, step: number): number 
 	return Math.floor((max - start - 1e-9) / step) + 1;
 }
 
+/** Fenêtre photo déplacée ou redimensionnée, en pixels dans la carte. */
+interface PoiPhotoBox {
+	left: number;
+	top: number;
+	width: number;
+	height: number;
+}
+
+type PoiPhotoResizeEdge = 'n' | 's' | 'e' | 'w' | 'nw' | 'ne' | 'sw' | 'se';
+
 @Component({
 	selector: 'app-trace-viewer-modal',
 	templateUrl: './trace-viewer-modal.component.html',
@@ -323,6 +333,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 	@ViewChild('poiDepthFull')
 	set poiDepthFullCanvas(ref: ElementRef<HTMLCanvasElement> | undefined) {
 		this.bindPhotoDepth(ref?.nativeElement, true);
+	}
+
+	@ViewChild('poiPhotoCard')
+	set poiPhotoCardRef(ref: ElementRef<HTMLElement> | undefined) {
+		this.bindPoiPhotoCard(ref?.nativeElement);
 	}
 	@ViewChild('compassRoseDial', { static: false }) compassRoseDialRef?: ElementRef<SVGSVGElement>;
 	@ViewChild('measureSvg', { static: false }) measureSvg?: ElementRef<SVGSVGElement>;
@@ -710,7 +725,14 @@ export class TraceViewerModalComponent implements OnDestroy {
 	/** True while the pitched view is loading and still hidden. */
 	public relief3dPending = false;
 	/** Photo opened from a camera icon on the 3D map. */
-	public reliefPoiPhoto: { title: string; imageUrl: string; pageUrl: string; source: string; loading: boolean; pano?: boolean } | null = null;
+	private reliefPoiPhotoValue: { title: string; imageUrl: string; pageUrl: string; source: string; loading: boolean; pano?: boolean } | null = null;
+	public get reliefPoiPhoto(): { title: string; imageUrl: string; pageUrl: string; source: string; loading: boolean; pano?: boolean } | null {
+		return this.reliefPoiPhotoValue;
+	}
+	public set reliefPoiPhoto(value: { title: string; imageUrl: string; pageUrl: string; source: string; loading: boolean; pano?: boolean } | null) {
+		this.reliefPoiPhotoValue = value;
+		this.applyPoiPhotoBox();
+	}
 	/** Photos already downloaded for the open place, in arrival order. */
 	public poiGallery: Array<{ title: string; imageUrl: string; pageUrl: string; source: string; pano?: boolean; nearby?: boolean; lat?: number; lng?: number }> = [];
 	/** Thumbnails of geotagged photos, drawn on the map. */
@@ -736,6 +758,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	/** The user moved the slider or refreshed. Later searches keep that radius. */
 	private poiPhotoRadiusChosen = false;
 	private static readonly POI_PHOTO_RADIUS_DEFAULT_M = 300;
+	private static readonly POI_PHOTO_BOX_KEY = 'pattool.traceViewer.poiPhotoBox';
 	/** Unsplash stays struck out until the server reports an access key. */
 	public unsplashReady = false;
 	private unsplashKnown = false;
@@ -764,6 +787,20 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private poiDepthFull: PhotoDepthView | null = null;
 	private readonly poiDepthCache = new Map<string, PhotoDepthFrame>();
 	public poiPhotoFullscreen = false;
+	/** Null : coin bas droite d’origine. Sinon, taille et position choisies par l’utilisateur. */
+	public poiPhotoBox: PoiPhotoBox | null = null;
+	private poiPhotoCard?: HTMLElement;
+	private poiPhotoBoxObserver: ResizeObserver | null = null;
+	private poiPhotoFrameDrag: {
+		mode: 'move' | PoiPhotoResizeEdge;
+		pointerId: number;
+		startX: number;
+		startY: number;
+		start: PoiPhotoBox;
+		moved: boolean;
+	} | null = null;
+	private readonly onPoiPhotoFramePointerMove = (event: PointerEvent): void => this.dragPoiPhotoFrame(event);
+	private readonly onPoiPhotoFramePointerUp = (event: PointerEvent): void => this.endPoiPhotoFrameDrag(event);
 	/** La photo navigateur a remplacé un plein écran carte : Échap doit y revenir. */
 	private mapFullscreenBeforePhoto = false;
 	/** Échap va quitter le plein écran navigateur après la fermeture de la photo. */
@@ -1048,6 +1085,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		private readonly eventCards: EventCardOverlayService,
 		@Inject(DOCUMENT) private readonly document: Document
 	) {
+		this.poiPhotoBox = this.readPoiPhotoBox();
 		this.configureLeafletIcons();
 		this.bindOfflineMapPack();
 		this.offlineTraces.summaries$.pipe(takeUntil(this.destroy$)).subscribe((list) => {
@@ -1291,6 +1329,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	ngOnDestroy(): void {
+		this.releasePoiPhotoFrameDrag();
+		this.poiPhotoBoxObserver?.disconnect();
+		this.poiPhotoBoxObserver = null;
 		if (this.mapScaleFrame != null) {
 			cancelAnimationFrame(this.mapScaleFrame);
 			this.mapScaleFrame = null;
@@ -6905,6 +6946,352 @@ export class TraceViewerModalComponent implements OnDestroy {
 			commons: mark.commons || undefined,
 			image: mark.image || undefined
 		});
+	}
+
+	/** Glisser la poignée : la fenêtre photo suit le pointeur. */
+	public onPoiPhotoMoveStart(event: PointerEvent): void {
+		this.beginPoiPhotoFrameDrag(event, 'move');
+	}
+
+	/** Glisser un bord ou un coin : la fenêtre change de taille, le coin opposé reste en place. */
+	public onPoiPhotoResizeStart(event: PointerEvent, edge: PoiPhotoResizeEdge): void {
+		this.beginPoiPhotoFrameDrag(event, edge);
+	}
+
+	/** Hauteur figée seulement quand une photo est à l’écran. Sinon la fenêtre se cale sur son contenu. */
+	public poiPhotoBoxSized(): boolean {
+		const photo = this.reliefPoiPhoto;
+		return this.poiPhotoBox != null && !!photo?.imageUrl && !photo.loading;
+	}
+
+	/** Double-clic sur la poignée : retour au coin bas droite. */
+	public resetPoiPhotoBox(event: Event): void {
+		event.preventDefault();
+		event.stopPropagation();
+		this.releasePoiPhotoFrameDrag();
+		this.poiPhotoBox = null;
+		this.applyPoiPhotoBox();
+		try {
+			localStorage.removeItem(TraceViewerModalComponent.POI_PHOTO_BOX_KEY);
+		} catch {
+			/* navigation privée */
+		}
+	}
+
+	private bindPoiPhotoCard(card: HTMLElement | undefined): void {
+		this.poiPhotoBoxObserver?.disconnect();
+		this.poiPhotoBoxObserver = null;
+		this.poiPhotoCard = card;
+		if (!card) {
+			return;
+		}
+		this.applyPoiPhotoBox();
+		const parent = this.poiPhotoParent();
+		if (!parent || typeof ResizeObserver === 'undefined') {
+			return;
+		}
+		this.poiPhotoBoxObserver = new ResizeObserver(() => this.onPoiPhotoParentResize());
+		this.poiPhotoBoxObserver.observe(parent);
+		requestAnimationFrame(() => this.onPoiPhotoParentResize());
+	}
+
+	private onPoiPhotoParentResize(): void {
+		if (this.poiPhotoFrameDrag || !this.poiPhotoBox) {
+			return;
+		}
+		const parent = this.poiPhotoParent();
+		if (!parent || parent.clientWidth < 40 || parent.clientHeight < 40) {
+			return;
+		}
+		const next = this.clampMovedPoiPhotoBox(this.poiPhotoBox, parent);
+		if (this.samePoiPhotoBox(next, this.poiPhotoBox)) {
+			return;
+		}
+		this.poiPhotoBox = next;
+		this.applyPoiPhotoBox();
+		this.savePoiPhotoBox();
+	}
+
+	private beginPoiPhotoFrameDrag(event: PointerEvent, mode: 'move' | PoiPhotoResizeEdge): void {
+		if (event.button !== 0 || !this.poiPhotoCard || this.poiPhotoFrameDrag) {
+			return;
+		}
+		event.preventDefault();
+		event.stopPropagation();
+		const handle = event.currentTarget;
+		if (handle instanceof HTMLElement) {
+			try {
+				handle.setPointerCapture(event.pointerId);
+			} catch {
+				/* navigateurs anciens */
+			}
+		}
+		this.poiPhotoFrameDrag = {
+			mode,
+			pointerId: event.pointerId,
+			startX: event.clientX,
+			startY: event.clientY,
+			start: this.measurePoiPhotoBox(this.poiPhotoCard),
+			moved: false
+		};
+		this.ngZone.runOutsideAngular(() => {
+			this.document.addEventListener('pointermove', this.onPoiPhotoFramePointerMove, true);
+			this.document.addEventListener('pointerup', this.onPoiPhotoFramePointerUp, true);
+			this.document.addEventListener('pointercancel', this.onPoiPhotoFramePointerUp, true);
+		});
+	}
+
+	private dragPoiPhotoFrame(event: PointerEvent): void {
+		const drag = this.poiPhotoFrameDrag;
+		const card = this.poiPhotoCard;
+		if (!drag || !card || event.pointerId !== drag.pointerId) {
+			return;
+		}
+		const dx = event.clientX - drag.startX;
+		const dy = event.clientY - drag.startY;
+		if (!drag.moved) {
+			if (dx * dx + dy * dy < 16) {
+				return;
+			}
+			drag.moved = true;
+			card.classList.add('tv-poi-photo--custom', 'tv-poi-photo--dragging');
+			const body = this.document.body;
+			if (body) {
+				body.style.userSelect = 'none';
+				body.style.cursor = drag.mode === 'move' ? 'grabbing' : this.poiPhotoResizeCursor(drag.mode);
+			}
+		}
+		event.preventDefault();
+		const parent = this.poiPhotoParent();
+		if (!parent) {
+			return;
+		}
+		const draft = drag.mode === 'move'
+			? {
+				left: drag.start.left + dx,
+				top: drag.start.top + dy,
+				width: drag.start.width,
+				height: drag.start.height
+			}
+			: this.draftPoiPhotoResize(drag.start, dx, dy, drag.mode);
+		this.poiPhotoBox = drag.mode === 'move'
+			? this.clampMovedPoiPhotoBox(draft, parent)
+			: this.clampResizedPoiPhotoBox(draft, parent, drag.mode);
+		this.applyPoiPhotoBox();
+	}
+
+	private endPoiPhotoFrameDrag(event: PointerEvent): void {
+		const drag = this.poiPhotoFrameDrag;
+		if (!drag || event.pointerId !== drag.pointerId) {
+			return;
+		}
+		const moved = drag.moved;
+		this.releasePoiPhotoFrameDrag();
+		if (!moved) {
+			return;
+		}
+		this.ngZone.run(() => {
+			this.savePoiPhotoBox();
+			this.cdr.markForCheck();
+		});
+	}
+
+	private releasePoiPhotoFrameDrag(): void {
+		this.poiPhotoFrameDrag = null;
+		this.document.removeEventListener('pointermove', this.onPoiPhotoFramePointerMove, true);
+		this.document.removeEventListener('pointerup', this.onPoiPhotoFramePointerUp, true);
+		this.document.removeEventListener('pointercancel', this.onPoiPhotoFramePointerUp, true);
+		const body = this.document.body;
+		if (body) {
+			body.style.userSelect = '';
+			body.style.cursor = '';
+		}
+		this.poiPhotoCard?.classList.remove('tv-poi-photo--dragging');
+	}
+
+	private measurePoiPhotoBox(card: HTMLElement): PoiPhotoBox {
+		if (this.poiPhotoBox) {
+			return { ...this.poiPhotoBox };
+		}
+		return {
+			left: card.offsetLeft,
+			top: card.offsetTop,
+			width: card.offsetWidth,
+			height: card.offsetHeight
+		};
+	}
+
+	private draftPoiPhotoResize(start: PoiPhotoBox, dx: number, dy: number, edge: PoiPhotoResizeEdge): PoiPhotoBox {
+		const west = edge === 'w' || edge === 'nw' || edge === 'sw';
+		const east = edge === 'e' || edge === 'ne' || edge === 'se';
+		const north = edge === 'n' || edge === 'nw' || edge === 'ne';
+		const south = edge === 's' || edge === 'sw' || edge === 'se';
+		let { left, top, width, height } = start;
+		if (east) {
+			width = start.width + dx;
+		}
+		if (south) {
+			height = start.height + dy;
+		}
+		if (west) {
+			width = start.width - dx;
+			left = start.left + dx;
+		}
+		if (north) {
+			height = start.height - dy;
+			top = start.top + dy;
+		}
+		return { left, top, width, height };
+	}
+
+	/** Déplacement : la taille reste, la fenêtre ne sort pas de la carte. */
+	private clampMovedPoiPhotoBox(box: PoiPhotoBox, parent: HTMLElement): PoiPhotoBox {
+		const boundsW = parent.clientWidth;
+		const boundsH = parent.clientHeight;
+		const width = Math.round(Math.min(Math.max(80, box.width), boundsW));
+		const height = Math.round(Math.min(Math.max(80, box.height), boundsH));
+		const left = Math.round(Math.min(Math.max(0, box.left), Math.max(0, boundsW - width)));
+		const top = Math.round(Math.min(Math.max(0, box.top), Math.max(0, boundsH - height)));
+		return { left, top, width, height };
+	}
+
+	/** Redimensionnement : le coin opposé au bord tiré ne bouge pas. */
+	private clampResizedPoiPhotoBox(box: PoiPhotoBox, parent: HTMLElement, edge: PoiPhotoResizeEdge): PoiPhotoBox {
+		const boundsW = parent.clientWidth;
+		const boundsH = parent.clientHeight;
+		const minW = Math.min(240, boundsW);
+		const minH = Math.min(180, boundsH);
+		const west = edge === 'w' || edge === 'nw' || edge === 'sw';
+		const north = edge === 'n' || edge === 'nw' || edge === 'ne';
+		const right = box.left + box.width;
+		const bottom = box.top + box.height;
+		let width = Math.min(boundsW, Math.max(minW, box.width));
+		let height = Math.min(boundsH, Math.max(minH, box.height));
+		let left = west ? right - width : box.left;
+		let top = north ? bottom - height : box.top;
+		if (left < 0) {
+			width += left;
+			left = 0;
+		}
+		if (top < 0) {
+			height += top;
+			top = 0;
+		}
+		if (left + width > boundsW) {
+			if (west) {
+				left = Math.max(0, boundsW - width);
+				width = boundsW - left;
+			} else {
+				width = Math.max(0, boundsW - left);
+			}
+		}
+		if (top + height > boundsH) {
+			if (north) {
+				top = Math.max(0, boundsH - height);
+				height = boundsH - top;
+			} else {
+				height = Math.max(0, boundsH - top);
+			}
+		}
+		width = Math.min(boundsW, Math.max(Math.min(minW, boundsW), width));
+		height = Math.min(boundsH, Math.max(Math.min(minH, boundsH), height));
+		left = Math.min(Math.max(0, left), Math.max(0, boundsW - width));
+		top = Math.min(Math.max(0, top), Math.max(0, boundsH - height));
+		return {
+			left: Math.round(left),
+			top: Math.round(top),
+			width: Math.round(width),
+			height: Math.round(height)
+		};
+	}
+
+	private applyPoiPhotoBox(): void {
+		const card = this.poiPhotoCard;
+		if (!card) {
+			return;
+		}
+		const box = this.poiPhotoBox;
+		const sized = this.poiPhotoBoxSized();
+		card.classList.toggle('tv-poi-photo--custom', box != null);
+		card.classList.toggle('tv-poi-photo--sized', sized);
+		if (!box) {
+			card.style.removeProperty('left');
+			card.style.removeProperty('top');
+			card.style.removeProperty('right');
+			card.style.removeProperty('bottom');
+			card.style.removeProperty('width');
+			card.style.removeProperty('height');
+			card.style.removeProperty('max-height');
+			return;
+		}
+		card.style.left = `${box.left}px`;
+		card.style.top = `${box.top}px`;
+		card.style.right = 'auto';
+		card.style.bottom = 'auto';
+		card.style.width = `${box.width}px`;
+		if (sized) {
+			card.style.height = `${box.height}px`;
+			card.style.maxHeight = 'none';
+		} else {
+			card.style.removeProperty('height');
+			card.style.removeProperty('max-height');
+		}
+	}
+
+	private poiPhotoParent(): HTMLElement | null {
+		const card = this.poiPhotoCard;
+		if (!card) {
+			return null;
+		}
+		return card.offsetParent instanceof HTMLElement ? card.offsetParent : card.parentElement;
+	}
+
+	private readPoiPhotoBox(): PoiPhotoBox | null {
+		try {
+			const raw = localStorage.getItem(TraceViewerModalComponent.POI_PHOTO_BOX_KEY);
+			if (!raw) {
+				return null;
+			}
+			const parsed = JSON.parse(raw) as Partial<PoiPhotoBox>;
+			const left = Number(parsed.left);
+			const top = Number(parsed.top);
+			const width = Number(parsed.width);
+			const height = Number(parsed.height);
+			if (![left, top, width, height].every((value) => Number.isFinite(value)) || width < 80 || height < 80) {
+				return null;
+			}
+			return { left, top, width, height };
+		} catch {
+			return null;
+		}
+	}
+
+	private savePoiPhotoBox(): void {
+		if (!this.poiPhotoBox) {
+			return;
+		}
+		try {
+			localStorage.setItem(TraceViewerModalComponent.POI_PHOTO_BOX_KEY, JSON.stringify(this.poiPhotoBox));
+		} catch {
+			/* quota ou navigation privée */
+		}
+	}
+
+	private samePoiPhotoBox(a: PoiPhotoBox, b: PoiPhotoBox): boolean {
+		return a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height;
+	}
+
+	private poiPhotoResizeCursor(edge: PoiPhotoResizeEdge): string {
+		if (edge === 'n' || edge === 's') {
+			return 'ns-resize';
+		}
+		if (edge === 'e' || edge === 'w') {
+			return 'ew-resize';
+		}
+		if (edge === 'ne' || edge === 'sw') {
+			return 'nesw-resize';
+		}
+		return 'nwse-resize';
 	}
 
 	/** Place or file name under the picture. A bare GPS pair is not a title. */

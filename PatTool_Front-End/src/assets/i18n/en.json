@@ -3156,6 +3156,8 @@
     "TRACK_MANUAL_DPLUS_PH": "e.g. 850",
     "TRACK_VIEWER_TITLE": "GPS Track - {{ fileName }}",
     "POI_PHOTO_CLOSE": "Close",
+    "POI_PHOTO_MOVE": "Drag to move. Double-click to restore",
+    "POI_PHOTO_RESIZE": "Drag to resize",
     "POI_PHOTO_PREV": "Previous photo",
     "POI_PHOTO_NEXT": "Next photo",
     "POI_PHOTO_FULLSCREEN": "Full screen",

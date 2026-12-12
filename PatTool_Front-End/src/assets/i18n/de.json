@@ -2236,6 +2236,8 @@
     "TRACK_DISPLAY_NAME_PLACEHOLDER": "Anzeigename (Fotowand, Listen)",
     "TRACK_VIEWER_TITLE": "GPS-Track - {{ fileName }}",
     "POI_PHOTO_CLOSE": "Schließen",
+    "POI_PHOTO_MOVE": "Ziehen zum Verschieben. Doppelklick stellt die Ausgangsposition wieder her",
+    "POI_PHOTO_RESIZE": "Ziehen, um die Größe zu ändern",
     "POI_PHOTO_PREV": "Vorheriges Foto",
     "POI_PHOTO_NEXT": "Nächstes Foto",
     "POI_PHOTO_FULLSCREEN": "Vollbild",

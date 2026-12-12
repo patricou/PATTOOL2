@@ -371,6 +371,8 @@
     "TRACK_DISPLAY_NAME_PLACEHOLDER": "Отображаемое имя (стена фото, списки)",
     "TRACK_VIEWER_TITLE": "GPS-трек - {{ fileName }}",
     "POI_PHOTO_CLOSE": "Закрыть",
+    "POI_PHOTO_MOVE": "Перетащите, чтобы переместить. Двойной щелчок — исходное положение",
+    "POI_PHOTO_RESIZE": "Перетащите, чтобы изменить размер",
     "POI_PHOTO_PREV": "Предыдущее фото",
     "POI_PHOTO_NEXT": "Следующее фото",
     "POI_PHOTO_FULLSCREEN": "На весь экран",

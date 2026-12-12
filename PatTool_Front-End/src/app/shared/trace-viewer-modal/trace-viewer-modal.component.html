@@ -77,8 +77,22 @@
             <span class="tv-map-scale-bar" [style.width.px]="mapScaleWidthPx" aria-hidden="true"></span>
           </div>
         </div>
-        <div class="tv-poi-photo" *ngIf="reliefPoiPhoto && !poiPhotoFullscreen" role="dialog" [attr.aria-label]="poiPhotoCaption() || null">
+        <div #poiPhotoCard
+             class="tv-poi-photo"
+             [class.tv-poi-photo--custom]="poiPhotoBox != null"
+             [class.tv-poi-photo--sized]="poiPhotoBoxSized()"
+             *ngIf="reliefPoiPhoto && !poiPhotoFullscreen"
+             role="dialog"
+             [attr.aria-label]="poiPhotoCaption() || null">
           <div class="tv-poi-photo-head" [class.tv-poi-photo-head--empty]="!reliefPoiPhoto.loading && !reliefPoiPhoto.imageUrl">
+            <button type="button"
+                    class="tv-poi-photo-grip"
+                    (pointerdown)="onPoiPhotoMoveStart($event)"
+                    (dblclick)="resetPoiPhotoBox($event)"
+                    [attr.aria-label]="'EVENTELEM.POI_PHOTO_MOVE' | translate"
+                    [attr.title]="'EVENTELEM.POI_PHOTO_MOVE' | translate">
+              <i class="fa fa-arrows" aria-hidden="true"></i>
+            </button>
             <p class="tv-poi-photo-empty" *ngIf="!reliefPoiPhoto.loading && !reliefPoiPhoto.imageUrl">
               {{ 'EVENTELEM.POI_NO_PHOTO' | translate }}
             </p>
@@ -214,6 +228,20 @@
             <ng-container *ngTemplateOutlet="poiPhotoSave"></ng-container>
           </div>
           <ng-container *ngTemplateOutlet="poiPhotoTools"></ng-container>
+          <div class="tv-poi-photo-edge tv-poi-photo-edge--n" (pointerdown)="onPoiPhotoResizeStart($event, 'n')"></div>
+          <div class="tv-poi-photo-edge tv-poi-photo-edge--s" (pointerdown)="onPoiPhotoResizeStart($event, 's')"></div>
+          <div class="tv-poi-photo-edge tv-poi-photo-edge--e" (pointerdown)="onPoiPhotoResizeStart($event, 'e')"></div>
+          <div class="tv-poi-photo-edge tv-poi-photo-edge--w" (pointerdown)="onPoiPhotoResizeStart($event, 'w')"></div>
+          <button type="button"
+                  class="tv-poi-photo-resize tv-poi-photo-resize--nw"
+                  (pointerdown)="onPoiPhotoResizeStart($event, 'nw')"
+                  [attr.aria-label]="'EVENTELEM.POI_PHOTO_RESIZE' | translate"
+                  [attr.title]="'EVENTELEM.POI_PHOTO_RESIZE' | translate"></button>
+          <button type="button"
+                  class="tv-poi-photo-resize tv-poi-photo-resize--se"
+                  (pointerdown)="onPoiPhotoResizeStart($event, 'se')"
+                  [attr.aria-label]="'EVENTELEM.POI_PHOTO_RESIZE' | translate"
+                  [attr.title]="'EVENTELEM.POI_PHOTO_RESIZE' | translate"></button>
         </div>
         <ng-template #poiPhotoTools>
           <p class="tv-poi-photo-source" *ngIf="reliefPoiPhoto?.pageUrl || reliefPoiPhoto?.imageUrl || poiGallery.length">

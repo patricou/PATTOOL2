@@ -2338,6 +2338,8 @@
     "TRACK_DISPLAY_NAME_PLACEHOLDER": "שם תצוגה (קיר תמונות, רשימות)",
     "TRACK_VIEWER_TITLE": "מסלול GPS - {{ fileName }}",
     "POI_PHOTO_CLOSE": "סגור",
+    "POI_PHOTO_MOVE": "גרור כדי להזיז. לחיצה כפולה למיקום המקורי",
+    "POI_PHOTO_RESIZE": "גרור כדי לשנות את הגודל",
     "POI_PHOTO_PREV": "תמונה קודמת",
     "POI_PHOTO_NEXT": "תמונה הבאה",
     "POI_PHOTO_FULLSCREEN": "מסך מלא",

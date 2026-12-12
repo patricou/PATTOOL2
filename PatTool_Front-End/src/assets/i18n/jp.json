@@ -1768,6 +1768,8 @@
     "TRACK_DISPLAY_NAME_PLACEHOLDER": "表示名（写真の壁、一覧）",
     "TRACK_VIEWER_TITLE": "GPS トラック - {{ fileName }}",
     "POI_PHOTO_CLOSE": "閉じる",
+    "POI_PHOTO_MOVE": "ドラッグで移動。ダブルクリックで元の位置",
+    "POI_PHOTO_RESIZE": "ドラッグでサイズ変更",
     "POI_PHOTO_PREV": "前の写真",
     "POI_PHOTO_NEXT": "次の写真",
     "POI_PHOTO_FULLSCREEN": "全画面",
