@@ -379,9 +379,12 @@ export class MaptoolkitTerrainView {
 	private blendHost: HTMLDivElement | null = null;
 	private blendStyle: ReliefMapStyle | null = null;
 	private blendEpoch = 0;
-	/** Opacité demandée par le curseur. Reste à 0 tant que le relief de la 2e carte n’est pas calé. */
+	/** Opacité demandée par le curseur. Reste à 0 tant qu’aucune tuile du second fond n’est peinte. */
 	private blendOpacity = 0;
 	private blendReady = false;
+	/** Une tuile du fond (pas le relief) est arrivée. On n’attend pas la dalle la plus lente. */
+	private blendContentReady = false;
+	private blendSettleTimer: number | null = null;
 	/** Names stay above a second basemap. On by default. A Maptoolkit street style supplies them when neither map is 3D. */
 	private labelsOnTop = true;
 	/** Building volumes. Off by default: the camera can pass where a roof would stop it. */
@@ -823,13 +826,24 @@ export class MaptoolkitTerrainView {
 		this.revealTimer = window.setTimeout(() => this.revealBase(), 1600);
 	}
 
+	/**
+	 * A Maptoolkit URL waits until we know whether that host answered.
+	 * A raster sheet such as IGN does not use that host, so it starts at once.
+	 */
+	private whenStyleMayLoad(style: ReliefMapStyle): Promise<void> {
+		if (typeof style !== 'string') {
+			return Promise.resolve();
+		}
+		return whenMaptoolkitReady();
+	}
+
 	/** The style request waits until we know whether Maptoolkit answered or refused. */
 	private applyActiveStyle(map: MlMap, epoch: number): void {
 		const style = this.activeStyle;
 		if (!style) {
 			return;
 		}
-		void whenMaptoolkitReady().then(() => {
+		void this.whenStyleMayLoad(style).then(() => {
 			if (this.map !== map || epoch !== this.styleEpoch) {
 				return;
 			}
@@ -858,7 +872,7 @@ export class MaptoolkitTerrainView {
 		this.holdStyleCover(map);
 		this.activeStyle = styleUrl;
 		const epoch = ++this.styleEpoch;
-		void whenMaptoolkitReady().then(() => {
+		void this.whenStyleMayLoad(styleUrl).then(() => {
 			if (this.map !== map || epoch !== this.styleEpoch) {
 				return;
 			}
@@ -923,11 +937,14 @@ export class MaptoolkitTerrainView {
 		this.styleCoverTimer = window.setTimeout(() => this.clearStyleCover(), 8000);
 	}
 
-	/** Drop the frozen frame once a new tile has been painted, or when the view is destroyed. */
+	/**
+	 * Drop the frozen frame once one basemap tile has painted.
+	 * Waiting for every tile keeps a slow IGN sheet hidden behind the previous map.
+	 */
 	private releaseStyleCoverWhenReady(map: MlMap, epoch: number): void {
 		let sawTile = false;
-		const onData = (event: { dataType?: string; tile?: unknown }): void => {
-			if (event.dataType === 'source' && event.tile) {
+		const onData = (event: { dataType?: string; sourceId?: string; tile?: unknown }): void => {
+			if (event.dataType === 'source' && event.tile && event.sourceId && isBasemapSheetSource(event.sourceId)) {
 				sawTile = true;
 			}
 		};
@@ -936,7 +953,7 @@ export class MaptoolkitTerrainView {
 				map.off('data', onData);
 				return;
 			}
-			if (!sawTile || !map.isStyleLoaded() || !map.areTilesLoaded()) {
+			if (!sawTile || !map.isStyleLoaded()) {
 				map.once('idle', finish);
 				return;
 			}
@@ -1948,7 +1965,7 @@ export class MaptoolkitTerrainView {
 	private buildingLayerMaxZoom(map: MlMap, sourceId: string): number {
 		const source = map.getSource(sourceId) as { maxzoom?: number } | undefined;
 		const tiles = source?.maxzoom ?? 15;
-		const terrain = this.terrainMeshMaxZoom(map);
+		const terrain = this.terrainMeshMaxZoom();
 		if (tiles + 0.01 < terrain) {
 			return tiles + 1;
 		}
@@ -1972,32 +1989,21 @@ export class MaptoolkitTerrainView {
 	}
 
 	/**
-	 * Vector tiles stop at 15, so the mesh stays there: a finer DEM mis-samples them.
-	 * A raster basemap is sharp further, up to the published terrain zoom.
+	 * The mesh stays at 15 for every basemap.
+	 * Vector tiles stop there: a finer DEM mis-samples them.
+	 * A raster photo is sharp further, but a mesh at 17 is split into tiles whose
+	 * ground already lies past the horizon. Those tiles are never loaded, so a
+	 * steep pitch draws the valley and then the sky. Zoom 15 tiles are large
+	 * enough to carry the slope, which is what the vector map already does.
+	 * The photo is painted into those tiles, so it does not go soft.
 	 */
-	private terrainMeshMaxZoom(map: MlMap): number {
-		const sources = map.getStyle()?.sources ?? {};
-		let imagery = 0;
-		for (const [id, source] of Object.entries(sources)) {
-			if (id === RELIEF_BUILDINGS_SOURCE || id === RELIEF_DETAIL_SOURCE) {
-				continue;
-			}
-			if (source.type === 'vector') {
-				return TERRAIN_MESH_MAX_ZOOM;
-			}
-			if (source.type === 'raster') {
-				imagery = Math.max(imagery, source.maxzoom ?? 18);
-			}
-		}
-		if (imagery <= 0) {
-			return TERRAIN_MESH_MAX_ZOOM;
-		}
-		return Math.min(TERRAIN_DATA_MAX_ZOOM, imagery);
+	private terrainMeshMaxZoom(): number {
+		return TERRAIN_MESH_MAX_ZOOM;
 	}
 
 	private enableTerrain(map: MlMap): void {
 		try {
-			const meshMax = this.terrainMeshMaxZoom(map);
+			const meshMax = this.terrainMeshMaxZoom();
 			if (!map.getSource(TERRAIN_MESH_SOURCE)) {
 				const declared = map.getStyle()?.sources?.[TERRAIN_SOURCE];
 				map.addSource(TERRAIN_MESH_SOURCE, declared?.type === 'raster-dem'
@@ -3242,6 +3248,7 @@ export class MaptoolkitTerrainView {
 		this.blendHost = host;
 		const center = source.getCenter();
 		const elevation = source.getCenterElevation();
+		this.blendContentReady = false;
 		const map = new MlMap({
 			container: host,
 			style: { version: 8, sources: {}, layers: [] },
@@ -3270,6 +3277,7 @@ export class MaptoolkitTerrainView {
 		this.blendMap = map;
 		const epoch = ++this.blendEpoch;
 		let terrainOn = false;
+		let acceptTiles = false;
 		const syncIfCurrent = (): void => {
 			if (this.blendMap === map && epoch === this.blendEpoch) {
 				this.syncBlendCamera();
@@ -3284,15 +3292,14 @@ export class MaptoolkitTerrainView {
 				syncIfCurrent();
 				this.paintBlendOverlays(map);
 			}
-			if (this.blendReady || !map.getTerrain()) {
-				return;
-			}
-			this.blendReady = true;
-			this.applyBlendOpacity();
+			this.markBlendReady(map);
 		};
 		map.on('style.load', () => {
 			if (this.blendMap !== map || epoch !== this.blendEpoch) {
 				return;
+			}
+			if (Object.keys(map.getStyle()?.sources ?? {}).length > 0) {
+				acceptTiles = true;
 			}
 			this.elevationTerrainMoves.delete(map);
 			this.waterPaintRestore.delete(map);
@@ -3313,19 +3320,31 @@ export class MaptoolkitTerrainView {
 			}
 		});
 		map.on('idle', revealIfSettled);
+		map.on('data', (event: { dataType?: string; sourceId?: string; tile?: unknown }) => {
+			if (!acceptTiles || this.blendMap !== map || this.blendContentReady) {
+				return;
+			}
+			if (event.dataType === 'source' && event.tile && event.sourceId && isBasemapSheetSource(event.sourceId)) {
+				this.blendContentReady = true;
+				this.markBlendReady(map);
+			}
+		});
+		this.armBlendSettle(map);
 		requestAnimationFrame(() => {
 			if (this.blendMap === map) {
 				map.resize();
 				syncIfCurrent();
 			}
 		});
-		void whenMaptoolkitReady().then(() => {
-			const blendStyle = this.blendStyle;
-			if (this.blendMap !== map || epoch !== this.blendEpoch || !blendStyle) {
-				return;
-			}
-			map.setStyle(blendStyle, { diff: false, transformStyle: styleWithoutCamera });
-		});
+		const blendStyle = this.blendStyle;
+		if (blendStyle) {
+			void this.whenStyleMayLoad(blendStyle).then(() => {
+				if (this.blendMap !== map || epoch !== this.blendEpoch || this.blendStyle !== blendStyle) {
+					return;
+				}
+				map.setStyle(blendStyle, { diff: false, transformStyle: styleWithoutCamera });
+			});
+		}
 	}
 
 	/** Trace, sentiers, pistes et couleurs : la 2e carte les redessine, sinon le curseur les cache. */
@@ -3354,13 +3373,32 @@ export class MaptoolkitTerrainView {
 		}
 	}
 
-	/** The slider must fade this map in as soon as its terrain exists, without waiting for a later idle. */
+	/** Show the second map once its terrain exists and one of its own tiles has painted. */
 	private markBlendReady(map: MlMap): void {
-		if (this.blendMap !== map || this.blendReady || !map.getTerrain()) {
+		if (this.blendMap !== map || this.blendReady || !map.getTerrain() || !this.blendContentReady) {
 			return;
+		}
+		if (this.blendSettleTimer != null) {
+			window.clearTimeout(this.blendSettleTimer);
+			this.blendSettleTimer = null;
 		}
 		this.blendReady = true;
 		this.applyBlendOpacity();
+	}
+
+	/** If the sheet never answers, still open the slider instead of leaving a blank map. */
+	private armBlendSettle(map: MlMap): void {
+		if (this.blendSettleTimer != null) {
+			window.clearTimeout(this.blendSettleTimer);
+		}
+		this.blendSettleTimer = window.setTimeout(() => {
+			this.blendSettleTimer = null;
+			if (this.blendMap !== map || this.blendContentReady) {
+				return;
+			}
+			this.blendContentReady = true;
+			this.markBlendReady(map);
+		}, 1200);
 	}
 
 	/** Le curseur à 0 garde la 2e carte, invisible, pour qu’elle soit déjà calée au retour. */
@@ -3408,6 +3446,11 @@ export class MaptoolkitTerrainView {
 		this.blendStyle = null;
 		this.blendOpacity = 0;
 		this.blendReady = false;
+		this.blendContentReady = false;
+		if (this.blendSettleTimer != null) {
+			window.clearTimeout(this.blendSettleTimer);
+			this.blendSettleTimer = null;
+		}
 		if (this.blendMap) {
 			this.blendMap.remove();
 			this.blendMap = null;
@@ -3514,6 +3557,7 @@ export class MaptoolkitTerrainView {
 				return;
 			}
 			this.enableTerrain(map);
+			hideOverlaySky(map);
 			reveal();
 			map.resize();
 		});
@@ -4098,8 +4142,27 @@ function symbolLayersOnly(_previous: StyleSpecification | undefined, next: Style
 	delete style.bearing;
 	delete style.pitch;
 	delete style.terrain;
+	/*
+	 * Maptoolkit paints an opaque sky above the flat horizon. This overlay sits
+	 * above both basemaps, so that sky covers the slope as soon as the slider moves.
+	 * Names stay; the sky does not.
+	 */
+	delete style.sky;
 	capMapterhornDem(style);
 	return style;
+}
+
+/** No blue above the horizon. The map underneath already drew the slope. */
+function hideOverlaySky(map: MlMap): void {
+	map.setSky({
+		'sky-color': 'transparent',
+		'horizon-color': 'transparent',
+		'fog-color': 'transparent',
+		'sky-horizon-blend': 0,
+		'horizon-fog-blend': 0,
+		'fog-ground-blend': 1,
+		'atmosphere-blend': 0
+	});
 }
 
 /** A Maptoolkit style carries its own center. Drop it so the view stays where the user is. */
@@ -4111,6 +4174,11 @@ function styleWithoutCamera(_previous: StyleSpecification | undefined, next: Sty
 	delete style.pitch;
 	capMapterhornDem(style);
 	return style;
+}
+
+/** The sheet the user asked for. Hillshade, buildings and trails are not that picture. */
+function isBasemapSheetSource(id: string): boolean {
+	return id === 'mtk' || id.startsWith('relief-raster-');
 }
 
 /** Stop hillshade from requesting Mapterhorn zooms that are not published. */

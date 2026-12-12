@@ -62,4 +62,13 @@ class YoutubeAudioServiceTest {
         assertEquals("", YoutubeAudioService.safeId("not-an-id"));
         assertEquals("dQw4w9WgXcQ", YoutubeAudioService.safeId("dQw4w9WgXcQ"));
     }
+
+    @Test
+    void readsTheVisitorIdFromTheHomepage() {
+        assertEquals(
+                "CgtExampleToken1234567890",
+                YoutubeAudioService.visitorId("{\"visitorData\":\"CgtExampleToken1234567890\"}"));
+        assertNull(YoutubeAudioService.visitorId(""));
+        assertNull(YoutubeAudioService.visitorId(null));
+    }
 }

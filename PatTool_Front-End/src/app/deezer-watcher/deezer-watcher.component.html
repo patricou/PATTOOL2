@@ -475,6 +475,16 @@
           </button>
           <button
             type="button"
+            class="radio-eq-open-btn dz-offline-stop"
+            *ngIf="offlineBusy || offlineTrackBusy"
+            (click)="stopOfflineDownload()"
+            [attr.title]="'DEEZER.OFFLINE_STOP_HINT' | translate"
+            [attr.aria-label]="'DEEZER.OFFLINE_STOP_HINT' | translate">
+            <i class="fa fa-stop" aria-hidden="true"></i>
+            <span class="radio-eq-open-label">{{ 'DEEZER.OFFLINE_STOP' | translate }}</span>
+          </button>
+          <button
+            type="button"
             class="radio-eq-open-btn"
             *ngIf="offlineScopeSaved && !offlineListOpen"
             (click)="toggleOfflineList()"

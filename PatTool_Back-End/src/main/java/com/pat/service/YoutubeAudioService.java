@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Plays a YouTube clip as sound only. The picture is never forwarded.
@@ -41,13 +44,26 @@ public class YoutubeAudioService {
     private static final Logger log = LoggerFactory.getLogger(YoutubeAudioService.class);
     private static final String PLAYER = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false";
     private static final Duration CACHE_TTL = Duration.ofMinutes(10);
+    private static final Duration VISITOR_TTL = Duration.ofHours(6);
+    private static final Pattern VISITOR_ID = Pattern.compile("\"visitorData\"\\s*:\\s*\"([^\"]+)\"");
     private static final String UA = "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip";
+    private static final String IOS_UA = "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X)";
+    /**
+     * The Android player still returns a URL, but googlevideo answers 403 as soon as
+     * the request goes past the first megabyte. The visionOS player returns a URL that
+     * serves the whole audio file.
+     */
+    private static final String VISION_UA =
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
 
     private final RestTemplate http;
     private final ObjectMapper objectMapper;
     private final String configuredFfmpeg;
     private final ConcurrentHashMap<String, CachedAudio> cache = new ConcurrentHashMap<>();
+    private final Object visitorLock = new Object();
     private volatile String ffmpegBin;
+    private String visitorId;
+    private Instant visitorExpires = Instant.EPOCH;
 
     public YoutubeAudioService(
             RestTemplateBuilder builder,
@@ -151,7 +167,7 @@ public class YoutubeAudioService {
         cmd.add("-rw_timeout");
         cmd.add("20000000");
         cmd.add("-user_agent");
-        cmd.add(UA);
+        cmd.add(agentOf(audio));
         String range = fileRange(null, audio.bytes());
         if (range != null) {
             cmd.add("-headers");
@@ -217,22 +233,22 @@ public class YoutubeAudioService {
             response.sendError(HttpServletResponse.SC_BAD_GATEWAY);
             return;
         }
-        String videoUrl = resolveVideoUrl(id);
-        if (videoUrl == null) {
+        CachedAudio picture = resolvePicture(id);
+        if (picture == null) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
-        HttpURLConnection conn = open(videoUrl, null);
+        HttpURLConnection conn = open(picture.url(), null, picture.agent());
         int status = conn.getResponseCode();
         if (status == 403 || status == 410) {
             cache.remove(id + "|picture");
             conn.disconnect();
-            videoUrl = resolveVideoUrl(id);
-            if (videoUrl == null) {
+            picture = resolvePicture(id);
+            if (picture == null) {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND);
                 return;
             }
-            conn = open(videoUrl, null);
+            conn = open(picture.url(), null, picture.agent());
             status = conn.getResponseCode();
         }
         if (status != 200 && status != 206) {
@@ -307,11 +323,11 @@ public class YoutubeAudioService {
 
     private HttpURLConnection openAudio(CachedAudio audio, String clientRange) throws IOException {
         String closed = fileRange(clientRange, audio.bytes());
-        HttpURLConnection conn = open(audio.url(), closed);
+        HttpURLConnection conn = open(audio.url(), closed, audio.agent());
         int status = conn.getResponseCode();
-        if (closed != null && (status == 400 || status == 403 || status == 416)) {
+        if (closed != null && (status == 400 || status == 416)) {
             conn.disconnect();
-            return open(audio.url(), null);
+            return open(audio.url(), null, audio.agent());
         }
         return conn;
     }
@@ -330,24 +346,21 @@ public class YoutubeAudioService {
         }
     }
 
-    private String resolveVideoUrl(String id) {
+    private CachedAudio resolvePicture(String id) {
         String key = id + "|picture";
         CachedAudio cached = cache.get(key);
         if (cached != null && cached.expires.isAfter(Instant.now())) {
-            return cached.url();
+            return cached;
         }
-        JsonNode root = postPlayer(id, "ANDROID", "20.10.38", UA, client -> {
-            client.put("androidSdkVersion", 30);
-            client.put("osName", "Android");
-            client.put("osVersion", "11");
-        });
-        String url = pickProgressiveUrl(root);
+        PlayerSource hit = lookup(id);
+        String url = hit == null ? null : pickProgressiveUrl(hit.root());
         if (url == null) {
             cache.remove(key);
             return null;
         }
-        cache.put(key, new CachedAudio(url, "video/mp4", Instant.now().plus(CACHE_TTL), -1));
-        return url;
+        CachedAudio picture = new CachedAudio(url, "video/mp4", Instant.now().plus(CACHE_TTL), -1, hit.agent());
+        cache.put(key, picture);
+        return picture;
     }
 
     private String ffmpegBin() {
@@ -402,34 +415,133 @@ public class YoutubeAudioService {
     }
 
     private CachedAudio fetch(String id, boolean webm) {
-        CachedAudio android = readPlayer(id, webm, "ANDROID", "20.10.38",
-                "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip",
-                client -> {
-                    client.put("androidSdkVersion", 30);
-                    client.put("osName", "Android");
-                    client.put("osVersion", "11");
-                });
-        if (android != null) {
-            return android;
+        PlayerSource hit = lookup(id);
+        if (hit == null) {
+            return null;
         }
-        return readPlayer(id, webm, "IOS", "20.10.4",
-                "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X)",
-                client -> {
-                    client.put("deviceModel", "iPhone16,2");
-                    client.put("osName", "iPhone");
-                    client.put("osVersion", "18.3.2.22D82");
-                });
+        CachedAudio picked = pickAudio(hit.root(), webm);
+        if (picked == null) {
+            return null;
+        }
+        return new CachedAudio(picked.url(), picked.mime(), picked.expires(), picked.bytes(), hit.agent());
     }
 
-    private CachedAudio readPlayer(
-            String id,
-            boolean webm,
-            String clientName,
-            String clientVersion,
-            String userAgent,
-            Consumer<ObjectNode> extras) {
-        JsonNode root = postPlayer(id, clientName, clientVersion, userAgent, extras);
-        return root == null ? null : pickAudio(root, webm);
+    /**
+     * visionOS first: its URL plays the whole file. Android and iOS URLs stop
+     * with HTTP 403 after the first megabyte, so they stay as a fallback only.
+     */
+    private PlayerSource lookup(String id) {
+        PlayerSource vision = vision(id);
+        if (vision != null) {
+            return vision;
+        }
+        JsonNode android = postPlayer(id, "ANDROID", "20.10.38", UA, client -> {
+            client.put("androidSdkVersion", 30);
+            client.put("osName", "Android");
+            client.put("osVersion", "11");
+        });
+        if (hasStream(android)) {
+            return new PlayerSource(android, UA);
+        }
+        JsonNode ios = postPlayer(id, "IOS", "20.10.4", IOS_UA, client -> {
+            client.put("deviceModel", "iPhone16,2");
+            client.put("osName", "iPhone");
+            client.put("osVersion", "18.3.2.22D82");
+        });
+        if (hasStream(ios)) {
+            return new PlayerSource(ios, IOS_UA);
+        }
+        log.warn("YouTube audio has no playable stream for {}", id);
+        return null;
+    }
+
+    private PlayerSource vision(String id) {
+        String visitor = visitorData();
+        if (visitor == null || visitor.isBlank()) {
+            return null;
+        }
+        JsonNode root = visionPlayer(id, visitor);
+        if (loginRequired(root)) {
+            forgetVisitor();
+            visitor = visitorData();
+            if (visitor == null || visitor.isBlank()) {
+                return null;
+            }
+            root = visionPlayer(id, visitor);
+        }
+        if (!hasStream(root)) {
+            return null;
+        }
+        return new PlayerSource(root, VISION_UA);
+    }
+
+    private JsonNode visionPlayer(String id, String visitor) {
+        return postPlayer(id, "VISIONOS", "1.02", VISION_UA, client -> {
+            client.put("deviceMake", "Apple");
+            client.put("deviceModel", "RealityDevice17,1");
+            client.put("osName", "visionOS");
+            client.put("osVersion", "26.5.23O471");
+            client.put("visitorData", visitor);
+        });
+    }
+
+    private String visitorData() {
+        synchronized (visitorLock) {
+            if (visitorId != null && visitorExpires.isAfter(Instant.now())) {
+                return visitorId;
+            }
+            String fresh = loadVisitor();
+            if (fresh == null || fresh.isBlank()) {
+                log.warn("YouTube audio lookup has no visitor id");
+                return visitorId;
+            }
+            visitorId = fresh;
+            visitorExpires = Instant.now().plus(VISITOR_TTL);
+            return visitorId;
+        }
+    }
+
+    private void forgetVisitor() {
+        synchronized (visitorLock) {
+            visitorId = null;
+            visitorExpires = Instant.EPOCH;
+        }
+    }
+
+    private String loadVisitor() {
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.set(HttpHeaders.USER_AGENT,
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+            headers.set(HttpHeaders.ACCEPT, "text/html");
+            headers.set(HttpHeaders.ACCEPT_LANGUAGE, "en");
+            ResponseEntity<String> response = http.exchange(
+                    "https://www.youtube.com/", HttpMethod.GET, new HttpEntity<>(headers), String.class);
+            return visitorId(response.getBody());
+        } catch (RestClientException e) {
+            log.warn("YouTube visitor lookup failed");
+            return null;
+        }
+    }
+
+    static String visitorId(String html) {
+        if (html == null || html.isBlank()) {
+            return null;
+        }
+        Matcher matcher = VISITOR_ID.matcher(html);
+        if (!matcher.find()) {
+            return null;
+        }
+        String id = matcher.group(1).trim();
+        return id.isEmpty() ? null : id;
+    }
+
+    private static boolean hasStream(JsonNode root) {
+        return pickAudio(root, true) != null || pickProgressiveUrl(root) != null;
+    }
+
+    private static boolean loginRequired(JsonNode root) {
+        return root != null && "LOGIN_REQUIRED".equals(root.path("playabilityStatus").path("status").asText(""));
     }
 
     private JsonNode postPlayer(
@@ -453,6 +565,13 @@ public class YoutubeAudioService {
             headers.setContentType(MediaType.APPLICATION_JSON);
             headers.set(HttpHeaders.USER_AGENT, userAgent);
             headers.set(HttpHeaders.ACCEPT, "application/json");
+            if ("VISIONOS".equals(clientName)) {
+                headers.set("X-YouTube-Client-Name", "101");
+                headers.set("X-YouTube-Client-Version", clientVersion);
+                if (client.hasNonNull("visitorData")) {
+                    headers.set("X-Goog-Visitor-Id", client.get("visitorData").asText());
+                }
+            }
             ResponseEntity<String> response = http.postForEntity(PLAYER, new HttpEntity<>(root.toString(), headers), String.class);
             String body = response.getBody();
             if (body == null || body.isBlank()) {
@@ -695,12 +814,19 @@ public class YoutubeAudioService {
         }
     }
 
-    private static HttpURLConnection open(String url, String range) throws IOException {
+    private static String agentOf(CachedAudio audio) {
+        if (audio == null || audio.agent() == null || audio.agent().isBlank()) {
+            return UA;
+        }
+        return audio.agent();
+    }
+
+    private static HttpURLConnection open(String url, String range, String agent) throws IOException {
         HttpURLConnection conn = (HttpURLConnection) URI.create(url).toURL().openConnection();
         conn.setInstanceFollowRedirects(true);
         conn.setConnectTimeout(8_000);
         conn.setReadTimeout(180_000);
-        conn.setRequestProperty("User-Agent", "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip");
+        conn.setRequestProperty("User-Agent", agent == null || agent.isBlank() ? UA : agent);
         conn.setRequestProperty("Accept", "*/*");
         if (range != null && range.startsWith("bytes=")) {
             conn.setRequestProperty("Range", range);
@@ -723,5 +849,11 @@ public class YoutubeAudioService {
         return id.matches("[a-zA-Z0-9_-]{11}") ? id : "";
     }
 
-    record CachedAudio(String url, String mime, Instant expires, long bytes) {}
+    record CachedAudio(String url, String mime, Instant expires, long bytes, String agent) {
+        CachedAudio(String url, String mime, Instant expires, long bytes) {
+            this(url, mime, expires, bytes, null);
+        }
+    }
+
+    private record PlayerSource(JsonNode root, String agent) {}
 }

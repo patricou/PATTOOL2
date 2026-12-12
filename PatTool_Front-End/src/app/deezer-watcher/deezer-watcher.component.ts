@@ -7164,6 +7164,22 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
     this.revokeOfflineUrl();
   }
 
+  /** Stop the download in progress. Titles already stored on this device stay. */
+  stopOfflineDownload(): void {
+    if (!this.offlineBusy && !this.offlineTrackBusy) {
+      return;
+    }
+    this.offlineToken++;
+    this.offlineAbort?.abort();
+    this.offlineAbort = null;
+    this.offlineBusy = false;
+    this.offlineTrackBusy = 0;
+    this.clearOfflineProgress();
+    this.offlineNote = '';
+    void this.refreshOfflineSaved();
+    this.cdr.markForCheck();
+  }
+
   /** Save the sound of the open list. With force, the titles already on this device are fetched again. */
   async downloadOfflineLibrary(force = false): Promise<void> {
     if (this.offlineBusy || this.offlineTrackBusy) {

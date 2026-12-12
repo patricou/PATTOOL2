@@ -7449,6 +7449,8 @@
     "YT_AUDIO_HINT": "Envoyer seulement le son de la vidéo, sans l’image",
     "OFFLINE": "Hors ligne",
     "OFFLINE_DOWNLOAD": "Télécharger",
+    "OFFLINE_STOP": "Arrêter",
+    "OFFLINE_STOP_HINT": "Arrêter le téléchargement. Les titres déjà enregistrés restent sur cet appareil.",
     "PLAYING_LOCAL": "Local",
     "OFFLINE_HINT": "Enregistrer le son des favoris et des playlists sur cet appareil",
     "OFFLINE_HINT_FAV": "Enregistrer le son des titres favoris sur cet appareil",

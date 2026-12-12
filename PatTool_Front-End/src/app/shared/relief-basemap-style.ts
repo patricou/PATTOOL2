@@ -4,9 +4,9 @@ import { maptoolkitStyleForBasemap } from './maptoolkit-basemap.layer';
 
 /**
  * Mapterhorn publishes land tiles through zoom 17.
- * The terrain view samples the mesh up to this zoom, and refuses a draped
- * raster whose source stops earlier. Sheets that run out of tiles sooner
- * still declare 17; their layer maxzoom hides them before those zooms.
+ * A draped raster whose maxzoom stops before the terrain mesh is sampled flat.
+ * Sheets declare at least this zoom so they never stop first; a layer maxzoom
+ * hides the ones that run out of tiles sooner.
  */
 const TERRAIN_DATA_MAX_ZOOM = 17;
 

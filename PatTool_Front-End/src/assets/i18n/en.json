@@ -7448,6 +7448,8 @@
     "YT_AUDIO_HINT": "Send only the sound of the video, without the picture",
     "OFFLINE": "Offline",
     "OFFLINE_DOWNLOAD": "Download",
+    "OFFLINE_STOP": "Stop",
+    "OFFLINE_STOP_HINT": "Stop the download. Tracks already saved stay on this device.",
     "PLAYING_LOCAL": "Local",
     "OFFLINE_HINT": "Save the sound of favorites and playlists on this device",
     "OFFLINE_HINT_FAV": "Save the sound of the favorite tracks on this device",

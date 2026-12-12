@@ -145,7 +145,7 @@ a.dz-page-jump {
 
 .dz-offline-actions {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
@@ -3109,7 +3109,8 @@ a.radio-now-action.dz-deezer-link {
   }
 
   .dz-now-jump button span,
-  .dz-album-info-actions .dz-album-info-label {
+  .dz-album-info-actions .dz-album-info-label,
+  .dz-title-tools .radio-global-filter-open-label {
     display: none;
   }
 
