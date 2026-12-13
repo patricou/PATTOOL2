@@ -201,6 +201,23 @@
                     *ngIf="reliefPoiPhoto.pano && panoBrokenUrl !== reliefPoiPhoto.imageUrl"
                     [attr.aria-label]="'EVENTELEM.POI_PHOTO_LOOK' | translate"
                     [attr.title]="'EVENTELEM.POI_PHOTO_LOOK' | translate"></canvas>
+            <div class="tv-poi-pano-zoom"
+                 *ngIf="reliefPoiPhoto.pano && panoBrokenUrl !== reliefPoiPhoto.imageUrl"
+                 (click)="$event.stopPropagation()"
+                 (pointerdown)="$event.stopPropagation()">
+              <button type="button"
+                      (click)="zoomPoiPhotoBy(1.35)"
+                      [attr.aria-label]="'EVENTELEM.ZOOM_IN' | translate"
+                      [attr.title]="'EVENTELEM.ZOOM_IN' | translate">
+                <i class="fa fa-search-plus" aria-hidden="true"></i>
+              </button>
+              <button type="button"
+                      (click)="zoomPoiPhotoBy(1 / 1.35)"
+                      [attr.aria-label]="'EVENTELEM.ZOOM_OUT' | translate"
+                      [attr.title]="'EVENTELEM.ZOOM_OUT' | translate">
+                <i class="fa fa-search-minus" aria-hidden="true"></i>
+              </button>
+            </div>
             <button type="button"
                     class="tv-poi-photo-nav tv-poi-photo-nav--next"
                     *ngIf="poiGallery.length > 1"

@@ -1900,6 +1900,12 @@ export class TraceViewerModalComponent implements OnDestroy {
 				this.ngZone.run(() => this.onPoiPhotoWheel(wheelEvent));
 				return;
 			}
+			if (this.poiPanoActive() && wheelTarget?.closest('.tv-poi-photo-frame')) {
+				wheelEvent.preventDefault();
+				wheelEvent.stopPropagation();
+				this.ngZone.run(() => this.onPoiPhotoWheel(wheelEvent));
+				return;
+			}
 			if (wheelTarget?.closest('.tv-places-panel')) {
 				wheelEvent.preventDefault();
 				wheelEvent.stopPropagation();
@@ -8157,6 +8163,10 @@ export class TraceViewerModalComponent implements OnDestroy {
 			return;
 		}
 		view.onLook = (yaw, pitch) => this.onEquirectLook(yaw, pitch, fullscreen);
+		view.onFov = (fov) => {
+			const other = fullscreen ? this.cardEquirect : this.fullEquirect;
+			other?.setFov(fov);
+		};
 		if (!fullscreen) {
 			view.onTap = () => this.ngZone.run(() => this.openPoiPhotoFullscreen());
 		}

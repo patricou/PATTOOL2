@@ -1,10 +1,15 @@
+import { normalizeWheelDeltaPixels, wheelScaleFactor } from './wheel-zoom.util';
+
 /**
  * Perspective view of an equirectangular 360° photo.
- * Drag to look around. The image must already be same-origin (decoded HTMLImageElement).
+ * Drag to look around. The wheel and a two-finger pinch zoom the field of view.
+ * The image must already be same-origin (decoded HTMLImageElement).
  */
+
 export class EquirectView {
 	readonly canvas: HTMLCanvasElement;
 	onLook?: (yaw: number, pitch: number) => void;
+	onFov?: (fov: number) => void;
 	onTap?: () => void;
 	onError?: () => void;
 
@@ -22,10 +27,13 @@ export class EquirectView {
 	private lastX = 0;
 	private lastY = 0;
 	private moved = 0;
+	private pinchDist = 0;
+	private readonly pointers = new Map<number, { x: number; y: number }>();
 	private resizeObserver: ResizeObserver | null = null;
 	private readonly onDown = (event: PointerEvent) => this.pointerDown(event);
 	private readonly onMove = (event: PointerEvent) => this.pointerMove(event);
 	private readonly onUp = (event: PointerEvent) => this.pointerUp(event);
+	private readonly onWheel = (event: WheelEvent) => this.zoomByWheel(event);
 
 	constructor(
 		canvas: HTMLCanvasElement,
@@ -43,10 +51,12 @@ export class EquirectView {
 		}
 		this.resizeObserver = new ResizeObserver(() => this.resize());
 		this.resizeObserver.observe(canvas);
+		canvas.style.touchAction = 'none';
 		canvas.addEventListener('pointerdown', this.onDown);
 		canvas.addEventListener('pointermove', this.onMove);
 		canvas.addEventListener('pointerup', this.onUp);
 		canvas.addEventListener('pointercancel', this.onUp);
+		canvas.addEventListener('wheel', this.onWheel, { passive: false });
 		this.resize();
 	}
 
@@ -108,6 +118,7 @@ export class EquirectView {
 		this.canvas.removeEventListener('pointermove', this.onMove);
 		this.canvas.removeEventListener('pointerup', this.onUp);
 		this.canvas.removeEventListener('pointercancel', this.onUp);
+		this.canvas.removeEventListener('wheel', this.onWheel);
 		const gl = this.gl;
 		if (gl) {
 			if (this.texture) {
@@ -126,16 +137,38 @@ export class EquirectView {
 		if (event.button !== 0) {
 			return;
 		}
-		this.dragging = true;
-		this.moved = 0;
-		this.lastX = event.clientX;
-		this.lastY = event.clientY;
+		this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+		if (this.pointers.size >= 2) {
+			this.dragging = false;
+			this.pinchDist = this.pointerSpan();
+			this.moved = 6;
+		} else {
+			this.dragging = true;
+			this.moved = 0;
+			this.lastX = event.clientX;
+			this.lastY = event.clientY;
+		}
 		this.canvas.setPointerCapture?.(event.pointerId);
 		event.preventDefault();
 		event.stopPropagation();
 	}
 
 	private pointerMove(event: PointerEvent): void {
+		if (!this.pointers.has(event.pointerId)) {
+			return;
+		}
+		this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+		if (this.pointers.size >= 2) {
+			const dist = this.pointerSpan();
+			if (this.pinchDist > 0 && dist > 0) {
+				this.setFov(this.fov * (this.pinchDist / dist));
+				this.onFov?.(this.fov);
+			}
+			this.pinchDist = dist;
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
 		if (!this.dragging) {
 			return;
 		}
@@ -144,8 +177,9 @@ export class EquirectView {
 		this.lastX = event.clientX;
 		this.lastY = event.clientY;
 		this.moved += Math.abs(dx) + Math.abs(dy);
+		// Gaze follows the pointer: drag up looks up, drag right looks right.
 		this.yaw += dx * 0.005;
-		this.pitch = Math.max(-1.15, Math.min(1.15, this.pitch - dy * 0.005));
+		this.pitch = Math.max(-1.15, Math.min(1.15, this.pitch + dy * 0.005));
 		this.draw();
 		this.onLook?.(this.yaw, this.pitch);
 		event.preventDefault();
@@ -153,15 +187,45 @@ export class EquirectView {
 	}
 
 	private pointerUp(event: PointerEvent): void {
-		if (!this.dragging) {
+		if (!this.pointers.has(event.pointerId)) {
 			return;
 		}
-		this.dragging = false;
+		this.pointers.delete(event.pointerId);
 		event.preventDefault();
 		event.stopPropagation();
-		if (this.moved < 6) {
+		if (this.pointers.size >= 1) {
+			const left = this.pointers.values().next().value;
+			if (left) {
+				this.lastX = left.x;
+				this.lastY = left.y;
+			}
+			this.dragging = true;
+			this.pinchDist = 0;
+			this.moved = 6;
+			return;
+		}
+		const moved = this.moved;
+		this.dragging = false;
+		this.pinchDist = 0;
+		if (moved < 6) {
 			this.onTap?.();
 		}
+	}
+
+	private pointerSpan(): number {
+		const points = [...this.pointers.values()];
+		if (points.length < 2) {
+			return 0;
+		}
+		return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+	}
+
+	private zoomByWheel(event: WheelEvent): void {
+		event.preventDefault();
+		event.stopPropagation();
+		const factor = wheelScaleFactor(normalizeWheelDeltaPixels(event));
+		this.setFov(this.fov / (factor || 1));
+		this.onFov?.(this.fov);
 	}
 
 	private resize(): void {

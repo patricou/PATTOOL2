@@ -279,9 +279,6 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   private readonly depthCache = new Map<string, PhotoDepthFrame>();
   private equirectBoundUrl = '';
   private panoAttachScheduled = false;
-  private panoWheelHandler?: (event: WheelEvent) => void;
-  private panoPinchMove?: (event: TouchEvent) => void;
-  private panoPinchEnd?: () => void;
 
   // Flag to track when switching variants (same image, different quality)
   // Used to skip expensive background color recalculation
@@ -4576,59 +4573,12 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
       this.panoBrokenUrl = (this.currentSlideshowImageUrl || '').trim();
       this.syncPanoView();
     });
-    let pinchDist = 0;
-    this.panoWheelHandler = (event: WheelEvent) => {
-      if (!this.panoView) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      const factor = wheelScaleFactor(normalizeWheelDeltaPixels(event));
-      view.setFov(view.fovDeg / (factor || 1));
-    };
-    this.panoPinchMove = (event: TouchEvent) => {
-      if (!this.panoView || event.touches.length !== 2) {
-        pinchDist = 0;
-        return;
-      }
-      event.preventDefault();
-      const dx = event.touches[0].clientX - event.touches[1].clientX;
-      const dy = event.touches[0].clientY - event.touches[1].clientY;
-      const dist = Math.hypot(dx, dy);
-      if (pinchDist > 0 && dist > 0) {
-        view.setFov(view.fovDeg * (pinchDist / dist));
-      }
-      pinchDist = dist;
-    };
-    this.panoPinchEnd = () => {
-      pinchDist = 0;
-    };
-    canvas.addEventListener('wheel', this.panoWheelHandler, { passive: false });
-    canvas.addEventListener('touchmove', this.panoPinchMove, { passive: false });
-    canvas.addEventListener('touchend', this.panoPinchEnd);
-    canvas.addEventListener('touchcancel', this.panoPinchEnd);
     this.equirect = view;
     this.equirectBoundUrl = '';
     this.pushEquirectFrame((this.currentSlideshowImageUrl || '').trim());
   }
 
   private destroySlideshowEquirect(): void {
-    const canvas = this.equirect?.canvas;
-    if (canvas) {
-      if (this.panoWheelHandler) {
-        canvas.removeEventListener('wheel', this.panoWheelHandler);
-      }
-      if (this.panoPinchMove) {
-        canvas.removeEventListener('touchmove', this.panoPinchMove);
-      }
-      if (this.panoPinchEnd) {
-        canvas.removeEventListener('touchend', this.panoPinchEnd);
-        canvas.removeEventListener('touchcancel', this.panoPinchEnd);
-      }
-    }
-    this.panoWheelHandler = undefined;
-    this.panoPinchMove = undefined;
-    this.panoPinchEnd = undefined;
     this.equirect?.destroy();
     this.equirect = null;
     this.equirectBoundUrl = '';
