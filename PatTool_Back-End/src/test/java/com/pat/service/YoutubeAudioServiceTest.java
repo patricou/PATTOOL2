@@ -68,7 +68,27 @@ class YoutubeAudioServiceTest {
         assertEquals(
                 "CgtExampleToken1234567890",
                 YoutubeAudioService.visitorId("{\"visitorData\":\"CgtExampleToken1234567890\"}"));
+        assertEquals(
+                "CgtFromVisitorApi",
+                YoutubeAudioService.visitorId("{\"responseContext\":{\"visitorData\":\"CgtFromVisitorApi\"}}"));
         assertNull(YoutubeAudioService.visitorId(""));
         assertNull(YoutubeAudioService.visitorId(null));
+    }
+
+    @Test
+    void picksTheClearerHlsAudioRendition() {
+        String master = """
+                #EXTM3U
+                #EXT-X-MEDIA:URI="https://manifest.googlevideo.com/api/manifest/hls_playlist/itag/233/file/index.m3u8",TYPE=AUDIO,GROUP-ID="233"
+                #EXT-X-MEDIA:URI="https://evil.example/audio.m3u8",TYPE=AUDIO,GROUP-ID="999"
+                #EXT-X-MEDIA:URI="https://manifest.googlevideo.com/api/manifest/hls_playlist/itag/234/file/index.m3u8",TYPE=AUDIO,GROUP-ID="234"
+                #EXT-X-STREAM-INF:BANDWIDTH=100
+                https://manifest.googlevideo.com/api/manifest/hls_playlist/itag/229/playlist/index.m3u8
+                """;
+        String picked = YoutubeAudioService.audioPlaylist(master);
+        assertTrue(picked.contains("/itag/234/"));
+        assertNull(YoutubeAudioService.audioPlaylist("#EXTM3U\n"));
+        assertNull(YoutubeAudioService.audioPlaylist(null));
+        assertEquals(234, YoutubeAudioService.hlsItag(picked));
     }
 }

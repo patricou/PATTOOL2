@@ -1,0 +1,116 @@
+:host {
+  display: contents;
+}
+
+.dz-float {
+  position: fixed;
+  z-index: 1080;
+  display: flex;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  color: #e9ecef;
+  user-select: none;
+}
+
+.dz-float-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.4rem 0.55rem;
+  background: linear-gradient(180deg, #152038 0%, #0f172a 100%);
+  border-radius: 0.65rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  cursor: grab;
+}
+
+.dz-float-toolbar:active {
+  cursor: grabbing;
+}
+
+.dz-float-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 16rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.dz-float-logo {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: 0 0 auto;
+}
+
+.dz-float-title-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.dz-float-title-text,
+.dz-float-track {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dz-float-track {
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: #ffe7a3;
+}
+
+.dz-float-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 0 0 auto;
+}
+
+.dz-float-btn {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e9ecef;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.dz-float-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.dz-float-btn--close:hover {
+  background: rgba(220, 53, 69, 0.35);
+  color: #fff;
+}
+
+.dz-float-vol-wrap {
+  display: inline-flex;
+  align-items: center;
+  width: 4.5rem;
+  margin: 0 0.15rem;
+}
+
+.dz-float-vol-slider {
+  width: 100%;
+  accent-color: #6ea8fe;
+}
+
+@media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1100px) {
+  .dz-float-vol-wrap {
+    width: 3.2rem;
+  }
+}

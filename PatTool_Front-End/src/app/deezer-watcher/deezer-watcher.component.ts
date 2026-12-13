@@ -375,6 +375,8 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
   youtubeSearchEnabled = false;
   /** YouTube soundtrack without the picture: the backend forwards audio bytes only. */
   ytAudioOnly = false;
+  /** The full clip file failed on this title, so the 30 s preview is playing instead. */
+  private youtubeAudioMissed = false;
   offlineBusy = false;
   offlineTrackBusy = 0;
   offlineDone = 0;
@@ -3476,6 +3478,11 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
           return;
         }
         this.loading = false;
+        if (!page?.album?.id) {
+          this.nowBrowseTracks = seed ? [seed] : [];
+          this.errorKey = 'DEEZER.ERR_LOAD';
+          return;
+        }
         this.applyAlbumBrowse(page, title, artist);
       },
       error: () => {
@@ -3853,6 +3860,7 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   playTrack(track: DeezerTrack, index: number, restart = false): void {
+    this.youtubeAudioMissed = false;
     if (!this.ytListAdvancing) {
       this.ytListRun = null;
     }
@@ -4094,6 +4102,10 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
           return;
         }
         this.loading = false;
+        if (!page?.album?.id) {
+          this.errorKey = 'DEEZER.ERR_LOAD';
+          return;
+        }
         const tracks = page?.tracks || [];
         this.enterDrill(page?.album?.title || album.title, page?.album?.artistName || album.artistName || '', page?.album?.link || album.link || '');
         this.tracks = tracks;
@@ -4401,6 +4413,13 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
       }
       if (!this.userHold && this.screenHold && this.playbackInterrupted()) {
         this.reopenYoutubeAudio();
+        return;
+      }
+      const track = this.current;
+      if (track && !this.youtubeAudioMissed) {
+        this.youtubeAudioMissed = true;
+        this.youtubeMode = false;
+        this.playPreview(track);
         return;
       }
       this.buffering = false;

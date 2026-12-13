@@ -1237,6 +1237,15 @@
                 [class.is-on]="i === trackImageIndex"
                 [src]="img.url"
                 alt="" />
+              <div
+                class="dz-sound-mark"
+                *ngIf="!youtubeBusy && playAllSource === 'youtube' && !clipOnStage"
+                aria-hidden="true">
+                <span class="dz-sound-band">
+                  <i class="fa fa-headphones"></i>
+                  {{ 'DEEZER.YT_AUDIO_ONLY' | translate }}
+                </span>
+              </div>
             </div>
           </div>
           <div class="radio-screen-fx" aria-hidden="true">

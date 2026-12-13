@@ -3985,3 +3985,79 @@ a.radio-now-action.dz-deezer-link {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Diagonal stamp on the cover while only the sound is sent. */
+.dz-sound-mark {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dz-sound-band {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  width: 160%;
+  padding: 0.55rem 0;
+  transform: rotate(-30deg);
+  --dz-band: var(--radio-accent, #ff9a3d);
+  background:
+    linear-gradient(
+      100deg,
+      transparent 0%,
+      color-mix(in srgb, var(--dz-band) 38%, transparent) 45%,
+      color-mix(in srgb, #fff 45%, transparent) 50%,
+      color-mix(in srgb, var(--dz-band) 38%, transparent) 55%,
+      transparent 100%
+    ) no-repeat,
+    color-mix(in srgb, var(--radio-shell-edge, #140c06) 70%, rgba(0, 0, 0, 0.55));
+  background-size: 40% 100%, 100% 100%;
+  border-top: 2px solid var(--dz-band);
+  border-bottom: 2px solid var(--dz-band);
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--dz-band) 55%, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(2px);
+  color: var(--radio-cream, #ffe2c2);
+  font-size: clamp(0.95rem, 2.4vw, 1.25rem);
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation:
+    dz-band-sheen 3.2s linear infinite,
+    dz-band-sway 6s ease-in-out infinite;
+}
+
+.dz-sound-band .fa {
+  color: var(--dz-band);
+  letter-spacing: 0;
+  animation: dz-band-beat 1.1s ease-in-out infinite;
+}
+
+@keyframes dz-band-sheen {
+  from { background-position: -60% 0, 0 0; }
+  to { background-position: 160% 0, 0 0; }
+}
+
+@keyframes dz-band-sway {
+  0%, 100% { transform: rotate(-30deg) translateY(0); }
+  50% { transform: rotate(-27deg) translateY(-0.6rem); }
+}
+
+@keyframes dz-band-beat {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.25); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dz-sound-band,
+  .dz-sound-band .fa {
+    animation: none;
+  }
+}

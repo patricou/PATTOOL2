@@ -159,7 +159,12 @@ public class DeezerRestController {
         if (id <= 0 || artistId < 0 || artistId > 1_000_000_000L) {
             return ResponseEntity.badRequest().body(Map.of("error", "Invalid id"));
         }
-        return ok(() -> deezerCatalogService.album(id, artistId), Duration.ofMinutes(10));
+        ResponseEntity<?> found = ok(() -> deezerCatalogService.album(id, artistId), Duration.ofMinutes(10));
+        if (found.getStatusCode() == HttpStatus.NOT_FOUND) {
+            // Deezer withdraws albums that tracks still point to. The page asks for them on every play.
+            return ResponseEntity.noContent().cacheControl(CacheControl.maxAge(Duration.ofMinutes(10))).build();
+        }
+        return found;
     }
 
     @GetMapping("/artist/{id}/albums")

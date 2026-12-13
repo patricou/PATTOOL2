@@ -26,6 +26,7 @@ import { TvFloatingPlayerComponent } from './tv-watcher/tv-floating-player.compo
 import { RadioFloatingPlayerComponent } from './radio-watcher/radio-floating-player.component';
 import { ArchiveFloatingPlayerComponent } from './archive-watcher/archive-floating-player.component';
 import { YoutubeFloatingPlayerComponent } from './youtube-watcher/youtube-floating-player.component';
+import { DeezerFloatingPlayerComponent } from './deezer-watcher/deezer-floating-player.component';
 import { GlobeIssNowService } from './services/globe-iss-now.service';
 import { MongoHealthService, MongoHealthStatus } from './services/mongodb-health.service';
 import { LastRouteService } from './services/last-route.service';
@@ -176,7 +177,7 @@ function parseCssColor(value: string): [number, number, number] | null {
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.css'],
     standalone: true,
-    imports: [CommonModule, RouterModule, FormsModule, TranslateModule, NgbModule, NewsTickerComponent, CurrencyTickerComponent, StockTickerComponent, AssistantDrawerComponent, TvFloatingPlayerComponent, RadioFloatingPlayerComponent, ArchiveFloatingPlayerComponent, YoutubeFloatingPlayerComponent, TraceViewerModalComponent, GpsOfflinePackComponent]
+    imports: [CommonModule, RouterModule, FormsModule, TranslateModule, NgbModule, NewsTickerComponent, CurrencyTickerComponent, StockTickerComponent, AssistantDrawerComponent, TvFloatingPlayerComponent, RadioFloatingPlayerComponent, ArchiveFloatingPlayerComponent, YoutubeFloatingPlayerComponent, DeezerFloatingPlayerComponent, TraceViewerModalComponent, GpsOfflinePackComponent]
 })
 export class AppComponent implements OnInit, AfterViewInit {
 

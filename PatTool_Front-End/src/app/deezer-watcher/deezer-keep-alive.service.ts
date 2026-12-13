@@ -1,7 +1,17 @@
 import { Injectable } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
 
 import { DeezerTrack } from '../services/api.service';
 import { YoutubeEqualizerService } from '../services/youtube-equalizer.service';
+
+/** What the away-from-page bar shows while Continuer is playing. */
+export interface DeezerKeepAliveBar {
+  title: string;
+  artist: string;
+  /** 0 to 1, same scale as the page player. */
+  volume: number;
+  muted: boolean;
+}
 
 export type DeezerKeptListMode = 'browse' | 'favorites' | 'playlists' | 'concert';
 
@@ -44,8 +54,12 @@ export class DeezerKeepAliveService {
 
   private playedSeconds = 0;
   private clipId = '';
+  private muted = false;
   private clockTimer: ReturnType<typeof setInterval> | null = null;
   private frameLoad: (() => void) | null = null;
+  private readonly barSubject = new BehaviorSubject<DeezerKeepAliveBar | null>(null);
+  /** Null when Deezer is not parked on another page. */
+  readonly bar$ = this.barSubject.asObservable();
 
   constructor(private equalizer: YoutubeEqualizerService) {}
 
@@ -81,6 +95,7 @@ export class DeezerKeepAliveService {
     this.repeat = opts.repeat;
     this.youtubeIds = opts.youtubeIds || {};
     this.volume = opts.volume;
+    this.muted = !!(opts.audio && opts.audio.muted);
     this.listMode = opts.listMode || 'browse';
     this.playlistId = opts.playlistId || '';
     this.playedSeconds = opts.mediaTime > 0 ? opts.mediaTime : 0;
@@ -102,6 +117,27 @@ export class DeezerKeepAliveService {
       this.listening = true;
     }
     this.watchPlayback();
+    this.emitBar();
+  }
+
+  /** Slider on the away bar. 0 silences the parked player. */
+  setVolume(level: number): void {
+    const next = Math.max(0, Math.min(1, Number(level) || 0));
+    this.volume = next;
+    this.muted = next === 0;
+    this.applyMix();
+    this.rememberVolume();
+    this.emitBar();
+  }
+
+  setMuted(muted: boolean): void {
+    this.muted = muted;
+    if (!muted && this.volume <= 0) {
+      this.volume = 0.6;
+      this.rememberVolume();
+    }
+    this.applyMix();
+    this.emitBar();
   }
 
   /** Track currently heard after the Deezer page was left. Null when nothing is playing. */
@@ -154,6 +190,7 @@ export class DeezerKeepAliveService {
       playing
     };
     this.detach();
+    this.emitBar();
     return session;
   }
 
@@ -167,11 +204,72 @@ export class DeezerKeepAliveService {
       }
       node.remove();
     });
+    this.muted = false;
+    this.emitBar();
+  }
+
+  private emitBar(): void {
+    const track = this.queue[this.index];
+    const title = (track?.title || '').trim();
+    if (!title || (!this.audio && !this.frame)) {
+      this.barSubject.next(null);
+      return;
+    }
+    this.barSubject.next({
+      title,
+      artist: (track.artistName || '').trim(),
+      volume: this.volume,
+      muted: this.muted || this.volume <= 0
+    });
+  }
+
+  private applyMix(): void {
+    const audio = this.audio;
+    if (audio) {
+      audio.volume = this.volume <= 0 ? 0 : this.volume;
+      audio.muted = this.muted || this.volume <= 0;
+    }
+    this.pushMix();
+  }
+
+  private pushMix(): void {
+    if (!this.frame?.contentWindow) {
+      return;
+    }
+    if (this.muted || this.volume <= 0) {
+      this.postFrame('mute');
+      return;
+    }
+    this.postFrame('unMute');
+    this.postFrame('setVolume', [Math.round(this.volume * 100)]);
+  }
+
+  private postFrame(func: string, args: unknown[] = []): void {
+    const win = this.frame?.contentWindow;
+    if (!win) {
+      return;
+    }
+    try {
+      win.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+    } catch {
+      /* the frame is gone */
+    }
+  }
+
+  /** Same key as the Deezer page, so a later visit keeps the level chosen on the bar. */
+  private rememberVolume(): void {
+    if (this.volume <= 0) {
+      return;
+    }
+    try {
+      localStorage.setItem('pattool.deezer.volume', String(this.volume));
+    } catch {
+      /* private mode / quota */
+    }
   }
 
   private adoptAudio(audio: HTMLAudioElement): void {
     audio.dataset['patDeezerKeep'] = '1';
-    audio.volume = this.volume;
     audio.addEventListener('ended', this.onEnded);
     audio.addEventListener('error', this.onEnded);
     if (audio.parentElement !== document.body) {
@@ -179,6 +277,7 @@ export class DeezerKeepAliveService {
     }
     // The page player is destroyed on leave. Route this element while the
     // navigation click can still open the graph.
+    this.applyMix();
     this.equalizer.engageMedia(audio);
   }
 
@@ -218,8 +317,7 @@ export class DeezerKeepAliveService {
     };
     send({ event: 'listening', id: 'dz-keep' });
     send({ event: 'command', func: 'addEventListener', args: ['onStateChange'] });
-    send({ event: 'command', func: 'unMute', args: [] });
-    send({ event: 'command', func: 'setVolume', args: [Math.round(this.volume * 100)] });
+    this.pushMix();
   }
 
   private advance(hops: number): void {
@@ -248,11 +346,13 @@ export class DeezerKeepAliveService {
     const videoId = (this.youtubeIds[track.id] || '').trim();
     if (videoId) {
       this.playVideo(videoId);
+      this.emitBar();
       return;
     }
     const preview = (track.previewUrl || '').trim();
     if (preview) {
       this.playPreview(preview);
+      this.emitBar();
       return;
     }
     this.advance(hops);
@@ -268,9 +368,9 @@ export class DeezerKeepAliveService {
       this.audio = audio;
       this.adoptAudio(audio);
     }
-    audio.volume = this.volume;
     delete audio.dataset['patUserPaused'];
     audio.src = url;
+    this.applyMix();
     this.equalizer.engageMedia(audio);
     audio.play().catch(() => this.advance(0));
   }

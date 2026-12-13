@@ -1,0 +1,55 @@
+<div
+  class="dz-float"
+  *ngIf="visible"
+  [style.left.px]="posX"
+  [style.top.px]="posY"
+  role="region"
+  [attr.aria-label]="'DEEZER.FLOAT_TITLE' | translate">
+  <div class="dz-float-toolbar" (pointerdown)="startDrag($event)">
+    <div class="dz-float-title">
+      <svg class="dz-float-logo" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="currentColor" d="M18.81 4.16h5.19v3.03h-5.19zM6.27 8.38h5.189v3.027H6.27zm12.54 0h5.19v3.027h-5.19zM6.27 12.594h5.189v3.027H6.27zm6.271 0h5.19v3.027h-5.19zm6.27 0h5.19v3.027h-5.19zM0 16.81h5.19v3.029H0zm6.27 0h5.189v3.029H6.27zm6.271 0h5.19v3.029h-5.19zm6.27 0h5.19v3.029h-5.19z"/>
+      </svg>
+      <span class="dz-float-title-stack">
+        <span class="dz-float-title-text">{{ view?.title }}</span>
+        <span class="dz-float-track" *ngIf="view?.artist">{{ view?.artist }}</span>
+      </span>
+    </div>
+    <div class="dz-float-actions" (pointerdown)="$event.stopPropagation()">
+      <button
+        type="button"
+        class="dz-float-btn"
+        (click)="toggleMute()"
+        [attr.title]="(isMuted ? 'DEEZER.UNMUTE' : 'DEEZER.MUTE') | translate"
+        [attr.aria-label]="(isMuted ? 'DEEZER.UNMUTE' : 'DEEZER.MUTE') | translate">
+        <i class="fa" [class.fa-volume-off]="isMuted || volumePercent === 0" [class.fa-volume-up]="!(isMuted || volumePercent === 0)"></i>
+      </button>
+      <label class="dz-float-vol-wrap">
+        <input
+          type="range"
+          class="dz-float-vol-slider"
+          min="0"
+          max="100"
+          step="1"
+          [ngModel]="volumePercent"
+          (ngModelChange)="onVolumeSlider($event)"
+          [attr.aria-label]="'DEEZER.VOLUME' | translate" />
+      </label>
+      <a
+        routerLink="/tools/deezer"
+        class="dz-float-btn"
+        [attr.title]="'DEEZER.FLOAT_OPEN_PAGE' | translate"
+        [attr.aria-label]="'DEEZER.FLOAT_OPEN_PAGE' | translate">
+        <i class="fa fa-external-link"></i>
+      </a>
+      <button
+        type="button"
+        class="dz-float-btn dz-float-btn--close"
+        (click)="close()"
+        [attr.title]="'DEEZER.FLOAT_CLOSE' | translate"
+        [attr.aria-label]="'DEEZER.FLOAT_CLOSE' | translate">
+        <i class="fa fa-times"></i>
+      </button>
+    </div>
+  </div>
+</div>
