@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 
 import { DeezerTrack } from '../services/api.service';
+import { YoutubeEqualizerService } from '../services/youtube-equalizer.service';
 
 export type DeezerKeptListMode = 'browse' | 'favorites' | 'playlists' | 'concert';
 
@@ -45,6 +46,8 @@ export class DeezerKeepAliveService {
   private clipId = '';
   private clockTimer: ReturnType<typeof setInterval> | null = null;
   private frameLoad: (() => void) | null = null;
+
+  constructor(private equalizer: YoutubeEqualizerService) {}
 
   handoff(opts: {
     audio: HTMLAudioElement | null;
@@ -174,6 +177,9 @@ export class DeezerKeepAliveService {
     if (audio.parentElement !== document.body) {
       document.body.appendChild(audio);
     }
+    // The page player is destroyed on leave. Route this element while the
+    // navigation click can still open the graph.
+    this.equalizer.engageMedia(audio);
   }
 
   private adoptFrame(frame: HTMLIFrameElement): void {
@@ -265,6 +271,7 @@ export class DeezerKeepAliveService {
     audio.volume = this.volume;
     delete audio.dataset['patUserPaused'];
     audio.src = url;
+    this.equalizer.engageMedia(audio);
     audio.play().catch(() => this.advance(0));
   }
 

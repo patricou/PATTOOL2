@@ -6609,6 +6609,7 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
       this.holdScreen();
     }
     this.bindKeptAudio(kept);
+    this.equalizer.engageMedia(kept);
     if (kept.ended && this.queueContinues()) {
       this.next();
     }
