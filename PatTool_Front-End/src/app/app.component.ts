@@ -234,7 +234,7 @@ export class AppComponent implements OnInit, AfterViewInit {
     public showMediaDropdown: boolean = false;
     public showLanguageSubmenu: boolean = false;
     public showDocumentationSubmenu: boolean = false;
-    /** Sous-menu Astronomie (Ciel, éclipses, NASA, système solaire, univers futur). */
+    /** Sous-menu Astronomie (Ciel, éclipses, NASA, Gaia, système solaire, univers futur). */
     public showSkySubmenu: boolean = false;
     /** Sous-menu Autres (Relief finder, Électricité, Détection d’erreur). */
     public showOtherSubmenu: boolean = false;
@@ -374,14 +374,15 @@ export class AppComponent implements OnInit, AfterViewInit {
         { kind: 'route', routerLink: ['tools/direction'], icon: 'fa fa-crosshairs', labelKey: 'MENU.DIRECTION', logoSrc: 'assets/images/menu-calibrate.svg' },
         { kind: 'sky-submenu', labelKey: 'MENU.ASTRONOMY' }
     ];
-    /** Ciel, éclipses, NASA, système solaire, univers futur et espace-temps. */
+    /** Ciel, éclipses, NASA, Gaia, système solaire, univers futur et espace-temps. */
     readonly navGeoSkyRaw: NavRouteMenuItem[] = [
         { routerLink: ['tools/solar-system'], icon: 'fa fa-sun-o', labelKey: 'MENU.SOLAR_SYSTEM', logoSrc: 'assets/images/menu-sun.svg' },
         { routerLink: ['tools/ciel'], icon: 'fa fa-star', labelKey: 'MENU.SKY', logoSrc: 'assets/images/menu-sky.svg' },
         { routerLink: ['tools/univers-futur'], icon: 'fa fa-hourglass-half', labelKey: 'MENU.FUTURE_UNIVERSE', logoSrc: 'assets/images/menu-universe.svg' },
         { routerLink: ['tools/espace-temps'], icon: 'fa fa-th', labelKey: 'MENU.SPACETIME', logoSrc: 'assets/images/menu-spacetime.svg' },
         { routerLink: ['tools/eclipse'], icon: 'fa fa-moon-o', labelKey: 'MENU.ECLIPSE', logoSrc: 'assets/images/eclipse-mark.svg' },
-        { routerLink: ['tools/nasa'], icon: 'fa fa-rocket', labelKey: 'MENU.NASA', logoSrc: 'assets/images/nasa-meatball.svg' }
+        { routerLink: ['tools/nasa'], icon: 'fa fa-rocket', labelKey: 'MENU.NASA', logoSrc: 'assets/images/nasa-meatball.svg' },
+        { routerLink: ['tools/gaia'], icon: 'fa fa-star', labelKey: 'MENU.GAIA', logoSrc: 'assets/images/gaia-mark.svg' }
     ];
     readonly navIotRaw: NavRouteMenuItem[] = [
         { routerLink: ['iot'], icon: 'fa fa-home', labelKey: 'MENU.IOT_HOME', logoSrc: 'assets/images/menu-home.svg' },
@@ -449,6 +450,7 @@ export class AppComponent implements OnInit, AfterViewInit {
         { kind: 'page', page: 'monde', anchor: 'espace-temps', icon: 'fa fa-th', labelKey: 'MENU.SPACETIME', logoSrc: 'assets/images/menu-spacetime.svg' },
         { kind: 'page', page: 'monde', anchor: 'eclipses', icon: 'fa fa-moon-o', labelKey: 'MENU.ECLIPSE', logoSrc: 'assets/images/eclipse-mark.svg' },
         { kind: 'page', page: 'monde', anchor: 'nasa', icon: 'fa fa-rocket', labelKey: 'MENU.NASA', logoSrc: 'assets/images/nasa-meatball.svg' },
+        { kind: 'page', page: 'monde', anchor: 'gaia', icon: 'fa fa-star', labelKey: 'MENU.GAIA', logoSrc: 'assets/images/gaia-mark.svg' },
         { kind: 'page', page: 'monde', anchor: 'meteo', icon: 'fa fa-umbrella', labelKey: 'MENU.METEO_FRANCE', logoSrc: 'assets/images/meteofrance-logo.svg' },
         { kind: 'page', page: 'monde', anchor: 'position', icon: 'fa fa-cloud', labelKey: 'MENU.POSITION_METEO', logoSrc: 'assets/images/openweathermap-logo.svg' },
         { kind: 'page', page: 'monde', anchor: 'adresse', icon: 'fa fa-map-marker', labelKey: 'MENU.ADDRESS_TO_MAP', logoSrc: 'assets/images/menu-pin.svg' },

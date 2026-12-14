@@ -90,6 +90,14 @@ export class KeycloakHttpInterceptor implements HttpInterceptor {
             return next.handle(req);
         }
 
+        // Gaia TAP / DataLink are permitAll. Waiting on getToken() reloads the page through Keycloak.
+        const isGaiaPublicApi =
+            /\/api\/external\/gaia\//i.test(req.url)
+            && (req.method === 'GET' || req.method === 'POST' || req.method === 'DELETE');
+        if (isGaiaPublicApi) {
+            return next.handle(req);
+        }
+
         // Deezer catalog and the Deezer → YouTube clip lookup are permitAll. A YouTube click that waited on
         // getToken() sent the page to Keycloak and stopped the clip. The per-user routes stay authenticated.
         const isDeezerPublicApi =

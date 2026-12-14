@@ -366,6 +366,10 @@ export function HttpLoaderFactory(http: HttpClient) {
 				loadComponent: () => import('./nasa/nasa.component').then(m => m.NasaComponent)
 			},
 			{
+				path: 'tools/gaia',
+				loadComponent: () => import('./gaia/gaia.component').then(m => m.GaiaComponent)
+			},
+			{
 				path: 'tools/astro-compass',
 				loadComponent: () =>
 					import('./astro-compass/astro-compass.component').then(m => m.AstroCompassComponent)

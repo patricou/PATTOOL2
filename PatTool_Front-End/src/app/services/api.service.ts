@@ -3846,6 +3846,59 @@ export class ApiService {
   }
 
   // ===================================================================
+  // Gaia archive — TAP sync/async, GLoTS, DataLink
+  // Backend: /api/external/gaia/* (no auth required — public data)
+  // ===================================================================
+
+  getGaiaAvailability(): Observable<GaiaAvailability> {
+    return this._http.get<GaiaAvailability>(this.API_URL + 'external/gaia/availability');
+  }
+
+  getGaiaCapabilities(): Observable<GaiaCapabilities> {
+    return this._http.get<GaiaCapabilities>(this.API_URL + 'external/gaia/capabilities');
+  }
+
+  queryGaia(adql: string, maxrec: number): Observable<GaiaTable> {
+    return this._http.post<GaiaTable>(this.API_URL + 'external/gaia/query', { adql, maxrec });
+  }
+
+  searchGaiaTables(keyword: string, maxrec = 50): Observable<GaiaTable> {
+    const params = new HttpParams().set('keyword', keyword).set('maxrec', maxrec);
+    return this._http.get<GaiaTable>(this.API_URL + 'external/gaia/glots', { params });
+  }
+
+  startGaiaJob(adql: string, maxrec: number): Observable<GaiaJob> {
+    return this._http.post<GaiaJob>(this.API_URL + 'external/gaia/jobs', { adql, maxrec });
+  }
+
+  getGaiaJob(jobId: string): Observable<GaiaJob> {
+    return this._http.get<GaiaJob>(this.API_URL + 'external/gaia/jobs/' + encodeURIComponent(jobId));
+  }
+
+  getGaiaJobResults(jobId: string, maxrec: number): Observable<GaiaTable> {
+    const params = new HttpParams().set('maxrec', maxrec);
+    return this._http.get<GaiaTable>(this.API_URL + 'external/gaia/jobs/' + encodeURIComponent(jobId) + '/results', { params });
+  }
+
+  deleteGaiaJob(jobId: string): Observable<void> {
+    return this._http.delete<void>(this.API_URL + 'external/gaia/jobs/' + encodeURIComponent(jobId));
+  }
+
+  getGaiaDataLink(id: string, release: string): Observable<GaiaDataLink> {
+    const params = new HttpParams().set('id', id).set('release', release);
+    return this._http.get<GaiaDataLink>(this.API_URL + 'external/gaia/datalink', { params });
+  }
+
+  getGaiaProduct(id: string, release: string, retrievalType: string, format = 'CSV'): Observable<string> {
+    const params = new HttpParams()
+      .set('id', id)
+      .set('release', release)
+      .set('retrievalType', retrievalType)
+      .set('format', format);
+    return this._http.get(this.API_URL + 'external/gaia/datalink/product', { params, responseType: 'text' });
+  }
+
+  // ===================================================================
   // Chimie — PubChem proxy (periodic table, molecules, 2D/3D structures)
   // Backend: /api/external/chem/* (no auth required — public data)
   // ===================================================================
@@ -6607,6 +6660,45 @@ export interface NasaNeoFeed {
   endDate: string;
   count: number;
   objects: NasaNeo[];
+}
+
+export interface GaiaTable {
+  columns: string[];
+  rows: string[][];
+  rowCount: number;
+  truncated: boolean;
+  source?: string;
+}
+
+export interface GaiaJob {
+  jobId: string;
+  phase: string;
+  message?: string;
+}
+
+export interface GaiaAvailability {
+  available: boolean;
+  note?: string;
+}
+
+export interface GaiaCapabilities {
+  accessUrls: string[];
+}
+
+export interface GaiaLink {
+  id?: string;
+  semantics?: string;
+  description?: string;
+  contentType?: string;
+  contentLength?: string;
+  retrievalType?: string;
+  accessUrl?: string;
+}
+
+export interface GaiaDataLink {
+  id: string;
+  release: string;
+  links: GaiaLink[];
 }
 
 // ===================================================================

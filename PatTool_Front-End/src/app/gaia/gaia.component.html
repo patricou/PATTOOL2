@@ -1,0 +1,355 @@
+<div class="gaia-sky" aria-hidden="true"></div>
+
+<div class="pat-title">
+  <h2>
+    <img class="gaia-logo" src="assets/images/gaia-mark.svg" alt="" width="36" height="36" />
+    {{ 'GAIA.TITLE' | translate }}
+  </h2>
+</div>
+
+<div class="gaia-page container-fluid py-3">
+  <p class="text-muted small mb-2">{{ 'GAIA.SUBTITLE' | translate }}</p>
+  <p *ngIf="availabilityNote" class="small mb-3" [class.gaia-up]="archiveUp === true" [class.gaia-down]="archiveUp === false" [class.gaia-mirror]="availabilityNote === 'GAIA.MIRROR'">
+    {{ availabilityNote | translate }}
+  </p>
+
+  <ul class="nav nav-pills mb-3 gap-2 flex-wrap">
+    <li class="nav-item">
+      <button type="button" class="nav-link" [class.active]="activeTab === 'maps'" (click)="selectTab('maps')">
+        <i class="fa fa-picture-o me-1"></i> {{ 'GAIA.TAB_MAPS' | translate }}
+      </button>
+    </li>
+    <li class="nav-item">
+      <button type="button" class="nav-link" [class.active]="activeTab === 'cone'" (click)="selectTab('cone')">
+        <i class="fa fa-circle-o me-1"></i> {{ 'GAIA.TAB_CONE' | translate }}
+      </button>
+    </li>
+    <li class="nav-item">
+      <button type="button" class="nav-link" [class.active]="activeTab === 'source'" (click)="selectTab('source')">
+        <i class="fa fa-star me-1"></i> {{ 'GAIA.TAB_SOURCE' | translate }}
+      </button>
+    </li>
+    <li class="nav-item">
+      <button type="button" class="nav-link" [class.active]="activeTab === 'adql'" (click)="selectTab('adql')">
+        <i class="fa fa-code me-1"></i> {{ 'GAIA.TAB_ADQL' | translate }}
+      </button>
+    </li>
+    <li class="nav-item">
+      <button type="button" class="nav-link" [class.active]="activeTab === 'catalog'" (click)="selectTab('catalog')">
+        <i class="fa fa-table me-1"></i> {{ 'GAIA.TAB_CATALOG' | translate }}
+      </button>
+    </li>
+    <li class="nav-item">
+      <button type="button" class="nav-link" [class.active]="activeTab === 'datalink'" (click)="selectTab('datalink')">
+        <i class="fa fa-link me-1"></i> {{ 'GAIA.TAB_DATALINK' | translate }}
+      </button>
+    </li>
+    <li class="nav-item">
+      <button type="button" class="nav-link" [class.active]="activeTab === 'service'" (click)="selectTab('service')">
+        <i class="fa fa-plug me-1"></i> {{ 'GAIA.TAB_SERVICE' | translate }}
+      </button>
+    </li>
+  </ul>
+
+  <section *ngIf="activeTab === 'maps'">
+    <p class="small text-muted">{{ 'GAIA.MAPS_HINT' | translate }}</p>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <button *ngFor="let map of maps" type="button" class="btn btn-sm" [class.btn-primary]="map.id === mapId" [class.btn-outline-secondary]="map.id !== mapId" (click)="mapId = map.id">
+        {{ map.titleKey | translate }}
+      </button>
+    </div>
+    <figure class="gaia-map" *ngIf="selectedMap() as map">
+      <div class="gaia-map-frame">
+        <a [href]="map.page" target="_blank" rel="noopener">
+          <img [src]="map.src" [alt]="map.titleKey | translate" />
+        </a>
+        <button *ngFor="let pin of mapPins()" type="button" class="gaia-pin"
+          [class.gaia-pin-on]="pin.key === selectedPinKey"
+          [class.gaia-pin-edge-left]="pin.x < 12"
+          [class.gaia-pin-edge-right]="pin.x > 88"
+          [style.left.%]="pin.x" [style.top.%]="pin.y"
+          [attr.aria-label]="pin.key | translate"
+          (click)="choosePin(pin)">
+          <span class="gaia-pin-dot"></span>
+          <span class="gaia-pin-label" *ngIf="pin.key === selectedPinKey">{{ pin.key | translate }}</span>
+        </button>
+      </div>
+      <figcaption>
+        <p class="mb-1">{{ map.textKey | translate }}</p>
+        <p class="small mb-2">{{ 'GAIA.PIN_HINT' | translate }}</p>
+        <div class="d-flex flex-wrap gap-2 mb-2">
+          <button *ngFor="let pin of mapPins()" type="button" class="btn btn-sm"
+            [class.btn-primary]="pin.key === selectedPinKey"
+            [class.btn-outline-secondary]="pin.key !== selectedPinKey"
+            (click)="choosePin(pin)">
+            {{ pin.key | translate }}
+          </button>
+        </div>
+        <p *ngIf="selectedPinKey" class="small mb-2">
+          <ng-container *ngFor="let pin of mapPins()">
+            <ng-container *ngIf="pin.key === selectedPinKey">
+              {{ pin.key | translate }} — {{ pin.ra | number:'1.1-1' }}°, {{ pin.dec | number:'+1.1-1' }}°.
+              <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="searchAroundPin(pin)">{{ 'GAIA.PIN_SEARCH' | translate }}</button>
+            </ng-container>
+          </ng-container>
+        </p>
+        <p class="small mb-0">
+          {{ 'GAIA.MAP_CREDIT' | translate }}
+          · <a [href]="map.page" target="_blank" rel="noopener">{{ 'GAIA.MAP_ESA' | translate }}</a>
+        </p>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section *ngIf="activeTab === 'cone'">
+    <p class="small text-muted">{{ 'GAIA.CONE_HINT' | translate }}</p>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <button *ngFor="let preset of presets" type="button" class="btn btn-outline-secondary btn-sm" (click)="usePreset(preset)" [disabled]="loading.cone">
+        {{ preset.key | translate }}
+      </button>
+    </div>
+    <div class="row g-2 align-items-end mb-3">
+      <div class="col-6 col-md-2">
+        <label class="form-label small mb-1" for="gaiaRelease">{{ 'GAIA.RELEASE' | translate }}</label>
+        <select id="gaiaRelease" class="form-select form-select-sm" [(ngModel)]="coneRelease">
+          <option *ngFor="let release of releases" [value]="release.id">{{ release.label }}</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small mb-1" for="gaiaRa">{{ 'GAIA.RA' | translate }}</label>
+        <input id="gaiaRa" class="form-control form-control-sm" [(ngModel)]="coneRa" inputmode="decimal" />
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small mb-1" for="gaiaDec">{{ 'GAIA.DEC' | translate }}</label>
+        <input id="gaiaDec" class="form-control form-control-sm" [(ngModel)]="coneDec" inputmode="decimal" />
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small mb-1" for="gaiaRadius">{{ 'GAIA.RADIUS' | translate }}</label>
+        <input id="gaiaRadius" class="form-control form-control-sm" [(ngModel)]="coneRadius" inputmode="decimal" />
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small mb-1" for="gaiaMag">{{ 'GAIA.MAG' | translate }}</label>
+        <input id="gaiaMag" class="form-control form-control-sm" [(ngModel)]="coneMag" [placeholder]="'GAIA.MAG_HINT' | translate" inputmode="decimal" />
+      </div>
+      <div class="col-12 col-md-2">
+        <button type="button" class="btn btn-primary btn-sm w-100" (click)="searchCone()" [disabled]="loading.cone">
+          <i class="fa fa-search me-1"></i> {{ 'GAIA.SEARCH' | translate }}
+        </button>
+      </div>
+    </div>
+    <div *ngIf="loading.cone" class="text-muted small mb-3"><span class="spinner-border spinner-border-sm me-1"></span> {{ 'GAIA.LOADING' | translate }}</div>
+    <div *ngIf="errors.cone" class="alert alert-warning">{{ displayError(errors.cone) }}</div>
+    <ng-container *ngIf="results.cone as table">
+      <ng-container *ngTemplateOutlet="resultTpl; context: { $implicit: table }"></ng-container>
+    </ng-container>
+  </section>
+
+  <section *ngIf="activeTab === 'source'">
+    <p class="small text-muted">{{ 'GAIA.SOURCE_HINT' | translate }}</p>
+    <div class="row g-2 align-items-end mb-3">
+      <div class="col-6 col-md-2">
+        <label class="form-label small mb-1" for="gaiaSourceRelease">{{ 'GAIA.RELEASE' | translate }}</label>
+        <select id="gaiaSourceRelease" class="form-select form-select-sm" [(ngModel)]="sourceRelease">
+          <option *ngFor="let release of releases" [value]="release.id">{{ release.label }}</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-5">
+        <label class="form-label small mb-1" for="gaiaSourceId">{{ 'GAIA.SOURCE_ID' | translate }}</label>
+        <input id="gaiaSourceId" class="form-control form-control-sm" [(ngModel)]="sourceId" inputmode="numeric" />
+      </div>
+      <div class="col-12 col-md-2">
+        <button type="button" class="btn btn-primary btn-sm" (click)="searchSource()" [disabled]="loading.source">
+          <i class="fa fa-search me-1"></i> {{ 'GAIA.SEARCH' | translate }}
+        </button>
+      </div>
+    </div>
+    <div *ngIf="loading.source" class="text-muted small mb-3"><span class="spinner-border spinner-border-sm me-1"></span> {{ 'GAIA.LOADING' | translate }}</div>
+    <div *ngIf="errors.source" class="alert alert-warning">{{ displayError(errors.source) }}</div>
+    <ng-container *ngIf="results.source as table">
+      <ng-container *ngTemplateOutlet="resultTpl; context: { $implicit: table }"></ng-container>
+    </ng-container>
+  </section>
+
+  <section *ngIf="activeTab === 'adql'">
+    <p class="small text-muted">{{ 'GAIA.ADQL_HINT' | translate }}</p>
+    <div class="d-flex flex-wrap gap-2 mb-2">
+      <button *ngFor="let example of examples" type="button" class="btn btn-outline-secondary btn-sm" (click)="useExample(example.adql)">
+        {{ example.key | translate }}
+      </button>
+    </div>
+    <label class="form-label small mb-1" for="gaiaAdql">{{ 'GAIA.ADQL' | translate }}</label>
+    <textarea id="gaiaAdql" class="form-control form-control-sm gaia-adql mb-2" rows="7" [(ngModel)]="adql"></textarea>
+    <div class="row g-2 align-items-end mb-3">
+      <div class="col-6 col-md-2">
+        <label class="form-label small mb-1" for="gaiaMaxrec">{{ 'GAIA.MAXREC' | translate }}</label>
+        <input id="gaiaMaxrec" type="number" min="1" max="300" class="form-control form-control-sm" [(ngModel)]="adqlMaxrec" />
+      </div>
+      <div class="col-12 col-md-auto d-flex gap-2">
+        <button type="button" class="btn btn-primary btn-sm" (click)="runAdql()" [disabled]="loading.adql">
+          {{ 'GAIA.SYNC' | translate }}
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="runAdqlAsync()" [disabled]="loading.adql">
+          {{ 'GAIA.ASYNC' | translate }}
+        </button>
+        <button *ngIf="job && job.phase !== 'COMPLETED' && job.phase !== 'ERROR' && job.phase !== 'ABORTED'" type="button" class="btn btn-outline-secondary btn-sm" (click)="cancelJob()">
+          {{ 'GAIA.CANCEL_JOB' | translate }}
+        </button>
+      </div>
+    </div>
+    <p *ngIf="job" class="small">{{ 'GAIA.PHASE' | translate }} : <strong>{{ job.phase }}</strong> <span class="text-muted">{{ job.jobId }}</span></p>
+    <div *ngIf="loading.adql" class="text-muted small mb-3"><span class="spinner-border spinner-border-sm me-1"></span> {{ 'GAIA.LOADING' | translate }}</div>
+    <div *ngIf="errors.adql" class="alert alert-warning">{{ displayError(errors.adql) }}</div>
+    <ng-container *ngIf="results.adql as table">
+      <ng-container *ngTemplateOutlet="resultTpl; context: { $implicit: table }"></ng-container>
+    </ng-container>
+  </section>
+
+  <section *ngIf="activeTab === 'catalog'">
+    <p class="small text-muted">{{ 'GAIA.CATALOG_HINT' | translate }}</p>
+    <div class="row g-2 align-items-end mb-3">
+      <div class="col-12 col-md-6">
+        <label class="form-label small mb-1" for="gaiaKeyword">{{ 'GAIA.KEYWORD' | translate }}</label>
+        <input id="gaiaKeyword" class="form-control form-control-sm" [(ngModel)]="glotsKeyword" (keyup.enter)="searchGlots()" />
+      </div>
+      <div class="col-12 col-md-auto d-flex gap-2">
+        <button type="button" class="btn btn-primary btn-sm" (click)="searchGlots()" [disabled]="loading.catalog">{{ 'GAIA.SEARCH' | translate }}</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="loadSchemas()" [disabled]="loading.catalog">{{ 'GAIA.SCHEMA' | translate }}</button>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <button *ngFor="let schema of schemaNames" type="button" class="btn btn-sm" [class.btn-primary]="schema === catalogSchema" [class.btn-outline-secondary]="schema !== catalogSchema" (click)="loadTables(schema)">
+        {{ schema }}
+      </button>
+    </div>
+    <div class="list-group mb-3 gaia-tables" *ngIf="catalogTables.length">
+      <button *ngFor="let table of catalogTables" type="button" class="list-group-item list-group-item-action" (click)="loadColumns(table.name)">
+        <strong>{{ table.name }}</strong>
+        <span class="d-block small text-muted" *ngIf="table.description">{{ table.description }}</span>
+      </button>
+    </div>
+    <div *ngIf="loading.catalog" class="text-muted small mb-3"><span class="spinner-border spinner-border-sm me-1"></span> {{ 'GAIA.LOADING' | translate }}</div>
+    <div *ngIf="errors.catalog" class="alert alert-warning">{{ displayError(errors.catalog) }}</div>
+    <ng-container *ngIf="results.catalog as table">
+      <ng-container *ngTemplateOutlet="resultTpl; context: { $implicit: table }"></ng-container>
+    </ng-container>
+  </section>
+
+  <section *ngIf="activeTab === 'datalink'">
+    <p class="small text-muted">{{ 'GAIA.DATALINK_HINT' | translate }}</p>
+    <div class="row g-2 align-items-end mb-3">
+      <div class="col-6 col-md-2">
+        <label class="form-label small mb-1" for="gaiaDlRelease">{{ 'GAIA.RELEASE' | translate }}</label>
+        <select id="gaiaDlRelease" class="form-select form-select-sm" [(ngModel)]="datalinkRelease">
+          <option *ngFor="let release of datalinkReleases" [value]="release">{{ release }}</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="form-label small mb-1" for="gaiaDlId">{{ 'GAIA.SOURCE_ID' | translate }}</label>
+        <input id="gaiaDlId" class="form-control form-control-sm" [(ngModel)]="datalinkId" inputmode="numeric" />
+      </div>
+      <div class="col-12 col-md-3">
+        <label class="form-label small mb-1" for="gaiaRetrieval">{{ 'GAIA.RETRIEVAL' | translate }}</label>
+        <input id="gaiaRetrieval" class="form-control form-control-sm" [(ngModel)]="retrievalType" />
+      </div>
+      <div class="col-12 col-md-auto d-flex gap-2">
+        <button type="button" class="btn btn-primary btn-sm" (click)="discover()" [disabled]="loading.datalink">{{ 'GAIA.DISCOVER' | translate }}</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="previewProduct()" [disabled]="loading.datalink">{{ 'GAIA.PREVIEW' | translate }}</button>
+      </div>
+    </div>
+    <div *ngIf="loading.datalink" class="text-muted small mb-3"><span class="spinner-border spinner-border-sm me-1"></span> {{ 'GAIA.LOADING' | translate }}</div>
+    <div *ngIf="errors.datalink" class="alert alert-warning">{{ displayError(errors.datalink) }}</div>
+    <div class="list-group mb-3" *ngIf="datalink?.links?.length">
+      <div *ngFor="let link of datalink?.links" class="list-group-item">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <div>
+            <strong>{{ link.description || link.semantics || link.retrievalType || link.id }}</strong>
+            <span class="d-block small text-muted">{{ link.contentType }} <span *ngIf="link.contentLength">· {{ link.contentLength }}</span></span>
+          </div>
+          <div class="d-flex gap-2">
+            <button *ngIf="link.retrievalType" type="button" class="btn btn-outline-secondary btn-sm" (click)="previewProduct(link.retrievalType)">{{ 'GAIA.PREVIEW' | translate }}</button>
+            <a *ngIf="link.accessUrl" class="btn btn-outline-secondary btn-sm" [href]="link.accessUrl" target="_blank" rel="noopener">{{ 'GAIA.OPEN_ESA' | translate }}</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p *ngIf="datalink && !datalink.links.length" class="text-muted small">{{ 'GAIA.EMPTY' | translate }}</p>
+    <pre *ngIf="productText" class="gaia-pre">{{ productText }}</pre>
+  </section>
+
+  <section *ngIf="activeTab === 'service'">
+    <p class="small text-muted">{{ 'GAIA.SERVICE_HINT' | translate }}</p>
+    <p class="small"><strong>{{ 'GAIA.APIS' | translate }}</strong> {{ 'GAIA.API_LIST' | translate }}</p>
+    <button type="button" class="btn btn-outline-secondary btn-sm mb-3" (click)="loadCapabilities()" [disabled]="loading.service">
+      {{ 'GAIA.REFRESH' | translate }}
+    </button>
+    <div *ngIf="loading.service" class="text-muted small mb-3"><span class="spinner-border spinner-border-sm me-1"></span> {{ 'GAIA.LOADING' | translate }}</div>
+    <div *ngIf="errors.service" class="alert alert-warning">{{ displayError(errors.service) }}</div>
+    <h3 class="h6">{{ 'GAIA.CAPABILITIES' | translate }}</h3>
+    <ul *ngIf="accessUrls.length" class="gaia-urls">
+      <li *ngFor="let url of accessUrls"><a [href]="url" target="_blank" rel="noopener">{{ url }}</a></li>
+    </ul>
+    <p *ngIf="!loading.service && !accessUrls.length" class="text-muted small">{{ 'GAIA.NO_CAPABILITIES' | translate }}</p>
+  </section>
+
+  <ng-template #resultTpl let-table>
+    <article class="card shadow-sm mt-2">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <p class="small mb-0">
+            {{ 'GAIA.ROWS' | translate: { count: table.rowCount } }}
+            <span *ngIf="table.source === 'gavo'"> · {{ 'GAIA.MIRROR_RESULT' | translate }}</span>
+          </p>
+          <button *ngIf="table.rowCount" type="button" class="btn btn-outline-secondary btn-sm" (click)="download(table)">{{ 'GAIA.DOWNLOAD' | translate }}</button>
+        </div>
+        <p *ngIf="table.truncated" class="small text-warning mb-2">{{ 'GAIA.TRUNCATED' | translate }}</p>
+        <div class="gaia-field" *ngIf="fieldOf(table) as field">
+          <p class="small mb-2">{{ (field.wide ? 'GAIA.FIELD_WIDE' : 'GAIA.FIELD_HINT') | translate }}</p>
+          <svg *ngIf="!field.wide" viewBox="0 0 200 200" class="gaia-field-svg" role="img">
+            <circle cx="100" cy="100" r="90" class="gaia-field-disk" />
+            <circle cx="100" cy="100" r="90" fill="none" class="gaia-field-ring" />
+            <line x1="100" y1="16" x2="100" y2="184" class="gaia-field-axis" />
+            <line x1="16" y1="100" x2="184" y2="100" class="gaia-field-axis" />
+            <text x="100" y="11" text-anchor="middle" class="gaia-field-compass">N</text>
+            <text x="8" y="103" text-anchor="middle" class="gaia-field-compass">E</text>
+            <circle *ngFor="let dot of field.dots" class="gaia-dot"
+              [class.gaia-dot-on]="dot.id === shownDot(field).id"
+              [attr.cx]="dot.x" [attr.cy]="dot.y" [attr.r]="dot.r" [attr.fill]="dot.fill"
+              (click)="selectedDotId = dot.id" />
+          </svg>
+          <svg *ngIf="field.wide" viewBox="0 0 360 180" class="gaia-field-svg gaia-field-wide" role="img">
+            <rect width="360" height="180" rx="8" class="gaia-field-disk" />
+            <line x1="8" y1="90" x2="352" y2="90" class="gaia-field-axis" />
+            <circle *ngFor="let dot of field.dots" class="gaia-dot"
+              [class.gaia-dot-on]="dot.id === shownDot(field).id"
+              [attr.cx]="dot.x" [attr.cy]="dot.y" [attr.r]="dot.r" [attr.fill]="dot.fill"
+              (click)="selectedDotId = dot.id" />
+          </svg>
+          <p class="small mb-0" *ngIf="shownDot(field) as dot">
+            <span *ngIf="!field.wide">{{ 'GAIA.FIELD_SCALE' | translate:{ arcmin: field.arcmin } }} · </span>
+            <span *ngIf="dot.mag != null">G {{ dot.mag | number:'1.1-1' }}</span>
+            <span *ngIf="dot.ly != null"> · {{ 'GAIA.FIELD_DIST' | translate:{ ly: (dot.ly | number:'1.0-0') } }}</span>
+            <button type="button" class="btn btn-link btn-sm p-0 ms-2 gaia-field-id" (click)="openDataLink(dot.id)">{{ dot.id }}</button>
+          </p>
+        </div>
+        <p *ngIf="table.rowCount === 0" class="text-muted small mb-0">{{ 'GAIA.EMPTY' | translate }}</p>
+        <div *ngIf="table.rowCount > 0" class="gaia-result">
+          <table class="table table-sm table-striped mb-0">
+            <thead>
+              <tr>
+                <th *ngFor="let column of table.columns">{{ column }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of table.rows">
+                <td *ngFor="let cell of row; let i = index">
+                  <button *ngIf="isSourceId(table.columns[i])" type="button" class="btn btn-link btn-sm p-0 gaia-id" (click)="openDataLink(cell)">{{ cell }}</button>
+                  <span *ngIf="!isSourceId(table.columns[i])">{{ cell }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </article>
+  </ng-template>
+</div>

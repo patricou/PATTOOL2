@@ -318,6 +318,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/external/cern/**").permitAll()
                 // NASA Open APIs (APOD, EPIC, Mars, NeoWs) — public read-only, key stays server-side
                 .requestMatchers(HttpMethod.GET, "/api/external/nasa/**").permitAll()
+                // Gaia archive (TAP + DataLink) — public read-only, no ESA credentials
+                .requestMatchers("/api/external/gaia/**").permitAll()
                 // Chemistry proxy (PubChem) — public read-only data (periodic table, molecules, images)
                 .requestMatchers(HttpMethod.GET, "/api/external/chem/**").permitAll()
                 // Free IPTV catalog + HLS stream proxy (iptv-org) — public read-only

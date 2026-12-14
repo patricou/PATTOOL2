@@ -170,6 +170,7 @@ export class AboutComponent {
         { route: '/tools/espace-temps', icon: 'fa-th', labelKey: 'MENU.SPACETIME', descKey: 'ABOUT.FEAT_SPACETIME', logoSrc: 'assets/images/menu-spacetime.svg' },
         { route: '/tools/eclipse', icon: 'fa-moon-o', labelKey: 'MENU.ECLIPSE', descKey: 'ABOUT.FEAT_ECLIPSE', logoSrc: 'assets/images/eclipse-mark.svg' },
         { route: '/tools/nasa', icon: 'fa-rocket', labelKey: 'MENU.NASA', descKey: 'ABOUT.FEAT_NASA', logoSrc: 'assets/images/nasa-meatball.svg' },
+        { route: '/tools/gaia', icon: 'fa-star', labelKey: 'MENU.GAIA', descKey: 'ABOUT.FEAT_GAIA', logoSrc: 'assets/images/gaia-mark.svg' },
         { route: '/tools/astro-compass', icon: 'fa-binoculars', labelKey: 'MENU.ASTRO_COMPASS', descKey: 'ABOUT.FEAT_ASTRO' },
         { route: '/tools/nord', icon: 'fa-compass', labelKey: 'MENU.NORD', descKey: 'ABOUT.FEAT_COMPASS' },
         { route: '/tools/direction', icon: 'fa-crosshairs', labelKey: 'MENU.DIRECTION', descKey: 'ABOUT.FEAT_DIRECTION' }
