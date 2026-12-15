@@ -27,6 +27,33 @@ const VECTOR_STYLES: Record<string, string> = {
 
 let workerReady = false;
 
+type ZoneFork = {
+	current: unknown;
+	root: { run<T>(fn: () => T): T };
+};
+
+function zoneFork(): ZoneFork | null {
+	return (globalThis as { Zone?: ZoneFork }).Zone ?? null;
+}
+
+/** True while the call is inside Angular. Map frames must not run there. */
+export function angularZoneCurrent(): boolean {
+	const zone = zoneFork();
+	return !!zone && zone.current !== zone.root;
+}
+
+/**
+ * Leaflet and MapLibre paint on requestAnimationFrame.
+ * Inside Angular, dev mode also runs change detection in that frame, so the map stalls.
+ */
+export function runOutsideAngularZone<T>(fn: () => T): T {
+	const zone = zoneFork();
+	if (zone && zone.current !== zone.root) {
+		return zone.root.run(fn);
+	}
+	return fn();
+}
+
 export function vectorStyleForBasemap(id: string): string | null {
 	return VECTOR_STYLES[id] ?? null;
 }
@@ -481,7 +508,7 @@ function createMaptoolkitLayer(style: string): L.Layer {
 	const stabilized = stabilizeMaplibreLayer(layer);
 	const tracked = stabilized as L.Layer & { _styleGeneration?: number; _map?: unknown };
 	const onAdd = stabilized.onAdd?.bind(stabilized);
-	(stabilized as { onAdd(map: L.Map): L.Layer }).onAdd = (map: L.Map) => {
+	(stabilized as { onAdd(map: L.Map): L.Layer }).onAdd = (map: L.Map) => runOutsideAngularZone(() => {
 		const added = onAdd ? onAdd(map) : stabilized;
 		const generation = (tracked._styleGeneration ?? 0) + 1;
 		tracked._styleGeneration = generation;
@@ -492,7 +519,7 @@ function createMaptoolkitLayer(style: string): L.Layer {
 			maplibreMapOf(stabilized)?.setStyle(style, { diff: false });
 		});
 		return added;
-	};
+	});
 	return stabilized;
 }
 
@@ -545,6 +572,10 @@ export class FlatMaptoolkitBlend {
 	}
 
 	private openMap(styleUrl: string): void {
+		if (angularZoneCurrent()) {
+			runOutsideAngularZone(() => this.openMap(styleUrl));
+			return;
+		}
 		const frame = this.frame;
 		if (!frame || this.map) {
 			return;

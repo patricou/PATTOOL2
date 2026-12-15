@@ -1,7 +1,7 @@
 import { LngLat, Map as MlMap, MercatorCoordinate, NavigationControl, type GeoJSONSource, type LayerSpecification, type StyleSpecification } from 'maplibre-gl';
 import { cachedBasemapTileUrl } from './leaflet-cached-tile.layer';
 import { maptoolkitDetailLayerIds, maptoolkitDetailStyle } from './maptoolkit-detail-style';
-import { ensureMaplibreWorker, ignoreMissingStyleIcons, MAPTOOLKIT_PLACE_NAMES_STYLE, maptoolkitTransformRequest, whenMaptoolkitReady } from './maptoolkit-basemap.layer';
+import { angularZoneCurrent, ensureMaplibreWorker, ignoreMissingStyleIcons, MAPTOOLKIT_PLACE_NAMES_STYLE, maptoolkitTransformRequest, runOutsideAngularZone, whenMaptoolkitReady } from './maptoolkit-basemap.layer';
 import { reliefStyleKey, type ReliefMapStyle } from './relief-basemap-style';
 import type { WeatherStationReliefLabel } from './weather-station-map.util';
 
@@ -522,6 +522,10 @@ export class MaptoolkitTerrainView {
 		view: { lng: number; lat: number; zoom: number; pitch: number; bearing?: number },
 		hooks?: ReliefViewHooks
 	): void {
+		if (angularZoneCurrent()) {
+			runOutsideAngularZone(() => this.mount(host, styleUrl, view, hooks));
+			return;
+		}
 		this.destroy();
 		ensureMaplibreWorker();
 		this.host = host;
@@ -555,6 +559,9 @@ export class MaptoolkitTerrainView {
 			bearing: openingBearing,
 			maxPitch: SKY_PITCH,
 			maxZoom: MAX_ZOOM,
+			// A retina buffer makes every relief frame several times larger. Cap it.
+			pixelRatio: Math.min(window.devicePixelRatio || 1, 1.25),
+			fadeDuration: 0,
 			/*
 			 * MapLibre's dragRotate flips direction around the terrain-projected center.
 			 * A ridge behind the camera sends that point to the other side of the screen,
@@ -567,8 +574,7 @@ export class MaptoolkitTerrainView {
 			canvasContextAttributes: {
 				powerPreference: 'default',
 				failIfMajorPerformanceCaveat: false,
-				/* The basemap swap copies this frame. Without it the copy is blank. */
-				preserveDrawingBuffer: true
+				preserveDrawingBuffer: false
 			}
 		});
 		ignoreMissingStyleIcons(map);
@@ -920,7 +926,7 @@ export class MaptoolkitTerrainView {
 		cover.style.zIndex = '4';
 		cover.style.pointerEvents = 'none';
 		cover.style.transition = 'opacity 180ms linear';
-		const ctx = cover.getContext('2d');
+		const ctx = cover.getContext('2d', { willReadFrequently: true });
 		if (!ctx) {
 			return;
 		}
@@ -1275,32 +1281,17 @@ export class MaptoolkitTerrainView {
 		return { lat: center.lat, lng: center.lng, zoom };
 	}
 
-	/** Ground meters covered by `px` horizontal pixels at the middle of the view. */
+	/**
+	 * Ground meters covered by `px` horizontal pixels at the middle of the view.
+	 * Unprojecting the terrain mesh here stalls the same frame that draws the relief.
+	 */
 	groundMetersAcross(px: number): number | null {
 		const map = this.map;
 		if (!map || !(px > 0)) {
 			return null;
 		}
-		const el = map.getContainer();
-		const w = el.clientWidth;
-		const h = el.clientHeight;
 		const center = map.getCenter();
-		const zoom = map.getZoom();
-		if (w < 8 || h < 8 || map.getPitch() > 80) {
-			const mpp = metersPerPixel(center.lat, 0, zoom);
-			return mpp > 0 ? mpp * px : null;
-		}
-		const y = h / 2;
-		const left = Math.max(0, Math.min(w - px, w / 2 - px / 2));
-		try {
-			const meters = map.unproject([left, y]).distanceTo(map.unproject([left + px, y]));
-			if (Number.isFinite(meters) && meters > 0) {
-				return meters;
-			}
-		} catch {
-			/* style not ready */
-		}
-		const mpp = metersPerPixel(center.lat, 0, zoom);
+		const mpp = metersPerPixel(center.lat, 0, map.getZoom());
 		return mpp > 0 ? mpp * px : null;
 	}
 
@@ -1502,13 +1493,27 @@ export class MaptoolkitTerrainView {
 	}
 
 	/**
-	 * Mouse wheel. One notch is about a third of a level when the view is wide,
-	 * and about half a level once the camera is close. Against the slope, the same
-	 * notch walks forward a short step instead of stopping.
+	 * Pixels of wheel travel for one zoom level.
+	 * Wide view stays near a third of a level per notch (~100 px).
+	 * Past MapLibre zoom 13 (Leaflet 14) the same notch covers less ground.
+	 */
+	private wheelPxPerLevel(zoom: number): number {
+		const wide = 340;
+		const pivot = 13;
+		if (zoom <= pivot) {
+			return wide;
+		}
+		return wide * (1 + (zoom - pivot) * 0.35);
+	}
+
+	/**
+	 * Mouse wheel. One notch is about a third of a level on a wide view.
+	 * Once the camera is close, the same notch takes a smaller step.
+	 * Against the slope, that step walks forward instead of stopping.
 	 */
 	private zoomByWheel(map: MlMap, deltaY: number, clientX: number, clientY: number): void {
 		const zoom = map.getZoom();
-		const pxPerLevel = zoom >= 16 ? 200 : zoom >= 13 ? 260 : 340;
+		const pxPerLevel = this.wheelPxPerLevel(zoom);
 		const desired = clampZoom(zoom - deltaY / pxPerLevel);
 		if (Math.abs(desired - zoom) < 0.001) {
 			return;
@@ -3231,6 +3236,10 @@ export class MaptoolkitTerrainView {
 	}
 
 	private createBlendMap(): void {
+		if (angularZoneCurrent()) {
+			runOutsideAngularZone(() => this.createBlendMap());
+			return;
+		}
 		const source = this.map;
 		const parent = this.host;
 		if (!source || !parent) {
@@ -3464,6 +3473,10 @@ export class MaptoolkitTerrainView {
 	 * A transparent copy of the vector style's symbol layers is drawn above both.
 	 */
 	private syncLabelOverlay(): void {
+		if (angularZoneCurrent()) {
+			runOutsideAngularZone(() => this.syncLabelOverlay());
+			return;
+		}
 		const desired = this.desiredLabelStyle();
 		if (!desired || !this.host || !this.map) {
 			this.destroyLabelMap();
@@ -4113,21 +4126,22 @@ export class MaptoolkitTerrainView {
 
 /** A cleared WebGL buffer copies as empty or flat black. That cover would hide the map for nothing. */
 function coverHasPicture(ctx: CanvasRenderingContext2D, width: number, height: number): boolean {
-	const spots: Array<[number, number]> = [
-		[width / 2, height / 2],
-		[width / 4, height / 4],
-		[(width * 3) / 4, height / 4],
-		[width / 4, (height * 3) / 4],
-		[(width * 3) / 4, (height * 3) / 4]
-	];
-	let painted = 0;
-	for (const [x, y] of spots) {
-		const pixel = ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
-		if (pixel[3] > 16 && (pixel[0] > 8 || pixel[1] > 8 || pixel[2] > 8)) {
-			painted += 1;
+	const size = Math.min(8, width, height);
+	if (size < 1) {
+		return false;
+	}
+	const pixel = ctx.getImageData(
+		Math.floor((width - size) / 2),
+		Math.floor((height - size) / 2),
+		size,
+		size
+	).data;
+	for (let i = 0; i < pixel.length; i += 4) {
+		if (pixel[i + 3] > 16 && (pixel[i] > 8 || pixel[i + 1] > 8 || pixel[i + 2] > 8)) {
+			return true;
 		}
 	}
-	return painted >= 3;
+	return false;
 }
 
 /** Names, shields and other texts. Roads and land stay on the map underneath. */

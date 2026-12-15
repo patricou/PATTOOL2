@@ -20,6 +20,11 @@ export type LeafletMapWheelZoomOptions = {
 	afterZoom?: (zoom: number) => void;
 	/** 1 keeps the shared map speed. The flat trace viewer uses less. */
 	speed?: number;
+	/**
+	 * Trace viewer: past Leaflet zoom 14, each wheel notch moves a smaller
+	 * fraction of a level. Other maps keep the step that grows with zoom.
+	 */
+	taperHighZoom?: boolean;
 };
 
 function normalizeMapWheelDelta(event: WheelEvent): number {
@@ -32,12 +37,16 @@ function normalizeMapWheelDelta(event: WheelEvent): number {
 	return event.deltaY / 0.9;
 }
 
+/** Leaflet zoom where the trace-viewer wheel starts taking smaller steps. */
+const HIGH_ZOOM_TAPER_PIVOT = 14;
+
 function applyMapWheelZoomFromDelta(
 	delta: number,
 	current: number,
 	minZoom: number,
 	maxZoom: number,
-	speed = 1
+	speed = 1,
+	taperHighZoom = false
 ): number {
 	const baseStep = 0.55;
 	const multiplier = 0.1;
@@ -45,7 +54,12 @@ function applyMapWheelZoomFromDelta(
 	const minStep = 0.28;
 	const maxStep = 2.6;
 	const pace = Number.isFinite(speed) && speed > 0 ? speed : 1;
-	const step = Math.max(minStep, Math.min(maxStep, dynamicStep)) * pace;
+	let step = Math.max(minStep, Math.min(maxStep, dynamicStep));
+	if (taperHighZoom && current > HIGH_ZOOM_TAPER_PIVOT) {
+		// Zoom 14 keeps today's step. By zoom 20 a notch is about a third of that.
+		step /= 1 + (current - HIGH_ZOOM_TAPER_PIVOT) * 0.35;
+	}
+	step *= pace;
 
 	let next = current - delta * step;
 	if (next < minZoom) {
@@ -107,7 +121,14 @@ export function attachLeafletMapWheelZoom(
 		const minZoom = map.getMinZoom();
 		const maxZoom = map.getMaxZoom();
 		const oldZoom = map.getZoom();
-		const newZoom = applyMapWheelZoomFromDelta(delta, oldZoom, minZoom, maxZoom, options.speed);
+		const newZoom = applyMapWheelZoomFromDelta(
+			delta,
+			oldZoom,
+			minZoom,
+			maxZoom,
+			options.speed,
+			options.taperHighZoom === true
+		);
 		if (Math.abs(newZoom - oldZoom) < 0.0005) {
 			return;
 		}

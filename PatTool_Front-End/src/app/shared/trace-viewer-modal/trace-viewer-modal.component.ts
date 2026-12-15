@@ -3722,10 +3722,12 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (this.traceViewerCdrTimer != null) {
 			clearTimeout(this.traceViewerCdrTimer);
 		}
-		this.traceViewerCdrTimer = window.setTimeout(() => {
-			this.traceViewerCdrTimer = null;
-			this.cdr.markForCheck();
-		}, 0);
+		this.ngZone.runOutsideAngular(() => {
+			this.traceViewerCdrTimer = window.setTimeout(() => {
+				this.traceViewerCdrTimer = null;
+				this.ngZone.run(() => this.cdr.markForCheck());
+			}, 0);
+		});
 	}
 
 	/** Le zoom Leaflet et le zoom 3D arrivent dans le même cycle : l’affichage attend le tick suivant. */
@@ -3889,6 +3891,19 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 	}
 
+	/** Zoom buttons and the credit line are not in the map yet when Leaflet binds touchstart. */
+	private static leafletControlPending(el: HTMLElement): boolean {
+		let node: HTMLElement | null = el;
+		while (node) {
+			const cls = node.className;
+			if (typeof cls === 'string' && (cls.includes('leaflet-control') || cls.includes('leaflet-bar'))) {
+				return true;
+			}
+			node = node.parentElement;
+		}
+		return false;
+	}
+
 	private static installLeafletControlPassiveTouchPatch(): void {
 		const original = HTMLElement.prototype.addEventListener;
 		TraceViewerModalComponent.leafletControlPassiveTouchOriginal = original;
@@ -3901,10 +3916,14 @@ export class TraceViewerModalComponent implements OnDestroy {
 			let usePassiveTouch = false;
 			if (type === 'touchstart') {
 				for (const root of TraceViewerModalComponent.leafletPassiveTouchRoots) {
-					if (root.contains(el)) {
+					if (root === el || root.contains(el)) {
 						usePassiveTouch = true;
 						break;
 					}
+				}
+				// Zoom +/− and the attribution are wired before Leaflet inserts them into the map.
+				if (!usePassiveTouch && TraceViewerModalComponent.leafletControlPending(el)) {
+					usePassiveTouch = true;
 				}
 			}
 			if (usePassiveTouch) {
@@ -4005,6 +4024,15 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 		container.innerHTML = '';
 
+		this.ngZone.runOutsideAngular(() => this.createTraceMap(container));
+	}
+
+	/**
+	 * Leaflet peint chaque déplacement dans requestAnimationFrame.
+	 * Créée dans la zone Angular, cette frame relance aussi la détection de changement :
+	 * en dev, la console affiche des handlers de 60 à 1500 ms et la carte avance par à-coups.
+	 */
+	private createTraceMap(container: HTMLElement): void {
 		this.holdLeafletControlPassiveTouchPatch(container);
 		try {
 			// zoomSnap 0 = zoom fluide ; molette custom (slideshow), pas scrollWheelZoom Leaflet (clignote).
@@ -4112,6 +4140,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.mapWheelZoom = attachLeafletMapWheelZoom(this.map, {
 			shiftRotates: true,
 			speed: 0.5,
+			taperHighZoom: true,
 			afterZoom: (zoom) => {
 				this.currentZoom = zoom;
 				this.scheduleTraceViewerCdr();
@@ -10191,10 +10220,14 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (!this.showPlacesOverlay) {
 			return;
 		}
-		this.placesTimer = setTimeout(() => {
-			this.placesTimer = null;
-			void this.loadPlaces();
-		}, 450);
+		this.ngZone.runOutsideAngular(() => {
+			this.placesTimer = setTimeout(() => {
+				this.placesTimer = null;
+				this.ngZone.run(() => {
+					void this.loadPlaces();
+				});
+			}, 450);
+		});
 	}
 
 	private clearPlaces(): void {
@@ -12414,19 +12447,21 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 		// Double-clic pour placer la position (simple clic = déplacement carte uniquement)
 		this.locationSelectionClickHandler = (e: L.LeafletMouseEvent) => {
-			const lat = e.latlng.lat;
-			const lng = e.latlng.lng;
+			this.ngZone.run(() => {
+				const lat = e.latlng.lat;
+				const lng = e.latlng.lng;
 
-			L.DomEvent.stop(e);
+				L.DomEvent.stop(e);
 
-			// Create selection marker (will remove previous one if exists)
-			this.createSelectionMarker(lat, lng);
+				// Create selection marker (will remove previous one if exists)
+				this.createSelectionMarker(lat, lng);
 
-			// Store coordinates for when modal closes (don't emit immediately)
-			// This allows coordinates to be sent to openweathermap when closing, even if address display is off
-			this.finalSelectedCoordinates = { lat, lng };
+				// Store coordinates for when modal closes (don't emit immediately)
+				// This allows coordinates to be sent to openweathermap when closing, even if address display is off
+				this.finalSelectedCoordinates = { lat, lng };
 
-			this.updateSwitchesForPoint(lat, lng);
+				this.updateSwitchesForPoint(lat, lng);
+			});
 		};
 
 		this.map.on('dblclick', this.locationSelectionClickHandler);
@@ -13142,20 +13177,22 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 		// Double-clic : marqueur + infos (simple clic ne place rien)
 		this.mapClickHandler = (e: L.LeafletMouseEvent) => {
-			if (this.selectionMode || this.measureActive) {
-				return;
-			}
-			L.DomEvent.stop(e);
-			const arrowOrigin = this.directionArrowAt(e.containerPoint);
-			if (arrowOrigin) {
-				this.jumpAlongDirection(arrowOrigin);
-				return;
-			}
-			const lat = e.latlng.lat;
-			const lng = e.latlng.lng;
-			this.createClickMarker(lat, lng);
-			this.updateSwitchesForPoint(lat, lng);
-			this.showPhotosAroundPoint(lat, lng);
+			this.ngZone.run(() => {
+				if (this.selectionMode || this.measureActive) {
+					return;
+				}
+				L.DomEvent.stop(e);
+				const arrowOrigin = this.directionArrowAt(e.containerPoint);
+				if (arrowOrigin) {
+					this.jumpAlongDirection(arrowOrigin);
+					return;
+				}
+				const lat = e.latlng.lat;
+				const lng = e.latlng.lng;
+				this.createClickMarker(lat, lng);
+				this.updateSwitchesForPoint(lat, lng);
+				this.showPhotosAroundPoint(lat, lng);
+			});
 		};
 
 		this.map.on('dblclick', this.mapClickHandler);
