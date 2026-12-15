@@ -687,6 +687,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private activityPhotoFramed = false;
 	private pendingPositions: Array<{ lat: number; lng: number; type?: string; datetime?: Date; label?: string }> | null = null;
 	private lastRenderedPosition: { lat: number; lng: number } | null = null; // Store the most recent position after rendering
+	/** Address or GPS point opened on the map. The 3D canvas covers the Leaflet pin, so this one is drawn on the relief too. */
+	private openedLocationPin: { lat: number; lng: number } | null = null;
 	private selectionMode: boolean = false;
 	private simpleShareMode: boolean = false;
 	private pairEditMode = false;
@@ -3204,7 +3206,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.selectionMarker = undefined;
 		}
 		this.gotoTargetActive = false;
-		this.terrainView?.setPin(null);
+		this.syncReliefLocationPin();
 		this.closePlaceModal();
 		this.cdr.markForCheck();
 	}
@@ -4222,6 +4224,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.displayedTraces = [];
 		this.pendingLocation = null;
 		this.pendingPositions = null;
+		this.openedLocationPin = null;
+		this.syncReliefLocationPin();
 		this.trackBounds = null;
 		this.locationRecenterZoom = null;
 		this.trackOrientationCoords = [];
@@ -5479,6 +5483,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 		this.overlayLayer.clearLayers();
 		this.locationRecenterZoom = viewZoom;
+		// The relief canvas sits above Leaflet, so the pin has to be copied onto it.
+		this.openedLocationPin = hidePin || this.activityPhotoCovers(lat, lng) ? null : { lat, lng };
+		this.syncReliefLocationPin();
 
 		if (hidePin) {
 			// Point provisoire (météo / Genève) uniquement pour l’ouverture :
@@ -5524,6 +5531,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 
 		this.placeActivityPhotoMarker();
+		this.syncReliefLocationPin();
 		this.trackStats = null;
 		this.scheduleTraceViewerCdr();
 	}
@@ -5743,6 +5751,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.stopMapOrientationWatch();
 		this.pendingLocation = null;
 		this.pendingPositions = null;
+		this.openedLocationPin = null;
 		this.lastRenderedPosition = null;
 		this.selectionMode = false;
 		this.simpleShareMode = false;
@@ -9231,12 +9240,20 @@ export class TraceViewerModalComponent implements OnDestroy {
 			? { lat: photo.lat, lng: photo.lng, imageUrl: this.activityPhotoUrl }
 			: null);
 		this.syncReliefWeatherStations();
+		this.syncReliefLocationPin();
+	}
+
+	/** Red pin on the relief: a « go to » target, otherwise the place the map was opened on. */
+	private syncReliefLocationPin(): void {
+		if (!this.terrainView) {
+			return;
+		}
 		if (this.gotoTargetActive && this.selectionMarker) {
 			const pos = this.selectionMarker.getLatLng();
 			this.terrainView.setPin({ lat: pos.lat, lng: pos.lng });
-		} else {
-			this.terrainView.setPin(null);
+			return;
 		}
+		this.terrainView.setPin(this.openedLocationPin);
 	}
 
 	/** Pastilles de stations sur le relief, au-dessus des deux cartes 3D. */
