@@ -3434,6 +3434,7 @@
     "TRACK_FOOTER_KEEP_AWAKE_SHORT": "Screen",
     "CARTES_GOUV_FR": "All IGN maps",
     "CARTES_GOUV_FR_TITLE": "Open cartes.gouv.fr with your chosen IGN basemap",
+    "GOOGLE_EARTH_TITLE": "Open Google Earth at the same position, direction and elevation",
     "CARTES_GOUV_LAYER_LABEL": "IGN basemap",
     "CARTES_GOUV_LAYER_MAPS": "IGN maps",
     "CARTES_GOUV_LAYER_PLAN": "Plan IGN",

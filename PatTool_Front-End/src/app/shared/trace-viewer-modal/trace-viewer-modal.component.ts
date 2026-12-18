@@ -2046,6 +2046,101 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.closeModalInstance();
 	}
 
+	/** Open Google Earth in a new tab at the same look-at point, heading, tilt and eye distance. */
+	public openGoogleEarth(): void {
+		const camera = this.googleEarthCamera();
+		if (!camera) {
+			return;
+		}
+		const url = this.googleEarthUrl(camera);
+		window.open(url, '_blank', 'noopener,noreferrer');
+	}
+
+	private googleEarthCamera(): {
+		lat: number;
+		lng: number;
+		altitude: number;
+		distance: number;
+		fov: number;
+		heading: number;
+		tilt: number;
+	} | null {
+		if (this.relief3d) {
+			const camera = this.terrainView?.earthCamera() ?? null;
+			if (camera) {
+				return camera;
+			}
+		}
+		if (!this.map) {
+			return null;
+		}
+		const center = this.map.getCenter();
+		const zoom = this.map.getZoom();
+		if (!Number.isFinite(center?.lat) || !Number.isFinite(center?.lng) || !Number.isFinite(zoom)) {
+			return null;
+		}
+		const height = this.map.getSize()?.y || this.map.getContainer()?.clientHeight || 720;
+		const viewport = height > 0 ? height : 720;
+		const latRad = (center.lat * Math.PI) / 180;
+		const metersPerPixel = (2 * Math.PI * 6378137 * Math.cos(latRad)) / (256 * 2 ** zoom);
+		const fov = 35;
+		const distance = (viewport * metersPerPixel) / (2 * Math.tan((fov * Math.PI) / 360));
+		if (!(distance > 0) || !Number.isFinite(distance)) {
+			return null;
+		}
+		return {
+			lat: center.lat,
+			lng: center.lng,
+			altitude: 0,
+			distance,
+			fov,
+			heading: this.wrapDeg(-this.currentMapBearingDeg()),
+			tilt: this.relief3d ? this.reliefPitch : 0
+		};
+	}
+
+	private googleEarthUrl(camera: {
+		lat: number;
+		lng: number;
+		altitude: number;
+		distance: number;
+		fov: number;
+		heading: number;
+		tilt: number;
+	}): string {
+		const lat = camera.lat.toFixed(7);
+		const lng = camera.lng.toFixed(7);
+		const altitude = camera.altitude.toFixed(2);
+		const distance = Math.min(80_000_000, Math.max(1, camera.distance)).toFixed(2);
+		const fov = camera.fov.toFixed(2);
+		const heading = this.wrapDeg(camera.heading).toFixed(5);
+		const tilt = Math.min(180, Math.max(0, camera.tilt)).toFixed(5);
+		const hl = this.googleEarthHl();
+		return `https://earth.google.com/web/@${lat},${lng},${altitude}a,${distance}d,${fov}y,${heading}h,${tilt}t,0r?hl=${hl}`;
+	}
+
+	private googleEarthHl(): string {
+		const lang = (this.translateService.currentLang || this.translateService.getDefaultLang() || 'fr').toLowerCase();
+		const mapped: Record<string, string> = {
+			fr: 'fr',
+			en: 'en',
+			de: 'de',
+			es: 'es',
+			it: 'it',
+			ru: 'ru',
+			ar: 'ar',
+			he: 'iw',
+			el: 'el',
+			jp: 'ja',
+			ja: 'ja',
+			cn: 'zh-CN',
+			zh: 'zh-CN',
+			in: 'hi',
+			hi: 'hi'
+		};
+		return mapped[lang] || mapped[lang.slice(0, 2)] || 'fr';
+	}
+
 	/** Open cartes.gouv.fr in an embed modal at the current map center and zoom. */
 	public openCartesGouvEmbed(): void {
 		this.loadCartesGouvLayerPreference();

@@ -3520,6 +3520,7 @@
     "TRACK_FOOTER_KEEP_AWAKE_SHORT": "Écran",
     "CARTES_GOUV_FR": "Toutes les cartes IGN",
     "CARTES_GOUV_FR_TITLE": "Ouvrir cartes.gouv.fr avec le fond IGN de votre choix",
+    "GOOGLE_EARTH_TITLE": "Ouvrir Google Earth à la même position, direction et élévation",
     "CARTES_GOUV_LAYER_LABEL": "Fond IGN",
     "CARTES_GOUV_LAYER_MAPS": "Cartes IGN",
     "CARTES_GOUV_LAYER_PLAN": "Plan IGN",

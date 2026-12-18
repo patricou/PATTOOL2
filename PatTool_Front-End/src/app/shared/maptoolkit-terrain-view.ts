@@ -1282,6 +1282,57 @@ export class MaptoolkitTerrainView {
 	}
 
 	/**
+	 * Look-at camera in the Google Earth web frame.
+	 * Altitude is meters above sea level with terrain exaggeration removed.
+	 * Distance is the eye-to-target range. Heading is the compass direction at the top of the screen.
+	 * Tilt is 0 when the camera looks straight down.
+	 */
+	earthCamera(): {
+		lat: number;
+		lng: number;
+		altitude: number;
+		distance: number;
+		fov: number;
+		heading: number;
+		tilt: number;
+	} | null {
+		const map = this.map;
+		if (!map) {
+			return null;
+		}
+		const center = map.getCenter();
+		const zoom = map.getZoom();
+		const pitch = map.getPitch();
+		const bearing = map.getBearing();
+		const orbit = map.getCenterElevation();
+		if (!Number.isFinite(center.lat) || !Number.isFinite(center.lng) || !Number.isFinite(zoom)) {
+			return null;
+		}
+		const altitude = map.getTerrain() && Number.isFinite(orbit)
+			? orbit / TERRAIN_EXAGGERATION
+			: (Number.isFinite(orbit) ? orbit : 0);
+		const fov = map.getVerticalFieldOfView();
+		const fovDeg = Number.isFinite(fov) && fov > 1 && fov < 120 ? fov : 35;
+		let distancePx = cameraDistancePx(map);
+		if (!(distancePx > 0)) {
+			distancePx = (0.5 / Math.tan((fovDeg * Math.PI) / 360)) * 720;
+		}
+		const distance = distancePx * metersPerPixel(center.lat, Number.isFinite(orbit) ? orbit : 0, zoom);
+		if (!(distance > 0) || !Number.isFinite(distance)) {
+			return null;
+		}
+		return {
+			lat: center.lat,
+			lng: center.lng,
+			altitude: Number.isFinite(altitude) ? altitude : 0,
+			distance,
+			fov: fovDeg,
+			heading: Number.isFinite(bearing) ? bearing : 0,
+			tilt: Number.isFinite(pitch) ? pitch : 0
+		};
+	}
+
+	/**
 	 * Ground meters covered by `px` horizontal pixels at the middle of the view.
 	 * Unprojecting the terrain mesh here stalls the same frame that draws the relief.
 	 */

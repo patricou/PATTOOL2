@@ -2359,6 +2359,7 @@
     "TRACK_FOOTER_KEEP_AWAKE_SHORT": "屏幕",
     "CARTES_GOUV_FR": "所有 IGN 地图",
     "CARTES_GOUV_FR_TITLE": "在新标签页中打开公共地图服务",
+    "GOOGLE_EARTH_TITLE": "以相同的位置、方向和高度打开 Google Earth",
     "SWISSSTOPO_PIXELKARTE": "瑞士国家地图（swisstopo）",
     "SWISSSTOPO_SWISSIMAGE": "SWISSIMAGE 正射影像",
     "SHOW_GPS_COORDINATES": "显示GPS坐标",

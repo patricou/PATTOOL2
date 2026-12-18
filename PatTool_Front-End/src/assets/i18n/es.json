@@ -2361,6 +2361,7 @@
     "TRACK_FOOTER_KEEP_AWAKE_SHORT": "Pantalla",
     "CARTES_GOUV_FR": "Todas las cartas IGN",
     "CARTES_GOUV_FR_TITLE": "Abrir el servicio páblico de mapas en una nueva pestaña",
+    "GOOGLE_EARTH_TITLE": "Abrir Google Earth en la misma posición, dirección y elevación",
     "SWISSSTOPO_PIXELKARTE": "Mapa nacional suizo (swisstopo)",
     "SWISSSTOPO_SWISSIMAGE": "Ortofoto SWISSIMAGE",
     "SHOW_GPS_COORDINATES": "Mostrar coordenadas GPS",

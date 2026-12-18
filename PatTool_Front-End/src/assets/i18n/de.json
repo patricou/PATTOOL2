@@ -2406,6 +2406,7 @@
     "TRACK_MEASURE_DONE": "Klicken für eine neue Messung",
     "CARTES_GOUV_FR": "Alle IGN-Karten",
     "CARTES_GOUV_FR_TITLE": "öffentlichen Kartendienst in neuem Tab Öffnen",
+    "GOOGLE_EARTH_TITLE": "Google Earth mit derselben Position, Richtung und Höhe öffnen",
     "SWISSSTOPO_PIXELKARTE": "Schweizer Landeskarte (swisstopo)",
     "SWISSSTOPO_SWISSIMAGE": "Luftbild SWISSIMAGE",
     "SHOW_GPS_COORDINATES": "GPS-Koordinaten anzeigen",

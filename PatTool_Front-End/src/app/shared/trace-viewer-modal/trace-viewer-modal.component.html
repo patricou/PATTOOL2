@@ -1273,6 +1273,13 @@
             <i class="fa fa-map" aria-hidden="true"></i>
           </button>
           <button type="button"
+                  class="btn btn-outline-secondary btn-sm tv-tip"
+                  (click)="openGoogleEarth()"
+                  [attr.data-tv-tip]="'EVENTELEM.GOOGLE_EARTH_TITLE' | translate"
+                  [attr.aria-label]="'EVENTELEM.GOOGLE_EARTH_TITLE' | translate">
+            <i class="fa fa-globe" aria-hidden="true"></i>
+          </button>
+          <button type="button"
                   class="btn btn-secondary btn-sm tv-tip"
                   (click)="close()"
                   [attr.data-tv-tip]="'COMMUN.CLOSE' | translate"
@@ -1500,6 +1507,14 @@
                 [attr.data-tv-tip]="'EVENTELEM.CARTES_GOUV_FR_TITLE' | translate"
                 [attr.aria-label]="'EVENTELEM.CARTES_GOUV_FR_TITLE' | translate">
           <i class="fa fa-map" aria-hidden="true"></i>
+        </button>
+        <button type="button"
+                class="btn btn-outline-secondary tv-tip"
+                *ngIf="!isFullscreen"
+                (click)="openGoogleEarth()"
+                [attr.data-tv-tip]="'EVENTELEM.GOOGLE_EARTH_TITLE' | translate"
+                [attr.aria-label]="'EVENTELEM.GOOGLE_EARTH_TITLE' | translate">
+          <i class="fa fa-globe" aria-hidden="true"></i>
         </button>
         <button type="button"
                 class="btn btn-secondary tv-tip tv-fullscreen-btn"
