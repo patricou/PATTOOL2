@@ -793,3 +793,210 @@
     gap: 0.15rem;
   }
 }
+
+:host .book-skin-picker {
+  position: absolute;
+  right: 1.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  margin-right: 0.75rem;
+}
+
+:host .pat-title h2.book-page-title {
+  padding-left: 8.5rem;
+  padding-right: 8.5rem;
+}
+
+:host .radio-skin-open-btn {
+  background: var(--title-btn-bg, #fff);
+  color: var(--title-btn-fg, #0f766e);
+  border-color: var(--title-btn-border, rgba(0, 0, 0, 0.12));
+  box-shadow: var(--title-btn-shadow, none);
+}
+
+:host .radio-skin-open-btn:hover,
+:host .radio-skin-open-btn.is-open {
+  background: var(--title-btn-hover-bg, #f0fdfa);
+  border-color: var(--title-btn-border, #5eead4);
+  color: var(--title-btn-fg, #0f766e);
+}
+
+:host[class*="radio-skin--"] .book-lead {
+  color: var(--menu-fg);
+  background: var(--menu-bg);
+  border: var(--menu-border-width, 1px) solid var(--menu-border);
+  border-radius: var(--menu-radius, 8px);
+  padding: 0.35rem 0.65rem;
+}
+
+:host[class*="radio-skin--"] .book-sidebar,
+:host[class*="radio-skin--"] .book-main,
+:host[class*="radio-skin--"] .book-info-modal,
+:host[class*="radio-skin--"] .book-archive-external,
+:host[class*="radio-skin--"] .book-audio-player {
+  background: var(--menu-bg);
+  color: var(--menu-fg);
+  border-color: var(--menu-border);
+  border-width: var(--menu-border-width, 1px);
+  border-radius: var(--menu-radius, 12px);
+  box-shadow: var(--menu-shadow);
+}
+
+:host[class*="radio-skin--"] .book-main:fullscreen,
+:host[class*="radio-skin--"] .book-main.book-main--fullscreen {
+  background: var(--menu-bg);
+  color: var(--menu-fg);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:host[class*="radio-skin--"] .book-mode-tab,
+:host[class*="radio-skin--"] .book-clear-btn {
+  background: var(--menu-input-bg);
+  color: var(--menu-fg);
+  border-color: var(--menu-input-border);
+}
+
+:host[class*="radio-skin--"] .book-mode-tab:hover {
+  background: var(--menu-hover);
+  color: var(--menu-fg);
+}
+
+:host[class*="radio-skin--"] .book-mode-tab.active,
+:host[class*="radio-skin--"] .book-search-btn,
+:host[class*="radio-skin--"] .book-page .btn-dark {
+  background: var(--menu-accent);
+  border-color: var(--menu-accent);
+  color: var(--menu-accent-fg);
+}
+
+:host[class*="radio-skin--"] .book-page .form-control,
+:host[class*="radio-skin--"] .book-page .form-select,
+:host[class*="radio-skin--"] .book-filters .form-control,
+:host[class*="radio-skin--"] .book-filters .form-select {
+  background: var(--menu-input-bg);
+  color: var(--menu-input-fg);
+  border-color: var(--menu-input-border);
+}
+
+:host[class*="radio-skin--"] .book-page .form-label,
+:host[class*="radio-skin--"] .book-page .form-text,
+:host[class*="radio-skin--"] .book-page .text-muted,
+:host[class*="radio-skin--"] .book-list-authors,
+:host[class*="radio-skin--"] .book-list-extra,
+:host[class*="radio-skin--"] .book-empty,
+:host[class*="radio-skin--"] .book-empty-main,
+:host[class*="radio-skin--"] .book-detail-authors,
+:host[class*="radio-skin--"] .book-detail-desc,
+:host[class*="radio-skin--"] .book-loading-content,
+:host[class*="radio-skin--"] .book-chapter-num,
+:host[class*="radio-skin--"] .book-chapter-dur,
+:host[class*="radio-skin--"] .book-info-authors,
+:host[class*="radio-skin--"] .book-info-loading,
+:host[class*="radio-skin--"] .book-info-row dt,
+:host[class*="radio-skin--"] .book-archive-external-authors,
+:host[class*="radio-skin--"] .book-list-info-btn {
+  color: var(--menu-muted);
+}
+
+:host[class*="radio-skin--"] .book-list-item,
+:host[class*="radio-skin--"] .book-chapter {
+  background: var(--menu-meta-bg);
+  color: var(--menu-fg);
+  border-color: var(--menu-border);
+}
+
+:host[class*="radio-skin--"] .book-list-item:hover,
+:host[class*="radio-skin--"] .book-chapter:hover,
+:host[class*="radio-skin--"] .book-list-info-btn:hover {
+  background: var(--menu-hover);
+  color: var(--menu-fg);
+}
+
+:host[class*="radio-skin--"] .book-list-item.active,
+:host[class*="radio-skin--"] .book-chapter.active {
+  background: var(--menu-active);
+  border-color: var(--menu-accent);
+  box-shadow: 0 0 0 1px var(--menu-accent);
+}
+
+:host[class*="radio-skin--"] .book-cover,
+:host[class*="radio-skin--"] .book-info-cover,
+:host[class*="radio-skin--"] .book-archive-external-cover {
+  background: var(--menu-input-bg);
+}
+
+:host[class*="radio-skin--"] .book-cover-placeholder,
+:host[class*="radio-skin--"] .book-info-cover-placeholder {
+  color: var(--menu-muted);
+}
+
+:host[class*="radio-skin--"] .book-badge,
+:host[class*="radio-skin--"] .book-badge-audio,
+:host[class*="radio-skin--"] .book-badge-muted {
+  background: var(--menu-hover);
+  color: var(--menu-fg);
+}
+
+:host[class*="radio-skin--"] .book-list-title,
+:host[class*="radio-skin--"] .book-detail-title,
+:host[class*="radio-skin--"] .book-chapters-title,
+:host[class*="radio-skin--"] .book-chapter-title,
+:host[class*="radio-skin--"] .book-info-heading,
+:host[class*="radio-skin--"] .book-info-title,
+:host[class*="radio-skin--"] .book-info-row dd,
+:host[class*="radio-skin--"] .book-archive-external-title,
+:host[class*="radio-skin--"] .book-archive-external-hint,
+:host[class*="radio-skin--"] .book-archive-external-steps {
+  color: var(--menu-fg);
+}
+
+:host[class*="radio-skin--"] .book-reader,
+:host[class*="radio-skin--"] .book-iframe-wrap {
+  background: var(--menu-input-bg);
+  color: var(--menu-input-fg);
+  border-color: var(--menu-input-border);
+}
+
+:host[class*="radio-skin--"] .book-reader-text,
+:host[class*="radio-skin--"] .book-html-reader {
+  color: var(--menu-input-fg);
+}
+
+:host[class*="radio-skin--"] .book-html-reader ::ng-deep a {
+  color: var(--menu-accent);
+}
+
+:host[class*="radio-skin--"] .book-detail-header,
+:host[class*="radio-skin--"] .book-info-header,
+:host[class*="radio-skin--"] .book-info-footer,
+:host[class*="radio-skin--"] .book-info-row,
+:host[class*="radio-skin--"] .book-footer {
+  border-color: var(--menu-border);
+}
+
+:host[class*="radio-skin--"] .book-info-footer {
+  background: var(--menu-meta-bg);
+}
+
+:host[class*="radio-skin--"] .book-info-close {
+  color: var(--menu-muted);
+}
+
+@media (max-width: 768px) {
+  :host .pat-title h2.book-page-title {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  :host .book-skin-picker {
+    position: static;
+    transform: none;
+    margin: 0.45rem 0.75rem 0 0;
+  }
+
+  :host .radio-skin-open-label {
+    display: none;
+  }
+}

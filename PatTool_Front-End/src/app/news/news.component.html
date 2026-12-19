@@ -4,11 +4,74 @@
      The subtitle was also removed by user request; the page title alone
      (country + category + provider, rebuilt by updateTitle()) is enough
      context. -->
-<div class="pat-title" [class.news-title--ticker]="tickerEnabled">
+<div class="pat-title" [class.news-title--ticker]="tickerEnabled" [class.radio-title--menu-open]="skinMenuOpen">
     <h2>
         <i class="fa fa-newspaper-o me-2"></i>
         {{ newsTitle || ('NEWS.PAGE_TITLE' | translate) }}
     </h2>
+    <span class="news-title-tools">
+    <label class="pat-continue-switch news-ticker-switch" [attr.title]="'NEWS.TICKER_TOGGLE_HINT' | translate">
+        <i class="fa fa-bullhorn" aria-hidden="true"></i>
+        <span class="pat-continue-switch-label">{{ 'NEWS.TICKER_TOGGLE_LABEL' | translate }}</span>
+        <input type="checkbox"
+               role="switch"
+               id="newsTickerSwitch"
+               [ngModel]="tickerEnabled"
+               (ngModelChange)="onToggleTicker($event)"
+               [attr.aria-label]="'NEWS.TICKER_TOGGLE_HINT' | translate">
+        <span class="pat-continue-switch-track" aria-hidden="true"><span class="pat-continue-switch-knob"></span></span>
+    </label>
+    <span class="radio-skin-picker news-skin-picker">
+        <button type="button" class="radio-skin-open-btn" [class.is-open]="skinMenuOpen"
+                (click)="toggleSkinMenu($event)" aria-haspopup="menu" [attr.aria-expanded]="skinMenuOpen"
+                [attr.title]="'RADIO.SKIN_TITLE' | translate" [attr.aria-label]="'RADIO.SKIN_TITLE' | translate">
+            <span class="radio-skin-swatch radio-skin-swatch--mini" [ngClass]="'radio-skin-swatch--' + radioSkin" aria-hidden="true"></span>
+            <span class="radio-skin-open-label">{{ 'RADIO.SKIN_OPEN' | translate }}</span>
+            <i class="fa fa-caret-down" aria-hidden="true"></i>
+        </button>
+        <span class="radio-skin-menu" *ngIf="skinMenuOpen" role="menu" [attr.aria-label]="'RADIO.SKIN_TITLE' | translate">
+            <span class="radio-skin-menu-title">
+                <i class="fa fa-paint-brush" aria-hidden="true"></i>
+                {{ 'RADIO.SKIN_GROUP_ILLUSION' | translate }}
+            </span>
+            <button type="button" *ngFor="let skin of illusionSkins; trackBy: trackSkin"
+                    class="radio-skin-option" role="menuitemradio"
+                    [class.active]="skin === radioSkin" [attr.aria-checked]="skin === radioSkin"
+                    (click)="setSkin(skin)">
+                <span class="radio-skin-swatch" [ngClass]="'radio-skin-swatch--' + skin" aria-hidden="true"></span>
+                <span class="radio-skin-option-text">
+                    <span class="radio-skin-option-name">{{ skinNameKey(skin) | translate }}</span>
+                    <span class="radio-skin-option-desc">{{ skinDescKey(skin) | translate }}</span>
+                </span>
+                <i class="fa fa-check radio-skin-option-check" *ngIf="skin === radioSkin" aria-hidden="true"></i>
+            </button>
+            <span class="radio-skin-menu-title radio-skin-menu-title--next">{{ 'RADIO.SKIN_GROUP_SCENE' | translate }}</span>
+            <button type="button" *ngFor="let skin of sceneSkins; trackBy: trackSkin"
+                    class="radio-skin-option" role="menuitemradio"
+                    [class.active]="skin === radioSkin" [attr.aria-checked]="skin === radioSkin"
+                    (click)="setSkin(skin)">
+                <span class="radio-skin-swatch" [ngClass]="'radio-skin-swatch--' + skin" aria-hidden="true"></span>
+                <span class="radio-skin-option-text">
+                    <span class="radio-skin-option-name">{{ skinNameKey(skin) | translate }}</span>
+                    <span class="radio-skin-option-desc">{{ skinDescKey(skin) | translate }}</span>
+                </span>
+                <i class="fa fa-check radio-skin-option-check" *ngIf="skin === radioSkin" aria-hidden="true"></i>
+            </button>
+            <span class="radio-skin-menu-title radio-skin-menu-title--next">{{ 'RADIO.SKIN_TITLE' | translate }}</span>
+            <button type="button" *ngFor="let skin of sortedSkins; trackBy: trackSkin"
+                    class="radio-skin-option" role="menuitemradio"
+                    [class.active]="skin === radioSkin" [attr.aria-checked]="skin === radioSkin"
+                    (click)="setSkin(skin)">
+                <span class="radio-skin-swatch" [ngClass]="'radio-skin-swatch--' + skin" aria-hidden="true"></span>
+                <span class="radio-skin-option-text">
+                    <span class="radio-skin-option-name">{{ skinNameKey(skin) | translate }}</span>
+                    <span class="radio-skin-option-desc">{{ skinDescKey(skin) | translate }}</span>
+                </span>
+                <i class="fa fa-check radio-skin-option-check" *ngIf="skin === radioSkin" aria-hidden="true"></i>
+            </button>
+        </span>
+    </span>
+    </span>
 </div>
 <app-news-ticker *ngIf="tickerEnabled"></app-news-ticker>
 
@@ -36,463 +99,218 @@
                 </button>
             </div>
 
-            <!-- Collapse toggle for the whole top toolbar -->
-            <button type="button"
-                    class="news-filters-collapse-btn"
-                    (click)="toggleFiltersCollapsed()"
-                    [attr.aria-expanded]="!filtersCollapsed"
-                    [title]="(filtersCollapsed ? 'NEWS.FILTERS_SHOW' : 'NEWS.FILTERS_HIDE') | translate">
-                <i class="fa" [class.fa-chevron-down]="!filtersCollapsed" [class.fa-chevron-right]="filtersCollapsed"></i>
-                <span>{{ 'NEWS.FILTERS_SECTION' | translate }}</span>
-                <span class="news-filters-collapse-summary" *ngIf="filtersCollapsed">
-                    · {{ providerLabelKey() | translate }}
-                    <ng-container *ngIf="provider === 'rss'"> · {{ rssFeedId ? selectedRssFeedDisplayName() : ('NEWS.RSS_FEED_ALL' | translate) }}</ng-container>
-                    · {{ ('NEWS.TAB_' + userTab.toUpperCase()) | translate }}
-                    <ng-container *ngIf="userTab === 'search' && query"> · "{{ query }}"</ng-container>
-                    <ng-container *ngIf="country"> · {{ getCountryFlag(country) }} {{ getCountryName(country) }}</ng-container>
-                    <ng-container *ngIf="category && userTab !== 'search'"> · {{ getCategoryLabelKey() | translate }}</ng-container>
-                    <ng-container *ngIf="language && (userTab === 'search' || userTab === 'sources' || (userTab === 'headlines' && isVirtualCountry(country)))"> · {{ language | uppercase }}</ng-container>
-                </span>
-            </button>
-
-            <ng-container *ngIf="!filtersCollapsed">
-            <!-- Provider selector: upstream news API. NewsData.io is the
-                 default (no 24h delay on the Free plan); NewsAPI is kept
-                 as an alternative. Each has its own quota / cache, hence
-                 switching reloads both status and results.
-                 A small "?" button next to each pill opens a plain FR/EN
-                 explanation of the filters — discoverable but unobtrusive. -->
-            <div class="news-providers" role="tablist" [attr.aria-label]="'NEWS.PROVIDER' | translate">
-                <span class="news-providers-label">{{ 'NEWS.PROVIDER' | translate }}</span>
-                <div class="news-provider-group">
-                    <button type="button"
-                            class="news-provider"
-                            [class.news-provider-active]="provider === 'newsdata'"
-                            (click)="setProvider('newsdata')"
-                            role="tab"
-                            [attr.aria-selected]="provider === 'newsdata'"
-                            [title]="'NEWS.PROVIDER_NEWSDATA_HINT' | translate">
-                        <i class="fa fa-bolt"></i>
-                        <span>{{ 'NEWS.PROVIDER_NEWSDATA' | translate }}</span>
-                    </button>
-                    <button type="button"
-                            class="news-provider-help"
-                            (click)="openProviderHelp('newsdata')"
-                            [title]="isFrenchUi ? 'Comment marchent les filtres ?' : 'How do the filters work?'"
-                            [attr.aria-label]="isFrenchUi ? 'Aide NewsData.io' : 'NewsData.io help'">
-                        <i class="fa fa-question-circle"></i>
-                    </button>
-                </div>
-                <div class="news-provider-group">
-                    <button type="button"
-                            class="news-provider"
-                            [class.news-provider-active]="provider === 'newsapi'"
-                            (click)="setProvider('newsapi')"
-                            role="tab"
-                            [attr.aria-selected]="provider === 'newsapi'"
-                            [title]="'NEWS.PROVIDER_NEWSAPI_HINT' | translate">
-                        <i class="fa fa-newspaper-o"></i>
-                        <span>{{ 'NEWS.PROVIDER_NEWSAPI' | translate }}</span>
-                    </button>
-                    <button type="button"
-                            class="news-provider-help"
-                            (click)="openProviderHelp('newsapi')"
-                            [title]="isFrenchUi ? 'Comment marchent les filtres ?' : 'How do the filters work?'"
-                            [attr.aria-label]="isFrenchUi ? 'Aide NewsAPI' : 'NewsAPI help'">
-                        <i class="fa fa-question-circle"></i>
-                    </button>
-                </div>
-                <div class="news-provider-group">
-                    <button type="button"
-                            class="news-provider"
-                            [class.news-provider-active]="provider === 'rss'"
-                            (click)="setProvider('rss')"
-                            role="tab"
-                            [attr.aria-selected]="provider === 'rss'"
-                            [title]="'NEWS.PROVIDER_RSS_HINT' | translate">
-                        <i class="fa fa-rss"></i>
-                        <span>{{ 'NEWS.PROVIDER_RSS' | translate }}</span>
-                    </button>
-                    <button type="button"
-                            class="news-provider-help"
-                            (click)="openProviderHelp('rss')"
-                            [title]="isFrenchUi ? 'Comment marchent les flux RSS ?' : 'How do RSS feeds work?'"
-                            [attr.aria-label]="isFrenchUi ? 'Aide RSS' : 'RSS help'">
-                        <i class="fa fa-question-circle"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Top tabs: 2 big tabs for the main use cases, one discreet
-                 link for the power-user "Sources" view. -->
-            <div class="news-tabs" role="tablist">
+            <!-- Compact filters / options / search toolbar -->
+            <section class="news-panel" [class.news-panel-open]="!filtersCollapsed">
+            <div class="news-bar">
                 <button type="button"
-                        class="news-tab"
-                        [class.news-tab-active]="userTab === 'headlines'"
-                        (click)="setTab('headlines')"
-                        role="tab"
-                        [attr.aria-selected]="userTab === 'headlines'">
-                    <i class="fa fa-fire"></i>
-                    <span class="news-tab-label">{{ 'NEWS.TAB_HEADLINES' | translate }}</span>
-                    <span class="news-tab-hint">{{ 'NEWS.TAB_HEADLINES_HINT' | translate }}</span>
+                        class="news-filters-collapse-btn"
+                        (click)="toggleFiltersCollapsed()"
+                        [attr.aria-expanded]="!filtersCollapsed"
+                        [title]="(filtersCollapsed ? 'NEWS.FILTERS_SHOW' : 'NEWS.FILTERS_HIDE') | translate">
+                    <i class="fa" [class.fa-chevron-down]="filtersCollapsed" [class.fa-chevron-up]="!filtersCollapsed"></i>
+                    <span>{{ 'NEWS.FILTERS_SECTION' | translate }}</span>
+                    <span class="news-filters-collapse-summary" *ngIf="filtersCollapsed">
+                        {{ providerLabelKey() | translate }}
+                        <ng-container *ngIf="provider === 'rss'"> · {{ rssFeedId ? selectedRssFeedDisplayName() : ('NEWS.RSS_FEED_ALL' | translate) }}</ng-container>
+                        · {{ ('NEWS.TAB_' + userTab.toUpperCase()) | translate }}
+                        <ng-container *ngIf="userTab === 'search' && query"> · "{{ query }}"</ng-container>
+                        <ng-container *ngIf="country"> · {{ getCountryFlag(country) }} {{ getCountryName(country) }}</ng-container>
+                        <ng-container *ngIf="category && userTab !== 'search'"> · {{ getCategoryLabelKey() | translate }}</ng-container>
+                        <ng-container *ngIf="language && (userTab === 'search' || userTab === 'sources' || (userTab === 'headlines' && isVirtualCountry(country)))"> · {{ language | uppercase }}</ng-container>
+                    </span>
                 </button>
-                <button type="button"
-                        class="news-tab"
-                        [class.news-tab-active]="userTab === 'search'"
-                        (click)="setTab('search')"
-                        role="tab"
-                        [attr.aria-selected]="userTab === 'search'">
-                    <i class="fa fa-search"></i>
-                    <span class="news-tab-label">{{ 'NEWS.TAB_SEARCH' | translate }}</span>
-                    <span class="news-tab-hint">{{ 'NEWS.TAB_SEARCH_HINT' | translate }}</span>
-                </button>
-
-                <div class="news-tabs-actions ms-auto">
-                    <button type="button"
-                            class="btn btn-sm btn-link news-sources-link"
-                            [class.news-sources-link-active]="userTab === 'sources'"
-                            (click)="setTab(userTab === 'sources' ? 'headlines' : 'sources')"
-                            role="tab"
-                            [attr.aria-selected]="userTab === 'sources'"
-                            [title]="'NEWS.TAB_SOURCES_HINT' | translate">
-                        <i class="fa fa-book"></i>
-                        <span>{{ 'NEWS.TAB_SOURCES' | translate }}</span>
-                    </button>
-                    <button type="button"
-                            class="btn btn-sm btn-outline-secondary refresh-btn"
-                            (click)="refreshAll()"
-                            [disabled]="isLoading"
-                            [title]="'NEWS.REFRESH' | translate">
+                <div class="news-bar-actions">
+                    <button type="button" class="news-mini" (click)="refreshAll()" [disabled]="isLoading" [title]="'NEWS.REFRESH' | translate">
                         <i class="fa" [class.fa-refresh]="!isLoading" [class.fa-spinner]="isLoading" [class.fa-spin]="isLoading"></i>
-                        <span class="btn-text">{{ 'NEWS.REFRESH' | translate }}</span>
                     </button>
-                    <button type="button"
-                            class="btn btn-sm btn-outline-danger refresh-btn refresh-btn-force"
-                            (click)="forceRefresh()"
-                            [disabled]="isLoading || isClearingCache"
-                            [title]="'NEWS.FORCE_REFRESH_HINT' | translate">
+                    <button type="button" class="news-mini" *ngIf="!filtersCollapsed" (click)="forceRefresh()" [disabled]="isLoading || isClearingCache" [title]="'NEWS.FORCE_REFRESH_HINT' | translate">
                         <i class="fa" [class.fa-bolt]="!isClearingCache" [class.fa-spinner]="isClearingCache" [class.fa-spin]="isClearingCache"></i>
-                        <span class="btn-text">{{ 'NEWS.FORCE_REFRESH' | translate }}</span>
+                    </button>
+                    <button type="button" class="news-mini" *ngIf="!filtersCollapsed" (click)="resetFilters()" [title]="'NEWS.FILTERS_RESET' | translate">
+                        <i class="fa fa-undo"></i>
                     </button>
                 </div>
             </div>
 
-            <!-- API status badge -->
+            <div class="news-panel-body" *ngIf="!filtersCollapsed">
+            <div class="news-bar news-bar-tools">
+                <div class="news-seg" role="tablist" [attr.aria-label]="'NEWS.PROVIDER' | translate">
+                    <button type="button" class="news-seg-btn" [class.active]="provider === 'newsdata'" (click)="setProvider('newsdata')" role="tab" [attr.aria-selected]="provider === 'newsdata'" [title]="'NEWS.PROVIDER_NEWSDATA_HINT' | translate">
+                        <i class="fa fa-bolt"></i> {{ 'NEWS.PROVIDER_NEWSDATA' | translate }}
+                    </button>
+                    <button type="button" class="news-seg-btn" [class.active]="provider === 'newsapi'" (click)="setProvider('newsapi')" role="tab" [attr.aria-selected]="provider === 'newsapi'" [title]="'NEWS.PROVIDER_NEWSAPI_HINT' | translate">
+                        <i class="fa fa-newspaper-o"></i> {{ 'NEWS.PROVIDER_NEWSAPI' | translate }}
+                    </button>
+                    <button type="button" class="news-seg-btn" [class.active]="provider === 'rss'" (click)="setProvider('rss')" role="tab" [attr.aria-selected]="provider === 'rss'" [title]="'NEWS.PROVIDER_RSS_HINT' | translate">
+                        <i class="fa fa-rss"></i> {{ 'NEWS.PROVIDER_RSS' | translate }}
+                    </button>
+                    <button type="button" class="news-seg-help" (click)="openProviderHelp(provider)" [title]="isFrenchUi ? 'Aide' : 'Help'" [attr.aria-label]="isFrenchUi ? 'Aide source' : 'Source help'">
+                        <i class="fa fa-question-circle"></i>
+                    </button>
+                </div>
+
+                <div class="news-seg" role="tablist">
+                    <button type="button" class="news-seg-btn" [class.active]="userTab === 'headlines'" (click)="setTab('headlines')" role="tab" [attr.aria-selected]="userTab === 'headlines'" [title]="'NEWS.TAB_HEADLINES_HINT' | translate">
+                        <i class="fa fa-fire"></i> {{ 'NEWS.TAB_HEADLINES' | translate }}
+                    </button>
+                    <button type="button" class="news-seg-btn" [class.active]="userTab === 'search'" (click)="setTab('search')" role="tab" [attr.aria-selected]="userTab === 'search'" [title]="'NEWS.TAB_SEARCH_HINT' | translate">
+                        <i class="fa fa-search"></i> {{ 'NEWS.TAB_SEARCH' | translate }}
+                    </button>
+                    <button type="button" class="news-seg-btn news-sources-link" [class.active]="userTab === 'sources'" [class.news-sources-link-active]="userTab === 'sources'" (click)="setTab(userTab === 'sources' ? 'headlines' : 'sources')" role="tab" [attr.aria-selected]="userTab === 'sources'" [title]="'NEWS.TAB_SOURCES_HINT' | translate">
+                        <i class="fa fa-book"></i> {{ 'NEWS.TAB_SOURCES' | translate }}
+                    </button>
+                </div>
+            </div>
+
             <div class="news-status" *ngIf="apiStatus">
-                <span class="badge" [class.bg-success]="apiStatus.status === 'available'"
-                                    [class.bg-warning]="apiStatus.status !== 'available'">
-                    <i class="fa" [class.fa-check-circle]="apiStatus.status === 'available'"
-                                  [class.fa-exclamation-triangle]="apiStatus.status !== 'available'"></i>
-                    {{ 'NEWS.API_STATUS' | translate }}: {{ apiStatus.status }}
+                <span [class.ok]="apiStatus.status === 'available'" [class.warn]="apiStatus.status !== 'available'">
+                    {{ apiStatus.status }}
                 </span>
-                <span class="badge bg-light text-dark" *ngIf="apiStatus.cacheEntries !== undefined">
-                    <i class="fa fa-database"></i>
-                    {{ 'NEWS.CACHE_ENTRIES' | translate }}: {{ apiStatus.cacheEntries }}
-                    <span *ngIf="apiStatus.cacheTtlMinutes !== undefined"> ({{ apiStatus.cacheTtlMinutes }} min)</span>
+                <span *ngIf="apiStatus.cacheEntries !== undefined">
+                    {{ 'NEWS.CACHE_ENTRIES' | translate }} {{ apiStatus.cacheEntries }}<ng-container *ngIf="apiStatus.cacheTtlMinutes !== undefined">/{{ apiStatus.cacheTtlMinutes }}m</ng-container>
                 </span>
-                <span class="badge news-quota-badge"
-                      *ngIf="apiStatus.requestsLast24h !== undefined"
-                      [class.bg-success]="getQuotaLevel() === 'ok'"
-                      [class.bg-warning]="getQuotaLevel() === 'warn'"
-                      [class.bg-danger]="getQuotaLevel() === 'danger'"
+                <span *ngIf="apiStatus.requestsLast24h !== undefined"
+                      [class.warn]="getQuotaLevel() === 'warn'"
+                      [class.bad]="getQuotaLevel() === 'danger'"
                       [title]="getQuotaTooltip()">
-                    <i class="fa fa-tachometer"></i>
-                    {{ 'NEWS.QUOTA_USED' | translate }}:
-                    {{ apiStatus.requestsLast24h }}<ng-container *ngIf="getEffectiveQuota()"> / {{ getEffectiveQuota() }}</ng-container>
+                    {{ 'NEWS.QUOTA_USED' | translate }} {{ apiStatus.requestsLast24h }}<ng-container *ngIf="getEffectiveQuota()">/{{ getEffectiveQuota() }}</ng-container>
                 </span>
-                <!-- Per-key breakdown: one small badge per configured NewsAPI key,
-                     purple when the key is currently active, red when saturated. -->
                 <span *ngFor="let k of apiStatus.keys"
-                      class="badge news-keybadge"
+                      class="news-keybadge"
                       [class.news-keybadge-active]="k.active"
                       [class.news-keybadge-saturated]="k.saturated"
                       [title]="getKeyTooltip(k)">
-                    <i class="fa" [class.fa-play-circle]="k.active && !k.saturated"
-                                  [class.fa-ban]="k.saturated"
-                                  [class.fa-circle-o]="!k.active && !k.saturated"></i>
-                    {{ k.masked }} · {{ k.used }}<ng-container *ngIf="k.quota"> / {{ k.quota }}</ng-container>
+                    {{ k.masked }} {{ k.used }}<ng-container *ngIf="k.quota">/{{ k.quota }}</ng-container>
                 </span>
-                <span class="badge bg-danger" *ngIf="apiStatus.configured === false">
-                    <i class="fa fa-key"></i> {{ 'NEWS.KEY_MISSING' | translate }}
-                </span>
+                <span class="bad" *ngIf="apiStatus.configured === false">{{ 'NEWS.KEY_MISSING' | translate }}</span>
             </div>
 
-            <!-- Filters card -->
             <div class="news-filters">
-                <!-- Top toolbar: ticker switch (left) + reset button (right) -->
-                <div class="filter-row filter-row-ticker">
-                    <div class="news-ticker-toggle" [title]="'NEWS.TICKER_TOGGLE_HINT' | translate">
-                        <div class="form-check form-switch news-ticker-switch">
-                            <input type="checkbox"
-                                   class="form-check-input"
-                                   id="newsTickerSwitch"
-                                   [checked]="tickerEnabled"
-                                   (change)="onToggleTicker($any($event.target).checked)">
-                            <label class="form-check-label" for="newsTickerSwitch">
-                                <i class="fa fa-bullhorn"></i>
-                                <span class="news-ticker-switch-label">{{ 'NEWS.TICKER_TOGGLE_LABEL' | translate }}</span>
-                            </label>
-                        </div>
-                    </div>
-                    <button type="button"
-                            class="btn btn-sm btn-outline-secondary news-filters-reset"
-                            (click)="resetFilters()"
-                            [title]="'NEWS.FILTERS_RESET' | translate">
-                        <i class="fa fa-undo"></i>
-                        <span>{{ 'NEWS.FILTERS_RESET' | translate }}</span>
-                    </button>
-                </div>
-
                 <div class="rss-toolbar" *ngIf="provider === 'rss'">
-                    <div class="filter-item rss-feed-select">
-                        <label for="news-rss-feed">
-                            <i class="fa fa-rss"></i> {{ 'NEWS.RSS_FEED' | translate }}
-                        </label>
-                        <select id="news-rss-feed"
-                                class="form-control"
-                                [(ngModel)]="rssFeedId"
-                                (ngModelChange)="onRssFeedChange()">
-                            <option value="">{{ 'NEWS.RSS_FEED_ALL' | translate }}</option>
-                            <option *ngIf="rssSelectedFeedMissingFromCatalog()" [value]="rssFeedId">
-                                {{ rssSelectedFeedFallbackLabel() }}
+                    <select id="news-rss-feed"
+                            class="form-control"
+                            [(ngModel)]="rssFeedId"
+                            (ngModelChange)="onRssFeedChange()"
+                            [attr.aria-label]="'NEWS.RSS_FEED' | translate">
+                        <option value="">{{ 'NEWS.RSS_FEED_ALL' | translate }}</option>
+                        <option *ngIf="rssSelectedFeedMissingFromCatalog()" [value]="rssFeedId">
+                            {{ rssSelectedFeedFallbackLabel() }}
+                        </option>
+                        <optgroup *ngFor="let group of rssFeedsGrouped" [label]="rssGroupLabel(group.category)">
+                            <option *ngFor="let feed of group.feeds" [value]="feed.id">
+                                {{ feed.name }}
                             </option>
-                            <optgroup *ngFor="let group of rssFeedsGrouped" [label]="rssGroupLabel(group.category)">
-                                <option *ngFor="let feed of group.feeds" [value]="feed.id">
-                                    {{ feed.name }}
-                                </option>
-                            </optgroup>
-                        </select>
-                    </div>
-                    <div class="rss-add">
-                        <label for="news-rss-add">{{ 'NEWS.RSS_ADD_LABEL' | translate }}</label>
-                        <div class="rss-add-row">
-                            <input id="news-rss-add"
-                                   type="text"
-                                   class="form-control"
-                                   [(ngModel)]="rssAddQuery"
-                                   (keyup.enter)="searchRssToAdd()"
-                                   [placeholder]="'NEWS.RSS_ADD_PLACEHOLDER' | translate">
-                            <button type="button"
-                                    class="btn btn-sm btn-primary"
-                                    (click)="searchRssToAdd()"
-                                    [disabled]="rssSearching || rssAddQuery.trim().length < 2">
-                                <i class="fa" [class.fa-search]="!rssSearching" [class.fa-spinner]="rssSearching" [class.fa-spin]="rssSearching"></i>
-                                {{ 'NEWS.RSS_ADD_SEARCH' | translate }}
-                            </button>
-                            <button type="button"
-                                    class="btn btn-sm btn-outline-secondary"
-                                    (click)="refreshRssCatalog()"
-                                    [disabled]="rssRefreshingCatalog"
-                                    [title]="'NEWS.RSS_REFRESH_LIST_HINT' | translate">
-                                <i class="fa" [class.fa-refresh]="!rssRefreshingCatalog" [class.fa-spinner]="rssRefreshingCatalog" [class.fa-spin]="rssRefreshingCatalog"></i>
-                                {{ 'NEWS.RSS_REFRESH_LIST' | translate }}
-                            </button>
-                        </div>
-                    </div>
+                        </optgroup>
+                    </select>
+                    <input id="news-rss-add"
+                           type="text"
+                           class="form-control rss-add-input"
+                           [(ngModel)]="rssAddQuery"
+                           (keyup.enter)="searchRssToAdd()"
+                           [placeholder]="'NEWS.RSS_ADD_PLACEHOLDER' | translate"
+                           [attr.aria-label]="'NEWS.RSS_ADD_LABEL' | translate">
+                    <button type="button" class="news-mini news-mini-primary" (click)="searchRssToAdd()" [disabled]="rssSearching || rssAddQuery.trim().length < 2" [title]="'NEWS.RSS_ADD_SEARCH' | translate">
+                        <i class="fa" [class.fa-search]="!rssSearching" [class.fa-spinner]="rssSearching" [class.fa-spin]="rssSearching"></i>
+                    </button>
+                    <button type="button" class="news-mini" (click)="refreshRssCatalog()" [disabled]="rssRefreshingCatalog" [title]="'NEWS.RSS_REFRESH_LIST_HINT' | translate">
+                        <i class="fa" [class.fa-refresh]="!rssRefreshingCatalog" [class.fa-spinner]="rssRefreshingCatalog" [class.fa-spin]="rssRefreshingCatalog"></i>
+                    </button>
                     <ul class="rss-search-results" *ngIf="rssSearchResults.length">
                         <li *ngFor="let hit of rssSearchResults">
                             <div class="rss-search-meta">
                                 <strong>{{ hit.name }}</strong>
-                                <span *ngIf="hit.origin" class="badge bg-light text-dark">{{ hit.origin }}</span>
                                 <small *ngIf="hit.feedUrl">{{ hit.feedUrl }}</small>
                             </div>
-                            <button type="button" class="btn btn-sm btn-outline-primary" (click)="addRssFeed(hit)">
-                                {{ 'NEWS.RSS_ADD_CONFIRM' | translate }}
+                            <button type="button" class="news-mini news-mini-primary" (click)="addRssFeed(hit)" [title]="'NEWS.RSS_ADD_CONFIRM' | translate">
+                                <i class="fa fa-plus"></i>
                             </button>
                         </li>
                     </ul>
                 </div>
 
-                <!-- =================================================
-                     TAB: À LA UNE  —  minimal filters, zero jargon.
-                     Just "what country" and "what category". The endpoint
-                     details (top-headlines vs everything-fallback for
-                     virtual countries) are resolved silently in TS.
-                     ================================================= -->
                 <ng-container *ngIf="userTab === 'headlines'">
-                    <div class="filter-row filter-row-grid">
-                        <div class="filter-item">
-                            <label for="news-country">
-                                <i class="fa fa-flag"></i> {{ 'NEWS.COUNTRY' | translate }}
-                                <span class="flag-preview" *ngIf="country">{{ getCountryFlag(country) }}</span>
-                            </label>
-                            <select id="news-country"
-                                    class="form-control country-select"
-                                    [(ngModel)]="country"
-                                    (ngModelChange)="onCountryChange()">
-                                <option *ngFor="let c of allCountries" [value]="c.code">
-                                    {{ formatCountryOption(c) }}
-                                </option>
-                            </select>
-                            <small class="filter-item-hint filter-item-hint-muted"
-                                   *ngIf="isVirtualCountry(country) && category">
-                                <i class="fa fa-info-circle"></i>
-                                {{ 'NEWS.VIRTUAL_CATEGORY_HINT' | translate }}
-                            </small>
-                        </div>
-
-                        <div class="filter-item filter-item-wide">
-                            <label>
-                                <i class="fa fa-tags"></i> {{ 'NEWS.CATEGORY' | translate }}
-                            </label>
-                            <div class="category-chips">
-                                <button type="button"
-                                        *ngFor="let cat of categories"
-                                        class="chip"
-                                        [class.chip-active]="category === cat.code"
-                                        (click)="setCategory(cat.code)"
-                                        [title]="cat.labelKey | translate">
-                                    <i class="fa" [ngClass]="cat.icon"></i>
-                                    <span>{{ cat.labelKey | translate }}</span>
-                                </button>
-                            </div>
+                    <div class="filter-row filter-row-headlines">
+                        <select id="news-country"
+                                class="form-control country-select"
+                                [(ngModel)]="country"
+                                (ngModelChange)="onCountryChange()"
+                                [attr.aria-label]="'NEWS.COUNTRY' | translate">
+                            <option *ngFor="let c of allCountries" [value]="c.code">
+                                {{ formatCountryOption(c) }}
+                            </option>
+                        </select>
+                        <div class="category-chips">
+                            <button type="button"
+                                    *ngFor="let cat of categories"
+                                    class="chip"
+                                    [class.chip-active]="category === cat.code"
+                                    (click)="setCategory(cat.code)"
+                                    [title]="cat.labelKey | translate">
+                                {{ cat.labelKey | translate }}
+                            </button>
                         </div>
                     </div>
+                    <small class="filter-item-hint filter-item-hint-muted" *ngIf="isVirtualCountry(country) && category">
+                        {{ 'NEWS.VIRTUAL_CATEGORY_HINT' | translate }}
+                    </small>
                 </ng-container>
 
-                <!-- =================================================
-                     TAB: RECHERCHER  —  big search box is the primary
-                     filter, language narrows the result, country is
-                     optional (used as keyword when search box is empty).
-                     ================================================= -->
                 <ng-container *ngIf="userTab === 'search'">
                     <div class="filter-row filter-row-search">
-                        <label for="news-q">
-                            <i class="fa fa-search"></i>
-                            {{ 'NEWS.SEARCH_QUERY' | translate }}
-                        </label>
                         <input id="news-q"
-                               type="text"
+                               type="search"
                                class="form-control"
                                [(ngModel)]="query"
                                (ngModelChange)="onSearchInputChange()"
                                [placeholder]="'NEWS.SEARCH_PLACEHOLDER_REQUIRED' | translate"
+                               [attr.aria-label]="'NEWS.SEARCH_QUERY' | translate"
                                autofocus>
+                        <select id="news-lang"
+                                class="form-control"
+                                [(ngModel)]="language"
+                                (ngModelChange)="onFilterChange()"
+                                [attr.aria-label]="'NEWS.LANGUAGE' | translate">
+                            <option *ngFor="let l of languages" [value]="l.code">
+                                {{ l.code ? (l.name + ' (' + (l.code | uppercase) + ')') : l.name }}
+                            </option>
+                        </select>
+                        <select id="news-country-search"
+                                class="form-control country-select"
+                                [(ngModel)]="country"
+                                (ngModelChange)="onCountryChange()"
+                                [attr.aria-label]="'NEWS.COUNTRY_OPTIONAL' | translate">
+                            <option *ngFor="let c of allCountries" [value]="c.code">
+                                {{ formatCountryOption(c) }}
+                            </option>
+                        </select>
                     </div>
-
-                    <div class="filter-row filter-row-grid">
-                        <div class="filter-item">
-                            <label for="news-lang">
-                                <i class="fa fa-language"></i> {{ 'NEWS.LANGUAGE' | translate }}
-                            </label>
-                            <select id="news-lang"
-                                    class="form-control"
-                                    [(ngModel)]="language"
-                                    (ngModelChange)="onFilterChange()">
-                                <option *ngFor="let l of languages" [value]="l.code">
-                                    {{ l.code ? (l.name + ' (' + (l.code | uppercase) + ')') : l.name }}
-                                </option>
-                            </select>
-                        </div>
-                        <div class="filter-item">
-                            <label for="news-country-search">
-                                <i class="fa fa-flag"></i>
-                                {{ 'NEWS.COUNTRY_OPTIONAL' | translate }}
-                                <span class="flag-preview" *ngIf="country">{{ getCountryFlag(country) }}</span>
-                            </label>
-                            <select id="news-country-search"
-                                    class="form-control country-select"
-                                    [(ngModel)]="country"
-                                    (ngModelChange)="onCountryChange()">
-                                <option *ngFor="let c of allCountries" [value]="c.code">
-                                    {{ formatCountryOption(c) }}
-                                </option>
-                            </select>
-                        </div>
-                    </div>
-                </ng-container>
-
-                <!-- =================================================
-                     TAB: SOURCES  —  power-user view, all 3 filters are
-                     valid and independent (they narrow the catalogue of
-                     available sources).
-                     ================================================= -->
-                <ng-container *ngIf="userTab === 'sources'">
-                    <div class="filter-row filter-row-grid">
-                        <div class="filter-item">
-                            <label for="news-country-sources">
-                                <i class="fa fa-flag"></i> {{ 'NEWS.COUNTRY' | translate }}
-                                <span class="flag-preview" *ngIf="country">{{ getCountryFlag(country) }}</span>
-                            </label>
-                            <select id="news-country-sources"
-                                    class="form-control country-select"
-                                    [(ngModel)]="country"
-                                    (ngModelChange)="onCountryChange()">
-                                <option *ngFor="let c of allCountries" [value]="c.code">
-                                    {{ formatCountryOption(c) }}
-                                </option>
-                            </select>
-                        </div>
-                        <div class="filter-item">
-                            <label for="news-sources-cat">
-                                <i class="fa fa-tags"></i> {{ 'NEWS.CATEGORY' | translate }}
-                            </label>
-                            <select id="news-sources-cat"
-                                    class="form-control"
-                                    [(ngModel)]="category"
-                                    (ngModelChange)="onFilterChange()">
-                                <option *ngFor="let cat of categories" [value]="cat.code">
-                                    {{ cat.labelKey | translate }}
-                                </option>
-                            </select>
-                        </div>
-                        <div class="filter-item">
-                            <label for="news-lang-sources">
-                                <i class="fa fa-language"></i> {{ 'NEWS.LANGUAGE' | translate }}
-                            </label>
-                            <select id="news-lang-sources"
-                                    class="form-control"
-                                    [(ngModel)]="language"
-                                    (ngModelChange)="onFilterChange()">
-                                <option *ngFor="let l of languages" [value]="l.code">
-                                    {{ l.code ? (l.name + ' (' + (l.code | uppercase) + ')') : l.name }}
-                                </option>
-                            </select>
-                        </div>
-                    </div>
-                </ng-container>
-
-                <!-- /everything specific: advanced filters (dates, sort) -->
-                <div class="filter-row filter-row-grid" *ngIf="userTab === 'search'">
-                    <div class="filter-item filter-item-date">
-                        <label for="news-from"><i class="fa fa-calendar-o"></i> {{ 'NEWS.DATE_FROM' | translate }}</label>
-                        <input id="news-from"
-                               type="datetime-local"
-                               class="form-control"
-                               [(ngModel)]="dateFrom"
-                               (ngModelChange)="onFilterChange()">
-                    </div>
-                    <div class="filter-item filter-item-date">
-                        <label for="news-to"><i class="fa fa-calendar"></i> {{ 'NEWS.DATE_TO' | translate }}</label>
-                        <input id="news-to"
-                               type="datetime-local"
-                               class="form-control"
-                               [(ngModel)]="dateTo"
-                               (ngModelChange)="onFilterChange()">
-                    </div>
-                    <div class="filter-item">
-                        <label><i class="fa fa-sort"></i> {{ 'NEWS.SORT_BY' | translate }}</label>
+                    <div class="filter-row filter-row-search-extra">
+                        <input id="news-from" type="datetime-local" class="form-control filter-item-date" [(ngModel)]="dateFrom" (ngModelChange)="onFilterChange()" [attr.aria-label]="'NEWS.DATE_FROM' | translate" [title]="'NEWS.DATE_FROM' | translate">
+                        <input id="news-to" type="datetime-local" class="form-control filter-item-date" [(ngModel)]="dateTo" (ngModelChange)="onFilterChange()" [attr.aria-label]="'NEWS.DATE_TO' | translate" [title]="'NEWS.DATE_TO' | translate">
                         <div class="sort-chips">
-                            <button type="button" class="chip"
-                                    [class.chip-active]="sortBy === 'publishedAt'"
-                                    (click)="sortBy = 'publishedAt'; onFilterChange()">
-                                <i class="fa fa-clock-o"></i> {{ 'NEWS.SORT_PUBLISHED_AT' | translate }}
-                            </button>
-                            <button type="button" class="chip"
-                                    [class.chip-active]="sortBy === 'relevancy'"
-                                    (click)="sortBy = 'relevancy'; onFilterChange()">
-                                <i class="fa fa-bullseye"></i> {{ 'NEWS.SORT_RELEVANCY' | translate }}
-                            </button>
-                            <button type="button" class="chip"
-                                    [class.chip-active]="sortBy === 'popularity'"
-                                    (click)="sortBy = 'popularity'; onFilterChange()">
-                                <i class="fa fa-fire"></i> {{ 'NEWS.SORT_POPULARITY' | translate }}
-                            </button>
+                            <button type="button" class="chip" [class.chip-active]="sortBy === 'publishedAt'" (click)="sortBy = 'publishedAt'; onFilterChange()">{{ 'NEWS.SORT_PUBLISHED_AT' | translate }}</button>
+                            <button type="button" class="chip" [class.chip-active]="sortBy === 'relevancy'" (click)="sortBy = 'relevancy'; onFilterChange()">{{ 'NEWS.SORT_RELEVANCY' | translate }}</button>
+                            <button type="button" class="chip" [class.chip-active]="sortBy === 'popularity'" (click)="sortBy = 'popularity'; onFilterChange()">{{ 'NEWS.SORT_POPULARITY' | translate }}</button>
                         </div>
                     </div>
-                </div>
+                </ng-container>
+
+                <ng-container *ngIf="userTab === 'sources'">
+                    <div class="filter-row filter-row-search">
+                        <select id="news-country-sources" class="form-control country-select" [(ngModel)]="country" (ngModelChange)="onCountryChange()" [attr.aria-label]="'NEWS.COUNTRY' | translate">
+                            <option *ngFor="let c of allCountries" [value]="c.code">{{ formatCountryOption(c) }}</option>
+                        </select>
+                        <select id="news-sources-cat" class="form-control" [(ngModel)]="category" (ngModelChange)="onFilterChange()" [attr.aria-label]="'NEWS.CATEGORY' | translate">
+                            <option *ngFor="let cat of categories" [value]="cat.code">{{ cat.labelKey | translate }}</option>
+                        </select>
+                        <select id="news-lang-sources" class="form-control" [(ngModel)]="language" (ngModelChange)="onFilterChange()" [attr.aria-label]="'NEWS.LANGUAGE' | translate">
+                            <option *ngFor="let l of languages" [value]="l.code">{{ l.code ? (l.name + ' (' + (l.code | uppercase) + ')') : l.name }}</option>
+                        </select>
+                    </div>
+                </ng-container>
             </div>
-            </ng-container>
+            </div>
+            </section>
 
             <!-- Loading state -->
             <div class="news-loading" *ngIf="isLoading">

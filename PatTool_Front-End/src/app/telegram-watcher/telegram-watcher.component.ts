@@ -1,9 +1,10 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { Subscription } from 'rxjs';
+import { of, Subscription } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
 import {
   ApiService,
@@ -13,15 +14,66 @@ import {
   TelegramMessage,
   TelegramStatus
 } from '../services/api.service';
+import { isMediaSkin, MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin } from '../services/media-skin';
+
+const TG_ILLUSION_SKINS: readonly MediaSkinId[] = [
+  'kanizsa', 'cafewall', 'penrose', 'scintille', 'barber',
+  'ebbinghaus', 'zollner', 'necker', 'ouchi', 'ehrenstein'
+];
+
+const TG_SCENE_SKINS: readonly MediaSkinId[] = [
+  'atelier', 'glacier', 'encre', 'chaux', 'abysse'
+];
 
 @Component({
   selector: 'app-telegram-watcher',
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule],
   templateUrl: './telegram-watcher.component.html',
-  styleUrls: ['./telegram-watcher.component.css']
+  styleUrls: ['./telegram-watcher.component.css', '../radio-watcher/radio-skins.css'],
+  host: {
+    '[class.radio-skin--classic]': 'radioSkin === "classic"',
+    '[class.radio-skin--artdeco]': 'radioSkin === "artdeco"',
+    '[class.radio-skin--synthwave]': 'radioSkin === "synthwave"',
+    '[class.radio-skin--spaceage]': 'radioSkin === "spaceage"',
+    '[class.radio-skin--military]': 'radioSkin === "military"',
+    '[class.radio-skin--steampunk]': 'radioSkin === "steampunk"',
+    '[class.radio-skin--aurora]': 'radioSkin === "aurora"',
+    '[class.radio-skin--noir]': 'radioSkin === "noir"',
+    '[class.radio-skin--bamboo]': 'radioSkin === "bamboo"',
+    '[class.radio-skin--porcelain]': 'radioSkin === "porcelain"',
+    '[class.radio-skin--carbon]': 'radioSkin === "carbon"',
+    '[class.radio-skin--candy]': 'radioSkin === "candy"',
+    '[class.radio-skin--espace]': 'radioSkin === "espace"',
+    '[class.radio-skin--jazz]': 'radioSkin === "jazz"',
+    '[class.radio-skin--sakura]': 'radioSkin === "sakura"',
+    '[class.radio-skin--dune]': 'radioSkin === "dune"',
+    '[class.radio-skin--lagoon]': 'radioSkin === "lagoon"',
+    '[class.radio-skin--ember]': 'radioSkin === "ember"',
+    '[class.radio-skin--atelier]': 'radioSkin === "atelier"',
+    '[class.radio-skin--glacier]': 'radioSkin === "glacier"',
+    '[class.radio-skin--encre]': 'radioSkin === "encre"',
+    '[class.radio-skin--chaux]': 'radioSkin === "chaux"',
+    '[class.radio-skin--abysse]': 'radioSkin === "abysse"',
+    '[class.radio-skin--kanizsa]': 'radioSkin === "kanizsa"',
+    '[class.radio-skin--cafewall]': 'radioSkin === "cafewall"',
+    '[class.radio-skin--penrose]': 'radioSkin === "penrose"',
+    '[class.radio-skin--scintille]': 'radioSkin === "scintille"',
+    '[class.radio-skin--barber]': 'radioSkin === "barber"',
+    '[class.radio-skin--ebbinghaus]': 'radioSkin === "ebbinghaus"',
+    '[class.radio-skin--zollner]': 'radioSkin === "zollner"',
+    '[class.radio-skin--necker]': 'radioSkin === "necker"',
+    '[class.radio-skin--ouchi]': 'radioSkin === "ouchi"',
+    '[class.radio-skin--ehrenstein]': 'radioSkin === "ehrenstein"'
+  }
 })
 export class TelegramWatcherComponent implements OnInit, OnDestroy {
+  radioSkin: MediaSkinId = readMediaSkin() ?? 'classic';
+  skinMenuOpen = false;
+  readonly illusionSkins = TG_ILLUSION_SKINS;
+  readonly sceneSkins = TG_SCENE_SKINS;
+  private skinChosen = false;
+  private skinLoadSub?: Subscription;
   status: TelegramStatus | null = null;
   chats: TelegramChat[] = [];
   selectedChatId: string | null = null;
@@ -59,6 +111,8 @@ export class TelegramWatcherComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.restoreSkin();
+    window.addEventListener('patradiolook', this.onSharedSkin);
     this.loadStatus(true);
     this.visibilityHandler = () => {
       if (document.visibilityState === 'visible' && this.status?.connected) {
@@ -69,6 +123,8 @@ export class TelegramWatcherComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    window.removeEventListener('patradiolook', this.onSharedSkin);
+    this.skinLoadSub?.unsubscribe();
     this.stopPolling();
     this.subs.forEach((s) => s.unsubscribe());
     if (this.visibilityHandler) {
@@ -78,6 +134,85 @@ export class TelegramWatcherComponent implements OnInit, OnDestroy {
     if (this.inviteCopiedTimer) {
       clearTimeout(this.inviteCopiedTimer);
     }
+  }
+
+  @HostListener('document:keydown.escape')
+  onSkinEscape(): void {
+    if (this.skinMenuOpen) {
+      this.skinMenuOpen = false;
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  onSkinDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (this.skinMenuOpen && !target?.closest('.radio-skin-picker')) {
+      this.skinMenuOpen = false;
+    }
+  }
+
+  get sortedSkins(): MediaSkinId[] {
+    const pinned = new Set<string>([...TG_ILLUSION_SKINS, ...TG_SCENE_SKINS]);
+    const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
+    return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+      this.translate.instant(this.skinNameKey(a)).localeCompare(
+        this.translate.instant(this.skinNameKey(b)),
+        lang,
+        { sensitivity: 'base' }
+      )
+    );
+  }
+
+  trackSkin(_index: number, skin: MediaSkinId): string {
+    return skin;
+  }
+
+  skinNameKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase();
+  }
+
+  skinDescKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase() + '_DESC';
+  }
+
+  toggleSkinMenu(event: Event): void {
+    event.stopPropagation();
+    this.skinMenuOpen = !this.skinMenuOpen;
+  }
+
+  setSkin(skin: MediaSkinId): void {
+    this.radioSkin = skin;
+    this.skinMenuOpen = false;
+    this.skinChosen = true;
+    writeMediaSkin(skin);
+    this.skinLoadSub?.unsubscribe();
+    this.skinLoadSub = this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+  }
+
+  private readonly onSharedSkin = (): void => {
+    const next = readMediaSkin();
+    if (!next || next === this.radioSkin) {
+      return;
+    }
+    this.radioSkin = next;
+    this.skinChosen = true;
+  };
+
+  private restoreSkin(): void {
+    const local = readMediaSkin();
+    this.radioSkin = local ?? 'classic';
+    this.skinLoadSub = this.api.getRadioSkin().pipe(catchError(() => of(null))).subscribe((remote) => {
+      if (this.skinChosen) {
+        return;
+      }
+      if (isMediaSkin(remote)) {
+        this.radioSkin = remote;
+        writeMediaSkin(remote);
+      } else if (local) {
+        writeMediaSkin(local);
+        this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
+      }
+    });
   }
 
   get selectedChat(): TelegramChat | null {

@@ -34,6 +34,16 @@ import {
   WebcamFilterPreference,
   WebcamGlobalFilterModalComponent
 } from './webcam-global-filter-modal.component';
+import { isMediaSkin, MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin } from '../services/media-skin';
+
+const WC_ILLUSION_SKINS: readonly MediaSkinId[] = [
+  'kanizsa', 'cafewall', 'penrose', 'scintille', 'barber',
+  'ebbinghaus', 'zollner', 'necker', 'ouchi', 'ehrenstein'
+];
+
+const WC_SCENE_SKINS: readonly MediaSkinId[] = [
+  'atelier', 'glacier', 'encre', 'chaux', 'abysse'
+];
 
 type PlayerMode = 'day' | 'live' | 'month' | 'image';
 type WebcamCatalogTab = 'windy' | 'traffic' | 'europe';
@@ -50,9 +60,50 @@ type WebcamProviderTab = WebcamCatalogTab | 'favorites';
     WebcamGlobalFilterModalComponent
   ],
   templateUrl: './webcam-watcher.component.html',
-  styleUrls: ['./webcam-watcher.component.css']
+  styleUrls: ['./webcam-watcher.component.css', '../radio-watcher/radio-skins.css'],
+  host: {
+    '[class.radio-skin--classic]': 'radioSkin === "classic"',
+    '[class.radio-skin--artdeco]': 'radioSkin === "artdeco"',
+    '[class.radio-skin--synthwave]': 'radioSkin === "synthwave"',
+    '[class.radio-skin--spaceage]': 'radioSkin === "spaceage"',
+    '[class.radio-skin--military]': 'radioSkin === "military"',
+    '[class.radio-skin--steampunk]': 'radioSkin === "steampunk"',
+    '[class.radio-skin--aurora]': 'radioSkin === "aurora"',
+    '[class.radio-skin--noir]': 'radioSkin === "noir"',
+    '[class.radio-skin--bamboo]': 'radioSkin === "bamboo"',
+    '[class.radio-skin--porcelain]': 'radioSkin === "porcelain"',
+    '[class.radio-skin--carbon]': 'radioSkin === "carbon"',
+    '[class.radio-skin--candy]': 'radioSkin === "candy"',
+    '[class.radio-skin--espace]': 'radioSkin === "espace"',
+    '[class.radio-skin--jazz]': 'radioSkin === "jazz"',
+    '[class.radio-skin--sakura]': 'radioSkin === "sakura"',
+    '[class.radio-skin--dune]': 'radioSkin === "dune"',
+    '[class.radio-skin--lagoon]': 'radioSkin === "lagoon"',
+    '[class.radio-skin--ember]': 'radioSkin === "ember"',
+    '[class.radio-skin--atelier]': 'radioSkin === "atelier"',
+    '[class.radio-skin--glacier]': 'radioSkin === "glacier"',
+    '[class.radio-skin--encre]': 'radioSkin === "encre"',
+    '[class.radio-skin--chaux]': 'radioSkin === "chaux"',
+    '[class.radio-skin--abysse]': 'radioSkin === "abysse"',
+    '[class.radio-skin--kanizsa]': 'radioSkin === "kanizsa"',
+    '[class.radio-skin--cafewall]': 'radioSkin === "cafewall"',
+    '[class.radio-skin--penrose]': 'radioSkin === "penrose"',
+    '[class.radio-skin--scintille]': 'radioSkin === "scintille"',
+    '[class.radio-skin--barber]': 'radioSkin === "barber"',
+    '[class.radio-skin--ebbinghaus]': 'radioSkin === "ebbinghaus"',
+    '[class.radio-skin--zollner]': 'radioSkin === "zollner"',
+    '[class.radio-skin--necker]': 'radioSkin === "necker"',
+    '[class.radio-skin--ouchi]': 'radioSkin === "ouchi"',
+    '[class.radio-skin--ehrenstein]': 'radioSkin === "ehrenstein"'
+  }
 })
 export class WebcamWatcherComponent implements OnInit, OnDestroy {
+  radioSkin: MediaSkinId = readMediaSkin() ?? 'classic';
+  skinMenuOpen = false;
+  readonly illusionSkins = WC_ILLUSION_SKINS;
+  readonly sceneSkins = WC_SCENE_SKINS;
+  private skinChosen = false;
+  private skinLoadSub?: Subscription;
   @ViewChild(TraceViewerModalComponent) private traceViewerModal?: TraceViewerModalComponent;
   @ViewChild('wcStage') private stageRef?: ElementRef<HTMLElement>;
   @ViewChild('wcHlsVideo')
@@ -212,6 +263,8 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.restoreSkin();
+    window.addEventListener('patradiolook', this.onSharedSkin);
     this.loadMissingWebcamIds();
     // Sidebar text only refilters the already-loaded list (no server round-trip).
     this.searchSub = this.search$.pipe(debounceTime(200), distinctUntilChanged()).subscribe(() => {
@@ -234,6 +287,8 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    window.removeEventListener('patradiolook', this.onSharedSkin);
+    this.skinLoadSub?.unsubscribe();
     this.teardownLandscapeFullscreenWatchers();
     this.exitLandscapeFullscreen(false);
     this.clearHeaderHideTimer();
@@ -275,10 +330,86 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape', ['$event'])
   onEscapeKey(ev: Event): void {
+    if (this.skinMenuOpen) {
+      this.skinMenuOpen = false;
+      return;
+    }
     if (this.infoModalOpen) {
       ev.preventDefault();
       this.closeInfoModal();
     }
+  }
+
+  @HostListener('document:click', ['$event'])
+  onSkinDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (this.skinMenuOpen && !target?.closest('.radio-skin-picker')) {
+      this.skinMenuOpen = false;
+    }
+  }
+
+  get sortedSkins(): MediaSkinId[] {
+    const pinned = new Set<string>([...WC_ILLUSION_SKINS, ...WC_SCENE_SKINS]);
+    const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
+    return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+      this.translate.instant(this.skinNameKey(a)).localeCompare(
+        this.translate.instant(this.skinNameKey(b)),
+        lang,
+        { sensitivity: 'base' }
+      )
+    );
+  }
+
+  trackSkin(_index: number, skin: MediaSkinId): string {
+    return skin;
+  }
+
+  skinNameKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase();
+  }
+
+  skinDescKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase() + '_DESC';
+  }
+
+  toggleSkinMenu(event: Event): void {
+    event.stopPropagation();
+    this.skinMenuOpen = !this.skinMenuOpen;
+  }
+
+  setSkin(skin: MediaSkinId): void {
+    this.radioSkin = skin;
+    this.skinMenuOpen = false;
+    this.skinChosen = true;
+    writeMediaSkin(skin);
+    this.skinLoadSub?.unsubscribe();
+    this.skinLoadSub = this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+  }
+
+  private readonly onSharedSkin = (): void => {
+    const next = readMediaSkin();
+    if (!next || next === this.radioSkin) {
+      return;
+    }
+    this.radioSkin = next;
+    this.skinChosen = true;
+  };
+
+  private restoreSkin(): void {
+    const local = readMediaSkin();
+    this.radioSkin = local ?? 'classic';
+    this.skinLoadSub = this.api.getRadioSkin().pipe(catchError(() => of(null))).subscribe((remote) => {
+      if (this.skinChosen) {
+        return;
+      }
+      if (isMediaSkin(remote)) {
+        this.radioSkin = remote;
+        writeMediaSkin(remote);
+      } else if (local) {
+        writeMediaSkin(local);
+        this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
+      }
+    });
   }
 
   @HostListener('window:orientationchange')

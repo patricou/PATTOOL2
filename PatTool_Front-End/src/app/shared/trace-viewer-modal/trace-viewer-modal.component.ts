@@ -2046,14 +2046,40 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.closeModalInstance();
 	}
 
-	/** Open Google Earth in a new tab at the same look-at point, heading, tilt and eye distance. */
+	/** Open Google Earth at the same look-at point, heading, tilt and eye distance. */
 	public openGoogleEarth(): void {
 		const camera = this.googleEarthCamera();
 		if (!camera) {
 			return;
 		}
 		const url = this.googleEarthUrl(camera);
+		if (this.isFullscreen || this.document.fullscreenElement) {
+			this.openGoogleEarthScreenWindow(url);
+			return;
+		}
 		window.open(url, '_blank', 'noopener,noreferrer');
+	}
+
+	/**
+	 * Google Earth leaves fullscreen as soon as its page loads, so this opens a window
+	 * the size of the screen. A blocked popup falls back to a normal tab.
+	 */
+	private openGoogleEarthScreenWindow(url: string): void {
+		const width = window.screen.availWidth || window.screen.width;
+		const height = window.screen.availHeight || window.screen.height;
+		const features = `popup=yes,fullscreen=yes,width=${width},height=${height},left=0,top=0,resizable=yes,scrollbars=yes`;
+		const popup = window.open(url, 'patGoogleEarth', features);
+		if (!popup) {
+			window.open(url, '_blank');
+			return;
+		}
+		try {
+			popup.moveTo(0, 0);
+			popup.resizeTo(width, height);
+			popup.focus();
+		} catch {
+			/* the browser may refuse to move the window */
+		}
 	}
 
 	private googleEarthCamera(): {

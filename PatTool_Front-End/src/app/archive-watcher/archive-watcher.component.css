@@ -1401,3 +1401,213 @@
     height: min(42vh, 360px);
   }
 }
+
+:host .ia-skin-picker {
+  position: absolute;
+  right: 1.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  margin-right: 0.75rem;
+}
+
+:host .pat-title h2.ia-page-title {
+  padding-left: 8.5rem;
+  padding-right: 8.5rem;
+}
+
+:host .radio-skin-open-btn {
+  background: var(--title-btn-bg, #fff);
+  color: var(--title-btn-fg, #0f766e);
+  border-color: var(--title-btn-border, rgba(0, 0, 0, 0.12));
+  box-shadow: var(--title-btn-shadow, none);
+}
+
+:host .radio-skin-open-btn:hover,
+:host .radio-skin-open-btn.is-open {
+  background: var(--title-btn-hover-bg, #f0fdfa);
+  border-color: var(--title-btn-border, #5eead4);
+  color: var(--title-btn-fg, #0f766e);
+}
+
+:host[class*="radio-skin--"] .ia-lead {
+  color: var(--menu-fg);
+  background: var(--menu-bg);
+  border: var(--menu-border-width, 1px) solid var(--menu-border);
+  border-radius: var(--menu-radius, 8px);
+  padding: 0.35rem 0.65rem;
+}
+
+:host[class*="radio-skin--"] .ia-sidebar,
+:host[class*="radio-skin--"] .ia-main,
+:host[class*="radio-skin--"] .ia-stats-modal,
+:host[class*="radio-skin--"] .ia-item-info-modal,
+:host[class*="radio-skin--"] .ia-loading-overlay-inner,
+:host[class*="radio-skin--"] .ia-cache-toast {
+  background: var(--menu-bg);
+  color: var(--menu-fg);
+  border-color: var(--menu-border);
+  border-width: var(--menu-border-width, 1px);
+  border-radius: var(--menu-radius, 12px);
+  box-shadow: var(--menu-shadow);
+}
+
+:host[class*="radio-skin--"] .ia-main--fullscreen {
+  background: #0f1418;
+  color: #eef2f4;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:host[class*="radio-skin--"] .ia-mode-tab,
+:host[class*="radio-skin--"] .ia-mediatype-tab,
+:host[class*="radio-skin--"] .ia-cache-btn,
+:host[class*="radio-skin--"] .ia-clear-btn {
+  background: var(--menu-input-bg);
+  color: var(--menu-fg);
+  border-color: var(--menu-input-border);
+}
+
+:host[class*="radio-skin--"] .ia-mode-tab:hover,
+:host[class*="radio-skin--"] .ia-mediatype-tab:hover,
+:host[class*="radio-skin--"] .ia-cache-btn:hover:not(:disabled) {
+  background: var(--menu-hover);
+  color: var(--menu-fg);
+}
+
+:host[class*="radio-skin--"] .ia-mode-tab.active,
+:host[class*="radio-skin--"] .ia-mediatype-tab.active,
+:host[class*="radio-skin--"] .ia-mode-tab--recent.active,
+:host[class*="radio-skin--"] .ia-mode-tab--playlist.active {
+  background: var(--menu-accent);
+  border-color: var(--menu-accent);
+  color: var(--menu-accent-fg);
+}
+
+:host[class*="radio-skin--"] .ia-mode-tab--recent,
+:host[class*="radio-skin--"] .ia-mode-tab--playlist {
+  background: var(--menu-meta-bg);
+  color: var(--menu-fg);
+  border-color: var(--menu-border);
+}
+
+:host[class*="radio-skin--"] .ia-page .form-control,
+:host[class*="radio-skin--"] .ia-page .form-select,
+:host[class*="radio-skin--"] .ia-filters .form-control,
+:host[class*="radio-skin--"] .ia-filters .form-select {
+  background: var(--menu-input-bg);
+  color: var(--menu-input-fg);
+  border-color: var(--menu-input-border);
+}
+
+:host[class*="radio-skin--"] .ia-page .form-label,
+:host[class*="radio-skin--"] .ia-list-sub,
+:host[class*="radio-skin--"] .ia-list-extra,
+:host[class*="radio-skin--"] .ia-empty,
+:host[class*="radio-skin--"] .ia-empty-main,
+:host[class*="radio-skin--"] .ia-detail-sub,
+:host[class*="radio-skin--"] .ia-detail-meta,
+:host[class*="radio-skin--"] .ia-detail-desc,
+:host[class*="radio-skin--"] .ia-file-meta,
+:host[class*="radio-skin--"] .ia-stats-total,
+:host[class*="radio-skin--"] .ia-stats-loading,
+:host[class*="radio-skin--"] .ia-stats-empty,
+:host[class*="radio-skin--"] .ia-item-info-subtitle,
+:host[class*="radio-skin--"] .ia-item-info-grid dt,
+:host[class*="radio-skin--"] .ia-item-info-desc,
+:host[class*="radio-skin--"] .ia-search-match-field {
+  color: var(--menu-muted);
+}
+
+:host[class*="radio-skin--"] .ia-list-item,
+:host[class*="radio-skin--"] .ia-file,
+:host[class*="radio-skin--"] .ia-wayback-snap,
+:host[class*="radio-skin--"] .ia-stats-row,
+:host[class*="radio-skin--"] .ia-item-info-files li,
+:host[class*="radio-skin--"] .ia-chip {
+  background: var(--menu-meta-bg);
+  color: var(--menu-fg);
+  border-color: var(--menu-border);
+}
+
+:host[class*="radio-skin--"] .ia-list-item:hover,
+:host[class*="radio-skin--"] .ia-wayback-snap:hover {
+  background: var(--menu-hover);
+}
+
+:host[class*="radio-skin--"] .ia-list-item.active,
+:host[class*="radio-skin--"] .ia-list-item--playing,
+:host[class*="radio-skin--"] .ia-file--playing {
+  background: var(--menu-active);
+  border-color: var(--menu-accent);
+  box-shadow: 0 0 0 1px var(--menu-accent);
+}
+
+:host[class*="radio-skin--"] .ia-thumb,
+:host[class*="radio-skin--"] .ia-detail-cover,
+:host[class*="radio-skin--"] .ia-item-info-cover {
+  background: var(--menu-input-bg);
+}
+
+:host[class*="radio-skin--"] .ia-thumb-placeholder {
+  color: var(--menu-muted);
+}
+
+:host[class*="radio-skin--"] .ia-badge {
+  background: var(--menu-hover);
+  color: var(--menu-fg);
+}
+
+:host[class*="radio-skin--"] .ia-detail-title,
+:host[class*="radio-skin--"] .ia-list-title,
+:host[class*="radio-skin--"] .ia-file-name,
+:host[class*="radio-skin--"] .ia-stats-header h3,
+:host[class*="radio-skin--"] .ia-item-info-title,
+:host[class*="radio-skin--"] .ia-loading-text,
+:host[class*="radio-skin--"] .ia-collections h4,
+:host[class*="radio-skin--"] .ia-files-header h4,
+:host[class*="radio-skin--"] .ia-wayback-panel h3,
+:host[class*="radio-skin--"] .ia-wayback-panel h4 {
+  color: var(--menu-fg);
+}
+
+:host[class*="radio-skin--"] .ia-detail-desc a,
+:host[class*="radio-skin--"] .ia-item-info-grid a,
+:host[class*="radio-skin--"] .ia-item-info-desc a {
+  color: var(--menu-accent);
+}
+
+:host[class*="radio-skin--"] .ia-search-btn,
+:host[class*="radio-skin--"] .ia-page .btn-dark {
+  background: var(--menu-accent);
+  border-color: var(--menu-accent);
+  color: var(--menu-accent-fg);
+}
+
+:host[class*="radio-skin--"] .ia-loading-spinner {
+  border-color: var(--menu-border);
+  border-top-color: var(--menu-accent);
+}
+
+:host[class*="radio-skin--"] .ia-stats-header,
+:host[class*="radio-skin--"] .ia-stats-footer {
+  border-color: var(--menu-border);
+}
+
+@media (max-width: 768px) {
+  :host .pat-title h2.ia-page-title {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  :host .ia-skin-picker {
+    position: static;
+    transform: none;
+    margin: 0.45rem 0.75rem 0 0;
+  }
+
+  :host .radio-skin-open-label {
+    display: none;
+  }
+}

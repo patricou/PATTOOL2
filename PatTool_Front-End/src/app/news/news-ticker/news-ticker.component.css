@@ -1,6 +1,5 @@
-/* News ticker: two-row scrolling banner.
- * - Other routes: mounted by AppComponent, fixed under the navbar.
- * - News page: mounted under .pat-title (see :host-context(app-news)).
+/* News ticker: two-row scrolling banner, mounted only on the News page
+ * under .pat-title (see :host-context(app-news)).
  *
  * Marquee pattern: each row contains a flex "track" whose width equals the
  * natural width of its items (flex items with flex:0 0 auto don't shrink).

@@ -1,10 +1,10 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, TemplateRef, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, TemplateRef, ViewChild, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NgbModule, NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule, TranslateService, LangChangeEvent } from '@ngx-translate/core';
-import { Subject, Subscription } from 'rxjs';
-import { debounceTime } from 'rxjs/operators';
+import { Subject, Subscription, of } from 'rxjs';
+import { catchError, debounceTime } from 'rxjs/operators';
 
 import { ApiService, NewsSourcePreference } from '../services/api.service';
 import { NewsTickerService } from '../services/news-ticker.service';
@@ -14,6 +14,16 @@ import { KeycloakService } from '../keycloak/keycloak.service';
 import { NavigationButtonsModule } from '../shared/navigation-buttons/navigation-buttons.module';
 import { SlideshowModalComponent, SlideshowImageSource } from '../shared/slideshow-modal/slideshow-modal.component';
 import { environment } from '../../environments/environment';
+import { isMediaSkin, MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin } from '../services/media-skin';
+
+const NEWS_ILLUSION_SKINS: readonly MediaSkinId[] = [
+  'kanizsa', 'cafewall', 'penrose', 'scintille', 'barber',
+  'ebbinghaus', 'zollner', 'necker', 'ouchi', 'ehrenstein'
+];
+
+const NEWS_SCENE_SKINS: readonly MediaSkinId[] = [
+  'atelier', 'glacier', 'encre', 'chaux', 'abysse'
+];
 
 interface NewsSource {
   id: string | null;
@@ -74,11 +84,53 @@ type NewsProviderId = 'newsdata' | 'newsapi' | 'rss';
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule, NgbModule, NavigationButtonsModule, NewsTickerComponent, SlideshowModalComponent],
   templateUrl: './news.component.html',
-  styleUrls: ['./news.component.css']
+  styleUrls: ['./news.component.css', '../radio-watcher/radio-skins.css'],
+  host: {
+    '[class.radio-skin--classic]': 'radioSkin === "classic"',
+    '[class.radio-skin--artdeco]': 'radioSkin === "artdeco"',
+    '[class.radio-skin--synthwave]': 'radioSkin === "synthwave"',
+    '[class.radio-skin--spaceage]': 'radioSkin === "spaceage"',
+    '[class.radio-skin--military]': 'radioSkin === "military"',
+    '[class.radio-skin--steampunk]': 'radioSkin === "steampunk"',
+    '[class.radio-skin--aurora]': 'radioSkin === "aurora"',
+    '[class.radio-skin--noir]': 'radioSkin === "noir"',
+    '[class.radio-skin--bamboo]': 'radioSkin === "bamboo"',
+    '[class.radio-skin--porcelain]': 'radioSkin === "porcelain"',
+    '[class.radio-skin--carbon]': 'radioSkin === "carbon"',
+    '[class.radio-skin--candy]': 'radioSkin === "candy"',
+    '[class.radio-skin--espace]': 'radioSkin === "espace"',
+    '[class.radio-skin--jazz]': 'radioSkin === "jazz"',
+    '[class.radio-skin--sakura]': 'radioSkin === "sakura"',
+    '[class.radio-skin--dune]': 'radioSkin === "dune"',
+    '[class.radio-skin--lagoon]': 'radioSkin === "lagoon"',
+    '[class.radio-skin--ember]': 'radioSkin === "ember"',
+    '[class.radio-skin--atelier]': 'radioSkin === "atelier"',
+    '[class.radio-skin--glacier]': 'radioSkin === "glacier"',
+    '[class.radio-skin--encre]': 'radioSkin === "encre"',
+    '[class.radio-skin--chaux]': 'radioSkin === "chaux"',
+    '[class.radio-skin--abysse]': 'radioSkin === "abysse"',
+    '[class.radio-skin--kanizsa]': 'radioSkin === "kanizsa"',
+    '[class.radio-skin--cafewall]': 'radioSkin === "cafewall"',
+    '[class.radio-skin--penrose]': 'radioSkin === "penrose"',
+    '[class.radio-skin--scintille]': 'radioSkin === "scintille"',
+    '[class.radio-skin--barber]': 'radioSkin === "barber"',
+    '[class.radio-skin--ebbinghaus]': 'radioSkin === "ebbinghaus"',
+    '[class.radio-skin--zollner]': 'radioSkin === "zollner"',
+    '[class.radio-skin--necker]': 'radioSkin === "necker"',
+    '[class.radio-skin--ouchi]': 'radioSkin === "ouchi"',
+    '[class.radio-skin--ehrenstein]': 'radioSkin === "ehrenstein"'
+  }
 })
 export class NewsComponent implements OnInit, OnDestroy {
 
   Math = Math;
+
+  radioSkin: MediaSkinId = 'classic';
+  skinMenuOpen = false;
+  readonly illusionSkins = NEWS_ILLUSION_SKINS;
+  readonly sceneSkins = NEWS_SCENE_SKINS;
+  private skinChosen = false;
+  private skinLoadSub?: Subscription;
 
   // ---------------- UI state ----------------
   /**
@@ -580,6 +632,9 @@ export class NewsComponent implements OnInit, OnDestroy {
   // ---------------- Lifecycle ----------------
 
   ngOnInit(): void {
+    this.newsTicker.setHostActive(true);
+    this.restoreSkin();
+    window.addEventListener('patradiolook', this.onSharedSkin);
     this.restoreFilters();
     this.restoreRssCatalog();
     this.rebuildRssCatalog();
@@ -620,6 +675,9 @@ export class NewsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.newsTicker.setHostActive(false);
+    window.removeEventListener('patradiolook', this.onSharedSkin);
+    this.skinLoadSub?.unsubscribe();
     this.langChangeSub?.unsubscribe();
     this.searchSub?.unsubscribe();
     this.tickerSub?.unsubscribe();
@@ -630,9 +688,83 @@ export class NewsComponent implements OnInit, OnDestroy {
     }
   }
 
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (this.skinMenuOpen && !target?.closest('.radio-skin-picker')) {
+      this.skinMenuOpen = false;
+    }
+  }
+
+  get sortedSkins(): MediaSkinId[] {
+    const pinned = new Set<string>([...NEWS_ILLUSION_SKINS, ...NEWS_SCENE_SKINS]);
+    const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
+    return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+      this.translate.instant(this.skinNameKey(a)).localeCompare(
+        this.translate.instant(this.skinNameKey(b)),
+        lang,
+        { sensitivity: 'base' }
+      )
+    );
+  }
+
+  trackSkin(_index: number, skin: MediaSkinId): string {
+    return skin;
+  }
+
+  skinNameKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase();
+  }
+
+  skinDescKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase() + '_DESC';
+  }
+
+  toggleSkinMenu(event: Event): void {
+    event.stopPropagation();
+    this.skinMenuOpen = !this.skinMenuOpen;
+  }
+
+  setSkin(skin: MediaSkinId): void {
+    this.radioSkin = skin;
+    this.skinMenuOpen = false;
+    this.skinChosen = true;
+    writeMediaSkin(skin);
+    this.skinLoadSub?.unsubscribe();
+    this.skinLoadSub = this.apiService.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+  }
+
+  private readonly onSharedSkin = (): void => {
+    const next = readMediaSkin();
+    if (!next || next === this.radioSkin) {
+      return;
+    }
+    this.radioSkin = next;
+    this.skinChosen = true;
+    this.cdr.markForCheck();
+  };
+
+  private restoreSkin(): void {
+    const local = readMediaSkin();
+    this.radioSkin = local ?? 'classic';
+    this.skinLoadSub = this.apiService.getRadioSkin().pipe(catchError(() => of(null))).subscribe((remote) => {
+      if (this.skinChosen) {
+        return;
+      }
+      if (isMediaSkin(remote)) {
+        this.radioSkin = remote;
+        writeMediaSkin(remote);
+      } else if (local) {
+        writeMediaSkin(local);
+        this.apiService.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
+      }
+      this.cdr.markForCheck();
+    });
+  }
+
   // ---------------- Ticker toggle ----------------
 
-  /** Flip the news-ticker banner on/off (under the title here, under the navbar elsewhere). */
+  /** Flip the news-ticker banner on/off. It is shown only on this page. */
   onToggleTicker(enabled: boolean): void {
     this.newsTicker.setEnabled(enabled);
   }

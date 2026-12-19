@@ -940,6 +940,13 @@
                     [attr.aria-label]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_BTN' | translate">
               <i class="fa fa-arrows-v" aria-hidden="true"></i>
             </button>
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary tv-tip"
+                    (click)="openGoogleEarth()"
+                    [attr.data-tv-tip]="'EVENTELEM.GOOGLE_EARTH_TITLE' | translate"
+                    [attr.aria-label]="'EVENTELEM.GOOGLE_EARTH_TITLE' | translate">
+              <i class="fa fa-globe" aria-hidden="true"></i>
+            </button>
             <label class="trace-basemap-blend trace-basemap-blend--dock"
                    *ngIf="showBasemapBlend && !isMobileViewport">
               <span aria-hidden="true">1</span>

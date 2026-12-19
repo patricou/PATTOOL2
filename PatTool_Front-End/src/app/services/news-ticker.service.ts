@@ -30,9 +30,8 @@ interface UserPrefs {
 }
 
 /**
- * Global state for the "News ticker" feature. Toggled from the News page.
- * Rendered under the page title on Actualités, and as a fixed banner under
- * the navbar on every other route.
+ * State for the "News ticker" feature. Toggled from the News page
+ * and rendered only under the Actualités title.
  *
  * Persistence: the switch is stored per username in Mongo ({@code news.ticker.<username>})
  * and mirrored in localStorage for instant restore. Default remains OFF so a first
@@ -123,6 +122,8 @@ export class NewsTickerService implements OnDestroy {
    */
   private userHasOverridden = false;
   private remoteHasPref = false;
+  /** True while the News page is mounted; fetches stay off on other routes. */
+  private hostActive = false;
   private loadGen = 0;
   private saveSub?: Subscription;
 
@@ -144,7 +145,7 @@ export class NewsTickerService implements OnDestroy {
     this.filtersSub = this.filtersChanged$.pipe(debounceTime(500)).subscribe(() => {
       // Only refetch when the ticker is actually visible — no point
       // burning quota to update a bar the user isn't looking at.
-      if (this._enabled$.value) {
+      if (this._enabled$.value && this.hostActive) {
         this.fetchLatest(true);
       }
     });
@@ -195,6 +196,12 @@ export class NewsTickerService implements OnDestroy {
     this.setEnabled(!this._enabled$.value);
   }
 
+  /** News page calls this on enter/leave so the banner never runs elsewhere. */
+  setHostActive(active: boolean): void {
+    this.hostActive = active;
+    this.syncRefresh();
+  }
+
   /** Force-refresh the ticker contents (only when enabled). */
   refresh(): void {
     if (!this._enabled$.value) return;
@@ -213,6 +220,14 @@ export class NewsTickerService implements OnDestroy {
   }
 
   // ---------- Internal ----------
+
+  private syncRefresh(): void {
+    if (this._enabled$.value && this.hostActive) {
+      this.startAutoRefresh();
+      return;
+    }
+    this.stopAutoRefresh();
+  }
 
   private startAutoRefresh(): void {
     this.stopAutoRefresh();
@@ -409,13 +424,11 @@ export class NewsTickerService implements OnDestroy {
   private applyEnabled(enabled: boolean, persist: boolean): void {
     if (this._enabled$.value !== enabled) {
       this._enabled$.next(enabled);
-      if (enabled) {
-        this.startAutoRefresh();
-      } else {
-        this.stopAutoRefresh();
+      if (!enabled) {
         this._articles$.next([]);
       }
     }
+    this.syncRefresh();
     if (persist) {
       this.writeLocal(enabled);
       this.saveRemote(enabled);

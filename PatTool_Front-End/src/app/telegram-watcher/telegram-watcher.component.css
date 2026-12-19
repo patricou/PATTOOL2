@@ -1,12 +1,10 @@
 :host {
   --pat-title-bg: linear-gradient(135deg, #2aabee 0%, #229ed9 50%, #1a8bc7 100%);
   --pat-title-accent: #2aabee;
-  --pat-page-wash: 0;
-  --pat-page-bg: transparent;
   --pat-title-shadow: 0 4px 15px rgba(42, 171, 238, 0.35);
   --pat-title-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='44'%3E%3Cpath d='M8 22 L46 10 L28 36 L24 24 Z' fill='none' stroke='white' stroke-opacity='0.24' stroke-width='1.4'/%3E%3C/svg%3E");
   display: block;
-  min-height: calc(100vh - 80px);
+  min-height: 100dvh;
   color: #e8f4fc;
   background:
     radial-gradient(ellipse 80% 50% at 50% -10%, rgba(42, 171, 238, 0.35), transparent 58%),
@@ -398,5 +396,166 @@
 
   .tg-thread {
     min-height: 22rem;
+  }
+}
+
+:host .pat-title {
+  overflow: visible;
+}
+
+:host .tg-title h2 {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 100%;
+  justify-content: center;
+  padding-left: 8.5rem;
+  padding-right: 8.5rem;
+}
+
+:host .pat-title > .tg-skin-picker {
+  position: absolute;
+  right: 1.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  margin-right: 0.75rem;
+}
+
+:host .radio-skin-open-btn {
+  background: var(--title-btn-bg, #fff);
+  color: var(--title-btn-fg, #0f766e);
+  border-color: var(--title-btn-border, rgba(0, 0, 0, 0.12));
+  box-shadow: var(--title-btn-shadow, none);
+}
+
+:host .radio-skin-open-btn:hover,
+:host .radio-skin-open-btn.is-open {
+  background: var(--title-btn-hover-bg, #f0fdfa);
+  border-color: var(--title-btn-border, #5eead4);
+  color: var(--title-btn-fg, #0f766e);
+}
+
+:host {
+  color: var(--menu-fg);
+  background: transparent;
+}
+
+:host .tg-lead,
+:host .tg-handle,
+:host .tg-token-hint,
+:host .tg-connect p,
+:host .tg-embed p,
+:host .tg-invite p,
+:host .tg-chats-count,
+:host .tg-thread-type,
+:host .tg-empty-inbox,
+:host .tg-empty-chat,
+:host .tg-chat-preview,
+:host .tg-bubble-meta,
+:host .tg-caption {
+  color: var(--menu-muted);
+}
+
+:host .tg-lead {
+  background: var(--menu-bg);
+  color: var(--menu-fg);
+  border: var(--menu-border-width, 1px) solid var(--menu-border);
+  border-radius: var(--menu-radius, 8px);
+  padding: 0.35rem 0.65rem;
+}
+
+:host .tg-connect,
+:host .tg-embed,
+:host .tg-status,
+:host .tg-invite,
+:host .tg-chats,
+:host .tg-thread {
+  background: var(--menu-bg);
+  color: var(--menu-fg);
+  border-color: var(--menu-border);
+  border-width: var(--menu-border-width, 1px);
+  border-radius: var(--menu-radius, 12px);
+  box-shadow: var(--menu-shadow);
+}
+
+:host .tg-chats-head,
+:host .tg-thread-head,
+:host .tg-composer {
+  background: var(--menu-toolbar, var(--menu-meta-bg));
+  color: var(--menu-fg);
+  border-color: var(--menu-border);
+}
+
+:host .tg-messages {
+  background: var(--menu-meta-bg);
+}
+
+:host .tg-chat {
+  color: var(--menu-fg);
+  border-color: var(--menu-border);
+}
+
+:host .tg-chat:hover {
+  background: var(--menu-hover);
+}
+
+:host .tg-chat.active {
+  background: var(--menu-active);
+}
+
+:host .tg-bubble {
+  background: var(--menu-input-bg);
+  color: var(--menu-input-fg);
+  border-color: var(--menu-input-border);
+}
+
+:host .tg-bubble.outgoing {
+  background: var(--menu-active);
+  border-color: var(--menu-accent);
+}
+
+:host .tg-from,
+:host .tg-doc,
+:host .tg-botfather a,
+:host .tg-invite-link {
+  color: var(--menu-accent);
+}
+
+:host .tg-invite-link {
+  background: var(--menu-input-bg);
+}
+
+:host .tg-page .form-control,
+:host .tg-composer textarea {
+  background: var(--menu-input-bg);
+  color: var(--menu-input-fg);
+  border-color: var(--menu-input-border);
+}
+
+:host .tg-page .btn-primary,
+:host .tg-page .btn-success {
+  background: var(--menu-accent);
+  border-color: var(--menu-accent);
+  color: var(--menu-accent-fg);
+}
+
+:host .tg-embed-frame {
+  background: #fff;
+}
+
+@media (max-width: 768px) {
+  :host .tg-title h2 {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  :host .pat-title > .tg-skin-picker {
+    position: static;
+    transform: none;
+    margin: 0.45rem 0.75rem 0 0;
+  }
+
+  :host .radio-skin-open-label {
+    display: none;
   }
 }

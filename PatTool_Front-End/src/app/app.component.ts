@@ -15,8 +15,6 @@ import { environment } from '../environments/environment';
 import { FileService } from './services/file.service';
 import * as piexif from 'piexifjs';
 import { FriendsService } from './services/friends.service';
-import { NewsTickerComponent } from './news/news-ticker/news-ticker.component';
-import { NewsTickerService } from './services/news-ticker.service';
 import { CurrencyTickerComponent } from './currency-converter/currency-ticker/currency-ticker.component';
 import { CurrencyTickerService } from './services/currency-ticker.service';
 import { StockTickerComponent } from './stock-exchange/stock-ticker/stock-ticker.component';
@@ -177,7 +175,7 @@ function parseCssColor(value: string): [number, number, number] | null {
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.css'],
     standalone: true,
-    imports: [CommonModule, RouterModule, FormsModule, TranslateModule, NgbModule, NewsTickerComponent, CurrencyTickerComponent, StockTickerComponent, AssistantDrawerComponent, TvFloatingPlayerComponent, RadioFloatingPlayerComponent, ArchiveFloatingPlayerComponent, YoutubeFloatingPlayerComponent, DeezerFloatingPlayerComponent, TraceViewerModalComponent, GpsOfflinePackComponent]
+    imports: [CommonModule, RouterModule, FormsModule, TranslateModule, NgbModule, CurrencyTickerComponent, StockTickerComponent, AssistantDrawerComponent, TvFloatingPlayerComponent, RadioFloatingPlayerComponent, ArchiveFloatingPlayerComponent, YoutubeFloatingPlayerComponent, DeezerFloatingPlayerComponent, TraceViewerModalComponent, GpsOfflinePackComponent]
 })
 export class AppComponent implements OnInit, AfterViewInit {
 
@@ -278,10 +276,6 @@ export class AppComponent implements OnInit, AfterViewInit {
     public langSelectorTop: number = 50; // 50% de la hauteur de l'écran
     private dragMoveRafId: number | null = null; // Throttling for mousemove during drag
 
-    /** True while the global news ticker banner is visible (pushed by NewsTickerService). */
-    public newsTickerEnabled: boolean = false;
-    /** News page hosts the ticker under the title, so the global fixed banner is hidden. */
-    public isNewsRoute = false;
     private navbarOffsetRaf = 0;
     /** True while the global currency-rate ticker banner is visible (pushed by CurrencyTickerService). */
     public currencyTickerEnabled: boolean = false;
@@ -522,7 +516,6 @@ export class AppComponent implements OnInit, AfterViewInit {
         private router: Router,
         private cdr: ChangeDetectorRef,
         private appRef: ApplicationRef,
-        private _newsTicker: NewsTickerService,
         private _currencyTicker: CurrencyTickerService,
         private _stockTicker: StockTickerService,
         private _globeIssNow: GlobeIssNowService,
@@ -544,11 +537,6 @@ export class AppComponent implements OnInit, AfterViewInit {
         userInfoModal.open$.subscribe((skinned) => this.openUserInfoModal(skinned));
         calculatorModal.open$.subscribe(() => this.openCalculatorModal());
         calculatorModal.attach();
-        this._newsTicker.enabled$.subscribe((v) => {
-            this.newsTickerEnabled = v;
-            this.updateTickerBodyClasses();
-            this.cdr.markForCheck();
-        });
         this._currencyTicker.enabled$.subscribe((v) => {
             this.currencyTickerEnabled = v;
             this.updateTickerBodyClasses();
@@ -564,13 +552,11 @@ export class AppComponent implements OnInit, AfterViewInit {
             this.updateTvPopoutMode();
             this.updateStarrySkyPage();
             this.updatePageTitleWash();
-            this.updateNewsRoute(e.urlAfterRedirects || e.url);
             this.lastRoute.remember(e.urlAfterRedirects || e.url);
         });
         this.updateTvPopoutMode();
         this.updateStarrySkyPage();
         this.updatePageTitleWash();
-        this.updateNewsRoute();
     }
 
     ngAfterViewInit(): void {
@@ -665,14 +651,6 @@ export class AppComponent implements OnInit, AfterViewInit {
         this.cdr.markForCheck();
     }
 
-    /** Page Actualités : le bandeau ACTU est rendu sous le titre, pas sous la navbar. */
-    private updateNewsRoute(url?: string): void {
-        const u = url ?? this.router.url ?? '';
-        this.isNewsRoute = /(?:^|\/)api\/news(?:\/|$|\?|#)/.test(u);
-        this.updateTickerBodyClasses();
-        this.cdr.markForCheck();
-    }
-
     /** Fond canvas html/body = ciel nocturne (évite le blanc au overscroll). */
     private updateStarrySkyPage(): void {
         const url = this.router.url || '';
@@ -721,6 +699,7 @@ export class AppComponent implements OnInit, AfterViewInit {
             html.style.removeProperty('--pat-fab-bg');
             html.style.removeProperty('--pat-fab-fg');
             html.style.removeProperty('--pat-fab-border');
+            html.style.removeProperty('--pat-page-bg');
             html.classList.remove('pat-page-no-wash');
             this.paintMapButtonSkin(html, null, '');
             return;
@@ -730,7 +709,13 @@ export class AppComponent implements OnInit, AfterViewInit {
         const skip = wash === '0' || wash === '0%';
         html.classList.toggle('pat-page-no-wash', skip);
         const accent = cs.getPropertyValue('--pat-title-accent').trim();
+        const pageBg = cs.getPropertyValue('--pat-page-bg').trim();
         const titleBg = cs.getPropertyValue('--pat-title-bg').trim();
+        if (pageBg) {
+            html.style.setProperty('--pat-page-bg', pageBg);
+        } else {
+            html.style.removeProperty('--pat-page-bg');
+        }
         const radio = host.tagName === 'APP-RADIO-WATCHER';
         const fabBg = (radio ? cs.getPropertyValue('--title-btn-active-bg').trim() : '') || titleBg;
         const fabFg = radio ? cs.getPropertyValue('--title-btn-active-fg').trim() : '';
@@ -783,7 +768,7 @@ export class AppComponent implements OnInit, AfterViewInit {
     private updateTickerBodyClasses(): void {
         try {
             const body = document.body;
-            body.classList.toggle('pat-has-news-ticker', this.newsTickerEnabled && !this.isNewsRoute);
+            body.classList.remove('pat-has-news-ticker');
             body.classList.toggle('pat-has-currency-ticker', this.currencyTickerEnabled);
             body.classList.toggle('pat-has-stock-ticker', this.stockTickerEnabled);
         } catch {

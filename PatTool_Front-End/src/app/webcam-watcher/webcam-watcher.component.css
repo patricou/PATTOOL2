@@ -4,6 +4,7 @@
   --pat-title-shadow: 0 4px 15px rgba(15, 118, 110, 0.35);
   --pat-title-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ccircle cx='24' cy='24' r='14' fill='none' stroke='white' stroke-opacity='0.2'/%3E%3Ccircle cx='24' cy='24' r='6' fill='none' stroke='white' stroke-opacity='0.18'/%3E%3Ccircle cx='24' cy='24' r='2' fill='white' opacity='0.18'/%3E%3C/svg%3E");
   display: block;
+  min-height: 100dvh;
 }
 
 /* Mobile landscape: immersive webcam stage covering the viewport. */
@@ -19,6 +20,16 @@
   padding: 0;
   background: #000;
   overflow: hidden;
+}
+
+:host.wc-landscape-fs[class*="radio-skin--"] {
+  background: #000 !important;
+  background-image: none !important;
+}
+
+:host.wc-landscape-fs[class*="radio-skin--"]::before,
+:host.wc-landscape-fs[class*="radio-skin--"]::after {
+  display: none !important;
 }
 
 :host.wc-landscape-fs .pat-title,
@@ -1349,5 +1360,151 @@
   .wc-footer {
     margin-top: 0.65rem;
     padding-top: 0.5rem;
+  }
+}
+
+:host .pat-title h2.wc-page-title {
+  padding-left: 8.5rem;
+  padding-right: 8.5rem;
+}
+
+:host .pat-title > .wc-skin-picker {
+  position: absolute;
+  right: 1.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  margin-right: 0.75rem;
+}
+
+:host .radio-skin-open-btn {
+  background: var(--title-btn-bg, #fff);
+  color: var(--title-btn-fg, #0f766e);
+  border-color: var(--title-btn-border, rgba(0, 0, 0, 0.12));
+  box-shadow: var(--title-btn-shadow, none);
+}
+
+:host .radio-skin-open-btn:hover,
+:host .radio-skin-open-btn.is-open {
+  background: var(--title-btn-hover-bg, #f0fdfa);
+  border-color: var(--title-btn-border, #5eead4);
+  color: var(--title-btn-fg, #0f766e);
+}
+
+:host .wc-lead,
+:host .wc-list-sub,
+:host .wc-empty,
+:host .wc-list-meta,
+:host .wc-list-meta-filter,
+:host .wc-info-row dt {
+  color: var(--menu-muted);
+}
+
+:host .wc-lead {
+  background: var(--menu-bg);
+  color: var(--menu-fg);
+  border: var(--menu-border-width, 1px) solid var(--menu-border);
+  border-radius: var(--menu-radius, 8px);
+  padding: 0.35rem 0.65rem;
+}
+
+:host .wc-sidebar,
+:host .wc-info-modal {
+  background: var(--menu-bg);
+  color: var(--menu-fg);
+  border-color: var(--menu-border);
+  border-width: var(--menu-border-width, 1px);
+  border-radius: var(--menu-radius, 12px);
+  box-shadow: var(--menu-shadow);
+}
+
+:host .wc-sidebar-filter,
+:host .wc-filters,
+:host .wc-provider-tabs,
+:host .wc-list-meta,
+:host .wc-list-loading,
+:host .wc-pager,
+:host .wc-info-modal-footer {
+  background: var(--menu-meta-bg);
+  color: var(--menu-fg);
+  border-color: var(--menu-border);
+}
+
+:host .wc-provider-tabs .nav-link,
+:host .wc-nearby-btn,
+:host .wc-reset-btn,
+:host .wc-mode-btn,
+:host .wc-open-btn,
+:host .wc-clear-btn,
+:host .wc-global-filter-open-btn {
+  background: var(--menu-input-bg);
+  color: var(--menu-fg);
+  border-color: var(--menu-input-border);
+}
+
+:host .wc-provider-tabs .nav-link.active,
+:host .wc-nearby-btn.active,
+:host .wc-mode-btn.active,
+:host .wc-global-filter-open-btn.is-active {
+  background: var(--menu-accent);
+  border-color: var(--menu-accent);
+  color: var(--menu-accent-fg);
+}
+
+:host .wc-page .form-control,
+:host .wc-page .form-select,
+:host .wc-sidebar-filter-input {
+  background: var(--menu-input-bg);
+  color: var(--menu-input-fg);
+  border-color: var(--menu-input-border);
+}
+
+:host .wc-list-row:hover {
+  background: var(--menu-hover);
+}
+
+:host .wc-list-row.active {
+  background: var(--menu-active);
+  border-color: var(--menu-accent);
+  box-shadow: 0 0 0 1px var(--menu-accent);
+}
+
+:host .wc-list-title,
+:host .wc-info-modal-cam-title,
+:host .wc-info-row dd,
+:host .wc-footer {
+  color: var(--menu-fg);
+}
+
+:host .wc-info-modal-header {
+  background: var(--menu-toolbar, var(--menu-accent));
+  color: var(--menu-fg);
+}
+
+:host .wc-footer {
+  border-color: var(--menu-border);
+}
+
+:host .wc-player,
+:host .wc-still,
+:host .wc-hls-video,
+:host .wc-player-wrap {
+  background: #000;
+}
+
+@media (max-width: 768px) {
+  :host .pat-title h2.wc-page-title {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  :host .pat-title > .wc-skin-picker {
+    position: static;
+    transform: none;
+    margin: 0.45rem 0.75rem 0 0;
+  }
+
+  :host .radio-skin-open-label {
+    display: none;
   }
 }

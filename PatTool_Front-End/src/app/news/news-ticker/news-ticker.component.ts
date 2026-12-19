@@ -7,10 +7,9 @@ import { environment } from '../../../environments/environment';
 import { NewsTickerService, TickerArticle } from '../../services/news-ticker.service';
 
 /**
- * Scrolling news banner. Mounted by <app-root> on most routes (fixed under
- * the navbar) and by the News page under its title. Visibility and content
- * are driven entirely by {@link NewsTickerService}; this component only
- * handles presentation.
+ * Scrolling news banner. Mounted only by the News page under its title.
+ * Visibility and content are driven entirely by {@link NewsTickerService};
+ * this component only handles presentation.
  *
  * Layout: two rows of articles that scroll horizontally (marquee-style).
  * Each row duplicates its items so the animation loops seamlessly.

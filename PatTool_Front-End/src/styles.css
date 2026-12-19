@@ -1608,8 +1608,13 @@ body {
 /* Light page wash matching each title hue (--pat-title-accent on the routed :host). */
 html:not(.pat-starry-sky):not(.pat-page-no-wash),
 html:not(.pat-starry-sky):not(.pat-page-no-wash) body {
-    background-color: color-mix(in srgb, var(--pat-title-accent, #64748b) 18%, #ffffff);
+    background-color: var(--pat-page-bg, color-mix(in srgb, var(--pat-title-accent, #64748b) 18%, #ffffff));
     transition: background-color 0.2s ease;
+}
+
+html:not(.pat-starry-sky):has([class*="radio-skin--"]),
+html:not(.pat-starry-sky):has([class*="radio-skin--"]) body {
+    background-color: var(--pat-page-bg, #1c1612);
 }
 
 /* TV / radio: overscroll follows the selected metal page.
@@ -1877,7 +1882,8 @@ app-root > router-outlet + * {
 /* Radio / TV / Deezer: the skin must cover the viewport bottom while scrolling, not the flat page color. */
 app-root > router-outlet + app-radio-watcher,
 app-root > router-outlet + app-tv-watcher,
-app-root > router-outlet + app-deezer-watcher {
+app-root > router-outlet + app-deezer-watcher,
+app-root > router-outlet + [class*="radio-skin--"] {
     min-height: 100dvh;
 }
 
