@@ -320,6 +320,51 @@
           </div>
         </ng-container>
 
+        <ng-container *ngIf="hasWatchOffers()">
+          <h4>{{ 'TMDB.WATCH' | translate }}</h4>
+          <p class="tmdb-watch-note">{{ 'TMDB.WATCH_NOTE' | translate:{ country: detail.watchCountry || 'FR' } }}</p>
+          <div class="tmdb-watch-group" *ngIf="detail.watchFlatrate?.length">
+            <span class="tmdb-watch-kind">{{ 'TMDB.WATCH_STREAM' | translate }}</span>
+            <div class="tmdb-watch-list">
+              <span class="tmdb-watch-item" *ngFor="let offer of detail.watchFlatrate">
+                <img *ngIf="offer.logoUrl" [src]="offer.logoUrl" [alt]="offer.name" />
+                {{ offer.name }}
+              </span>
+            </div>
+          </div>
+          <div class="tmdb-watch-group" *ngIf="detail.watchFree?.length">
+            <span class="tmdb-watch-kind">{{ 'TMDB.WATCH_FREE' | translate }}</span>
+            <div class="tmdb-watch-list">
+              <span class="tmdb-watch-item" *ngFor="let offer of detail.watchFree">
+                <img *ngIf="offer.logoUrl" [src]="offer.logoUrl" [alt]="offer.name" />
+                {{ offer.name }}
+              </span>
+            </div>
+          </div>
+          <div class="tmdb-watch-group" *ngIf="detail.watchRent?.length">
+            <span class="tmdb-watch-kind">{{ 'TMDB.WATCH_RENT' | translate }}</span>
+            <div class="tmdb-watch-list">
+              <span class="tmdb-watch-item" *ngFor="let offer of detail.watchRent">
+                <img *ngIf="offer.logoUrl" [src]="offer.logoUrl" [alt]="offer.name" />
+                {{ offer.name }}
+              </span>
+            </div>
+          </div>
+          <div class="tmdb-watch-group" *ngIf="detail.watchBuy?.length">
+            <span class="tmdb-watch-kind">{{ 'TMDB.WATCH_BUY' | translate }}</span>
+            <div class="tmdb-watch-list">
+              <span class="tmdb-watch-item" *ngFor="let offer of detail.watchBuy">
+                <img *ngIf="offer.logoUrl" [src]="offer.logoUrl" [alt]="offer.name" />
+                {{ offer.name }}
+              </span>
+            </div>
+          </div>
+          <p class="tmdb-detail-links" *ngIf="detail.watchLink">
+            <a [href]="detail.watchLink" target="_blank" rel="noopener noreferrer">{{ 'TMDB.WATCH_OPEN' | translate }}</a>
+          </p>
+        </ng-container>
+        <p class="tmdb-watch-note" *ngIf="detail && !hasWatchOffers()">{{ 'TMDB.WATCH_EMPTY' | translate }}</p>
+
         <ng-container *ngIf="detail.cast?.length">
           <h4>{{ 'TMDB.CAST' | translate }}</h4>
           <div class="tmdb-cast">

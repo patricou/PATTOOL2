@@ -1710,3 +1710,94 @@
     font-size: 0.82rem;
   }
 }
+
+/* Page sombre : les panneaux suivent le fond, sans carte blanche. */
+:host {
+  color: #e8eef7;
+}
+
+.gps-page,
+.gps-page .gps-panel,
+.gps-page .card.gps-panel,
+.gps-page .card.gps-panel .card-body {
+  color: #e8eef7;
+}
+
+.gps-page .card.gps-panel {
+  background: rgba(8, 28, 58, 0.78);
+  border-color: rgba(125, 211, 252, 0.2);
+  box-shadow: none;
+}
+
+.gps-page .gps-stat,
+.gps-page .gps-place {
+  background: rgba(8, 28, 58, 0.78);
+  border-color: rgba(125, 211, 252, 0.2);
+  box-shadow: none;
+  color: #f8fafc;
+}
+
+.gps-page .gps-stat-value,
+.gps-page .gps-place-gps,
+.gps-page .gps-place-addr,
+.gps-page .gps-slope-pair-value,
+.gps-page .gps-offline-source-label.is-on,
+.gps-page .fw-semibold {
+  color: #f8fafc;
+}
+
+.gps-page .gps-stat-label,
+.gps-page .gps-place-label,
+.gps-page .gps-hint,
+.gps-page .text-muted,
+.gps-page .gps-map-file,
+.gps-page .gps-map-file-label,
+.gps-page .gps-slope-pair-label,
+.gps-page .gps-slope-coef-label,
+.gps-page .gps-ctrl-track,
+.gps-page .gps-offline-source-label,
+.gps-page .gps-offline-switch .form-check-label {
+  color: #c5d4e8 !important;
+}
+
+.gps-page .gps-ctrl--sessions,
+.gps-page .gps-ctrl--gpx,
+.gps-page .gps-ctrl--clear,
+.gps-page .gps-ctrl--save {
+  background: rgba(15, 40, 74, 0.95);
+  box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.22);
+}
+
+.gps-page .gps-ctrl--sessions,
+.gps-page .gps-ctrl--save {
+  color: #93c5fd;
+}
+
+.gps-page .gps-ctrl--gpx {
+  color: #e8eef7;
+}
+
+.gps-page .gps-ctrl--clear {
+  color: #fda4af;
+}
+
+.gps-page .form-control,
+.gps-page .gps-slope-coef-input {
+  background: rgba(8, 28, 58, 0.92);
+  border-color: rgba(125, 211, 252, 0.28);
+  color: #f8fafc;
+}
+
+.gps-page ::ng-deep .gbp__label {
+  color: #c5d4e8;
+}
+
+.gps-page ::ng-deep .gbp__trigger {
+  background: rgba(8, 28, 58, 0.92);
+  border-color: rgba(125, 211, 252, 0.28);
+  color: #f8fafc;
+}
+
+.gps-map-shell--fullscreen {
+  background: #071428;
+}

@@ -576,11 +576,11 @@ export class GpxTraceComponent implements AfterViewInit, OnDestroy {
       .map((p) => (p.eleM != null && Number.isFinite(p.eleM) ? p.eleM : null))
       .filter((v): v is number => v != null);
 
-    ctx.fillStyle = '#f8f9fa';
+    ctx.fillStyle = '#0b1f3a';
     ctx.fillRect(0, 0, cssW, cssH);
 
     if (elevs.length < 2) {
-      ctx.fillStyle = '#6c757d';
+      ctx.fillStyle = '#c5d4e8';
       ctx.font = '13px sans-serif';
       ctx.fillText('—', 16, cssH / 2);
       return;
@@ -597,7 +597,7 @@ export class GpxTraceComponent implements AfterViewInit, OnDestroy {
     const span = Math.max(1, maxE - minE);
 
     // grid
-    ctx.strokeStyle = '#dee2e6';
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.22)';
     ctx.lineWidth = 1;
     for (let i = 0; i <= 4; i++) {
       const y = padT + (plotH * i) / 4;
@@ -606,7 +606,7 @@ export class GpxTraceComponent implements AfterViewInit, OnDestroy {
       ctx.lineTo(padL + plotW, y);
       ctx.stroke();
       const elevLabel = Math.round(maxE - (span * i) / 4);
-      ctx.fillStyle = '#6c757d';
+      ctx.fillStyle = '#c5d4e8';
       ctx.font = '11px sans-serif';
       ctx.textAlign = 'right';
       ctx.fillText(`${elevLabel}`, padL - 6, y + 4);
@@ -630,7 +630,7 @@ export class GpxTraceComponent implements AfterViewInit, OnDestroy {
         ctx.lineTo(x, y);
       }
     }
-    ctx.strokeStyle = '#0d6efd';
+    ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -638,10 +638,10 @@ export class GpxTraceComponent implements AfterViewInit, OnDestroy {
     ctx.lineTo(padL + plotW, padT + plotH);
     ctx.lineTo(padL, padT + plotH);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(13, 110, 253, 0.15)';
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
     ctx.fill();
 
-    ctx.fillStyle = '#495057';
+    ctx.fillStyle = '#c5d4e8';
     ctx.font = '11px sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(`${Math.round(minE)} m`, padL, cssH - 6);

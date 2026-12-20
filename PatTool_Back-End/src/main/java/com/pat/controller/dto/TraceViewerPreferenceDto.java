@@ -42,5 +42,7 @@ public record TraceViewerPreferenceDto(
         Boolean reliefBuildings,
         /** Contours, paths, lifts, pistes, cycle routes and protected areas on every basemap. */
         Boolean reliefMapLines,
+        /** Green direction arrows and their distance. */
+        Boolean showDirectionArrows,
         Boolean persisted
 ) {}

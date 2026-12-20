@@ -5,6 +5,7 @@ import { TranslateModule, TranslateService, LangChangeEvent } from '@ngx-transla
 import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 import { NavigationButtonsModule } from '../shared/navigation-buttons/navigation-buttons.module';
 import { TraceViewerModalComponent } from '../shared/trace-viewer-modal/trace-viewer-modal.component';
+import { AirQualityPanelComponent } from '../shared/air-quality-panel/air-quality-panel.component';
 import { ApiService } from '../services/api.service';
 import { AssistantLaunchService } from '../services/assistant-launch.service';
 import { KeycloakService } from '../keycloak/keycloak.service';
@@ -21,7 +22,7 @@ Chart.register(...registerables);
   templateUrl: './openweathermap.component.html',
   styleUrls: ['./openweathermap.component.css'],
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, NgbModule, NavigationButtonsModule, TraceViewerModalComponent, BaseChartDirective]
+  imports: [CommonModule, FormsModule, TranslateModule, NgbModule, NavigationButtonsModule, TraceViewerModalComponent, BaseChartDirective, AirQualityPanelComponent]
 })
 export class OpenWeatherMapComponent implements OnInit, OnDestroy {
 
@@ -349,25 +350,33 @@ export class OpenWeatherMapComponent implements OnInit, OnDestroy {
     plugins: {
       legend: {
         display: true,
-        position: 'top'
+        position: 'top',
+        labels: { color: '#e8eef7' }
       },
       title: {
         display: true,
-        text: ''
+        text: '',
+        color: '#f8fafc'
       }
     },
     scales: {
       y: {
         beginAtZero: false,
+        ticks: { color: '#c5d4e8' },
+        grid: { color: 'rgba(125, 211, 252, 0.12)' },
         title: {
           display: true,
-          text: 'Temperature (°C)'
+          text: 'Temperature (°C)',
+          color: '#c5d4e8'
         }
       },
       x: {
+        ticks: { color: '#c5d4e8' },
+        grid: { color: 'rgba(125, 211, 252, 0.12)' },
         title: {
           display: true,
-          text: 'Date/Time'
+          text: 'Date/Time',
+          color: '#c5d4e8'
         }
       }
     }

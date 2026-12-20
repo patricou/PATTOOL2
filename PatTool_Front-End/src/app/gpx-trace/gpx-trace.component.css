@@ -221,3 +221,104 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Page sombre : les panneaux suivent le fond, sans carte blanche. */
+:host {
+  display: block;
+  color: #e8eef7;
+  background: #071428;
+}
+
+.gpx-page,
+.gpx-page .gpx-panel,
+.gpx-page .card.gpx-panel,
+.gpx-page .card.gpx-panel .card-body {
+  color: #e8eef7;
+}
+
+.gpx-page .card.gpx-panel {
+  --bs-card-bg: rgba(8, 28, 58, 0.78);
+  --bs-card-color: #e8eef7;
+  --bs-card-border-color: rgba(125, 211, 252, 0.2);
+  background: rgba(8, 28, 58, 0.78);
+  border-color: rgba(125, 211, 252, 0.2);
+  box-shadow: none;
+}
+
+.gpx-page .gpx-dropzone {
+  background: rgba(13, 110, 253, 0.12);
+  border-color: rgba(125, 211, 252, 0.4);
+  color: #93c5fd;
+}
+
+.gpx-page .gpx-dropzone:hover,
+.gpx-page .gpx-dropzone:focus,
+.gpx-page .gpx-dropzone--active {
+  background: rgba(13, 110, 253, 0.2);
+  border-color: #7dd3fc;
+}
+
+.gpx-page .gpx-stat,
+.gpx-page .gpx-wpt-list {
+  background: rgba(8, 28, 58, 0.78);
+  border-color: rgba(125, 211, 252, 0.2);
+  color: #f8fafc;
+}
+
+.gpx-page .gpx-stat-value,
+.gpx-page .fw-semibold,
+.gpx-page .h6,
+.gpx-page dd {
+  color: #f8fafc;
+}
+
+.gpx-page .gpx-stat-label,
+.gpx-page .gpx-dl dt,
+.gpx-page .text-muted,
+.gpx-page .gpx-lead,
+.gpx-page .gpx-offline-switch .form-check-label {
+  color: #c5d4e8 !important;
+}
+
+.gpx-page .gpx-dl > div,
+.gpx-page .gpx-wpt-row {
+  border-bottom-color: rgba(125, 211, 252, 0.12);
+}
+
+.gpx-page .form-select,
+.gpx-page .form-control {
+  background-color: rgba(8, 28, 58, 0.92);
+  border-color: rgba(125, 211, 252, 0.28);
+  color: #f8fafc;
+}
+
+.gpx-page .form-select option {
+  background: #0b1f3a;
+  color: #f8fafc;
+}
+
+.gpx-page .btn-outline-secondary {
+  color: #dbeafe;
+  border-color: rgba(125, 211, 252, 0.4);
+}
+
+.gpx-page .btn-outline-secondary:hover {
+  color: #ffffff;
+  background: rgba(56, 189, 248, 0.18);
+  border-color: #7dd3fc;
+}
+
+.gpx-page a {
+  color: #7dd3fc;
+}
+
+.gpx-map,
+.gpx-elev-canvas {
+  border-color: rgba(125, 211, 252, 0.18);
+}
+
+.gpx-map-shell:fullscreen,
+.gpx-map-shell:-webkit-full-screen,
+.gpx-map-shell.gpx-map-shell--fullscreen {
+  background: #071428;
+}

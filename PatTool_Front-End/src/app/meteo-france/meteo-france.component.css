@@ -3,6 +3,10 @@
   --pat-title-accent: #0284c7;
   --pat-title-shadow: 0 4px 15px rgba(3, 105, 161, 0.35);
   --pat-title-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='50'%3E%3Cellipse cx='28' cy='28' rx='16' ry='10' fill='white' opacity='0.1'/%3E%3Cellipse cx='44' cy='24' rx='14' ry='9' fill='white' opacity='0.12'/%3E%3C/svg%3E");
+  --pat-page-bg: #071428;
+  display: block;
+  color: #e8eef7;
+  background: #071428;
 }
 
 .pat-subtitle {
@@ -12,18 +16,20 @@
 }
 
 .api-container {
-  background: #f8f9fa;
-  border-radius: 4px;
-  padding: 10px;
+  background: rgba(8, 28, 58, 0.72);
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  border-radius: 12px;
+  padding: 12px;
   margin-bottom: 10px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  box-shadow: none;
+  color: #e8eef7;
 }
 
 .api-title {
-  color: #333;
+  color: #f8fafc;
   margin-bottom: 10px;
   font-size: 1rem;
-  border-bottom: 1px solid #007bff;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.45);
   padding-bottom: 5px;
   font-weight: 600;
 }
@@ -44,7 +50,7 @@
   gap: 8px;
   margin-bottom: 10px;
   padding-bottom: 5px;
-  border-bottom: 1px solid #007bff;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.45);
 }
 
 .mf-section-head .api-title {
@@ -130,22 +136,22 @@
   gap: 8px 12px;
   padding: 6px 8px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(8, 28, 58, 0.7);
+  border: 1px solid rgba(125, 211, 252, 0.22);
 }
 
 .mf-radar-help-item dt {
   margin: 0;
   font-size: 0.78rem;
   font-weight: 650;
-  color: #1e40af;
+  color: #7dd3fc;
   line-height: 1.35;
 }
 
 .mf-radar-help-item dd {
   margin: 0;
   font-size: 0.78rem;
-  color: #334155;
+  color: #dbeafe;
   line-height: 1.4;
 }
 
@@ -195,7 +201,7 @@
 
 .mf-layer-source-label {
   font-size: 0.78rem;
-  color: #6c757d;
+  color: #93c5fd;
 }
 
 .mf-layer-source-select {
@@ -212,7 +218,7 @@
 .mf-weather-source-label {
   margin: 0;
   font-size: 0.78rem;
-  color: #6c757d;
+  color: #93c5fd;
   white-space: nowrap;
 }
 
@@ -232,9 +238,9 @@
   gap: 6px;
   font-size: 0.75rem;
   font-weight: 500;
-  color: #555;
-  background: #fff;
-  border: 1px solid #dee2e6;
+  color: #dbeafe;
+  background: rgba(8, 28, 58, 0.88);
+  border: 1px solid rgba(125, 211, 252, 0.28);
   border-radius: 999px;
   padding: 3px 10px 3px 8px;
 }
@@ -261,7 +267,7 @@
   display: block;
   font-size: 0.75rem;
   font-weight: 600;
-  color: #6c757d;
+  color: #dbeafe;
   margin-bottom: 0.35rem;
 }
 
@@ -270,83 +276,69 @@
   padding: 0.6rem 2rem 0.6rem 0.75rem;
   font-size: 1rem;
   font-weight: 600;
-  border: 2px solid #dee2e6;
-  border-radius: 8px;
-  background-color: #fff;
-  color: #212529;
+  border: 1px solid rgba(125, 211, 252, 0.4);
+  border-radius: 10px;
+  background-color: rgba(8, 28, 58, 0.88);
+  color: #f8fafc;
   -webkit-appearance: none;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23333' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23e2e8f0' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
   background-repeat: no-repeat;
   background-position: right 0.6rem center;
   background-size: 1rem 0.75rem;
 }
 
 .meteo-france-tabs-select:focus {
-  border-color: #007bff;
-  box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 0.2rem rgba(56, 189, 248, 0.28);
   outline: 0;
 }
 
 .meteo-france-tabs-desktop {
-  border: none !important;
-  border-bottom: 3px solid #dee2e6;
-  margin-bottom: 1.25rem;
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 6px;
+  border: 1px solid rgba(125, 211, 252, 0.28);
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   flex-direction: row;
   align-items: stretch;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  background: #ffffff;
-  padding: 8px 4px 0 4px;
-  gap: 6px;
+  overflow: hidden;
+  background: rgba(8, 28, 58, 0.92);
+  gap: 4px;
   width: 100%;
   max-width: 100%;
-  -ms-overflow-style: none;
-  scrollbar-width: thin;
-  border-radius: 8px 8px 0 0;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
-}
-
-.meteo-france-tabs-desktop::-webkit-scrollbar {
-  height: 4px;
-}
-
-.meteo-france-tabs-desktop::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 2px;
+  border-radius: 12px;
+  box-shadow: none;
 }
 
 .meteo-france-tabs-desktop .nav-item {
   margin: 0;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   min-width: 0;
   border: none !important;
   position: relative;
 }
 
 .meteo-france-tabs-desktop .nav-link {
-  color: #495057;
-  border: 1px solid #dee2e6 !important;
-  border-bottom: none !important;
-  padding: 8px 12px;
-  transition: all 0.3s ease;
+  color: #e2e8f0;
+  border: 1px solid transparent !important;
+  padding: 8px 10px;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
   white-space: nowrap;
-  flex: 0 0 auto;
-  background: #f8f9fa;
+  flex: 1 1 auto;
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   font-weight: 600;
-  font-size: 0.8rem;
-  border-radius: 8px 8px 0 0;
-  margin-bottom: -3px;
-  width: auto;
+  font-size: 0.78rem;
+  border-radius: 8px;
+  margin-bottom: 0;
+  width: 100%;
   min-width: 0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  box-shadow: none;
   cursor: pointer;
 }
 
@@ -371,19 +363,19 @@
 }
 
 .meteo-france-tabs-desktop .nav-link:hover {
-  color: #0056b3;
-  background: #e3f2fd;
-  border-color: #2196f3 !important;
-  transform: translateY(-2px);
-  box-shadow: 0 2px 6px rgba(33, 150, 243, 0.2);
+  color: #ffffff;
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(125, 211, 252, 0.35) !important;
+  transform: none;
+  box-shadow: none;
 }
 
 .meteo-france-tabs-desktop .nav-link.active {
   color: #ffffff;
-  background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
-  border-color: #007bff !important;
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  border-color: rgba(125, 211, 252, 0.55) !important;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0, 123, 255, 0.4), 0 -2px 8px rgba(0, 0, 0, 0.05);
+  box-shadow: none;
   z-index: 10;
   position: relative;
 }
@@ -395,13 +387,13 @@
 
 @media (max-width: 992px) {
   .meteo-france-tabs-desktop {
-    padding: 6px 3px 0 3px;
+    padding: 5px;
     gap: 4px;
   }
 
   .meteo-france-tabs-desktop .nav-link {
-    padding: 7px 10px;
-    font-size: 0.75rem;
+    padding: 7px 8px;
+    font-size: 0.74rem;
   }
 }
 
@@ -1074,9 +1066,9 @@
 .mf-panel {
   margin-top: 10px;
   padding: 10px 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid rgba(125, 211, 252, 0.22);
   border-radius: 10px;
-  background: linear-gradient(180deg, #fafbfc 0%, #f4f6f9 100%);
+  background: rgba(8, 28, 58, 0.78);
 }
 
 .mf-panel-header {
@@ -1092,7 +1084,7 @@
   margin: 0;
   font-size: 0.95rem;
   font-weight: 600;
-  color: #1e293b;
+  color: #f8fafc;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1175,14 +1167,14 @@
 }
 
 .mf-btn-ghost {
-  background: #fff;
-  border: 1px solid #d0d7de;
-  color: #475569;
+  background: rgba(8, 28, 58, 0.88);
+  border: 1px solid rgba(125, 211, 252, 0.28);
+  color: #dbeafe;
 }
 
 .mf-btn-ghost:hover:not(:disabled) {
-  background: #f1f5f9;
-  border-color: #94a3b8;
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(125, 211, 252, 0.5);
 }
 
 .mf-toolbar-label {
@@ -1204,7 +1196,7 @@
 .mf-field-label {
   font-size: 0.72rem;
   font-weight: 600;
-  color: #64748b;
+  color: #93c5fd;
   margin: 0;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -1228,7 +1220,7 @@
   flex: 1 1 12rem;
   margin: 0;
   font-size: 0.78rem;
-  color: #334155;
+  color: #dbeafe;
   line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1239,9 +1231,9 @@
   flex-shrink: 0;
   font-size: 0.7rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color: #475569;
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  color: #dbeafe;
+  background: rgba(8, 28, 58, 0.88);
+  border: 1px solid rgba(125, 211, 252, 0.28);
   border-radius: 999px;
   padding: 2px 8px;
 }
@@ -1255,9 +1247,9 @@
 
 .mf-opt-section {
   padding: 8px 10px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid rgba(125, 211, 252, 0.22);
   border-radius: 10px;
-  background: #fff;
+  background: rgba(8, 28, 58, 0.78);
 }
 
 .mf-opt-section-head {
@@ -1269,7 +1261,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #64748b;
+  color: #93c5fd;
 }
 
 .mf-opt-section-head i {
@@ -1290,11 +1282,11 @@
   gap: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid #d0d7de;
-  background: #f8fafc;
+  border: 1px solid rgba(125, 211, 252, 0.28);
+  background: rgba(8, 28, 58, 0.7);
   font-size: 0.76rem;
   font-weight: 500;
-  color: #475569;
+  color: #dbeafe;
   cursor: pointer;
   user-select: none;
   margin: 0;
@@ -1302,14 +1294,14 @@
 }
 
 .mf-chip:hover:not(.mf-chip--disabled) {
-  border-color: #94a3b8;
-  background: #f1f5f9;
+  border-color: rgba(125, 211, 252, 0.5);
+  background: rgba(56, 189, 248, 0.16);
 }
 
 .mf-chip--on {
-  background: #eff6ff;
-  border-color: #3b82f6;
-  color: #1d4ed8;
+  background: rgba(2, 132, 199, 0.35);
+  border-color: #38bdf8;
+  color: #f8fafc;
 }
 
 .mf-chip--disabled {
@@ -1345,7 +1337,7 @@
 .mf-opt-label {
   font-size: 0.7rem;
   font-weight: 600;
-  color: #64748b;
+  color: #93c5fd;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1383,7 +1375,7 @@
 .mf-opt-hint {
   margin: 4px 0 0;
   font-size: 0.7rem;
-  color: #64748b;
+  color: #9fb4cc;
   line-height: 1.25;
 }
 
@@ -1430,7 +1422,7 @@
 .mf-compact-switch .form-check-label {
   font-size: 0.76rem;
   line-height: 1.25;
-  color: #334155;
+  color: #dbeafe;
   cursor: pointer;
 }
 
@@ -1602,18 +1594,18 @@
 
 .mf-backend-log-detail {
   grid-column: 2 / -1;
-  color: #495057;
+  color: #9fb4cc;
   font-size: 0.72rem;
   word-break: break-word;
 }
 
 .mf-backend-log-time {
-  color: #6c757d;
+  color: #93c5fd;
 }
 
 .mf-backend-log-src {
   font-weight: 600;
-  color: #212529;
+  color: #f8fafc;
 }
 
 .weather-controls {
@@ -1635,9 +1627,11 @@
 }
 
 .weather-card {
-  background: #fff;
-  border-radius: 4px;
+  background: rgba(8, 28, 58, 0.78);
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  border-radius: 10px;
   padding: 12px;
+  color: #e8eef7;
 }
 
 .weather-condition-highlight {
@@ -1704,7 +1698,7 @@
 
 .weather-detail-item strong {
   font-size: 0.78rem;
-  color: #666;
+  color: #93c5fd;
 }
 
 .mf-backend-log-switch .form-check-label {
@@ -1735,11 +1729,13 @@
 }
 
 .forecast-card {
-  background: #fff;
-  border-radius: 4px;
+  background: rgba(8, 28, 58, 0.78);
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  border-radius: 10px;
   padding: 8px;
   text-align: center;
   font-size: 0.8rem;
+  color: #e8eef7;
 }
 
 .forecast-icon {
@@ -1773,12 +1769,13 @@
 
 .city-search-results {
   margin-top: 4px;
-  border: 1px solid #dee2e6;
+  border: 1px solid rgba(125, 211, 252, 0.28);
   border-radius: 6px;
-  background: #fff;
+  background: rgba(8, 28, 58, 0.96);
+  color: #e8eef7;
   max-height: 180px;
   overflow-y: auto;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 12px rgba(2, 8, 23, 0.35);
 }
 
 .city-search-result-item {
@@ -1788,7 +1785,7 @@
 }
 
 .city-search-result-item:hover {
-  background: #e9ecef;
+  background: rgba(56, 189, 248, 0.16);
 }
 
 .clim-controls {
@@ -1952,7 +1949,7 @@
 
 .forecast-data-location strong {
   font-weight: 600;
-  color: #212529;
+  color: #f8fafc;
 }
 
 .mf-page-header {
@@ -2130,9 +2127,9 @@
 
 .forecast-settings-panel {
   padding: 0.75rem 1rem;
-  border: 1px solid #dee2e6;
-  border-radius: 0.375rem;
-  background: #f8f9fa;
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  border-radius: 10px;
+  background: rgba(8, 28, 58, 0.78);
 }
 
 .forecast-settings-row {
@@ -2152,7 +2149,7 @@
 .forecast-settings-label {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #495057;
+  color: #93c5fd;
 }
 
 .forecast-settings-params {
@@ -2197,7 +2194,7 @@
   position: sticky;
   left: 0;
   z-index: 1;
-  background: var(--bs-body-bg, #fff);
+  background: #071428;
   min-width: 9.5rem;
 }
 
@@ -2421,7 +2418,7 @@
   position: sticky;
   left: 0;
   z-index: 3;
-  background: var(--bs-body-bg, #fff);
+  background: #071428;
   min-width: 9.5rem;
 }
 
@@ -2964,4 +2961,176 @@
   .mf-point-timeline-chart-box--combined {
     height: 200px;
   }
+}
+
+/* Dark weather page: keep Bootstrap chrome readable on the navy background. */
+.meteo-france-page {
+  color: #e8eef7;
+  overflow-x: hidden;
+}
+
+.meteo-france-page .text-muted,
+:host ::ng-deep .text-muted {
+  color: #9fb4cc !important;
+}
+
+.meteo-france-page a,
+:host ::ng-deep a {
+  color: #7dd3fc;
+}
+
+.meteo-france-page .form-control,
+.meteo-france-page .form-select,
+:host ::ng-deep .form-control,
+:host ::ng-deep .form-select {
+  background-color: rgba(8, 28, 58, 0.92);
+  color: #f8fafc;
+  border-color: rgba(125, 211, 252, 0.35);
+}
+
+.meteo-france-page .form-control:focus,
+.meteo-france-page .form-select:focus,
+:host ::ng-deep .form-control:focus,
+:host ::ng-deep .form-select:focus {
+  background-color: rgba(8, 28, 58, 0.96);
+  color: #f8fafc;
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 0.2rem rgba(56, 189, 248, 0.22);
+}
+
+.meteo-france-page .form-select option,
+:host ::ng-deep .form-select option {
+  background: #0b1f3a;
+  color: #f8fafc;
+}
+
+.meteo-france-page .btn-outline-secondary,
+:host ::ng-deep .btn-outline-secondary {
+  color: #dbeafe;
+  border-color: rgba(125, 211, 252, 0.4);
+}
+
+.meteo-france-page .btn-outline-secondary:hover,
+:host ::ng-deep .btn-outline-secondary:hover {
+  color: #ffffff;
+  background: rgba(56, 189, 248, 0.18);
+  border-color: #7dd3fc;
+}
+
+.meteo-france-page .table,
+:host ::ng-deep .table {
+  color: #e8eef7;
+  --bs-table-bg: transparent;
+  --bs-table-color: #e8eef7;
+  --bs-table-border-color: rgba(125, 211, 252, 0.18);
+  --bs-table-striped-bg: rgba(56, 189, 248, 0.08);
+  --bs-table-hover-bg: rgba(56, 189, 248, 0.12);
+}
+
+:host ::ng-deep .api-container {
+  background: rgba(8, 28, 58, 0.72);
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  border-radius: 12px;
+  color: #e8eef7;
+}
+
+:host ::ng-deep .api-title,
+:host ::ng-deep .mf-section-head {
+  color: #f8fafc;
+}
+
+.mf-air-quality-block {
+  margin-bottom: 1rem;
+  padding: 8px 10px;
+}
+
+:host ::ng-deep app-air-quality-panel,
+:host ::ng-deep app-air-quality-panel .aq-panel {
+  display: block;
+  width: 100%;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-panel {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: #e8eef7;
+  font-size: 0.85rem;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-source,
+:host ::ng-deep app-air-quality-panel .aq-muted,
+:host ::ng-deep app-air-quality-panel .aq-metrics li,
+:host ::ng-deep app-air-quality-panel .aq-metrics strong {
+  font-size: 0.85rem;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-metrics span,
+:host ::ng-deep app-air-quality-panel .aq-score span {
+  font-size: 0.8rem;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-metrics li {
+  background: rgba(8, 28, 58, 0.72);
+  border: 1px solid rgba(125, 211, 252, 0.18);
+}
+
+:host ::ng-deep app-air-quality-panel .aq-metrics strong {
+  font-weight: 700;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-metrics .aq-val-good {
+  color: #4ade80 !important;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-metrics .aq-val-limit {
+  color: #fb923c !important;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-metrics .aq-val-bad {
+  color: #f87171 !important;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-score .aq-val-good {
+  color: #166534 !important;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-score .aq-val-limit {
+  color: #c2410c !important;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-score .aq-val-bad {
+  color: #b91c1c !important;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-source,
+:host ::ng-deep app-air-quality-panel .aq-muted,
+:host ::ng-deep app-air-quality-panel .aq-metrics span {
+  color: #dbeafe;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-score strong {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.mf-radar-help-panel {
+  border-color: rgba(125, 211, 252, 0.28);
+  background: rgba(8, 28, 58, 0.88);
+  color: #e8eef7;
+}
+
+.mf-radar-help-title,
+.mf-radar-help-section-title {
+  color: #f8fafc;
+}
+
+.mf-radar-help-intro {
+  color: #9fb4cc;
 }

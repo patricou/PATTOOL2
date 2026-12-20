@@ -17,6 +17,7 @@ import { resolveWeatherStationProvider, resolveWeatherStationPointBrand, station
 import { firstValueFrom, forkJoin, of, Subject, Subscription } from 'rxjs';
 import { catchError, take, takeUntil, timeout } from 'rxjs/operators';
 import { WeatherPointTimelineComponent } from '../weather-point-timeline/weather-point-timeline.component';
+import { AirQualityPanelComponent } from '../air-quality-panel/air-quality-panel.component';
 import { SlideshowImageSource, SlideshowModalComponent } from '../slideshow-modal/slideshow-modal.component';
 import { environment } from '../../../environments/environment';
 import { L, RotatableLeafletMap } from '../leaflet-rotate-setup';
@@ -272,7 +273,8 @@ type PoiPhotoResizeEdge = 'n' | 's' | 'e' | 'w' | 'nw' | 'ne' | 'sw' | 'se';
 		NgbModule,
 		TranslateModule,
 		WeatherPointTimelineComponent,
-		SlideshowModalComponent
+		SlideshowModalComponent,
+		AirQualityPanelComponent
 	]
 })
 export class TraceViewerModalComponent implements OnDestroy {
@@ -367,6 +369,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 		{ id: 'fixed', labelKey: 'GPS_ROUTING.ORIENT_FIXED', hintKey: 'GPS_ROUTING.ORIENT_FIXED_HINT', icon: 'fa-lock' }
 	];
 	public showGpsCoordinates = false;
+	public showAirQuality = false;
+	public airQualityLat: number | null = null;
+	public airQualityLon: number | null = null;
+	public airQualityPlace = '';
+	private airQualityCityKey = '';
 	public currentLat: number = 0;
 	public currentLng: number = 0;
 	public currentAlt: number | null = null;
@@ -395,7 +402,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private gpsSourceFileId: string | null = null;
 	private gpsSourceFileName = '';
 	public clickedAlt: number | null = null;
-	private finalSelectedCoordinates?: { lat: number; lng: number; alt?: number | null };
+	finalSelectedCoordinates?: { lat: number; lng: number; alt?: number | null };
 	public showAddress: boolean = false;
 	public showWeather: boolean = false;
 	/** Blue weather popup dismissed (data kept), same as Météo-France temperature map overlay. */
@@ -484,8 +491,10 @@ export class TraceViewerModalComponent implements OnDestroy {
 	public showSlopesOverlay = false;
 	/** Monuments, musées, points de vue et aéroports de la zone affichée. */
 	public showPlacesOverlay = false;
-	/** Double-click opens the same photo search as a place, around the clicked point. */
+	/** Double-click searches photos around the point only when the Photos switch is on. */
 	public showMapPhotos = false;
+	/** Green direction arrows and their distance. Off hides them. */
+	public showDirectionArrows = true;
 	/** First radius of a map double-click. The photo slider can widen it up to 1 km. */
 	private readonly mapPhotoRadiusM = 75;
 	/** Lieux actuellement dessinés, triés pour la liste du bouton à côté de 2D. */
@@ -545,6 +554,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private static readonly MULTI_TRACE_COLORS = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#65a30d'];
 	/** Côté du marqueur position (px). Le centre est le point GPS. */
 	private static readonly DEVICE_MARKER_PX = 260;
+	/** Épingle rouge / bleue du point choisi. La pointe reste sur le lieu. */
+	private static readonly LOCATION_PIN_W = 16;
+	private static readonly LOCATION_PIN_H = 26;
 	/** Milieu de la tige de la flèche verte (entre la base de la pointe et le point GPS). */
 	private static readonly ARROW_LABEL_Y = 97;
 	/** Visible countdown (seconds until next update); 0 while an update is in progress. */
@@ -588,17 +600,32 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private placeCoordsCache?: { input: string; point: { lat: number; lng: number; label: string } | null };
 	private readonly placeMetricsCache = new Map<string, { distance: string; bearing: number; cardinal: string }>();
 
-	/** Mesure entre deux clics : distance, dénivelé et orientation A → B. */
+	/** Mesure le long d’une polyligne : A → B, puis B → C, C → D, etc. */
 	public measureActive = false;
 	public measureStep: 0 | 1 | 2 = 0;
 	public measureDistanceLabel = '';
+	public measureLastSegmentLabel = '';
 	public measureBearingLabel = '';
 	public measureDeltaAltLabel = '';
 	public measureAltDetail = '';
 	public measureAltPending = false;
 	public measureDeltaSign: -1 | 0 | 1 | null = null;
-	private measureA: { lat: number; lng: number } | null = null;
-	private measureB: { lat: number; lng: number } | null = null;
+	public measureSegmentRows: Array<{ label: string; distance: string; color: string }> = [];
+	private readonly measureSegmentColors = [
+		'#1d4ed8',
+		'#c2410c',
+		'#15803d',
+		'#7c3aed',
+		'#be123c',
+		'#0f766e',
+		'#a16207',
+		'#4338ca',
+		'#0369a1',
+		'#b45309',
+		'#4d7c0f',
+		'#9d174d'
+	];
+	private measurePoints: Array<{ lat: number; lng: number }> = [];
 	private measureHover: { lat: number; lng: number } | null = null;
 	private measureClickHandler?: (e: L.LeafletMouseEvent) => void;
 	private measureDblClickHandler?: (e: L.LeafletMouseEvent) => void;
@@ -609,6 +636,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private measureLastClickAt = 0;
 	private measureLastClick: { lat: number; lng: number } | null = null;
 	private measureAltGen = 0;
+	private readonly measureAltCache = new Map<string, number>();
 
 	public get placeHasOrigin(): boolean {
 		return !!(this.deviceLocationLatLng ?? this.placeOrigin);
@@ -625,6 +653,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private mapMouseOutHandler?: () => void;
 	private addressClickHandler?: (e: L.LeafletMouseEvent) => void;
 	private mapClickHandler?: (e: L.LeafletMouseEvent) => void;
+	private mapSingleClickHandler?: (e: L.LeafletMouseEvent) => void;
 
 	private readonly destroy$ = new Subject<void>();
 	private modalRef?: NgbModalRef;
@@ -689,8 +718,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private lastRenderedPosition: { lat: number; lng: number } | null = null; // Store the most recent position after rendering
 	/** Address or GPS point opened on the map. The 3D canvas covers the Leaflet pin, so this one is drawn on the relief too. */
 	private openedLocationPin: { lat: number; lng: number } | null = null;
-	private selectionMode: boolean = false;
+	selectionMode: boolean = false;
 	private simpleShareMode: boolean = false;
+	/** Conservé pendant resetState(), sinon la carte s’ouvre avant que la sélection soit réactivée. */
+	private selectionModeRequested = false;
+	private simpleShareModeRequested = false;
 	private pairEditMode = false;
 	private pairUser: { lat: number; lng: number } | null = null;
 	private pairMark: { lat: number; lng: number; alt?: number | null } | null = null;
@@ -701,8 +733,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private selectionMarker?: L.Marker;
 	private clickMarker?: L.Marker;
 	private clickDirectionMarker?: L.Marker;
+	private clickMarkerPlacedAt = 0;
+	private clickArrowPaintTries = 0;
 	private directionTargetMarker?: L.Marker;
 	private locationSelectionClickHandler?: (e: L.LeafletMouseEvent) => void;
+	private locationSelectionDblClickHandler?: (e: L.LeafletMouseEvent) => void;
 
 	private static leafletIconsConfigured = false;
 	private static leafletPassiveTouchRoots = new Set<HTMLElement>();
@@ -1157,6 +1192,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 				}
 			},
 			error: () => {
+				this.showDirectionArrows = this.readDirectionArrowsPref();
 				this.traceViewerPrefsReady = true;
 			}
 		});
@@ -1187,8 +1223,12 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (pref.showMtbTrailsOverlay != null) {
 			this.showMtbTrailsOverlay = pref.showMtbTrailsOverlay;
 		}
-		if (pref.showRidingOverlay != null) {
-			this.showRidingOverlay = pref.showRidingOverlay;
+		this.showRidingOverlay = false;
+		if (pref.showDirectionArrows != null) {
+			this.showDirectionArrows = pref.showDirectionArrows;
+			this.writeDirectionArrowsPref();
+		} else {
+			this.showDirectionArrows = this.readDirectionArrowsPref();
 		}
 		if (pref.showRailwayOverlay != null) {
 			this.showRailwayOverlay = pref.showRailwayOverlay;
@@ -1269,6 +1309,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.selectedBaseLayerId === 'cartes-gouv'
 				? (this.lastBaseLayerBeforeCartesGouv || 'opentopomap')
 				: this.selectedBaseLayerId;
+		this.writeDirectionArrowsPref();
 		this.apiService.saveTraceViewerPreferences({
 			showAddress: this.showAddress,
 			showWeather: this.showWeather,
@@ -1277,7 +1318,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 			showHikingTrailsOverlay: this.showHikingTrailsOverlay,
 			showCyclingTrailsOverlay: this.showCyclingTrailsOverlay,
 			showMtbTrailsOverlay: this.showMtbTrailsOverlay,
-			showRidingOverlay: this.showRidingOverlay,
+			showRidingOverlay: false,
+			showDirectionArrows: this.showDirectionArrows,
 			showRailwayOverlay: this.showRailwayOverlay,
 			showSlopesOverlay: this.showSlopesOverlay,
 			showPlacesOverlay: this.showPlacesOverlay,
@@ -1322,6 +1364,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.applyTrailOverlays();
 		this.schedulePlaces();
 		this.syncReliefDoubleClickZoom();
+		this.syncDeviceLocationArrows();
 		if (this.followDeviceLocation && !this.keepOpenedPlace) {
 			this.startFollowDeviceLocation();
 		}
@@ -1520,6 +1563,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 				: fallback;
 
 		this.eventColor = null;
+		this.selectionModeRequested = false;
+		this.simpleShareModeRequested = false;
 		this.selectionMode = false;
 		this.simpleShareMode = false;
 
@@ -1563,11 +1608,12 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.eventColor = null;
 		}
 
-		// Store selection mode and simple share mode BEFORE calling open() which resets state
+		// resetState() runs inside open(). These flags keep selection active for the first render.
+		this.selectionModeRequested = enableSelection;
+		this.simpleShareModeRequested = simpleShare;
 		this.selectionMode = enableSelection;
 		this.simpleShareMode = simpleShare;
 
-		// Call open() which will call resetState() and reset selectionMode to false
 		this.open({
 			fileName,
 			location: { lat, lng, label, zoom: viewOptions?.zoom, hidePin: viewOptions?.hidePin === true },
@@ -1575,9 +1621,10 @@ export class TraceViewerModalComponent implements OnDestroy {
 			activityPhoto: viewOptions?.activityPhoto ?? undefined
 		});
 
-		// Restore selectionMode and simpleShareMode AFTER open() has reset it
 		this.selectionMode = enableSelection;
 		this.simpleShareMode = simpleShare;
+		this.selectionModeRequested = false;
+		this.simpleShareModeRequested = false;
 	}
 
 	/** Recentre le viewer déjà ouvert, sans le refermer (ex. GPS arrivé après l’ouverture du menu). */
@@ -1686,6 +1733,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 
 		this.eventColor = options?.eventColor ?? null;
+		this.selectionModeRequested = false;
+		this.simpleShareModeRequested = false;
 		this.selectionMode = false;
 		this.simpleShareMode = false;
 		this.open({
@@ -2797,13 +2846,147 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	public get measureHintKey(): string {
-		if (this.measureStep === 1) {
+		if (this.measurePoints.length === 1) {
 			return 'EVENTELEM.TRACK_MEASURE_PICK_B';
 		}
-		if (this.measureStep === 2) {
-			return 'EVENTELEM.TRACK_MEASURE_DONE';
+		if (this.measurePoints.length >= 2) {
+			return 'EVENTELEM.TRACK_MEASURE_PICK_NEXT';
 		}
 		return 'EVENTELEM.TRACK_MEASURE_PICK_A';
+	}
+
+	public get measureHintParams(): { letter: string } {
+		return { letter: this.measureLetter(this.measurePoints.length) };
+	}
+
+	public get measureShowLastSegment(): boolean {
+		return this.measurePoints.length >= 3 || (!!this.measureHover && this.measurePoints.length >= 2);
+	}
+
+	public get measureShowSegments(): boolean {
+		return this.measureSegmentRows.length >= 2;
+	}
+
+	public toggleAirQuality(): void {
+		if (this.showAirQuality) {
+			this.showAirQuality = false;
+			return;
+		}
+		const point = this.resolveAirQualityPoint();
+		if (!point) {
+			return;
+		}
+		this.airQualityLat = point.lat;
+		this.airQualityLon = point.lon;
+		this.airQualityPlace = point.place;
+		this.showAirQuality = true;
+		this.ensureAirQualityCity(point.lat, point.lon);
+	}
+
+	public closeAirQuality(): void {
+		this.showAirQuality = false;
+	}
+
+	private resolveAirQualityPoint(): { lat: number; lon: number; place: string } | null {
+		if (this.selectionMode && this.finalSelectedCoordinates
+			&& this.hasMapPoint(this.finalSelectedCoordinates.lat, this.finalSelectedCoordinates.lng)) {
+			return {
+				lat: this.finalSelectedCoordinates.lat,
+				lon: this.finalSelectedCoordinates.lng,
+				place: this.airQualityCityForCoords(this.finalSelectedCoordinates.lat, this.finalSelectedCoordinates.lng)
+			};
+		}
+		if (this.hasMapPoint(this.clickedLat, this.clickedLng)) {
+			return {
+				lat: this.clickedLat,
+				lon: this.clickedLng,
+				place: this.airQualityCityForCoords(this.clickedLat, this.clickedLng)
+			};
+		}
+		if (this.followDeviceLocation && this.lastGpsFix && this.hasMapPoint(this.lastGpsFix.lat, this.lastGpsFix.lon)) {
+			return {
+				lat: this.lastGpsFix.lat,
+				lon: this.lastGpsFix.lon,
+				place: this.airQualityCityForCoords(this.lastGpsFix.lat, this.lastGpsFix.lon)
+			};
+		}
+		if (this.hasMapPoint(this.currentLat, this.currentLng)) {
+			return {
+				lat: this.currentLat,
+				lon: this.currentLng,
+				place: this.airQualityCityForCoords(this.currentLat, this.currentLng)
+			};
+		}
+		return null;
+	}
+
+	private airQualityCityForPoint(): string {
+		const place = (this.airQualityPlace || '').trim();
+		return place && !/^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/.test(place) && !place.includes(',')
+			? place
+			: '';
+	}
+
+	private airQualityCityForCoords(lat: number, lon: number): string {
+		const key = `${lat.toFixed(4)}|${lon.toFixed(4)}`;
+		return key === this.airQualityCityKey ? this.airQualityCityForPoint() : '';
+	}
+
+	private applyAirQualityPoint(lat: number, lon: number): void {
+		if (!this.showAirQuality || !this.hasMapPoint(lat, lon)) {
+			return;
+		}
+		const moved = this.airQualityLat == null || this.airQualityLon == null
+			|| Math.abs(this.airQualityLat - lat) > 1e-7
+			|| Math.abs(this.airQualityLon - lon) > 1e-7;
+		this.airQualityLat = lat;
+		this.airQualityLon = lon;
+		if (moved) {
+			this.airQualityPlace = '';
+		}
+		this.ensureAirQualityCity(lat, lon);
+	}
+
+	private ensureAirQualityCity(lat: number, lon: number): void {
+		const key = `${lat.toFixed(4)}|${lon.toFixed(4)}`;
+		if (key === this.airQualityCityKey && this.airQualityCityForPoint()) {
+			return;
+		}
+		this.airQualityCityKey = key;
+		this.apiService.geocodeReverse(lat, lon).pipe(take(1)).subscribe({
+			next: (data) => {
+				if (this.airQualityCityKey !== key) {
+					return;
+				}
+				const city = extractGeocodeCityName(data);
+				if (city) {
+					this.airQualityPlace = city;
+					this.scheduleTraceViewerCdr();
+				}
+			}
+		});
+	}
+
+	private syncAirQualityToAddress(): void {
+		if (!this.showAirQuality) {
+			return;
+		}
+		const point = this.resolveAirQualityPoint();
+		if (!point) {
+			return;
+		}
+		this.applyAirQualityPoint(point.lat, point.lon);
+		if (point.place) {
+			this.airQualityPlace = point.place;
+		}
+	}
+
+	private coordPlace(lat: number, lon: number): string {
+		return `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+	}
+
+	private hasMapPoint(lat: number, lon: number): boolean {
+		return isValidGeoCoordinate(lat, lon) && (lat !== 0 || lon !== 0);
 	}
 
 	public toggleMeasure(): void {
@@ -2822,7 +3005,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.cdr.markForCheck();
 	}
 
-	/** Recommence les deux points sans quitter l’outil. */
+	/** Recommence la polyligne sans quitter l’outil. */
 	public clearMeasure(): void {
 		if (!this.measureActive) {
 			return;
@@ -2842,19 +3025,21 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	private resetMeasureFigures(): void {
-		this.measureA = null;
-		this.measureB = null;
+		this.measurePoints = [];
 		this.measureHover = null;
 		this.measureStep = 0;
 		this.measureLastClickAt = 0;
 		this.measureLastClick = null;
 		this.measureDistanceLabel = '';
+		this.measureLastSegmentLabel = '';
 		this.measureBearingLabel = '';
+		this.measureSegmentRows = [];
 		this.measureAltGen++;
 		this.measureAltPending = false;
 		this.measureDeltaAltLabel = '';
 		this.measureAltDetail = '';
 		this.measureDeltaSign = null;
+		this.measureAltCache.clear();
 	}
 
 	private ensureMeasureHandlers(): void {
@@ -2952,23 +3137,25 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (rapid && prev && this.sameScreenSpot(prev, { lat, lng })) {
 			return;
 		}
-		if (this.measureStep !== 1 || !this.measureA) {
-			this.measureA = { lat, lng };
-			this.measureB = null;
-			this.measureHover = null;
-			this.measureStep = 1;
+		const last = this.measurePoints.length ? this.measurePoints[this.measurePoints.length - 1] : null;
+		if (last && this.sameScreenSpot(last, { lat, lng })) {
+			return;
+		}
+		this.measurePoints = [...this.measurePoints, { lat, lng }];
+		this.measureHover = null;
+		this.measureStep = this.measurePoints.length === 1 ? 1 : 2;
+		if (this.measurePoints.length === 1) {
 			this.measureDistanceLabel = '';
+			this.measureLastSegmentLabel = '';
 			this.measureBearingLabel = '';
+			this.measureSegmentRows = [];
 			this.measureAltGen++;
 			this.measureAltPending = false;
 			this.measureDeltaAltLabel = '';
 			this.measureAltDetail = '';
 			this.measureDeltaSign = null;
 		} else {
-			this.measureB = { lat, lng };
-			this.measureHover = null;
-			this.measureStep = 2;
-			this.writeMeasureReadout(this.measureA, this.measureB);
+			this.refreshMeasureReadout(false);
 			this.loadMeasureAltitudes();
 		}
 		this.refreshMeasureGeometry();
@@ -2976,16 +3163,17 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	private previewMeasure(lat: number, lng: number): void {
-		if (!this.measureActive || this.measureStep !== 1 || !this.measureA || !isValidGeoCoordinate(lat, lng)) {
+		if (!this.measureActive || this.measurePoints.length < 1 || !isValidGeoCoordinate(lat, lng)) {
 			return;
 		}
 		this.measureHover = { lat, lng };
-		const pair = this.formatMeasurePair(this.measureA, this.measureHover);
-		const changed = pair.distance !== this.measureDistanceLabel || pair.bearing !== this.measureBearingLabel;
-		if (changed) {
-			this.measureDistanceLabel = pair.distance;
-			this.measureBearingLabel = pair.bearing;
-		}
+		const beforeDistance = this.measureDistanceLabel;
+		const beforeBearing = this.measureBearingLabel;
+		const beforeLast = this.measureLastSegmentLabel;
+		this.refreshMeasureReadout(true);
+		const changed = beforeDistance !== this.measureDistanceLabel
+			|| beforeBearing !== this.measureBearingLabel
+			|| beforeLast !== this.measureLastSegmentLabel;
 		this.refreshMeasureGeometry();
 		if (changed) {
 			this.ngZone.run(() => this.cdr.markForCheck());
@@ -3014,44 +3202,91 @@ export class TraceViewerModalComponent implements OnDestroy {
 		return { distance, bearing: `${bearing}° ${this.cardinalLabel(bearing)}` };
 	}
 
-	private writeMeasureReadout(
-		from: { lat: number; lng: number },
-		to: { lat: number; lng: number }
-	): void {
+	private refreshMeasureReadout(includeHover: boolean): void {
+		const points = this.measurePoints;
+		const hover = includeHover ? this.measureHover : null;
+		if (points.length === 0 || (points.length === 1 && !hover)) {
+			this.measureDistanceLabel = '';
+			this.measureLastSegmentLabel = '';
+			this.measureBearingLabel = '';
+			this.measureSegmentRows = [];
+			return;
+		}
+		const path = hover ? [...points, hover] : points;
+		let total = 0;
+		const rows: Array<{ label: string; distance: string; color: string }> = [];
+		for (let i = 1; i < path.length; i++) {
+			const meters = L.latLng(path[i - 1].lat, path[i - 1].lng).distanceTo(L.latLng(path[i].lat, path[i].lng));
+			total += meters;
+			if (i < points.length) {
+				rows.push({
+					label: `${this.measureLetter(i - 1)} → ${this.measureLetter(i)}`,
+					distance: this.formatDistanceKmM(meters) ?? '—',
+					color: this.measureSegmentColor(i - 1)
+				});
+			}
+		}
+		const from = path[path.length - 2];
+		const to = path[path.length - 1];
 		const pair = this.formatMeasurePair(from, to);
-		this.measureDistanceLabel = pair.distance;
+		this.measureDistanceLabel = this.formatDistanceKmM(total) ?? '—';
+		this.measureLastSegmentLabel = pair.distance;
 		this.measureBearingLabel = pair.bearing;
+		this.measureSegmentRows = rows;
+	}
+
+	private measureLetter(index: number): string {
+		if (index >= 0 && index < 26) {
+			return String.fromCharCode(65 + index);
+		}
+		return String(index + 1);
+	}
+
+	private measureSegmentColor(index: number): string {
+		return this.measureSegmentColors[index % this.measureSegmentColors.length];
+	}
+
+	private measureAltKey(point: { lat: number; lng: number }): string {
+		return `${point.lat.toFixed(6)},${point.lng.toFixed(6)}`;
 	}
 
 	private loadMeasureAltitudes(): void {
-		const a = this.measureA;
-		const b = this.measureB;
-		if (!a || !b) {
+		if (this.measurePoints.length < 2) {
 			return;
 		}
+		const first = this.measurePoints[0];
+		const last = this.measurePoints[this.measurePoints.length - 1];
 		const gen = ++this.measureAltGen;
 		this.measureAltPending = true;
 		this.measureDeltaAltLabel = '';
 		this.measureAltDetail = '';
 		this.measureDeltaSign = null;
 		forkJoin({
-			a: this.apiService.getAllAltitudes(a.lat, a.lng, null).pipe(take(1), catchError(() => of(null))),
-			b: this.apiService.getAllAltitudes(b.lat, b.lng, null).pipe(take(1), catchError(() => of(null)))
+			a: this.resolveMeasureAltitude(first),
+			b: this.resolveMeasureAltitude(last)
 		}).pipe(takeUntil(this.destroy$)).subscribe((result) => {
 			if (gen !== this.measureAltGen) {
 				return;
 			}
 			this.deferWeatherUiUpdate(() => {
-				if (gen !== this.measureAltGen || !this.measureA || !this.measureB) {
+				if (gen !== this.measureAltGen || this.measurePoints.length < 2) {
 					return;
 				}
-				let altA = this.altitudeFromPayload(result.a);
-				let altB = this.altitudeFromPayload(result.b);
+				const start = this.measurePoints[0];
+				const end = this.measurePoints[this.measurePoints.length - 1];
+				let altA = this.altitudeFromMeasurePayload(result.a);
+				let altB = this.altitudeFromMeasurePayload(result.b);
 				if (altA == null) {
-					altA = this.terrainView?.groundMeters(a.lat, a.lng) ?? null;
+					altA = this.terrainView?.groundMeters(start.lat, start.lng) ?? null;
 				}
 				if (altB == null) {
-					altB = this.terrainView?.groundMeters(b.lat, b.lng) ?? null;
+					altB = this.terrainView?.groundMeters(end.lat, end.lng) ?? null;
+				}
+				if (altA != null) {
+					this.measureAltCache.set(this.measureAltKey(start), altA);
+				}
+				if (altB != null) {
+					this.measureAltCache.set(this.measureAltKey(end), altB);
 				}
 				this.measureAltPending = false;
 				if (altA == null || altB == null) {
@@ -3064,15 +3299,34 @@ export class TraceViewerModalComponent implements OnDestroy {
 				this.measureDeltaSign = delta > 0 ? 1 : delta < 0 ? -1 : 0;
 				const sign = delta > 0 ? '+' : delta < 0 ? '−' : '';
 				this.measureDeltaAltLabel = `${sign}${Math.abs(delta)} m`;
-				this.measureAltDetail = `A ${Math.round(altA)} m → B ${Math.round(altB)} m`;
+				this.measureAltDetail = `${this.measureLetter(0)} ${Math.round(altA)} m → ${this.measureLetter(this.measurePoints.length - 1)} ${Math.round(altB)} m`;
 			});
 		});
+	}
+
+	private resolveMeasureAltitude(point: { lat: number; lng: number }) {
+		const cached = this.measureAltCache.get(this.measureAltKey(point));
+		if (cached != null) {
+			return of(cached);
+		}
+		return this.apiService.getAllAltitudes(point.lat, point.lng, null).pipe(
+			take(1),
+			catchError(() => of(null)),
+			takeUntil(this.destroy$)
+		);
 	}
 
 	private altitudeFromPayload(response: unknown): number | null {
 		const altitudes = (response as { altitudes?: Array<{ altitude?: unknown }> } | null)?.altitudes;
 		const altitude = altitudes?.[0]?.altitude;
 		return typeof altitude === 'number' && Number.isFinite(altitude) ? altitude : null;
+	}
+
+	private altitudeFromMeasurePayload(response: unknown): number | null {
+		if (typeof response === 'number' && Number.isFinite(response)) {
+			return response;
+		}
+		return this.altitudeFromPayload(response);
 	}
 
 	private projectMeasure(p: { lat: number; lng: number }): { x: number; y: number } | null {
@@ -3094,103 +3348,142 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (!svg) {
 			return;
 		}
-		const halo = svg.querySelector('.tv-measure-line-halo') as SVGLineElement | null;
-		const line = svg.querySelector('.tv-measure-line') as SVGLineElement | null;
-		const dotA = svg.querySelector('.tv-measure-dot-a') as SVGCircleElement | null;
-		const dotB = svg.querySelector('.tv-measure-dot-b') as SVGCircleElement | null;
-		const tagA = svg.querySelector('.tv-measure-tag-a') as SVGTextElement | null;
-		const tagB = svg.querySelector('.tv-measure-tag-b') as SVGTextElement | null;
-		const label = svg.querySelector('.tv-measure-line-label') as SVGTextElement | null;
-		const hide = (el: SVGElement | null): void => {
-			el?.setAttribute('visibility', 'hidden');
-		};
-		const show = (el: SVGElement | null): void => {
-			el?.setAttribute('visibility', 'visible');
-		};
-		if (!this.measureActive || !this.measureA || !dotA || !line || !halo) {
-			hide(halo);
-			hide(line);
-			hide(dotA);
-			hide(dotB);
-			hide(tagA);
-			hide(tagB);
-			hide(label);
+		while (svg.firstChild) {
+			svg.removeChild(svg.firstChild);
+		}
+		if (!this.measureActive || this.measurePoints.length === 0) {
 			return;
 		}
-		const a = this.projectMeasure(this.measureA);
-		if (!a) {
-			hide(halo);
-			hide(line);
-			hide(dotA);
-			hide(dotB);
-			hide(tagA);
-			hide(tagB);
-			hide(label);
+		const projected: Array<{ x: number; y: number } | null> = this.measurePoints.map((point) => this.projectMeasure(point));
+		if (projected.some((point) => point == null)) {
 			return;
 		}
-		show(dotA);
-		dotA.setAttribute('cx', a.x.toFixed(1));
-		dotA.setAttribute('cy', a.y.toFixed(1));
-		if (tagA) {
-			show(tagA);
-			tagA.setAttribute('x', (a.x + 10).toFixed(1));
-			tagA.setAttribute('y', (a.y - 10).toFixed(1));
+		const committed = projected as Array<{ x: number; y: number }>;
+		for (let i = 1; i < committed.length; i++) {
+			this.appendMeasureSegment(
+				svg,
+				committed[i - 1],
+				committed[i],
+				false,
+				this.measureSegmentRows[i - 1]?.distance ?? '',
+				this.measureSegmentColor(i - 1)
+			);
 		}
-		const end = this.measureB ?? (this.measureStep === 1 ? this.measureHover : null);
-		if (!end) {
-			hide(halo);
-			hide(line);
-			hide(dotB);
-			hide(tagB);
-			hide(label);
-			return;
+		const hover = this.measureHover ? this.projectMeasure(this.measureHover) : null;
+		if (hover && committed.length >= 1) {
+			const last = committed[committed.length - 1];
+			this.appendMeasureSegment(
+				svg,
+				last,
+				hover,
+				true,
+				this.measureLastSegmentLabel || this.measureDistanceLabel,
+				this.measureSegmentColor(committed.length - 1)
+			);
 		}
-		const b = this.projectMeasure(end);
-		if (!b) {
-			hide(halo);
-			hide(line);
-			hide(dotB);
-			hide(tagB);
-			hide(label);
-			return;
+		for (let i = 0; i < committed.length; i++) {
+			const kind = i === 0 ? 'start' : i === committed.length - 1 ? 'end' : 'mid';
+			const color = i === 0 ? this.measureSegmentColor(0) : this.measureSegmentColor(i - 1);
+			this.appendMeasureMark(svg, committed[i], this.measureLetter(i), kind, color);
 		}
-		const x1 = a.x.toFixed(1);
-		const y1 = a.y.toFixed(1);
-		const x2 = b.x.toFixed(1);
-		const y2 = b.y.toFixed(1);
-		for (const seg of [halo, line]) {
-			show(seg);
-			seg.setAttribute('x1', x1);
-			seg.setAttribute('y1', y1);
-			seg.setAttribute('x2', x2);
-			seg.setAttribute('y2', y2);
-			if (this.measureB) {
-				seg.removeAttribute('stroke-dasharray');
+	}
+
+	private appendMeasureSegment(
+		svg: SVGSVGElement,
+		from: { x: number; y: number },
+		to: { x: number; y: number },
+		preview: boolean,
+		distance: string,
+		color: string
+	): void {
+		const x1 = from.x.toFixed(1);
+		const y1 = from.y.toFixed(1);
+		const x2 = to.x.toFixed(1);
+		const y2 = to.y.toFixed(1);
+		for (const className of ['tv-measure-line-halo', 'tv-measure-line']) {
+			const line = this.createMeasureSvgElement('line', className);
+			line.setAttribute('x1', x1);
+			line.setAttribute('y1', y1);
+			line.setAttribute('x2', x2);
+			line.setAttribute('y2', y2);
+			line.setAttribute('fill', 'none');
+			line.setAttribute('stroke-linecap', 'round');
+			if (className === 'tv-measure-line-halo') {
+				line.setAttribute('stroke', '#ffffff');
+				line.style.stroke = '#ffffff';
+				line.setAttribute('stroke-width', '5');
 			} else {
-				seg.setAttribute('stroke-dasharray', '7 5');
+				line.setAttribute('stroke', color);
+				line.style.stroke = color;
+				line.setAttribute('stroke-width', '2.5');
+			}
+			if (preview) {
+				line.setAttribute('stroke-dasharray', '7 5');
+			}
+			svg.appendChild(line);
+		}
+		if (!distance) {
+			return;
+		}
+		const label = this.createMeasureSvgElement('text', 'tv-measure-tag tv-measure-line-label');
+		label.setAttribute('x', ((from.x + to.x) / 2).toFixed(1));
+		label.setAttribute('y', ((from.y + to.y) / 2 - 8).toFixed(1));
+		label.setAttribute('text-anchor', 'middle');
+		this.paintMeasureTag(label);
+		label.setAttribute('fill', color);
+		label.style.fill = color;
+		label.textContent = distance;
+		svg.appendChild(label);
+	}
+
+	private appendMeasureMark(
+		svg: SVGSVGElement,
+		point: { x: number; y: number },
+		letter: string,
+		kind: 'start' | 'mid' | 'end',
+		color: string
+	): void {
+		const startOrMid = kind === 'start' || kind === 'mid';
+		const dot = this.createMeasureSvgElement('circle', `tv-measure-dot ${startOrMid ? 'tv-measure-dot-a' : 'tv-measure-dot-b'}`);
+		dot.setAttribute('cx', point.x.toFixed(1));
+		dot.setAttribute('cy', point.y.toFixed(1));
+		dot.setAttribute('r', '6');
+		dot.setAttribute('fill', color);
+		dot.style.fill = color;
+		dot.setAttribute('stroke', '#ffffff');
+		dot.setAttribute('stroke-width', '2');
+		svg.appendChild(dot);
+		const tag = this.createMeasureSvgElement('text', 'tv-measure-tag');
+		tag.setAttribute('x', (point.x + 10).toFixed(1));
+		tag.setAttribute('y', (point.y - 10).toFixed(1));
+		this.paintMeasureTag(tag);
+		tag.textContent = letter;
+		svg.appendChild(tag);
+	}
+
+	/** Les nœuds SVG créés hors template n’ont pas l’attribut d’encapsulation Angular. */
+	private createMeasureSvgElement(name: string, className: string): SVGElement {
+		const el = document.createElementNS('http://www.w3.org/2000/svg', name);
+		el.setAttribute('class', className);
+		const svg = this.measureSvg?.nativeElement;
+		if (svg) {
+			for (const attr of Array.from(svg.attributes)) {
+				if (attr.name.startsWith('_ngcontent')) {
+					el.setAttribute(attr.name, attr.value);
+				}
 			}
 		}
-		if (dotB) {
-			show(dotB);
-			dotB.setAttribute('cx', x2);
-			dotB.setAttribute('cy', y2);
-		}
-		if (tagB) {
-			show(tagB);
-			tagB.setAttribute('x', (b.x + 10).toFixed(1));
-			tagB.setAttribute('y', (b.y - 10).toFixed(1));
-		}
-		if (!label) {
-			return;
-		}
-		if (!this.measureDistanceLabel) {
-			hide(label);
-			return;
-		}
-		show(label);
-		label.setAttribute('x', ((a.x + b.x) / 2).toFixed(1));
-		label.setAttribute('y', ((a.y + b.y) / 2 - 8).toFixed(1));
-		label.textContent = this.measureDistanceLabel;
+		return el;
+	}
+
+	private paintMeasureTag(tag: SVGElement): void {
+		tag.setAttribute('fill', '#0f172a');
+		tag.setAttribute('stroke', '#ffffff');
+		tag.setAttribute('stroke-width', '3');
+		tag.setAttribute('paint-order', 'stroke');
+		tag.setAttribute('font-size', '12');
+		tag.setAttribute('font-weight', '700');
+		tag.setAttribute('font-family', 'system-ui, sans-serif');
 	}
 
 	/** Lit la position une fois pour afficher distance et angle avant toute action. */
@@ -3344,7 +3637,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.createSelectionMarker(lat, lng, false);
 		const tip = label.trim();
 		if (tip && this.selectionMarker) {
-			this.selectionMarker.bindTooltip(tip, { direction: 'top', offset: [0, -36] });
+			this.selectionMarker.bindTooltip(tip, { direction: 'top', offset: [0, -24] });
 		}
 		this.selectionMarker?.on('click', (e: L.LeafletMouseEvent) => {
 			L.DomEvent.stopPropagation(e);
@@ -5409,19 +5702,21 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 	/** SVG pin (same shape as friends / selection) — avoids fragile default Leaflet PNG icons. */
 	private createPinDivIcon(fill: string, className: string): L.DivIcon {
+		const w = TraceViewerModalComponent.LOCATION_PIN_W;
+		const h = TraceViewerModalComponent.LOCATION_PIN_H;
 		return L.divIcon({
 			className,
 			html: `
-				<div style="width: 25px; height: 41px; position: relative;">
-					<svg width="25" height="41" viewBox="0 0 25 41" xmlns="http://www.w3.org/2000/svg" style="display: block;">
+				<div style="width: ${w}px; height: ${h}px; position: relative;">
+					<svg width="${w}" height="${h}" viewBox="0 0 25 41" xmlns="http://www.w3.org/2000/svg" style="display: block;">
 						<path d="M12.5 0C5.596 0 0 5.596 0 12.5c0 12.5 12.5 28.5 12.5 28.5s12.5-16 12.5-28.5C25 5.596 19.404 0 12.5 0z" fill="${fill}" stroke="#FFFFFF" stroke-width="1"/>
 						<circle cx="12.5" cy="12.5" r="5" fill="#FFFFFF"/>
 					</svg>
 				</div>
 			`,
-			iconSize: [25, 41],
-			iconAnchor: [12.5, 41],
-			popupAnchor: [0, -41]
+			iconSize: [w, h],
+			iconAnchor: [w / 2, h],
+			popupAnchor: [0, -h]
 		});
 	}
 
@@ -5874,8 +6169,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.pendingPositions = null;
 		this.openedLocationPin = null;
 		this.lastRenderedPosition = null;
-		this.selectionMode = false;
-		this.simpleShareMode = false;
+		this.selectionMode = this.selectionModeRequested;
+		this.simpleShareMode = this.simpleShareModeRequested;
+		this.finalSelectedCoordinates = undefined;
 		this.pairEditMode = false;
 		this.pairUser = null;
 		this.pairMark = null;
@@ -5887,6 +6183,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.clickedLat = 0;
 		this.clickedLng = 0;
 		this.clickedAlt = null;
+		this.showAirQuality = false;
+		this.airQualityLat = null;
+		this.airQualityLon = null;
+		this.airQualityPlace = '';
+		this.airQualityCityKey = '';
 		this.stopFollowDeviceLocation();
 		this.clearActivityPhoto();
 		void this.releaseScreenWakeLock();
@@ -5952,8 +6253,10 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.selectionMarker = undefined;
 		this.clickMarker = undefined;
 		this.clickDirectionMarker = undefined;
+		this.clickMarkerPlacedAt = 0;
 		this.directionTargetMarker = undefined;
 		this.locationSelectionClickHandler = undefined;
+		this.locationSelectionDblClickHandler = undefined;
 		this.pairUserMarker = undefined;
 		this.pairMarkMarker = undefined;
 		this.pairLine = undefined;
@@ -6996,16 +7299,33 @@ export class TraceViewerModalComponent implements OnDestroy {
 				this.ngZone.run(() => this.onReliefMapDoubleClick(lat, lng));
 			},
 			onMapClick: (lat, lng) => {
-				if (!this.measureActive || this.selectionMode) {
+				if (this.selectionMode) {
+					this.ngZone.run(() => this.placeMapSelection(lat, lng));
+					return true;
+				}
+				if (this.measureActive) {
+					this.ngZone.run(() => this.placeMeasurePoint(lat, lng));
+					return true;
+				}
+				if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
 					return false;
 				}
-				this.ngZone.run(() => this.placeMeasurePoint(lat, lng));
-				return true;
+				if (this.reliefDirectionArrowAt(lat, lng)) {
+					return true;
+				}
+				this.ngZone.run(() => {
+					this.createClickMarker(lat, lng);
+					this.updateSwitchesForPoint(lat, lng);
+				});
+				return false;
 			},
 			onMapPointer: (lat, lng) => this.previewMeasure(lat, lng),
 			onCamera: () => {
 				if (this.measureActive && this.relief3d) {
 					this.refreshMeasureGeometry();
+				}
+				if (this.relief3d && (this.clickMarker || this.selectionMarker)) {
+					this.syncClickDirectionArrow();
 				}
 			}
 		});
@@ -7037,9 +7357,39 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.persistTraceViewerPreferences();
 	}
 
-	/** Address, weather, stations or photos: the 3D double-click inspects the point instead of zooming. */
+	public onShowDirectionArrowsChange(): void {
+		this.writeDirectionArrowsPref();
+		this.syncGpsMarkerForArrow();
+		this.syncDeviceLocationArrows();
+		this.persistTraceViewerPreferences();
+	}
+
+	private readDirectionArrowsPref(): boolean {
+		try {
+			const raw = localStorage.getItem('pattool.traceViewer.showDirectionArrows');
+			if (raw === '0') {
+				return false;
+			}
+			if (raw === '1') {
+				return true;
+			}
+		} catch {
+			/* private mode */
+		}
+		return true;
+	}
+
+	private writeDirectionArrowsPref(): void {
+		try {
+			localStorage.setItem('pattool.traceViewer.showDirectionArrows', this.showDirectionArrows ? '1' : '0');
+		} catch {
+			/* private mode */
+		}
+	}
+
+	/** Double-click inspects the point instead of zooming. Photos follow the Photos switch. */
 	private reliefDoubleClickInspects(): boolean {
-		return this.showAddress || this.showWeather || this.showWeatherStations || this.showMapPhotos;
+		return true;
 	}
 
 	private syncReliefDoubleClickZoom(): void {
@@ -7052,10 +7402,20 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.placeMeasurePoint(lat, lng);
 			return;
 		}
-		if (this.selectionMode || !this.reliefDoubleClickInspects()) {
+		if (this.selectionMode) {
+			this.placeMapSelection(lat, lng);
+			this.showPhotosAroundPoint(lat, lng);
+			return;
+		}
+		if (!this.reliefDoubleClickInspects()) {
 			return;
 		}
 		if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+			return;
+		}
+		const arrowOrigin = this.reliefDirectionArrowAt(lat, lng);
+		if (arrowOrigin) {
+			this.jumpAlongDirection(arrowOrigin);
 			return;
 		}
 		this.createClickMarker(lat, lng);
@@ -7063,7 +7423,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.showPhotosAroundPoint(lat, lng);
 	}
 
-	/** Same photo panel as a place, centered on a double-clicked map point. */
+	/** Photos around a double-clicked point, only if the Photos switch is on. */
 	private showPhotosAroundPoint(lat: number, lng: number): void {
 		if (!this.showMapPhotos || !Number.isFinite(lat) || !Number.isFinite(lng)) {
 			return;
@@ -9254,6 +9614,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 		this.syncPoiPhotoPins();
 		this.refreshMeasureGeometry();
+		this.syncDeviceLocationArrows();
 		this.cdr.markForCheck();
 	}
 
@@ -9355,6 +9716,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.terrainView.setTrailOverlays(this.reliefTrailOverlays());
 		this.terrainView.setElevationColors(this.elevationColors && this.relief3d);
 		this.terrainView.setGps(this.deviceLocationLatLng);
+		this.terrainView.setDirectionTarget(this.directionTargetFollowsDevice ? null : this.directionTarget);
 		this.terrainView.setPlaces(this.placeMarks);
 		const photo = this.activityPhotoLatLng();
 		this.terrainView.setPhotoMarker(photo
@@ -9369,12 +9731,16 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (!this.terrainView) {
 			return;
 		}
-		if (this.gotoTargetActive && this.selectionMarker) {
+		if ((this.gotoTargetActive || this.selectionMode) && this.selectionMarker) {
 			const pos = this.selectionMarker.getLatLng();
 			this.terrainView.setPin({ lat: pos.lat, lng: pos.lng });
-			return;
+		} else if (this.clickMarker) {
+			const pos = this.clickMarker.getLatLng();
+			this.terrainView.setPin({ lat: pos.lat, lng: pos.lng });
+		} else {
+			this.terrainView.setPin(this.openedLocationPin);
 		}
-		this.terrainView.setPin(this.openedLocationPin);
+		this.syncClickDirectionArrow();
 	}
 
 	/** Pastilles de stations sur le relief, au-dessus des deux cartes 3D. */
@@ -11171,6 +11537,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.locatingUser = false;
 			this.pendingUserGps = { lat, lng };
 			this.lastGpsFix = { lat, lon: lng };
+			this.syncGpsMarkerForArrow();
 			this.reapplyPendingUserGpsToView();
 			this.cdr.markForCheck();
 		};
@@ -11325,6 +11692,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.mapOrientationWatchId = navigator.geolocation.watchPosition(
 			(pos) => {
 				this.lastGpsFix = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+				this.syncGpsMarkerForArrow();
 				this.noteGpsCourse(pos);
 				if (this.mapOrientation === 'heading') {
 					this.applyMapBearing();
@@ -11773,7 +12141,24 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 		this.removeDeviceLocationMarker();
 		this.deviceLocationCountdown = 0;
+		// La flèche vise encore le dernier GPS : le rond rouge doit rester visible.
+		this.syncGpsMarkerForArrow();
 		this.scheduleTraceViewerCdr();
+	}
+
+	/** Garde le rond GPS tant que la flèche verte s’en sert comme cible. */
+	private syncGpsMarkerForArrow(): void {
+		if (this.followDeviceLocation || !this.map) {
+			return;
+		}
+		const fix = this.lastGpsFix;
+		if (this.showDirectionArrows && fix && Number.isFinite(fix.lat) && Number.isFinite(fix.lon)) {
+			this.updateDeviceLocationMarker(fix.lat, fix.lon);
+			return;
+		}
+		if (this.deviceLocationMarker) {
+			this.removeDeviceLocationMarker();
+		}
 	}
 
 	/** Affiche ou met à jour le marqueur « position appareil » (point rouge, flèche nord, flèche cible). */
@@ -11913,7 +12298,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (!targetEl) {
 			return;
 		}
-		if (!from || !to) {
+		if (!this.showDirectionArrows || !from || !to) {
 			targetEl.style.display = 'none';
 			targetEl.removeAttribute('transform');
 			return;
@@ -11930,18 +12315,47 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.updateArrowDistanceLabel(targetEl, from, to, screenAngle);
 	}
 
-	/** Flèche verte aussi sur le point double-cliqué, vers l’adresse choisie. */
+	/** Point du marqueur cliqué, ou du repère de sélection. */
+	private clickArrowOrigin(): { lat: number; lng: number } | null {
+		const marker = this.clickMarker ?? (this.selectionMode ? this.selectionMarker : undefined);
+		const pos = marker?.getLatLng();
+		return pos ? { lat: pos.lat, lng: pos.lng } : null;
+	}
+
+	/** Cible de la flèche : adresse choisie, position GPS, ou dernier fix. */
+	private clickArrowTarget(): { lat: number; lng: number } | null {
+		const chosen = this.effectiveDirectionTarget();
+		if (chosen) {
+			return chosen;
+		}
+		const marker = this.deviceLocationMarker?.getLatLng();
+		if (marker) {
+			return { lat: marker.lat, lng: marker.lng };
+		}
+		if (this.lastGpsFix && Number.isFinite(this.lastGpsFix.lat) && Number.isFinite(this.lastGpsFix.lon)) {
+			return { lat: this.lastGpsFix.lat, lng: this.lastGpsFix.lon };
+		}
+		return null;
+	}
+
+	/** Flèche verte et km, depuis le point cliqué vers le point précédent. */
 	private syncClickDirectionArrow(): void {
-		const from = this.clickMarker?.getLatLng();
-		const to = this.effectiveDirectionTarget();
-		if (!this.map || !from || !to || this.isSameSpot(from, to)) {
+		const from = this.clickArrowOrigin();
+		const to = this.clickArrowTarget();
+		if (!this.showDirectionArrows || !from || !to || this.isSameSpot(from, to)) {
+			this.clickArrowPaintTries = 0;
 			this.removeClickDirectionMarker();
+			this.terrainView?.setPinArrow(null);
+			return;
+		}
+		this.syncReliefPinArrow(from, to);
+		if (!this.map) {
 			return;
 		}
 		const size = TraceViewerModalComponent.DEVICE_MARKER_PX;
 		const pivot = size / 2;
 		if (!this.clickDirectionMarker) {
-			this.clickDirectionMarker = L.marker(from, {
+			this.clickDirectionMarker = L.marker([from.lat, from.lng], {
 				icon: L.divIcon({
 					className: 'click-direction-marker',
 					html: `<div style="width:${size}px;height:${size}px;overflow:visible;pointer-events:none;">` +
@@ -11953,24 +12367,48 @@ export class TraceViewerModalComponent implements OnDestroy {
 				}),
 				interactive: false,
 				keyboard: false,
-				zIndexOffset: 900
-			}).addTo(this.map);
+				zIndexOffset: 1200
+			});
 		} else {
-			this.clickDirectionMarker.setLatLng(from);
+			this.clickDirectionMarker.setLatLng([from.lat, from.lng]);
+		}
+		if (!this.map.hasLayer(this.clickDirectionMarker)) {
+			this.clickDirectionMarker.addTo(this.map);
 		}
 		const root = this.clickDirectionMarker.getElement();
 		if (!root) {
+			if (this.clickArrowPaintTries < 8) {
+				this.clickArrowPaintTries++;
+				requestAnimationFrame(() => this.syncClickDirectionArrow());
+			}
 			return;
 		}
+		this.clickArrowPaintTries = 0;
 		root.style.background = 'transparent';
 		root.style.border = 'none';
+		root.style.overflow = 'visible';
 		root.style.pointerEvents = 'none';
 		const arrow = root.querySelector('.click-direction-target') as SVGGElement | null;
 		const screenAngle = this.bearingDeg(from.lat, from.lng, to.lat, to.lng) + this.currentMapBearingDeg();
-		if (arrow) {
+		if (arrow && Number.isFinite(screenAngle)) {
 			arrow.setAttribute('transform', `rotate(${screenAngle} ${pivot} ${pivot})`);
 			this.updateArrowDistanceLabel(arrow, from, to, screenAngle);
 		}
+	}
+
+	/** Même flèche au-dessus du relief : le canvas 3D recouvre les marqueurs Leaflet. */
+	private syncReliefPinArrow(from: { lat: number; lng: number }, to: { lat: number; lng: number }): void {
+		const view = this.terrainView;
+		if (!view || !this.relief3d) {
+			view?.setPinArrow(null);
+			return;
+		}
+		const mapBearing = view.bearing();
+		const screenAngle = this.bearingDeg(from.lat, from.lng, to.lat, to.lng) - (mapBearing ?? 0);
+		view.setPinArrow({
+			screenAngle,
+			label: this.formatArrowDistance(L.latLng(from.lat, from.lng).distanceTo(L.latLng(to.lat, to.lng)))
+		});
 	}
 
 	private effectiveDirectionTarget(): { lat: number; lng: number } | null {
@@ -11989,17 +12427,16 @@ export class TraceViewerModalComponent implements OnDestroy {
 	 * La flèche fait 72 px depuis son point de départ, le texte de distance est sur la tige.
 	 */
 	private directionArrowAt(point: L.Point): 'device' | 'click' | null {
-		const to = this.effectiveDirectionTarget();
-		if (!this.map || !to) {
+		if (!this.map || !this.showDirectionArrows) {
 			return null;
 		}
-		const origins: Array<{ origin: 'device' | 'click'; from: { lat: number; lng: number } | null }> = [
-			{ origin: 'click', from: this.clickMarker?.getLatLng() ?? null },
-			{ origin: 'device', from: this.deviceLocationLatLng }
+		const origins: Array<{ origin: 'device' | 'click'; from: { lat: number; lng: number } | null; to: { lat: number; lng: number } | null }> = [
+			{ origin: 'click', from: this.clickArrowOrigin(), to: this.clickArrowTarget() },
+			{ origin: 'device', from: this.deviceLocationLatLng, to: this.effectiveDirectionTarget() }
 		];
 		const mapBearing = this.currentMapBearingDeg();
-		for (const { origin, from } of origins) {
-			if (!from || this.isSameSpot(from, to)) {
+		for (const { origin, from, to } of origins) {
+			if (!from || !to || this.isSameSpot(from, to)) {
 				continue;
 			}
 			const base = this.map.latLngToContainerPoint([from.lat, from.lng]);
@@ -12010,7 +12447,47 @@ export class TraceViewerModalComponent implements OnDestroy {
 			const dy = point.y - base.y;
 			const along = dx * ux + dy * uy;
 			const across = Math.abs(dx * uy - dy * ux);
-			if (along >= 30 && along <= 84 && across <= 18) {
+			if (along >= 24 && along <= 96 && across <= 28) {
+				return origin;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Même zone que la carte plate, à partir du point 3D cliqué.
+	 * La flèche est un calque écran centré sur le repère : on reprojette le clic.
+	 */
+	private reliefDirectionArrowAt(lat: number, lng: number): 'device' | 'click' | null {
+		const view = this.terrainView;
+		if (!view || !this.relief3d || !this.showDirectionArrows) {
+			return null;
+		}
+		const point = view.project(lat, lng);
+		if (!point) {
+			return null;
+		}
+		const origins: Array<{ origin: 'device' | 'click'; from: { lat: number; lng: number } | null; to: { lat: number; lng: number } | null }> = [
+			{ origin: 'click', from: this.clickArrowOrigin(), to: this.clickArrowTarget() },
+			{ origin: 'device', from: this.deviceLocationLatLng, to: this.effectiveDirectionTarget() }
+		];
+		const mapBearing = view.bearing() ?? 0;
+		for (const { origin, from, to } of origins) {
+			if (!from || !to || this.isSameSpot(from, to)) {
+				continue;
+			}
+			const base = view.project(from.lat, from.lng);
+			if (!base) {
+				continue;
+			}
+			const angle = (this.bearingDeg(from.lat, from.lng, to.lat, to.lng) - mapBearing) * Math.PI / 180;
+			const ux = Math.sin(angle);
+			const uy = -Math.cos(angle);
+			const dx = point.x - base.x;
+			const dy = point.y - base.y;
+			const along = dx * ux + dy * uy;
+			const across = Math.abs(dx * uy - dy * ux);
+			if (along >= 24 && along <= 96 && across <= 28) {
 				return origin;
 			}
 		}
@@ -12022,8 +12499,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 	 * ou vers le point de départ si la position n’est pas connue.
 	 */
 	private jumpAlongDirection(origin: 'device' | 'click'): void {
-		const to = this.effectiveDirectionTarget();
-		const from = origin === 'device' ? this.deviceLocationLatLng : this.clickMarker?.getLatLng() ?? null;
+		const to = origin === 'click' ? this.clickArrowTarget() : this.effectiveDirectionTarget();
+		const from = origin === 'device' ? this.deviceLocationLatLng : this.clickArrowOrigin();
 		if (!this.map || !to || !from) {
 			return;
 		}
@@ -12044,6 +12521,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 			label: `${backTo.lat.toFixed(6)}, ${backTo.lng.toFixed(6)}`
 		};
 		this.map.panTo([to.lat, to.lng]);
+		if (this.relief3d) {
+			this.terrainView?.jumpTo(to.lat, to.lng);
+		}
 		this.createClickMarker(to.lat, to.lng);
 		this.updateSwitchesForPoint(to.lat, to.lng);
 		this.syncDeviceLocationArrows();
@@ -12071,6 +12551,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 		if (this.directionTargetMarker) {
 			this.directionTargetMarker.setLatLng([target.lat, target.lng]);
+			this.terrainView?.setDirectionTarget(target);
 			return;
 		}
 		this.directionTargetMarker = L.marker([target.lat, target.lng], {
@@ -12093,9 +12574,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 			L.DomEvent.stopPropagation(e);
 			this.clearDirectionTarget();
 		});
+		this.terrainView?.setDirectionTarget(target);
 	}
 
 	private removeDirectionTargetMarker(): void {
+		this.terrainView?.setDirectionTarget(null);
 		if (!this.directionTargetMarker) {
 			return;
 		}
@@ -12565,13 +13048,25 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	private registerLocationSelection(): void {
-		if (!this.map || !this.selectionMode) {
+		if (!this.selectionMode) {
+			return;
+		}
+		if (!this.map) {
+			const generation = this.modalGeneration;
+			setTimeout(() => {
+				if (generation === this.modalGeneration && this.selectionMode) {
+					this.registerLocationSelection();
+				}
+			}, 200);
 			return;
 		}
 
 		// Clean up any existing handler first
 		if (this.locationSelectionClickHandler) {
-			this.map.off('dblclick', this.locationSelectionClickHandler);
+			this.map.off('click', this.locationSelectionClickHandler);
+		}
+		if (this.locationSelectionDblClickHandler) {
+			this.map.off('dblclick', this.locationSelectionDblClickHandler);
 		}
 
 		// Create initial marker at current location if pendingLocation exists (blue marker for initial position)
@@ -12583,26 +13078,39 @@ export class TraceViewerModalComponent implements OnDestroy {
 			}
 		}
 
-		// Double-clic pour placer la position (simple clic = déplacement carte uniquement)
+		// Clic pour placer le repère. Le glisser de la carte ne déclenche pas ce clic.
 		this.locationSelectionClickHandler = (e: L.LeafletMouseEvent) => {
 			this.ngZone.run(() => {
-				const lat = e.latlng.lat;
-				const lng = e.latlng.lng;
-
 				L.DomEvent.stop(e);
-
-				// Create selection marker (will remove previous one if exists)
-				this.createSelectionMarker(lat, lng);
-
-				// Store coordinates for when modal closes (don't emit immediately)
-				// This allows coordinates to be sent to openweathermap when closing, even if address display is off
-				this.finalSelectedCoordinates = { lat, lng };
-
-				this.updateSwitchesForPoint(lat, lng);
+				this.placeMapSelection(e.latlng.lat, e.latlng.lng);
+			});
+		};
+		// Double-clic : le repère reste. Les photos du point suivent l’interrupteur Photos.
+		this.locationSelectionDblClickHandler = (e: L.LeafletMouseEvent) => {
+			this.ngZone.run(() => {
+				L.DomEvent.stop(e);
+				this.placeMapSelection(e.latlng.lat, e.latlng.lng);
+				this.showPhotosAroundPoint(e.latlng.lat, e.latlng.lng);
 			});
 		};
 
-		this.map.on('dblclick', this.locationSelectionClickHandler);
+		this.map.on('click', this.locationSelectionClickHandler);
+		this.map.on('dblclick', this.locationSelectionDblClickHandler);
+		this.syncReliefDoubleClickZoom();
+		this.scheduleTraceViewerCdr();
+	}
+
+	/** Place the red selection pin. The relief canvas covers Leaflet, so the pin is copied onto it. */
+	private placeMapSelection(lat: number, lng: number): void {
+		if (!this.selectionMode || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+			return;
+		}
+		this.createSelectionMarker(lat, lng);
+		this.finalSelectedCoordinates = { lat, lng };
+		this.updateSwitchesForPoint(lat, lng);
+		this.syncReliefLocationPin();
+		this.syncClickDirectionArrow();
+		this.scheduleTraceViewerCdr();
 	}
 
 	/**
@@ -12636,20 +13144,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		const markerClassName = isInitial ? 'custom-blue-marker' : 'custom-red-marker';
 
 		// Create marker icon using SVG divIcon
-		const markerIcon = L.divIcon({
-			className: markerClassName,
-			html: `
-				<div style="width: 25px; height: 41px; position: relative;">
-					<svg width="25" height="41" viewBox="0 0 25 41" xmlns="http://www.w3.org/2000/svg" style="display: block;">
-						<path d="M12.5 0C5.596 0 0 5.596 0 12.5c0 12.5 12.5 28.5 12.5 28.5s12.5-16 12.5-28.5C25 5.596 19.404 0 12.5 0z" fill="${markerColor}" stroke="#FFFFFF" stroke-width="1"/>
-						<circle cx="12.5" cy="12.5" r="5" fill="#FFFFFF"/>
-					</svg>
-				</div>
-			`,
-			iconSize: [25, 41],
-			iconAnchor: [12.5, 41],
-			popupAnchor: [0, -41]
-		});
+		const markerIcon = this.createPinDivIcon(markerColor, markerClassName);
 
 		// Add new marker at location - add directly to map with high z-index
 		// Create marker without popup - address will be shown in overlay
@@ -12676,6 +13171,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 		// Add directly to map to ensure it's on top
 		this.selectionMarker.addTo(this.map!);
+		this.syncReliefLocationPin();
 
 		// Handle marker drag end to update coordinates
 		this.selectionMarker.on('dragend', () => {
@@ -12698,20 +13194,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.removeClickMarker();
 
 		// Create red marker icon
-		const markerIcon = L.divIcon({
-			className: 'custom-red-marker',
-			html: `
-				<div style="width: 25px; height: 41px; position: relative;">
-					<svg width="25" height="41" viewBox="0 0 25 41" xmlns="http://www.w3.org/2000/svg" style="display: block;">
-						<path d="M12.5 0C5.596 0 0 5.596 0 12.5c0 12.5 12.5 28.5 12.5 28.5s12.5-16 12.5-28.5C25 5.596 19.404 0 12.5 0z" fill="#FF0000" stroke="#FFFFFF" stroke-width="1"/>
-						<circle cx="12.5" cy="12.5" r="5" fill="#FFFFFF"/>
-					</svg>
-				</div>
-			`,
-			iconSize: [25, 41],
-			iconAnchor: [12.5, 41],
-			popupAnchor: [0, -41]
-		});
+		const markerIcon = this.createPinDivIcon('#FF0000', 'custom-red-marker');
 
 		this.clickMarker = L.marker([lat, lng], {
 			icon: markerIcon,
@@ -12721,17 +13204,23 @@ export class TraceViewerModalComponent implements OnDestroy {
 		});
 
 		// Un clic sur la cible l’enlève, ainsi que la cible de direction.
+		// Le 2e clic d’un double-clic tombe sur le marqueur : on le garde, sinon la flèche disparaît.
 		this.clickMarker.on('click', (e: L.LeafletMouseEvent) => {
 			L.DomEvent.stopPropagation(e);
 			if (e.originalEvent) {
 				L.DomEvent.preventDefault(e.originalEvent);
+			}
+			if (Date.now() - this.clickMarkerPlacedAt < 500) {
+				return;
 			}
 			this.removeClickMarker();
 			this.clearDirectionTarget();
 		});
 
 		this.clickMarker.addTo(this.map!);
+		this.clickMarkerPlacedAt = Date.now();
 		this.syncClickDirectionArrow();
+		this.syncReliefLocationPin();
 	}
 
 	private removeClickMarker(): void {
@@ -12750,6 +13239,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.clickMarker = undefined;
 		}
 		this.removeClickDirectionMarker();
+		this.syncReliefLocationPin();
 	}
 
 	private cleanupLocationSelection(): void {
@@ -12758,8 +13248,12 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 		// Remove specific click handler if it exists
 		if (this.locationSelectionClickHandler) {
-			this.map.off('dblclick', this.locationSelectionClickHandler);
+			this.map.off('click', this.locationSelectionClickHandler);
 			this.locationSelectionClickHandler = undefined;
+		}
+		if (this.locationSelectionDblClickHandler) {
+			this.map.off('dblclick', this.locationSelectionDblClickHandler);
+			this.locationSelectionDblClickHandler = undefined;
 		}
 		if (this.selectionMarker) {
 			// Remove from overlayLayer if it exists there
@@ -13313,7 +13807,22 @@ export class TraceViewerModalComponent implements OnDestroy {
 		// Clean up existing handler first to avoid duplicates
 		this.cleanupMapClickHandler();
 
-		// Double-clic : marqueur + infos (simple clic ne place rien)
+		// Simple clic : marqueur de position. Double-clic : photos seulement si l’interrupteur Photos est actif.
+		this.mapSingleClickHandler = (e: L.LeafletMouseEvent) => {
+			this.ngZone.run(() => {
+				if (this.selectionMode || this.measureActive) {
+					return;
+				}
+				// Le premier clic d’un double-clic sur la flèche ne doit pas déplacer le marqueur.
+				if (this.directionArrowAt(e.containerPoint)) {
+					return;
+				}
+				const lat = e.latlng.lat;
+				const lng = e.latlng.lng;
+				this.createClickMarker(lat, lng);
+				this.updateSwitchesForPoint(lat, lng);
+			});
+		};
 		this.mapClickHandler = (e: L.LeafletMouseEvent) => {
 			this.ngZone.run(() => {
 				if (this.selectionMode || this.measureActive) {
@@ -13333,6 +13842,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			});
 		};
 
+		this.map.on('click', this.mapSingleClickHandler);
 		this.map.on('dblclick', this.mapClickHandler);
 		this.ensureMeasureHandlers();
 		if (this.measureActive) {
@@ -13348,6 +13858,10 @@ export class TraceViewerModalComponent implements OnDestroy {
 			return;
 		}
 
+		if (this.mapSingleClickHandler) {
+			this.map.off('click', this.mapSingleClickHandler);
+			this.mapSingleClickHandler = undefined;
+		}
 		if (this.mapClickHandler) {
 			this.map.off('dblclick', this.mapClickHandler);
 			this.mapClickHandler = undefined;
@@ -13406,6 +13920,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 				this.clickedLng = lng;
 				this.clickedAlt = this.isFiniteAltitude(alt) ? alt : null;
 				this.clickedAddress = 'Loading address...';
+				this.syncAirQualityToAddress();
 				this.scheduleTraceViewerCdr();
 
 				// Get address and altitude
@@ -14065,6 +14580,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.clickedLng = lng;
 		this.clickedAlt = null;
 		this.clickedAddress = 'Loading address...';
+		this.syncAirQualityToAddress();
 
 		this.clickedWeatherLat = lat;
 		this.clickedWeatherLng = lng;
@@ -14161,10 +14677,15 @@ export class TraceViewerModalComponent implements OnDestroy {
 				const address = this.extractGeocodeDisplayName(data) || this.resolveAddressLabel(lat, lng);
 				const locationName = resolvePlaceNameFromGeocode(data, lat, lng);
 				const cityName = extractGeocodeCityName(data);
+				if (cityName) {
+					this.airQualityPlace = cityName;
+					this.airQualityCityKey = `${lat.toFixed(4)}|${lng.toFixed(4)}`;
+				}
 				const countryCode = this.extractGeocodeCountryCode(data);
 				this.deferWeatherUiUpdate(() => {
 					if (updateClickedAddress) {
 						this.clickedAddress = address;
+						this.syncAirQualityToAddress();
 					}
 					if (updateWeatherAddress) {
 						const previousCode = this.clickedWeatherCountryCode;
@@ -14193,6 +14714,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 				this.deferWeatherUiUpdate(() => {
 					if (updateClickedAddress) {
 						this.clickedAddress = fallback;
+						this.syncAirQualityToAddress();
 					}
 					if (updateWeatherAddress) {
 						this.clickedWeatherAddress = fallback;
@@ -14235,6 +14757,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.clickedAlt = null;
 			this.clickedAddress = 'Loading address...';
 		}
+
+		this.applyAirQualityPoint(lat, lng);
 
 		// Update weather if switch is enabled
 		if (this.showWeather) {

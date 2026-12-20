@@ -81,7 +81,8 @@ public class TmdbRestController {
     public TmdbDetailDto detail(
             @RequestParam(value = "media") String media,
             @RequestParam(value = "id") long id,
-            @RequestParam(value = "lang", required = false) String lang) {
-        return tmdbProxyService.detail(media, id, lang);
+            @RequestParam(value = "lang", required = false) String lang,
+            @RequestParam(value = "country", required = false) String country) {
+        return tmdbProxyService.detail(media, id, lang, country);
     }
 }

@@ -2123,31 +2123,32 @@
 	pointer-events: none;
 }
 
-.tv-measure-line-halo {
+.tv-measure-svg .tv-measure-line-halo {
 	stroke: #ffffff;
 	stroke-width: 5;
 	stroke-linecap: round;
+	fill: none;
 }
 
-.tv-measure-line {
-	stroke: #1d4ed8;
+.tv-measure-svg .tv-measure-line {
 	stroke-width: 2.5;
 	stroke-linecap: round;
+	fill: none;
 }
 
-.tv-measure-dot-a {
+.tv-measure-svg .tv-measure-dot-a {
 	fill: #1d4ed8;
 	stroke: #ffffff;
 	stroke-width: 2;
 }
 
-.tv-measure-dot-b {
+.tv-measure-svg .tv-measure-dot-b {
 	fill: #c2410c;
 	stroke: #ffffff;
 	stroke-width: 2;
 }
 
-.tv-measure-tag {
+.tv-measure-svg .tv-measure-tag {
 	font-size: 12px;
 	font-weight: 700;
 	fill: #0f172a;
@@ -2163,7 +2164,9 @@
 	top: 10px;
 	left: 48px;
 	min-width: 196px;
-	max-width: min(280px, calc(100% - 64px));
+	max-width: min(300px, calc(100% - 64px));
+	max-height: min(70vh, 420px);
+	overflow: auto;
 	padding: 0.45rem 0.6rem 0.5rem;
 	border-radius: 10px;
 	background: rgba(255, 255, 255, 0.94);
@@ -2236,6 +2239,25 @@
 	text-align: right;
 	color: #475569;
 	font-size: 0.72rem;
+}
+
+.tv-measure-segments {
+	margin-top: 0.3rem;
+	padding-top: 0.25rem;
+	border-top: 1px solid rgba(15, 23, 42, 0.12);
+}
+
+.tv-measure-seg-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.tv-measure-swatch {
+	width: 0.55rem;
+	height: 0.55rem;
+	border-radius: 50%;
+	flex: 0 0 auto;
 }
 
 .tv-measure-clear {
@@ -5386,6 +5408,155 @@
 	background: transparent !important;
 }
 
+.tv-selection-hint {
+	position: absolute;
+	top: 10px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 1220;
+	max-width: min(28rem, calc(100% - 7rem));
+	padding: 6px 10px;
+	border-radius: 8px;
+	background: rgba(15, 23, 42, 0.88);
+	color: #fff;
+	font-size: 0.78rem;
+	line-height: 1.3;
+	text-align: center;
+	pointer-events: none;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.tv-selection-hint strong {
+	display: block;
+	margin-top: 2px;
+	font-variant-numeric: tabular-nums;
+}
+
+::ng-deep .trace-viewer-leaflet-modal .tv-selection-hint {
+	position: absolute;
+	top: 10px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 1220;
+}
+
+::ng-deep .trace-viewer-leaflet-modal .custom-red-marker,
+::ng-deep .trace-viewer-leaflet-modal .custom-blue-marker {
+	background: transparent !important;
+	border: none !important;
+}
+
+.tv-air-quality-overlay {
+	position: absolute;
+	top: 88px;
+	left: 10px;
+	right: auto;
+	bottom: auto;
+	width: 15.5rem;
+	max-width: calc(100% - 20px);
+	max-height: calc(100% - 8rem);
+	overflow: auto;
+	z-index: 1210;
+	pointer-events: auto;
+	padding: 6px 22px 8px 8px;
+	border: 1px solid rgba(15, 23, 42, 0.18);
+	border-radius: 8px;
+	background: rgba(255, 255, 255, 0.96);
+	color: #0f172a;
+	box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+}
+
+.tv-air-quality-close {
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	z-index: 2;
+	border: 0;
+	background: transparent;
+	color: #334155;
+	line-height: 1;
+	padding: 2px 4px;
+}
+
+::ng-deep .trace-viewer-leaflet-modal .tv-air-quality-overlay app-air-quality-panel,
+::ng-deep .trace-viewer-leaflet-modal .tv-air-quality-overlay .aq-panel {
+	display: block;
+	width: 100%;
+}
+
+::ng-deep .trace-viewer-leaflet-modal .tv-air-quality-overlay .aq-panel {
+	background: transparent;
+	border: none;
+	padding: 0;
+	color: #0f172a;
+}
+
+::ng-deep .trace-viewer-leaflet-modal .tv-air-quality-overlay .aq-title {
+	color: #0f172a;
+	font-size: 0.82rem;
+}
+
+::ng-deep .trace-viewer-leaflet-modal .tv-air-quality-overlay .aq-source {
+	display: none;
+}
+
+::ng-deep .trace-viewer-leaflet-modal .tv-air-quality-overlay .aq-body {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 0.35rem;
+	margin-top: 0.35rem;
+}
+
+::ng-deep .trace-viewer-leaflet-modal .tv-air-quality-overlay .aq-score {
+	min-width: 0;
+	flex-direction: row;
+	align-items: baseline;
+	gap: 0.35rem;
+	padding: 0.2rem 0.4rem;
+}
+
+::ng-deep .trace-viewer-leaflet-modal .tv-air-quality-overlay .aq-score strong {
+	font-size: 1rem;
+}
+
+::ng-deep .trace-viewer-leaflet-modal .tv-air-quality-overlay .aq-metrics {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 0.22rem;
+}
+
+::ng-deep .trace-viewer-leaflet-modal .tv-air-quality-overlay .aq-metrics li {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.4rem;
+	padding: 0.18rem 0.4rem;
+	font-size: 0.75rem;
+	background: #f1f5f9;
+	border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+::ng-deep .trace-viewer-leaflet-modal .tv-air-quality-overlay .aq-metrics span {
+	color: #334155;
+}
+
+::ng-deep .trace-viewer-leaflet-modal .tv-air-quality-overlay .aq-muted,
+::ng-deep .trace-viewer-leaflet-modal .tv-air-quality-overlay .aq-error {
+	color: #334155;
+	font-size: 0.75rem;
+}
+
+::ng-deep .trace-viewer-leaflet-modal .tv-air-quality-overlay .aq-metrics .aq-val-good {
+	color: #15803d !important;
+}
+
+::ng-deep .trace-viewer-leaflet-modal .tv-air-quality-overlay .aq-metrics .aq-val-limit {
+	color: #c2410c !important;
+}
+
+::ng-deep .trace-viewer-leaflet-modal .tv-air-quality-overlay .aq-metrics .aq-val-bad {
+	color: #b91c1c !important;
+}
+
 .weather-overlay {
 	position: absolute;
 	bottom: 20px;
@@ -5945,11 +6116,24 @@
 
 /* Marqueur « position appareil » : le modal Leaflet est hors du host, donc pas de :host */
 ::ng-deep .trace-viewer-leaflet-modal .device-location-marker,
-:host ::ng-deep .device-location-marker {
+::ng-deep .trace-viewer-leaflet-modal .click-direction-marker,
+:host ::ng-deep .device-location-marker,
+:host ::ng-deep .click-direction-marker {
 	background: transparent !important;
 	border: none !important;
 	overflow: visible !important;
 	pointer-events: none !important;
+}
+
+::ng-deep .tv-relief-pin-arrow {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 160px;
+	height: 160px;
+	overflow: visible;
+	pointer-events: none;
+	z-index: 4;
 }
 
 :host ::ng-deep .device-location-marker-wrap {

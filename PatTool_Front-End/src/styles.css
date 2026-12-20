@@ -1850,6 +1850,76 @@ html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-
     background-color: #f7f7f7;
 }
 
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--safran),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--safran) body,
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--safran),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--safran) body {
+    background-color: #3a1646;
+}
+
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--matcha),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--matcha) body,
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--matcha),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--matcha) body {
+    background-color: #e4ebc8;
+}
+
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--grenat),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--grenat) body,
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--grenat),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--grenat) body {
+    background-color: #4a1420;
+}
+
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--citron),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--citron) body,
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--citron),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--citron) body {
+    background-color: #0c2c72;
+}
+
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--patine),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--patine) body,
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--patine),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--patine) body {
+    background-color: #1a2c28;
+}
+
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--lavande),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--lavande) body,
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--lavande),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--lavande) body {
+    background-color: #ece3f6;
+}
+
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--corail),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--corail) body,
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--corail),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--corail) body {
+    background-color: #12364a;
+}
+
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--iris),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--iris) body,
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--iris),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--iris) body {
+    background-color: #0c0b12;
+}
+
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--miel),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--miel) body,
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--miel),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--miel) body {
+    background-color: #f0ddb0;
+}
+
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--pistache),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--pistache) body,
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--pistache),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--pistache) body {
+    background-color: #e8efc8;
+}
+
 /* Horloge : le fond de page suit le cadran (pas de bande blanche au-dessus du titre ni en bas). */
 html:has(app-clock:not(.clock-embed)),
 html:has(app-clock:not(.clock-embed)) body {

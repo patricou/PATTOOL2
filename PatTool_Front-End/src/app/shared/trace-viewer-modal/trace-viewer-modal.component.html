@@ -31,15 +31,7 @@
            [class.map-has-blend-dock]="showBasemapBlend && isFullscreen && isMobileViewport"
            [class.tv-measure-on]="measureActive">
         <div #mapContainer id="trace-viewer-map-container" class="map-container" aria-label="Track map"></div>
-        <svg #measureSvg class="tv-measure-svg" *ngIf="measureActive" aria-hidden="true">
-          <line class="tv-measure-line-halo" x1="0" y1="0" x2="0" y2="0" visibility="hidden"></line>
-          <line class="tv-measure-line" x1="0" y1="0" x2="0" y2="0" visibility="hidden"></line>
-          <circle class="tv-measure-dot tv-measure-dot-a" cx="0" cy="0" r="6" visibility="hidden"></circle>
-          <text class="tv-measure-tag tv-measure-tag-a" x="0" y="0" visibility="hidden">A</text>
-          <circle class="tv-measure-dot tv-measure-dot-b" cx="0" cy="0" r="6" visibility="hidden"></circle>
-          <text class="tv-measure-tag tv-measure-tag-b" x="0" y="0" visibility="hidden">B</text>
-          <text class="tv-measure-tag tv-measure-line-label" x="0" y="0" visibility="hidden"></text>
-        </svg>
+        <svg #measureSvg class="tv-measure-svg" *ngIf="measureActive" aria-hidden="true"></svg>
         <div class="tv-measure-card" *ngIf="measureActive" role="status" aria-live="polite">
           <div class="tv-measure-head">
             <strong>{{ 'EVENTELEM.TRACK_MEASURE' | translate }}</strong>
@@ -47,10 +39,14 @@
               <i class="fa fa-times" aria-hidden="true"></i>
             </button>
           </div>
-          <p class="tv-measure-hint">{{ measureHintKey | translate }}</p>
+          <p class="tv-measure-hint">{{ measureHintKey | translate: measureHintParams }}</p>
           <div class="tv-measure-row">
-            <span>{{ 'EVENTELEM.TRACK_MEASURE_DISTANCE' | translate }}</span>
+            <span>{{ (measureShowSegments ? 'EVENTELEM.TRACK_MEASURE_TOTAL' : 'EVENTELEM.TRACK_MEASURE_DISTANCE') | translate }}</span>
             <strong>{{ measureDistanceLabel || '—' }}</strong>
+          </div>
+          <div class="tv-measure-row" *ngIf="measureShowLastSegment">
+            <span>{{ 'EVENTELEM.TRACK_MEASURE_LAST' | translate }}</span>
+            <strong>{{ measureLastSegmentLabel || '—' }}</strong>
           </div>
           <div class="tv-measure-row">
             <span>{{ 'EVENTELEM.TRACK_MEASURE_DELTA' | translate }}</span>
@@ -62,6 +58,15 @@
           <div class="tv-measure-row">
             <span>{{ 'EVENTELEM.TRACK_MEASURE_ORIENTATION' | translate }}</span>
             <strong>{{ measureBearingLabel || '—' }}</strong>
+          </div>
+          <div class="tv-measure-segments" *ngIf="measureShowSegments">
+            <div class="tv-measure-row" *ngFor="let row of measureSegmentRows">
+              <span class="tv-measure-seg-label">
+                <i class="tv-measure-swatch" [style.background]="row.color" aria-hidden="true"></i>
+                {{ row.label }}
+              </span>
+              <strong [style.color]="row.color">{{ row.distance }}</strong>
+            </div>
           </div>
           <button type="button" class="tv-measure-clear" *ngIf="measureStep > 0" (click)="clearMeasure()">
             {{ 'EVENTELEM.TRACK_MEASURE_CLEAR' | translate }}
@@ -623,6 +628,20 @@
           </button>
         </ng-template>
 
+        <ng-template #airQualityButton>
+          <button type="button"
+                  class="btn btn-sm tv-tip"
+                  [class.btn-success]="showAirQuality"
+                  [class.btn-outline-secondary]="!showAirQuality"
+                  (click)="toggleAirQuality()"
+                  [attr.aria-pressed]="showAirQuality"
+                  [attr.data-tv-tip]="'EVENTELEM.TRACK_AIR_QUALITY_HINT' | translate"
+                  [attr.title]="'EVENTELEM.TRACK_AIR_QUALITY_HINT' | translate"
+                  [attr.aria-label]="'EVENTELEM.TRACK_AIR_QUALITY' | translate">
+            <i class="fa fa-leaf" aria-hidden="true"></i>
+          </button>
+        </ng-template>
+
         <ng-template #measureButton>
           <button type="button"
                   class="btn btn-sm tv-tip"
@@ -734,6 +753,26 @@
               </button>
             </div>
           </div>
+        </div>
+
+        <div class="tv-selection-hint" *ngIf="selectionMode">
+          <span>{{ 'EVENTELEM.TRACK_SELECT_POINT_HINT' | translate }}</span>
+          <strong *ngIf="finalSelectedCoordinates">{{ finalSelectedCoordinates.lat | number:'1.6-6' }}, {{ finalSelectedCoordinates.lng | number:'1.6-6' }}</strong>
+        </div>
+
+        <div class="tv-air-quality-overlay" *ngIf="showAirQuality && airQualityLat != null && airQualityLon != null">
+          <button type="button"
+                  class="tv-air-quality-close"
+                  (click)="closeAirQuality(); $event.stopPropagation()"
+                  [attr.title]="'COMMUN.CLOSE' | translate"
+                  [attr.aria-label]="'COMMUN.CLOSE' | translate">
+            <i class="fa fa-times" aria-hidden="true"></i>
+          </button>
+          <app-air-quality-panel
+            [lat]="airQualityLat"
+            [lon]="airQualityLon"
+            [place]="airQualityPlace">
+          </app-air-quality-panel>
         </div>
 
         <div *ngIf="showWeatherPointOverlay" class="weather-overlay">
@@ -931,6 +970,7 @@
             <ng-container *ngTemplateOutlet="placesListButton"></ng-container>
             <ng-container *ngTemplateOutlet="elevationColorButton"></ng-container>
             <ng-container *ngTemplateOutlet="measureButton"></ng-container>
+            <ng-container *ngTemplateOutlet="airQualityButton"></ng-container>
             <button type="button"
                     class="btn btn-sm btn-outline-secondary tv-relief-altitude-btn tv-tip"
                     *ngIf="relief3dAvailable && relief3d && !reliefAltitudeAuto"
@@ -1145,11 +1185,11 @@
             </label>
           </div>
           <div class="form-check form-switch mt-2">
-            <input class="form-check-input" type="checkbox" id="show-riding-overlay-fullscreen"
-                   [(ngModel)]="showRidingOverlay"
-                   (ngModelChange)="onTrailOverlayChange()">
-            <label class="form-check-label gps-switch-label" for="show-riding-overlay-fullscreen" [title]="'EVENTELEM.TRACK_FOOTER_RIDING_HINT' | translate">
-              <i class="fa fa-flag"></i> <span class="tv-fs-label-full">{{ 'EVENTELEM.TRACK_FOOTER_RIDING_LABEL' | translate }}</span><span class="tv-fs-label-short">{{ 'EVENTELEM.TRACK_FOOTER_RIDING_SHORT' | translate }}</span>
+            <input class="form-check-input" type="checkbox" id="show-direction-arrows-fullscreen"
+                   [(ngModel)]="showDirectionArrows"
+                   (ngModelChange)="onShowDirectionArrowsChange()">
+            <label class="form-check-label gps-switch-label" for="show-direction-arrows-fullscreen" [title]="'EVENTELEM.TRACK_FOOTER_ARROW_HINT' | translate">
+              <i class="fa fa-location-arrow"></i> <span class="tv-fs-label-full">{{ 'EVENTELEM.TRACK_FOOTER_ARROW_LABEL' | translate }}</span><span class="tv-fs-label-short">{{ 'EVENTELEM.TRACK_FOOTER_ARROW_SHORT' | translate }}</span>
             </label>
           </div>
           <div class="form-check form-switch mt-2">
@@ -1257,6 +1297,7 @@
             <i class="fa fa-map-marker" aria-hidden="true"></i>
           </button>
           <ng-container *ngTemplateOutlet="measureButton"></ng-container>
+          <ng-container *ngTemplateOutlet="airQualityButton"></ng-container>
           <button type="button"
                   class="btn btn-outline-secondary btn-sm tv-tip"
                   (click)="recenterOnTrack()"
@@ -1482,6 +1523,7 @@
         </button>
         <ng-container *ngIf="!isFullscreen">
           <ng-container *ngTemplateOutlet="measureButton"></ng-container>
+          <ng-container *ngTemplateOutlet="airQualityButton"></ng-container>
         </ng-container>
         <button type="button"
                 class="btn btn-outline-secondary tv-tip"
@@ -1631,14 +1673,14 @@
         </label>
       </div>
       <div class="form-check form-switch d-flex align-items-center flex-shrink-0 tv-tip"
-           [attr.data-tv-tip]="'EVENTELEM.TRACK_FOOTER_RIDING_HINT' | translate">
-        <input class="form-check-input" type="checkbox" id="show-riding-overlay-switch"
-               [(ngModel)]="showRidingOverlay"
-               (ngModelChange)="onTrailOverlayChange()"
-               [attr.aria-label]="'EVENTELEM.TRACK_FOOTER_RIDING_HINT' | translate">
-        <label class="form-check-label ms-1 gps-switch-label" for="show-riding-overlay-switch">
-          <i class="fa fa-flag" aria-hidden="true"></i>
-          <span class="tv-trail-short">{{ 'EVENTELEM.TRACK_FOOTER_RIDING_SHORT' | translate }}</span>
+           [attr.data-tv-tip]="'EVENTELEM.TRACK_FOOTER_ARROW_HINT' | translate">
+        <input class="form-check-input" type="checkbox" id="show-direction-arrows-switch"
+               [(ngModel)]="showDirectionArrows"
+               (ngModelChange)="onShowDirectionArrowsChange()"
+               [attr.aria-label]="'EVENTELEM.TRACK_FOOTER_ARROW_HINT' | translate">
+        <label class="form-check-label ms-1 gps-switch-label" for="show-direction-arrows-switch">
+          <i class="fa fa-location-arrow" aria-hidden="true"></i>
+          <span class="tv-trail-short">{{ 'EVENTELEM.TRACK_FOOTER_ARROW_SHORT' | translate }}</span>
         </label>
       </div>
       <div class="form-check form-switch d-flex align-items-center flex-shrink-0 tv-tip"

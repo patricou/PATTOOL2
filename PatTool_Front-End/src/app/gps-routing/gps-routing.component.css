@@ -524,3 +524,87 @@
     min-height: 18rem;
   }
 }
+
+/* Page sombre : les panneaux suivent le fond, sans carte blanche. */
+:host {
+  color: #e8eef7;
+}
+
+.gps-page,
+.gps-page .gps-panel,
+.gps-page .card.gps-panel,
+.gps-page .card.gps-panel .card-body {
+  color: #e8eef7;
+}
+
+.gps-page .card.gps-panel {
+  background: rgba(8, 28, 58, 0.78);
+  border-color: rgba(125, 211, 252, 0.2);
+  box-shadow: none;
+}
+
+.gps-page .gps-history-list,
+.gps-page .gps-results {
+  background: rgba(8, 28, 58, 0.92);
+  border-color: rgba(125, 211, 252, 0.2);
+  color: #e8eef7;
+}
+
+.gps-page .gps-history-row,
+.gps-page .gps-result-row {
+  border-bottom-color: rgba(125, 211, 252, 0.12);
+  color: #e8eef7;
+}
+
+.gps-page .form-label,
+.gps-page .fw-semibold,
+.gps-page .gps-summary-item strong {
+  color: #f8fafc;
+}
+
+.gps-page .text-muted,
+.gps-page .gps-lead,
+.gps-page .gps-history-meta,
+.gps-page .gps-history-arrow,
+.gps-page .form-check-label {
+  color: #c5d4e8 !important;
+}
+
+.gps-page .form-control {
+  background: rgba(8, 28, 58, 0.92);
+  border-color: rgba(125, 211, 252, 0.28);
+  color: #f8fafc;
+}
+
+.gps-page .form-control::placeholder {
+  color: #94a3b8;
+}
+
+.gps-page .input-group .btn {
+  border-color: rgba(125, 211, 252, 0.28);
+}
+
+.gps-page .gps-follow-switch {
+  background: rgba(8, 28, 58, 0.72);
+  border-color: rgba(125, 211, 252, 0.2);
+}
+
+.gps-page .gps-summary {
+  background: rgba(13, 110, 253, 0.16);
+}
+
+.gps-page ::ng-deep .gbp__label {
+  color: #c5d4e8;
+}
+
+.gps-page ::ng-deep .gbp__trigger {
+  background: rgba(8, 28, 58, 0.92);
+  border-color: rgba(125, 211, 252, 0.28);
+  color: #f8fafc;
+}
+
+.gps-map-shell:fullscreen,
+.gps-map-shell:-webkit-full-screen,
+.gps-map-shell.gps-map-shell--fullscreen {
+  background: #071428;
+}

@@ -64,6 +64,49 @@
         </article>
       </div>
     </section>
+    <section class="dz-info-part" *ngIf="musicBrainzLoading || musicBrainzError || musicBrainz" [attr.aria-label]="'DEEZER.MUSICBRAINZ' | translate">
+      <h3 class="dz-info-part-head"><i class="fa fa-database" aria-hidden="true"></i>{{ 'DEEZER.MUSICBRAINZ' | translate }}</h3>
+      <p class="dz-pl-empty" *ngIf="musicBrainzLoading">{{ 'DEEZER.LOADING' | translate }}</p>
+      <p class="dz-pl-error" *ngIf="musicBrainzError" role="alert">{{ musicBrainzError | translate }}</p>
+      <p class="dz-pl-empty" *ngIf="!musicBrainzLoading && !musicBrainzError && !musicBrainz?.artist && !musicBrainz?.release">{{ 'DEEZER.MUSICBRAINZ_EMPTY' | translate }}</p>
+      <div class="dz-audiodb" *ngIf="musicBrainz?.artist || musicBrainz?.release">
+        <article class="dz-audiodb-card" *ngIf="musicBrainz?.release as release">
+          <img *ngIf="release.coverUrl" class="dz-audiodb-photo" [src]="release.coverUrl" alt="" />
+          <span *ngIf="!release.coverUrl" class="dz-audiodb-photo dz-audiodb-photo--empty"><i class="fa fa-circle" aria-hidden="true"></i></span>
+          <div class="dz-audiodb-head">
+            <span class="dz-audiodb-kicker">{{ 'DEEZER.AUDIODB_ALBUM' | translate }}</span>
+            <strong>{{ release.title }}</strong>
+          </div>
+          <ul class="dz-info-pills">
+            <li *ngIf="release.date"><span>{{ 'DEEZER.ALBUM_RELEASE' | translate }}</span><strong>{{ release.date }}</strong></li>
+            <li *ngIf="release.label"><span>{{ 'DEEZER.ALBUM_LABEL' | translate }}</span><strong>{{ release.label }}</strong></li>
+            <li *ngIf="release.country"><span>{{ 'DEEZER.AUDIODB_COUNTRY' | translate }}</span><strong>{{ release.country }}</strong></li>
+            <li *ngIf="release.trackCount"><span>{{ 'DEEZER.TAB_TRACKS' | translate }}</span><strong>{{ release.trackCount }}</strong></li>
+          </ul>
+          <p class="dz-audiodb-bio" *ngIf="release.musicbrainzUrl">
+            <a class="dz-audiodb-site" [href]="release.musicbrainzUrl" target="_blank" rel="noopener noreferrer">{{ 'DEEZER.MUSICBRAINZ_OPEN' | translate }}</a>
+          </p>
+        </article>
+        <article class="dz-audiodb-card" *ngIf="musicBrainz?.artist as artist">
+          <span class="dz-audiodb-photo dz-audiodb-photo--empty"><i class="fa fa-user" aria-hidden="true"></i></span>
+          <div class="dz-audiodb-head">
+            <span class="dz-audiodb-kicker">{{ 'DEEZER.AUDIODB_ARTIST' | translate }}</span>
+            <strong>{{ artist.name }}</strong>
+          </div>
+          <ul class="dz-info-pills">
+            <li *ngIf="artist.type"><span>{{ 'DEEZER.MUSICBRAINZ_TYPE' | translate }}</span><strong>{{ artist.type }}</strong></li>
+            <li *ngIf="artist.area || artist.country"><span>{{ 'DEEZER.AUDIODB_COUNTRY' | translate }}</span><strong>{{ artist.area || artist.country }}</strong></li>
+            <li *ngIf="artist.begin"><span>{{ 'DEEZER.AUDIODB_FORMED' | translate }}</span><strong>{{ artist.begin }}{{ artist.end ? ' – ' + artist.end : '' }}</strong></li>
+            <li *ngIf="artist.disambiguation"><span>{{ 'DEEZER.MUSICBRAINZ_NOTE' | translate }}</span><strong>{{ artist.disambiguation }}</strong></li>
+            <li *ngIf="artist.tags?.length"><span>{{ 'DEEZER.ALBUM_GENRES' | translate }}</span><strong>{{ artist.tags?.join(', ') }}</strong></li>
+            <li *ngIf="artist.website"><span>{{ 'DEEZER.AUDIODB_WEBSITE' | translate }}</span><strong><a class="dz-audiodb-site" [href]="artist.website" target="_blank" rel="noopener noreferrer">{{ artist.website }}</a></strong></li>
+          </ul>
+          <p class="dz-audiodb-bio" *ngIf="artist.musicbrainzUrl">
+            <a class="dz-audiodb-site" [href]="artist.musicbrainzUrl" target="_blank" rel="noopener noreferrer">{{ 'DEEZER.MUSICBRAINZ_OPEN' | translate }}</a>
+          </p>
+        </article>
+      </div>
+    </section>
     <section
       class="dz-info-part"
       *ngIf="albumWikiLoading || (albumWiki?.extract && !(albumWikiAbout === 'artist' && audioDb?.artist?.biography))"

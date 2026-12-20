@@ -86,7 +86,17 @@ export const MEDIA_SKIN_IDS = [
   'zollner',
   'necker',
   'ouchi',
-  'ehrenstein'
+  'ehrenstein',
+  'safran',
+  'matcha',
+  'grenat',
+  'citron',
+  'patine',
+  'lavande',
+  'corail',
+  'iris',
+  'miel',
+  'pistache'
 ] as const;
 
 export type MediaSkinId = (typeof MEDIA_SKIN_IDS)[number];

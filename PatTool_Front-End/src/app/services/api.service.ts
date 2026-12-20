@@ -218,6 +218,8 @@ export interface TraceViewerPreference {
   showPlacesOverlay?: boolean | null;
   /** Double-click the map to show photos around that point. */
   showMapPhotos?: boolean | null;
+  /** Green direction arrows and their distance on the map. */
+  showDirectionArrows?: boolean | null;
   followDeviceLocation?: boolean | null;
   keepScreenAwake?: boolean | null;
   showGpsCoordinates?: boolean | null;
@@ -4883,6 +4885,21 @@ export class ApiService {
     return this._http.get<AudioDbDossier>(this.API_URL + 'external/audiodb/dossier', { params });
   }
 
+  /** MusicBrainz artist and release facts. Backend: /api/external/musicbrainz/dossier */
+  getMusicBrainzDossier(artist: string, album: string): Observable<MusicBrainzDossier> {
+    let params = new HttpParams().set('artist', artist);
+    if (album) {
+      params = params.set('album', album);
+    }
+    return this._http.get<MusicBrainzDossier>(this.API_URL + 'external/musicbrainz/dossier', { params });
+  }
+
+  /** Open-Meteo air quality. Backend: /api/external/weather/air-quality */
+  getAirQuality(lat: number, lon: number): Observable<AirQuality> {
+    const params = new HttpParams().set('lat', String(lat)).set('lon', String(lon));
+    return this._http.get<AirQuality>(this.API_URL + 'external/weather/air-quality', { params });
+  }
+
   getDeezerArtist(id: number): Observable<DeezerArtistPage> {
     return this._http.get<DeezerArtistPage>(this.API_URL + 'external/deezer/artist/' + id);
   }
@@ -5998,11 +6015,14 @@ export class ApiService {
     return this._http.get<TmdbGenres>(this.API_URL + 'external/tmdb/genres', { params });
   }
 
-  getTmdbDetail(media: string, id: number, lang: string): Observable<TmdbDetail> {
-    const params = new HttpParams()
+  getTmdbDetail(media: string, id: number, lang: string, country?: string): Observable<TmdbDetail> {
+    let params = new HttpParams()
       .set('media', media)
       .set('id', String(id))
       .set('lang', lang);
+    if (country) {
+      params = params.set('country', country);
+    }
     return this._http.get<TmdbDetail>(this.API_URL + 'external/tmdb/detail', { params });
   }
 
@@ -7290,6 +7310,18 @@ export interface TmdbDetail {
   videos?: TmdbVideo[];
   tmdbUrl?: string | null;
   cast?: TmdbCredit[];
+  watchCountry?: string | null;
+  watchLink?: string | null;
+  watchFlatrate?: TmdbWatchProvider[];
+  watchRent?: TmdbWatchProvider[];
+  watchBuy?: TmdbWatchProvider[];
+  watchFree?: TmdbWatchProvider[];
+}
+
+export interface TmdbWatchProvider {
+  id: number;
+  name: string;
+  logoUrl?: string | null;
 }
 
 export interface TmdbGenre {
@@ -7868,6 +7900,65 @@ export interface AudioDbAlbum {
 export interface AudioDbDossier {
   artist?: AudioDbArtist | null;
   album?: AudioDbAlbum | null;
+}
+
+export interface MusicBrainzArtist {
+  id?: string;
+  name?: string;
+  type?: string;
+  country?: string;
+  area?: string;
+  begin?: string;
+  end?: string;
+  ended?: boolean;
+  disambiguation?: string;
+  tags?: string[];
+  website?: string;
+  wikipediaUrl?: string;
+  musicbrainzUrl?: string;
+}
+
+export interface MusicBrainzRelease {
+  id?: string;
+  title?: string;
+  date?: string;
+  country?: string;
+  label?: string;
+  trackCount?: number;
+  musicbrainzUrl?: string;
+  coverUrl?: string;
+}
+
+export interface MusicBrainzDossier {
+  artist?: MusicBrainzArtist | null;
+  release?: MusicBrainzRelease | null;
+}
+
+export interface AirQualityHour {
+  time?: string;
+  europeanAqi?: number | null;
+  pm25?: number | null;
+  uvIndex?: number | null;
+}
+
+export interface AirQuality {
+  error?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  time?: string | null;
+  europeanAqi?: number | null;
+  pm25?: number | null;
+  pm10?: number | null;
+  uvIndex?: number | null;
+  ozone?: number | null;
+  nitrogenDioxide?: number | null;
+  alderPollen?: number | null;
+  birchPollen?: number | null;
+  grassPollen?: number | null;
+  mugwortPollen?: number | null;
+  olivePollen?: number | null;
+  ragweedPollen?: number | null;
+  hours?: AirQualityHour[];
 }
 
 export interface DeezerAlbumPage {

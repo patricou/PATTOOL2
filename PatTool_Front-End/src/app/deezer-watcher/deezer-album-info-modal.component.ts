@@ -9,6 +9,7 @@ import {
   AudioDbDossier,
   DeezerAlbumPage,
   DeezerTrack,
+  MusicBrainzDossier,
   WikipediaSummary
 } from '../services/api.service';
 import { pickRadioDeezerTrack, splitAir } from '../radio-watcher/radio-deezer-favorite.service';
@@ -60,6 +61,9 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
   audioDbLoading = false;
   audioDbError = '';
   audioDb: AudioDbDossier | null = null;
+  musicBrainzLoading = false;
+  musicBrainzError = '';
+  musicBrainz: MusicBrainzDossier | null = null;
   albumWikiLoading = false;
   albumWiki: WikipediaSummary | null = null;
   albumWikiAbout: 'album' | 'artist' | '' = '';
@@ -67,9 +71,11 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
   private seq = 0;
   private albumForId = 0;
   private audioForKey = '';
+  private musicForKey = '';
   private wikiForKey = '';
   private albumSub?: Subscription;
   private audioSub?: Subscription;
+  private musicSub?: Subscription;
   private wikiSub?: Subscription;
   private lookupSub?: Subscription;
   private readonly destroy$ = new Subject<void>();
@@ -77,6 +83,8 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
   private readonly albumRequests = new Map<number, Observable<DeezerAlbumPage>>();
   private readonly audioCache = new Map<string, AudioDbDossier>();
   private readonly audioRequests = new Map<string, Observable<AudioDbDossier>>();
+  private readonly musicCache = new Map<string, MusicBrainzDossier>();
+  private readonly musicRequests = new Map<string, Observable<MusicBrainzDossier>>();
   private readonly wikiCache = new Map<string, { summary: WikipediaSummary; about: 'album' | 'artist' }>();
 
   constructor(
@@ -89,6 +97,7 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
     this.lookupSub?.unsubscribe();
     this.albumSub?.unsubscribe();
     this.audioSub?.unsubscribe();
+    this.musicSub?.unsubscribe();
     this.wikiSub?.unsubscribe();
     this.destroy$.next();
     this.destroy$.complete();
@@ -112,6 +121,7 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
       this.loading = false;
       this.loaded.emit(cached);
       this.loadAudioDb(seq);
+      this.loadMusicBrainz(seq);
       this.loadWiki(seq);
       return;
     }
@@ -121,6 +131,7 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
     if (albumId) {
       this.loadAlbum(albumId, this.request.artistId || 0, seq);
       this.loadAudioDb(seq);
+      this.loadMusicBrainz(seq);
       this.loadWiki(seq);
       return;
     }
@@ -237,6 +248,7 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
     const plain = [air.artist || artist, air.title || title].filter(Boolean).join(' ').slice(0, 180);
     this.loading = !!plain;
     this.loadAudioDb(seq);
+    this.loadMusicBrainz(seq);
     this.loadWiki(seq);
     if (!plain) {
       return;
@@ -272,12 +284,14 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
       if (!albumId) {
         this.loading = false;
         this.loadAudioDb(seq);
+        this.loadMusicBrainz(seq);
         this.loadWiki(seq);
         return;
       }
       this.request = { ...this.request, albumId };
       this.loadAlbum(albumId, hit?.artistId || 0, seq);
       this.loadAudioDb(seq);
+      this.loadMusicBrainz(seq);
       this.loadWiki(seq);
     });
   }
@@ -322,6 +336,7 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
         this.loading = false;
         this.loaded.emit(page);
         this.loadAudioDb(seq);
+        this.loadMusicBrainz(seq);
         this.loadWiki(seq);
       },
       error: (err: { status?: number }) => {
@@ -372,6 +387,46 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
         this.audioDb = null;
         this.audioDbLoading = false;
         this.audioDbError = 'DEEZER.AUDIODB_ERROR';
+      }
+    });
+  }
+
+  private loadMusicBrainz(seq: number): void {
+    const artist = (this.info?.album?.artistName || this.request.artistName || '').trim();
+    const album = (this.info?.album?.title || this.request.albumTitle || '').trim();
+    if (!artist) {
+      this.musicBrainz = null;
+      this.musicBrainzLoading = false;
+      this.musicBrainzError = '';
+      return;
+    }
+    this.musicBrainzError = '';
+    const key = `${artist}|${album}`;
+    this.musicForKey = key;
+    const cached = this.musicCache.get(key);
+    if (cached) {
+      this.musicBrainz = cached;
+      this.musicBrainzLoading = false;
+      return;
+    }
+    this.musicBrainz = null;
+    this.musicBrainzLoading = true;
+    this.musicSub?.unsubscribe();
+    this.musicSub = this.musicDossier(artist, album).subscribe({
+      next: (dossier) => {
+        if (seq !== this.seq || this.musicForKey !== key) {
+          return;
+        }
+        this.musicBrainz = dossier || { artist: null, release: null };
+        this.musicBrainzLoading = false;
+      },
+      error: () => {
+        if (seq !== this.seq || this.musicForKey !== key) {
+          return;
+        }
+        this.musicBrainz = null;
+        this.musicBrainzLoading = false;
+        this.musicBrainzError = 'DEEZER.MUSICBRAINZ_ERROR';
       }
     });
   }
@@ -563,6 +618,26 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
       takeUntil(this.destroy$)
     );
     this.audioRequests.set(key, request);
+    return request;
+  }
+
+  private musicDossier(artist: string, album: string): Observable<MusicBrainzDossier> {
+    const key = `${artist}|${album}`;
+    const cached = this.musicCache.get(key);
+    if (cached) {
+      return of(cached);
+    }
+    const pending = this.musicRequests.get(key);
+    if (pending) {
+      return pending;
+    }
+    const request = this.api.getMusicBrainzDossier(artist, album).pipe(
+      tap((dossier) => this.musicCache.set(key, dossier || { artist: null, release: null })),
+      finalize(() => this.musicRequests.delete(key)),
+      shareReplay(1),
+      takeUntil(this.destroy$)
+    );
+    this.musicRequests.set(key, request);
     return request;
   }
 }

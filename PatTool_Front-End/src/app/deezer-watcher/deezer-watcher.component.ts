@@ -62,7 +62,8 @@ type DzSkin =
   | 'jazz' | 'sakura' | 'dune' | 'lagoon' | 'ember'
   | 'atelier' | 'glacier' | 'encre' | 'chaux' | 'abysse'
   | 'kanizsa' | 'cafewall' | 'penrose' | 'scintille' | 'barber'
-  | 'ebbinghaus' | 'zollner' | 'necker' | 'ouchi' | 'ehrenstein';
+  | 'ebbinghaus' | 'zollner' | 'necker' | 'ouchi' | 'ehrenstein'
+  | 'safran' | 'matcha' | 'grenat' | 'citron' | 'patine' | 'lavande' | 'corail' | 'iris' | 'miel' | 'pistache';
 
 const DZ_SKINS: readonly DzSkin[] = [
   'classic', 'artdeco', 'synthwave', 'spaceage', 'military', 'steampunk',
@@ -70,7 +71,8 @@ const DZ_SKINS: readonly DzSkin[] = [
   'jazz', 'sakura', 'dune', 'lagoon', 'ember',
   'atelier', 'glacier', 'encre', 'chaux', 'abysse',
   'kanizsa', 'cafewall', 'penrose', 'scintille', 'barber',
-  'ebbinghaus', 'zollner', 'necker', 'ouchi', 'ehrenstein'
+  'ebbinghaus', 'zollner', 'necker', 'ouchi', 'ehrenstein',
+  'safran', 'matcha', 'grenat', 'citron', 'patine', 'lavande', 'corail', 'iris', 'miel', 'pistache'
 ];
 
 interface DzShelf {
@@ -157,6 +159,16 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
   @HostBinding('class.radio-skin--necker') get skinNecker(): boolean { return this.radioSkin === 'necker'; }
   @HostBinding('class.radio-skin--ouchi') get skinOuchi(): boolean { return this.radioSkin === 'ouchi'; }
   @HostBinding('class.radio-skin--ehrenstein') get skinEhrenstein(): boolean { return this.radioSkin === 'ehrenstein'; }
+  @HostBinding('class.radio-skin--safran') get skinSafran(): boolean { return this.radioSkin === 'safran'; }
+  @HostBinding('class.radio-skin--matcha') get skinMatcha(): boolean { return this.radioSkin === 'matcha'; }
+  @HostBinding('class.radio-skin--grenat') get skinGrenat(): boolean { return this.radioSkin === 'grenat'; }
+  @HostBinding('class.radio-skin--citron') get skinCitron(): boolean { return this.radioSkin === 'citron'; }
+  @HostBinding('class.radio-skin--patine') get skinPatine(): boolean { return this.radioSkin === 'patine'; }
+  @HostBinding('class.radio-skin--lavande') get skinLavande(): boolean { return this.radioSkin === 'lavande'; }
+  @HostBinding('class.radio-skin--corail') get skinCorail(): boolean { return this.radioSkin === 'corail'; }
+  @HostBinding('class.radio-skin--iris') get skinIris(): boolean { return this.radioSkin === 'iris'; }
+  @HostBinding('class.radio-skin--miel') get skinMiel(): boolean { return this.radioSkin === 'miel'; }
+  @HostBinding('class.radio-skin--pistache') get skinPistache(): boolean { return this.radioSkin === 'pistache'; }
 
   genres: DeezerGenre[] = [];
   genreId = 0;

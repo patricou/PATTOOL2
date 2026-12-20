@@ -299,6 +299,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/calendar/entries").permitAll()
                 // Public holidays proxy (Nager.Date) — données publiques, sans auth
                 .requestMatchers(HttpMethod.GET, "/api/calendar/public-holidays/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/calendar/openagenda").permitAll()
                 // Currency rates proxy (Frankfurter / BCE) — données publiques, sans auth
                 .requestMatchers(HttpMethod.GET, "/api/external/currency/**").permitAll()
                 // IANA time-zone conversion — server-side java.time, no auth
@@ -393,6 +394,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/external/living/identify").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/external/living/taxon/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/external/audiodb/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/external/musicbrainz/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/external/weather/air-quality").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/external/artisans/nearby", "/api/external/artisans/website", "/api/external/artisans/cache").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/external/artisans/cache/clear").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/external/foncier/**").permitAll()

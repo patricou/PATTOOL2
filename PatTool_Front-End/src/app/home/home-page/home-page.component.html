@@ -109,6 +109,19 @@
 					<span *ngIf="weatherSunriseAt && weatherSunsetAt"> · </span>
 					<ng-container *ngIf="weatherSunsetAt">{{ 'HOME.DASHBOARD.SUNSET' | translate:{ time: sunClock(weatherSunsetAt) } }}</ng-container>
 				</span>
+				<span class="home-weather-air" *ngIf="airQuality">
+					<span class="home-weather-air-title" [ngClass]="airAqiClass(airQuality.europeanAqi)" [attr.title]="'AIR_QUALITY.TIP_AQI' | translate">
+						{{ 'AIR_QUALITY.TITLE' | translate }} {{ formatAir(airQuality.europeanAqi) }} {{ airAqiLabel(airQuality.europeanAqi) | translate }}
+					</span>
+					<span class="home-weather-air-values">
+						<span [attr.title]="'AIR_QUALITY.TIP_PM25' | translate">{{ 'AIR_QUALITY.PM25' | translate }} <strong [ngClass]="airMetricClass('pm25', airQuality.pm25)">{{ formatAir(airQuality.pm25, 1) }}</strong></span>
+						<span [attr.title]="'AIR_QUALITY.TIP_PM10' | translate">{{ 'AIR_QUALITY.PM10' | translate }} <strong [ngClass]="airMetricClass('pm10', airQuality.pm10)">{{ formatAir(airQuality.pm10, 1) }}</strong></span>
+						<span [attr.title]="'AIR_QUALITY.TIP_UV' | translate">{{ 'AIR_QUALITY.UV' | translate }} <strong [ngClass]="airMetricClass('uv', airQuality.uvIndex)">{{ formatAir(airQuality.uvIndex, 1) }}</strong></span>
+						<span [attr.title]="'AIR_QUALITY.TIP_OZONE' | translate">{{ 'AIR_QUALITY.OZONE' | translate }} <strong [ngClass]="airMetricClass('ozone', airQuality.ozone)">{{ formatAir(airQuality.ozone) }}</strong></span>
+						<span [attr.title]="'AIR_QUALITY.TIP_NO2' | translate">{{ 'AIR_QUALITY.NO2' | translate }} <strong [ngClass]="airMetricClass('no2', airQuality.nitrogenDioxide)">{{ formatAir(airQuality.nitrogenDioxide) }}</strong></span>
+						<span *ngIf="airPollen() > 0" [attr.title]="'AIR_QUALITY.TIP_POLLEN' | translate">{{ 'AIR_QUALITY.POLLEN' | translate }} <strong [ngClass]="airMetricClass('pollen', airPollen())">{{ formatAir(airPollen()) }}</strong></span>
+					</span>
+				</span>
 			</span>
 		</a>
 		<div class="home-weather-main" *ngIf="weatherState !== 'ready'">

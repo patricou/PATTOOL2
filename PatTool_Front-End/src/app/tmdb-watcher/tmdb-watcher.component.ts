@@ -75,7 +75,17 @@ const YT_KEY = /^[A-Za-z0-9_-]{6,20}$/;
     '[class.radio-skin--zollner]': 'radioSkin === "zollner"',
     '[class.radio-skin--necker]': 'radioSkin === "necker"',
     '[class.radio-skin--ouchi]': 'radioSkin === "ouchi"',
-    '[class.radio-skin--ehrenstein]': 'radioSkin === "ehrenstein"'
+    '[class.radio-skin--ehrenstein]': 'radioSkin === "ehrenstein"',
+    '[class.radio-skin--safran]': 'radioSkin === "safran"',
+    '[class.radio-skin--matcha]': 'radioSkin === "matcha"',
+    '[class.radio-skin--grenat]': 'radioSkin === "grenat"',
+    '[class.radio-skin--citron]': 'radioSkin === "citron"',
+    '[class.radio-skin--patine]': 'radioSkin === "patine"',
+    '[class.radio-skin--lavande]': 'radioSkin === "lavande"',
+    '[class.radio-skin--corail]': 'radioSkin === "corail"',
+    '[class.radio-skin--iris]': 'radioSkin === "iris"',
+    '[class.radio-skin--miel]': 'radioSkin === "miel"',
+    '[class.radio-skin--pistache]': 'radioSkin === "pistache"'
   }
 })
 export class TmdbWatcherComponent implements OnInit, OnDestroy {
@@ -350,7 +360,7 @@ export class TmdbWatcherComponent implements OnInit, OnDestroy {
     this.detail = null;
     this.trailerSafe = null;
     this.detailSub?.unsubscribe();
-    this.detailSub = this.api.getTmdbDetail(item.mediaType, item.id, this.lang()).subscribe({
+    this.detailSub = this.api.getTmdbDetail(item.mediaType, item.id, this.lang(), this.watchCountry()).subscribe({
       next: (detail) => {
         this.detailLoading = false;
         if (!detail?.configured || detail.error === 'missing_api_key') {
@@ -600,8 +610,44 @@ export class TmdbWatcherComponent implements OnInit, OnDestroy {
     return year;
   }
 
+  hasWatchOffers(): boolean {
+    const detail = this.detail;
+    return !!(
+      detail?.watchFlatrate?.length ||
+      detail?.watchFree?.length ||
+      detail?.watchRent?.length ||
+      detail?.watchBuy?.length
+    );
+  }
+
   private lang(): string {
     return this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
+  }
+
+  private watchCountry(): string {
+    const lang = this.lang().toLowerCase();
+    if (lang === 'en') {
+      return 'US';
+    }
+    if (lang === 'de') {
+      return 'DE';
+    }
+    if (lang === 'es') {
+      return 'ES';
+    }
+    if (lang === 'it') {
+      return 'IT';
+    }
+    if (lang === 'ru') {
+      return 'RU';
+    }
+    if (lang === 'jp' || lang === 'ja') {
+      return 'JP';
+    }
+    if (lang === 'cn' || lang === 'zh') {
+      return 'CN';
+    }
+    return 'FR';
   }
 
   private trailerUrl(key: string | null | undefined): SafeResourceUrl | null {

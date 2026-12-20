@@ -115,6 +115,14 @@
                             </div>
                         </div>
                     </div>
+                    <div class="ag-air-quality-block mt-3">
+                        <app-air-quality-panel
+                            [lat]="myPositionLat"
+                            [lon]="myPositionLon"
+                            [place]="myPositionAddress"
+                            [address]="myPositionAddressParts">
+                        </app-air-quality-panel>
+                    </div>
                 </div>
             </div>
 
@@ -263,6 +271,14 @@
                             </div>
                         </div>
                     </div>
+                    <div class="ag-air-quality-block mt-3">
+                        <app-air-quality-panel
+                            [lat]="selectedResult.lat"
+                            [lon]="selectedResult.lon"
+                            [place]="selectedResult.displayName"
+                            [address]="selectedResult.address || null">
+                        </app-air-quality-panel>
+                    </div>
                 </div>
 
                 <p class="small text-muted mt-3 mb-0" *ngIf="results.length > 0 && !selectedResult">
@@ -373,10 +389,18 @@
                             </div>
                         </div>
                     </div>
+                    <div class="ag-air-quality-block mt-3" *ngIf="reverseLat != null && reverseLon != null">
+                        <app-air-quality-panel
+                            [lat]="reverseLat"
+                            [lon]="reverseLon"
+                            [place]="reverseAddressResult"
+                            [address]="reverseAddressParts">
+                        </app-air-quality-panel>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<app-trace-viewer-modal #traceViewerModalComponent></app-trace-viewer-modal>
+<app-trace-viewer-modal #traceViewerModalComponent (locationSelected)="onMapLocationSelected($event)"></app-trace-viewer-modal>

@@ -521,6 +521,45 @@
   font-size: 0.95rem;
 }
 
+.tmdb-watch-note {
+  margin: 0 0 0.55rem;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.tmdb-watch-group {
+  margin-bottom: 0.55rem;
+}
+
+.tmdb-watch-kind {
+  display: block;
+  font-size: 0.78rem;
+  margin-bottom: 0.3rem;
+}
+
+.tmdb-watch-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tmdb-watch-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid rgba(144, 206, 161, 0.3);
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem 0.15rem 0.2rem;
+  font-size: 0.78rem;
+}
+
+.tmdb-watch-item img {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
 .tmdb-genres {
   display: flex;
   flex-wrap: wrap;

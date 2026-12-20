@@ -19,8 +19,8 @@
   );
   min-height: var(--mf-map-min-h);
   max-height: calc(100dvh - var(--mf-map-chrome));
-  border-radius: 4px;
-  border: 1px solid #dee2e6;
+  border-radius: 10px;
+  border: 1px solid rgba(125, 211, 252, 0.28);
   z-index: 0;
 }
 

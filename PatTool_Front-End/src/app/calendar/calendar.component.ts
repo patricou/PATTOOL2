@@ -62,12 +62,15 @@ import {
 } from './calendar.service';
 import { CALENDAR_HELP_TEXT_EN, CALENDAR_HELP_TEXT_FR } from './calendar-help-text';
 import { NagerPublicHoliday, PublicHolidayService } from './public-holiday.service';
+import { OpenAgendaEvent, OpenAgendaService } from './open-agenda.service';
 import { SaintCalendarId, SaintDayOption, SaintOfDayService, SAINT_CALENDAR_STORAGE } from './saint-of-day.service';
 import { TodoList, TodoListService } from '../todolists/todolist.service';
 import { buildPhotosShareLink } from '../shared/share-deep-link.util';
 
 const HOLIDAY_COUNTRY_STORAGE = 'pat-tool-calendar-holiday-country';
 const HOLIDAY_NAMES_MODE_STORAGE = 'pat-tool-calendar-holiday-names-mode';
+const OPENAGENDA_CITY_STORAGE = 'pat-tool-calendar-openagenda-city';
+const OPENAGENDA_ENABLED_STORAGE = 'pat-tool-calendar-openagenda-enabled';
 /** Parallel thumbnail downloads (preview size) — faster than sequential stagger. */
 const CAL_THUMB_MAX_CONCURRENT = 12;
 const CAL_THUMB_PREVIEW_MAX_EDGE = 96;
@@ -76,7 +79,7 @@ type AppointmentVisibilityPreset = 'private' | 'public' | 'friends' | 'friendGro
 
 /** Résumé affiché dans la modale « détail » (clic sur une entrée). */
 interface MobileCalendarEntryDetail {
-    kind: 'ACTIVITY' | 'APPOINTMENT' | 'PUBLIC_HOLIDAY';
+    kind: 'ACTIVITY' | 'APPOINTMENT' | 'PUBLIC_HOLIDAY' | 'OPENAGENDA';
     kindI18nKey: string;
     eventId: string;
     headline: string;
@@ -89,6 +92,7 @@ interface MobileCalendarEntryDetail {
     todoListId?: string | null;
     /** When a note is linked to this calendar row. */
     noteId?: string | null;
+    openAgendaUrl?: string | null;
 }
 
 @Component({
@@ -129,6 +133,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
 
     private calendarService = inject(CalendarService);
     private publicHolidayService = inject(PublicHolidayService);
+    private openAgendaService = inject(OpenAgendaService);
     private friendsService = inject(FriendsService);
     private membersService = inject(MembersService);
     private keycloak = inject(KeycloakService);
@@ -239,6 +244,8 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
 
     /** Calendrier des saints : liturgique romain ou traditionnel français. */
     saintCalendarId: SaintCalendarId = 'traditional';
+    openAgendaEnabled = true;
+    openAgendaCity = 'Paris';
 
     /** Largeur ≤768px : pastille titre sur 2 lignes max à partir du libellé complet. */
     calendarMobileUi = false;
@@ -273,6 +280,18 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
             /* ignore */
         }
         this.saintCalendarId = this.saintOfDayService.readStoredCalendarId();
+        try {
+            const storedCity = localStorage.getItem(OPENAGENDA_CITY_STORAGE)?.trim();
+            if (storedCity) {
+                this.openAgendaCity = storedCity;
+            }
+            const storedEnabled = localStorage.getItem(OPENAGENDA_ENABLED_STORAGE);
+            if (storedEnabled === '0') {
+                this.openAgendaEnabled = false;
+            }
+        } catch {
+            /* ignore */
+        }
         this.focusDateFromQuery = this.parseFocusDateQueryParam(
             this.route.snapshot.queryParamMap.get('date')
         );
@@ -1339,6 +1358,25 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
                         }
                     });
                     }
+                },
+                {
+                    id: 'pat-openagenda',
+                    events: (info, successCallback, _failureCallback) => {
+                    if (!this.openAgendaEnabled || !(this.openAgendaCity || '').trim()) {
+                        successCallback([]);
+                        return;
+                    }
+                    this.openAgendaService.getEvents(this.openAgendaCity, info.start, info.end).subscribe({
+                        next: page => {
+                            successCallback(this.mapOpenAgendaToEvents(page?.events || []));
+                            this.cdr.markForCheck();
+                        },
+                        error: () => {
+                            successCallback([]);
+                            this.cdr.markForCheck();
+                        }
+                    });
+                    }
                 }
             ],
             dayCellContent: (arg: DayCellContentArg) => this.formatDayCellContent(arg),
@@ -1502,7 +1540,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
     private openEntryDetailModal(arg: EventClickArg): void {
         const rawKind = (arg.event.extendedProps?.['kind'] as string) || '';
         const kind: MobileCalendarEntryDetail['kind'] =
-            rawKind === 'ACTIVITY' || rawKind === 'APPOINTMENT' || rawKind === 'PUBLIC_HOLIDAY'
+            rawKind === 'ACTIVITY' || rawKind === 'APPOINTMENT' || rawKind === 'PUBLIC_HOLIDAY' || rawKind === 'OPENAGENDA'
                 ? rawKind
                 : 'ACTIVITY';
         const kindI18nKey =
@@ -1510,7 +1548,9 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
                 ? 'CALENDAR.KIND_ACTIVITY'
                 : kind === 'APPOINTMENT'
                   ? 'CALENDAR.KIND_APPOINTMENT'
-                  : 'CALENDAR.KIND_PUBLIC_HOLIDAY';
+                  : kind === 'OPENAGENDA'
+                    ? 'CALENDAR.KIND_OPENAGENDA'
+                    : 'CALENDAR.KIND_PUBLIC_HOLIDAY';
         const headline = ((arg.event.title ?? '') as string).trim() || '—';
         const detailText =
             this.patCalTooltip({ event: arg.event })?.trim() ||
@@ -1579,7 +1619,8 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
             appointmentCanSendReminder,
             activityCanSendDetailsMail,
             todoListId: extTodo || null,
-            noteId: extNote || null
+            noteId: extNote || null,
+            openAgendaUrl: String(arg.event.extendedProps?.['openAgendaUrl'] ?? '').trim() || null
         };
         this.cdr.markForCheck();
         const ref = this.modal.open(this.mobileEntryDetailModal, {
@@ -2333,6 +2374,69 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     /** Recharge uniquement les jours fériés, sans masquer ni recharger les RDV et activités. */
+    onOpenAgendaToggle(): void {
+        try {
+            localStorage.setItem(OPENAGENDA_ENABLED_STORAGE, this.openAgendaEnabled ? '1' : '0');
+        } catch {
+            /* ignore */
+        }
+        this.refetchOpenAgendaOnly();
+    }
+
+    onOpenAgendaCityChange(): void {
+        this.openAgendaCity = (this.openAgendaCity || '').trim() || 'Paris';
+        try {
+            localStorage.setItem(OPENAGENDA_CITY_STORAGE, this.openAgendaCity);
+        } catch {
+            /* ignore */
+        }
+        this.refetchOpenAgendaOnly();
+    }
+
+    private refetchOpenAgendaOnly(): void {
+        const api = this.fullCalendar?.getApi();
+        if (!api) {
+            return;
+        }
+        const source = api.getEventSourceById('pat-openagenda');
+        if (source) {
+            source.refetch();
+            return;
+        }
+        api.refetchEvents();
+    }
+
+    private mapOpenAgendaToEvents(rows: OpenAgendaEvent[]): EventInput[] {
+        const kindLabel = this.translate.instant('CALENDAR.KIND_OPENAGENDA');
+        return (rows || []).map(row => {
+            const place = [row.venue, row.city].filter(Boolean).join(' · ');
+            const tooltip = [kindLabel, row.title, place, row.address, row.conditions]
+                .map(value => (value || '').trim())
+                .filter(Boolean)
+                .join('\n');
+            return {
+                id: 'oa-' + row.uid,
+                title: row.title,
+                start: row.start,
+                end: row.end,
+                allDay: !!row.allDay,
+                editable: false,
+                backgroundColor: '#dbeafe',
+                borderColor: '#2563eb',
+                textColor: '#1e3a8a',
+                classNames: ['pat-cal-openagenda'],
+                extendedProps: {
+                    kind: 'OPENAGENDA',
+                    calBg: '#dbeafe',
+                    calBorder: '#2563eb',
+                    displayBorderLeft: '4px solid #2563eb',
+                    eventTooltip: tooltip,
+                    openAgendaUrl: row.url || ''
+                }
+            } as EventInput;
+        });
+    }
+
     private refetchPublicHolidaysOnly(): void {
         const api = this.fullCalendar?.getApi();
         if (!api) {
@@ -2395,6 +2499,11 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
             flag.className = 'fa fa-flag fc-event-holiday-icon flex-shrink-0';
             flag.setAttribute('aria-hidden', 'true');
             root.appendChild(flag);
+        } else if (kind === 'OPENAGENDA') {
+            const ticket = document.createElement('i');
+            ticket.className = 'fa fa-ticket fc-event-holiday-icon flex-shrink-0';
+            ticket.setAttribute('aria-hidden', 'true');
+            root.appendChild(ticket);
         }
 
         const thumbSrc = String(ext['thumbSrc'] ?? '').trim();

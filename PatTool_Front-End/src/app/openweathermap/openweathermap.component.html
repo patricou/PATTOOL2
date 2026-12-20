@@ -377,6 +377,10 @@
                 </div>
             </div>
 
+            <div class="api-container owm-air-quality-block" *ngIf="lat != null && lon != null" style="margin-top: 10px;">
+                <app-air-quality-panel [lat]="lat" [lon]="lon" [place]="city"></app-air-quality-panel>
+            </div>
+
             <!-- Forecast Section -->
             <div class="api-container" style="margin-top: 10px;">
                 <h3 class="api-title">

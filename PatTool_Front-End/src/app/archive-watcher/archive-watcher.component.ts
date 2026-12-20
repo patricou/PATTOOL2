@@ -123,7 +123,17 @@ interface ArchiveFiltersState {
     '[class.radio-skin--zollner]': 'radioSkin === "zollner"',
     '[class.radio-skin--necker]': 'radioSkin === "necker"',
     '[class.radio-skin--ouchi]': 'radioSkin === "ouchi"',
-    '[class.radio-skin--ehrenstein]': 'radioSkin === "ehrenstein"'
+    '[class.radio-skin--ehrenstein]': 'radioSkin === "ehrenstein"',
+    '[class.radio-skin--safran]': 'radioSkin === "safran"',
+    '[class.radio-skin--matcha]': 'radioSkin === "matcha"',
+    '[class.radio-skin--grenat]': 'radioSkin === "grenat"',
+    '[class.radio-skin--citron]': 'radioSkin === "citron"',
+    '[class.radio-skin--patine]': 'radioSkin === "patine"',
+    '[class.radio-skin--lavande]': 'radioSkin === "lavande"',
+    '[class.radio-skin--corail]': 'radioSkin === "corail"',
+    '[class.radio-skin--iris]': 'radioSkin === "iris"',
+    '[class.radio-skin--miel]': 'radioSkin === "miel"',
+    '[class.radio-skin--pistache]': 'radioSkin === "pistache"'
   }
 })
 export class ArchiveWatcherComponent implements OnInit, OnDestroy {

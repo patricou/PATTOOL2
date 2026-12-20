@@ -4116,3 +4116,863 @@
 :host.tv-landscape-fs.tv-skin--abysse::before {
   display: none;
 }
+
+
+/* Colour cabinets — ten original palettes */
+
+.tv-skin-swatch--safran {
+  background: radial-gradient(circle at 72% 28%, #f0b429 0 16%, transparent 17%), linear-gradient(160deg, #5a2468, #3a1646);
+  box-shadow: inset 0 0 0 2px #f0b429;
+}
+
+.tv-player-panel.tv-skin--safran {
+  --tv-wood-edge: #f0b429;
+  --tv-bezel: #2a1034;
+  background: radial-gradient(ellipse at 50% 120%, rgba(240, 180, 41, 0.4), transparent 55%), linear-gradient(180deg, #5a2468, #3a1646);
+  border: 2px solid #f0b429;
+  border-radius: 0.95rem;
+  box-shadow: 0 0 18px rgba(240, 180, 41, 0.28), 0 16px 32px rgba(0, 0, 0, 0.45);
+}
+
+.tv-skin--safran .tv-player-frame,
+.tv-skin--safran .tv-video-wrap {
+  background: #2a1034;
+  border-color: #f0b429;
+}
+
+.tv-skin--safran .tv-placeholder,
+.tv-skin--safran .tv-placeholder-icon {
+  color: #fff3cc;
+}
+
+.tv-skin--safran .tv-antenna-base,
+.tv-skin--safran .tv-antenna-mast,
+.tv-skin--safran .tv-antenna-ear {
+  background: linear-gradient(180deg, #f0c45a, #8a5a10);
+}
+
+.tv-skin--safran .tv-antenna-ball {
+  background: #f0b429;
+  box-shadow: 0 0 10px #f0b429;
+}
+
+.tv-skin--safran .tv-volume-slider,
+.tv-skin--safran .tv-volume-slider::-moz-range-track {
+  background: linear-gradient(90deg, #2a1034, #f0b429);
+}
+
+:host.tv-skin--safran {
+  color-scheme: dark;
+  --pat-title-accent: #f0b429;
+  --pat-title-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  --pat-title-bg: linear-gradient(180deg, #fff3cc 0%, #f0b429 18%, #3a1646 100%);
+  --pat-page-bg: #3a1646;
+  --title-btn-bg: #4a2158;
+  --title-btn-fg: #fff3cc;
+  --title-btn-border: #f0b429;
+  --title-btn-hover-bg: #4a2158;
+  --title-btn-active-bg: #f0b429;
+  --title-btn-active-fg: #3a1646;
+  --title-btn-shadow: 0 0 0 1px #f0b429;
+  --menu-bg: #4a2158;
+  --menu-fg: #fff3cc;
+  --menu-muted: #e4c57a;
+  --menu-border: #f0b429;
+  --menu-border-width: 1px;
+  --menu-accent: #f0b429;
+  --menu-accent-fg: #3a1646;
+  --menu-toolbar: rgba(240, 180, 41, 0.1);
+  --menu-input-bg: #2a1034;
+  --menu-input-fg: #fff3cc;
+  --menu-input-border: #f0b429;
+  --menu-hover: rgba(255, 255, 255, 0.08);
+  --menu-active: rgba(240, 180, 41, 0.22);
+  --menu-meta-bg: rgba(240, 180, 41, 0.1);
+  --menu-shadow: 0 0 18px rgba(240, 180, 41, 0.22);
+  --menu-radius: 0.95rem;
+  --menu-logo-bg: #2a1034;
+  background-color: #3a1646;
+  background-image: radial-gradient(ellipse at 80% 0%, rgba(240, 180, 41, 0.28), transparent 46%);
+  background-attachment: fixed;
+}
+
+.tv-skin-swatch--matcha {
+  background: radial-gradient(circle at 30% 70%, #5f8a22 0 18%, transparent 19%), linear-gradient(180deg, #f3f6e4, #c5d48a);
+  box-shadow: inset 0 0 0 2px #5f8a22;
+}
+
+.tv-player-panel.tv-skin--matcha {
+  --tv-wood-edge: #5f8a22;
+  --tv-bezel: #f3f6e4;
+  background: linear-gradient(180deg, #f3f6e4, #c5d48a 60%, #5f8a22);
+  border: 2px solid #5f8a22;
+  border-radius: 1rem;
+  box-shadow: 0 16px 32px rgba(36, 48, 24, 0.22);
+}
+
+.tv-skin--matcha .tv-player-frame,
+.tv-skin--matcha .tv-video-wrap {
+  background: #f3f6e4;
+  border-color: #5f8a22;
+}
+
+.tv-skin--matcha .tv-placeholder,
+.tv-skin--matcha .tv-placeholder-icon {
+  color: #243018;
+}
+
+.tv-skin--matcha .tv-antenna-base,
+.tv-skin--matcha .tv-antenna-mast,
+.tv-skin--matcha .tv-antenna-ear {
+  background: linear-gradient(180deg, #c5d48a, #3d5a18);
+}
+
+.tv-skin--matcha .tv-antenna-ball {
+  background: #5f8a22;
+  box-shadow: 0 0 10px #5f8a22;
+}
+
+.tv-skin--matcha .tv-volume-slider,
+.tv-skin--matcha .tv-volume-slider::-moz-range-track {
+  background: linear-gradient(90deg, #f3f6e4, #5f8a22);
+}
+
+:host.tv-skin--matcha {
+  --pat-title-accent: #5f8a22;
+  --pat-title-shadow: 0 8px 22px rgba(36, 48, 24, 0.22);
+  --pat-title-bg: linear-gradient(180deg, #f7f9ec 0%, #c5d48a 42%, #3d5a18 100%);
+  --pat-page-bg: #e4ebc8;
+  --title-btn-bg: #f7f9ec;
+  --title-btn-fg: #243018;
+  --title-btn-border: #5f8a22;
+  --title-btn-hover-bg: #ffffff;
+  --title-btn-active-bg: #5f8a22;
+  --title-btn-active-fg: #f7f9ec;
+  --title-btn-shadow: 0 0 0 1px #5f8a22;
+  --menu-bg: #f7f9ec;
+  --menu-fg: #243018;
+  --menu-muted: #5a6840;
+  --menu-border: #5f8a22;
+  --menu-border-width: 2px;
+  --menu-accent: #5f8a22;
+  --menu-accent-fg: #f7f9ec;
+  --menu-toolbar: rgba(36, 48, 24, 0.06);
+  --menu-input-bg: #ffffff;
+  --menu-input-fg: #243018;
+  --menu-input-border: #5f8a22;
+  --menu-hover: rgba(95, 138, 34, 0.12);
+  --menu-active: rgba(95, 138, 34, 0.18);
+  --menu-meta-bg: rgba(36, 48, 24, 0.06);
+  --menu-shadow: 0 12px 28px rgba(36, 48, 24, 0.16);
+  --menu-radius: 1rem;
+  --menu-logo-bg: #ffffff;
+  background-color: #e4ebc8;
+  background-image: linear-gradient(180deg, #f3f6e4, #e4ebc8 55%, #c5d48a);
+  background-attachment: fixed;
+}
+
+.tv-skin-swatch--grenat {
+  background: linear-gradient(#e0b44a, #e0b44a) 0 78% / 100% 8% no-repeat, linear-gradient(180deg, #6a2230, #4a1420);
+  box-shadow: inset 0 0 0 2px #e0b44a;
+}
+
+.tv-player-panel.tv-skin--grenat {
+  --tv-wood-edge: #e0b44a;
+  --tv-bezel: #351018;
+  background: linear-gradient(180deg, #6a2230, #4a1420);
+  border: 2px solid #e0b44a;
+  border-radius: 0.7rem;
+  box-shadow: 0 0 18px rgba(224, 180, 74, 0.28), 0 16px 32px rgba(0, 0, 0, 0.45);
+}
+
+.tv-skin--grenat .tv-player-frame,
+.tv-skin--grenat .tv-video-wrap {
+  background: #351018;
+  border-color: #e0b44a;
+}
+
+.tv-skin--grenat .tv-placeholder,
+.tv-skin--grenat .tv-placeholder-icon {
+  color: #f8efe4;
+}
+
+.tv-skin--grenat .tv-antenna-base,
+.tv-skin--grenat .tv-antenna-mast,
+.tv-skin--grenat .tv-antenna-ear {
+  background: linear-gradient(180deg, #e0b44a, #8a6a20);
+}
+
+.tv-skin--grenat .tv-antenna-ball {
+  background: #e0b44a;
+  box-shadow: 0 0 10px #e0b44a;
+}
+
+.tv-skin--grenat .tv-volume-slider,
+.tv-skin--grenat .tv-volume-slider::-moz-range-track {
+  background: linear-gradient(90deg, #351018, #e0b44a);
+}
+
+:host.tv-skin--grenat {
+  color-scheme: dark;
+  --pat-title-accent: #e0b44a;
+  --pat-title-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  --pat-title-bg: linear-gradient(180deg, #f8efe4 0%, #e0b44a 16%, #4a1420 100%);
+  --pat-page-bg: #4a1420;
+  --title-btn-bg: #5a1c28;
+  --title-btn-fg: #f8efe4;
+  --title-btn-border: #e0b44a;
+  --title-btn-hover-bg: #5a1c28;
+  --title-btn-active-bg: #e0b44a;
+  --title-btn-active-fg: #4a1420;
+  --title-btn-shadow: 0 0 0 1px #e0b44a;
+  --menu-bg: #5a1c28;
+  --menu-fg: #f8efe4;
+  --menu-muted: #e0c9a8;
+  --menu-border: #e0b44a;
+  --menu-border-width: 1px;
+  --menu-accent: #e0b44a;
+  --menu-accent-fg: #4a1420;
+  --menu-toolbar: rgba(224, 180, 74, 0.1);
+  --menu-input-bg: #351018;
+  --menu-input-fg: #f8efe4;
+  --menu-input-border: #e0b44a;
+  --menu-hover: rgba(255, 255, 255, 0.08);
+  --menu-active: rgba(224, 180, 74, 0.22);
+  --menu-meta-bg: rgba(224, 180, 74, 0.1);
+  --menu-shadow: 0 0 18px rgba(224, 180, 74, 0.22);
+  --menu-radius: 0.7rem;
+  --menu-logo-bg: #351018;
+  background-color: #4a1420;
+  background-image: radial-gradient(ellipse at 20% 0%, rgba(224, 180, 74, 0.22), transparent 42%);
+  background-attachment: fixed;
+}
+
+.tv-skin-swatch--citron {
+  background: radial-gradient(circle at 78% 22%, #f4e04d 0 14%, transparent 15%), linear-gradient(180deg, #16408c, #0c2c72);
+  box-shadow: inset 0 0 0 2px #f4e04d;
+}
+
+.tv-player-panel.tv-skin--citron {
+  --tv-wood-edge: #f4e04d;
+  --tv-bezel: #081e52;
+  background: radial-gradient(circle at 82% 12%, rgba(244, 224, 77, 0.35), transparent 28%), linear-gradient(180deg, #16408c, #0c2c72);
+  border: 2px solid #f4e04d;
+  border-radius: 0.85rem;
+  box-shadow: 0 0 18px rgba(244, 224, 77, 0.28), 0 16px 32px rgba(0, 0, 0, 0.45);
+}
+
+.tv-skin--citron .tv-player-frame,
+.tv-skin--citron .tv-video-wrap {
+  background: #081e52;
+  border-color: #f4e04d;
+}
+
+.tv-skin--citron .tv-placeholder,
+.tv-skin--citron .tv-placeholder-icon {
+  color: #f4f8ff;
+}
+
+.tv-skin--citron .tv-antenna-base,
+.tv-skin--citron .tv-antenna-mast,
+.tv-skin--citron .tv-antenna-ear {
+  background: linear-gradient(180deg, #f4e04d, #8a7a18);
+}
+
+.tv-skin--citron .tv-antenna-ball {
+  background: #f4e04d;
+  box-shadow: 0 0 10px #f4e04d;
+}
+
+.tv-skin--citron .tv-volume-slider,
+.tv-skin--citron .tv-volume-slider::-moz-range-track {
+  background: linear-gradient(90deg, #081e52, #f4e04d);
+}
+
+:host.tv-skin--citron {
+  color-scheme: dark;
+  --pat-title-accent: #f4e04d;
+  --pat-title-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  --pat-title-bg: linear-gradient(180deg, #f4f8ff 0%, #f4e04d 20%, #0c2c72 100%);
+  --pat-page-bg: #0c2c72;
+  --title-btn-bg: #123888;
+  --title-btn-fg: #f4f8ff;
+  --title-btn-border: #f4e04d;
+  --title-btn-hover-bg: #123888;
+  --title-btn-active-bg: #f4e04d;
+  --title-btn-active-fg: #0c2c72;
+  --title-btn-shadow: 0 0 0 1px #f4e04d;
+  --menu-bg: #123888;
+  --menu-fg: #f4f8ff;
+  --menu-muted: #c5d4f0;
+  --menu-border: #f4e04d;
+  --menu-border-width: 1px;
+  --menu-accent: #f4e04d;
+  --menu-accent-fg: #0c2c72;
+  --menu-toolbar: rgba(244, 224, 77, 0.1);
+  --menu-input-bg: #081e52;
+  --menu-input-fg: #f4f8ff;
+  --menu-input-border: #f4e04d;
+  --menu-hover: rgba(255, 255, 255, 0.08);
+  --menu-active: rgba(244, 224, 77, 0.22);
+  --menu-meta-bg: rgba(244, 224, 77, 0.1);
+  --menu-shadow: 0 0 18px rgba(244, 224, 77, 0.22);
+  --menu-radius: 0.85rem;
+  --menu-logo-bg: #081e52;
+  background-color: #0c2c72;
+  background-image: radial-gradient(circle at 82% 12%, rgba(244, 224, 77, 0.28), transparent 28%);
+  background-attachment: fixed;
+}
+
+.tv-skin-swatch--patine {
+  background: radial-gradient(circle at 74% 28%, #d4783a 0 12%, transparent 13%), linear-gradient(180deg, #3d9b86, #1a2c28);
+  box-shadow: inset 0 0 0 2px #3d9b86;
+}
+
+.tv-player-panel.tv-skin--patine {
+  --tv-wood-edge: #3d9b86;
+  --tv-bezel: #12201c;
+  background: radial-gradient(ellipse at 78% 18%, rgba(212, 120, 58, 0.4), transparent 28%), linear-gradient(180deg, #2a4440, #1a2c28);
+  border: 2px solid #3d9b86;
+  border-radius: 0.8rem;
+  box-shadow: 0 0 18px rgba(61, 155, 134, 0.28), 0 16px 32px rgba(0, 0, 0, 0.45);
+}
+
+.tv-skin--patine .tv-player-frame,
+.tv-skin--patine .tv-video-wrap {
+  background: #12201c;
+  border-color: #3d9b86;
+}
+
+.tv-skin--patine .tv-placeholder,
+.tv-skin--patine .tv-placeholder-icon {
+  color: #e8f4ee;
+}
+
+.tv-skin--patine .tv-antenna-base,
+.tv-skin--patine .tv-antenna-mast,
+.tv-skin--patine .tv-antenna-ear {
+  background: linear-gradient(180deg, #d4783a, #3d9b86);
+}
+
+.tv-skin--patine .tv-antenna-ball {
+  background: #d4783a;
+  box-shadow: 0 0 10px #d4783a;
+}
+
+.tv-skin--patine .tv-volume-slider,
+.tv-skin--patine .tv-volume-slider::-moz-range-track {
+  background: linear-gradient(90deg, #12201c, #3d9b86);
+}
+
+:host.tv-skin--patine {
+  color-scheme: dark;
+  --pat-title-accent: #3d9b86;
+  --pat-title-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  --pat-title-bg: linear-gradient(180deg, #e8f4ee 0%, #3d9b86 48%, #d4783a 100%);
+  --pat-page-bg: #1a2c28;
+  --title-btn-bg: #243834;
+  --title-btn-fg: #e8f4ee;
+  --title-btn-border: #3d9b86;
+  --title-btn-hover-bg: #243834;
+  --title-btn-active-bg: #3d9b86;
+  --title-btn-active-fg: #10201c;
+  --title-btn-shadow: 0 0 0 1px #3d9b86;
+  --menu-bg: #243834;
+  --menu-fg: #e8f4ee;
+  --menu-muted: #b7cfc6;
+  --menu-border: #3d9b86;
+  --menu-border-width: 1px;
+  --menu-accent: #3d9b86;
+  --menu-accent-fg: #10201c;
+  --menu-toolbar: rgba(61, 155, 134, 0.1);
+  --menu-input-bg: #12201c;
+  --menu-input-fg: #e8f4ee;
+  --menu-input-border: #3d9b86;
+  --menu-hover: rgba(255, 255, 255, 0.08);
+  --menu-active: rgba(61, 155, 134, 0.22);
+  --menu-meta-bg: rgba(61, 155, 134, 0.1);
+  --menu-shadow: 0 0 18px rgba(61, 155, 134, 0.22);
+  --menu-radius: 0.8rem;
+  --menu-logo-bg: #12201c;
+  background-color: #1a2c28;
+  background-image: radial-gradient(ellipse at 70% 80%, rgba(212, 120, 58, 0.22), transparent 40%), radial-gradient(circle at 20% 20%, rgba(61, 155, 134, 0.28), transparent 24%);
+  background-attachment: fixed;
+}
+
+.tv-skin-swatch--lavande {
+  background: radial-gradient(circle at 76% 24%, #d49a2a 0 10%, transparent 11%), linear-gradient(180deg, #f7f2fb, #cbb6e4);
+  box-shadow: inset 0 0 0 2px #7a4db3;
+}
+
+.tv-player-panel.tv-skin--lavande {
+  --tv-wood-edge: #7a4db3;
+  --tv-bezel: #f7f2fb;
+  background: radial-gradient(circle at 80% 18%, rgba(212, 154, 42, 0.28), transparent 22%), linear-gradient(180deg, #f7f2fb, #d4c0ea);
+  border: 2px solid #7a4db3;
+  border-radius: 1.05rem;
+  box-shadow: 0 16px 32px rgba(42, 36, 56, 0.22);
+}
+
+.tv-skin--lavande .tv-player-frame,
+.tv-skin--lavande .tv-video-wrap {
+  background: #f7f2fb;
+  border-color: #7a4db3;
+}
+
+.tv-skin--lavande .tv-placeholder,
+.tv-skin--lavande .tv-placeholder-icon {
+  color: #2a2438;
+}
+
+.tv-skin--lavande .tv-antenna-base,
+.tv-skin--lavande .tv-antenna-mast,
+.tv-skin--lavande .tv-antenna-ear {
+  background: linear-gradient(180deg, #e0c48a, #7a4db3);
+}
+
+.tv-skin--lavande .tv-antenna-ball {
+  background: #7a4db3;
+  box-shadow: 0 0 10px #7a4db3;
+}
+
+.tv-skin--lavande .tv-volume-slider,
+.tv-skin--lavande .tv-volume-slider::-moz-range-track {
+  background: linear-gradient(90deg, #f7f2fb, #7a4db3);
+}
+
+:host.tv-skin--lavande {
+  --pat-title-accent: #7a4db3;
+  --pat-title-shadow: 0 8px 22px rgba(42, 36, 56, 0.22);
+  --pat-title-bg: linear-gradient(180deg, #fbf8fe 0%, #d4c0ea 46%, #7a4db3 100%);
+  --pat-page-bg: #ece3f6;
+  --title-btn-bg: #fbf8fe;
+  --title-btn-fg: #2a2438;
+  --title-btn-border: #7a4db3;
+  --title-btn-hover-bg: #ffffff;
+  --title-btn-active-bg: #7a4db3;
+  --title-btn-active-fg: #fbf8fe;
+  --title-btn-shadow: 0 0 0 1px #7a4db3;
+  --menu-bg: #fbf8fe;
+  --menu-fg: #2a2438;
+  --menu-muted: #6a5a78;
+  --menu-border: #7a4db3;
+  --menu-border-width: 2px;
+  --menu-accent: #7a4db3;
+  --menu-accent-fg: #fbf8fe;
+  --menu-toolbar: rgba(42, 36, 56, 0.06);
+  --menu-input-bg: #ffffff;
+  --menu-input-fg: #2a2438;
+  --menu-input-border: #7a4db3;
+  --menu-hover: rgba(122, 77, 179, 0.12);
+  --menu-active: rgba(122, 77, 179, 0.18);
+  --menu-meta-bg: rgba(42, 36, 56, 0.06);
+  --menu-shadow: 0 12px 28px rgba(42, 36, 56, 0.16);
+  --menu-radius: 1.05rem;
+  --menu-logo-bg: #ffffff;
+  background-color: #ece3f6;
+  background-image: linear-gradient(180deg, #f7f2fb, #ece3f6 50%, #d4c0ea);
+  background-attachment: fixed;
+}
+
+.tv-skin-swatch--corail {
+  background: radial-gradient(ellipse at 50% 78%, #ff6b5a 0 22%, transparent 40%), linear-gradient(180deg, #1c4a62, #12364a);
+  box-shadow: inset 0 0 0 2px #ff6b5a;
+}
+
+.tv-player-panel.tv-skin--corail {
+  --tv-wood-edge: #ff6b5a;
+  --tv-bezel: #0c2838;
+  background: radial-gradient(ellipse at 50% 120%, rgba(255, 107, 90, 0.45), transparent 52%), linear-gradient(180deg, #1c4a62, #12364a);
+  border: 2px solid #ff6b5a;
+  border-radius: 1.1rem;
+  box-shadow: 0 0 18px rgba(255, 107, 90, 0.28), 0 16px 32px rgba(0, 0, 0, 0.45);
+}
+
+.tv-skin--corail .tv-player-frame,
+.tv-skin--corail .tv-video-wrap {
+  background: #0c2838;
+  border-color: #ff6b5a;
+}
+
+.tv-skin--corail .tv-placeholder,
+.tv-skin--corail .tv-placeholder-icon {
+  color: #f4ebe3;
+}
+
+.tv-skin--corail .tv-antenna-base,
+.tv-skin--corail .tv-antenna-mast,
+.tv-skin--corail .tv-antenna-ear {
+  background: linear-gradient(180deg, #ffb0a4, #8a3028);
+}
+
+.tv-skin--corail .tv-antenna-ball {
+  background: #ff6b5a;
+  box-shadow: 0 0 10px #ff6b5a;
+}
+
+.tv-skin--corail .tv-volume-slider,
+.tv-skin--corail .tv-volume-slider::-moz-range-track {
+  background: linear-gradient(90deg, #0c2838, #ff6b5a);
+}
+
+:host.tv-skin--corail {
+  color-scheme: dark;
+  --pat-title-accent: #ff6b5a;
+  --pat-title-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  --pat-title-bg: linear-gradient(180deg, #f4ebe3 0%, #ff6b5a 22%, #12364a 100%);
+  --pat-page-bg: #12364a;
+  --title-btn-bg: #1a4458;
+  --title-btn-fg: #f4ebe3;
+  --title-btn-border: #ff6b5a;
+  --title-btn-hover-bg: #1a4458;
+  --title-btn-active-bg: #ff6b5a;
+  --title-btn-active-fg: #12364a;
+  --title-btn-shadow: 0 0 0 1px #ff6b5a;
+  --menu-bg: #1a4458;
+  --menu-fg: #f4ebe3;
+  --menu-muted: #d4c4b8;
+  --menu-border: #ff6b5a;
+  --menu-border-width: 1px;
+  --menu-accent: #ff6b5a;
+  --menu-accent-fg: #12364a;
+  --menu-toolbar: rgba(255, 107, 90, 0.1);
+  --menu-input-bg: #0c2838;
+  --menu-input-fg: #f4ebe3;
+  --menu-input-border: #ff6b5a;
+  --menu-hover: rgba(255, 255, 255, 0.08);
+  --menu-active: rgba(255, 107, 90, 0.22);
+  --menu-meta-bg: rgba(255, 107, 90, 0.1);
+  --menu-shadow: 0 0 18px rgba(255, 107, 90, 0.22);
+  --menu-radius: 1.1rem;
+  --menu-logo-bg: #0c2838;
+  background-color: #12364a;
+  background-image: radial-gradient(ellipse at 50% 100%, rgba(255, 107, 90, 0.28), transparent 50%);
+  background-attachment: fixed;
+}
+
+.tv-skin-swatch--iris {
+  background: radial-gradient(circle at 28% 70%, #4dffc4 0 8%, transparent 9%), radial-gradient(circle at 72% 28%, #8b6cff 0 14%, transparent 15%), linear-gradient(180deg, #1c1a28, #0c0b12);
+  box-shadow: inset 0 0 0 2px #8b6cff;
+}
+
+.tv-player-panel.tv-skin--iris {
+  --tv-wood-edge: #8b6cff;
+  --tv-bezel: #14121c;
+  background: radial-gradient(ellipse at 72% 18%, rgba(139, 108, 255, 0.4), transparent 36%), radial-gradient(circle at 18% 82%, rgba(77, 255, 196, 0.28), transparent 22%), linear-gradient(180deg, #1c1a28, #0c0b12);
+  border: 2px solid #8b6cff;
+  border-radius: 1rem;
+  box-shadow: 0 0 18px rgba(139, 108, 255, 0.28), 0 16px 32px rgba(0, 0, 0, 0.45);
+}
+
+.tv-skin--iris .tv-player-frame,
+.tv-skin--iris .tv-video-wrap {
+  background: #14121c;
+  border-color: #8b6cff;
+}
+
+.tv-skin--iris .tv-placeholder,
+.tv-skin--iris .tv-placeholder-icon {
+  color: #f0ecff;
+}
+
+.tv-skin--iris .tv-antenna-base,
+.tv-skin--iris .tv-antenna-mast,
+.tv-skin--iris .tv-antenna-ear {
+  background: linear-gradient(180deg, #4dffc4, #8b6cff);
+}
+
+.tv-skin--iris .tv-antenna-ball {
+  background: #4dffc4;
+  box-shadow: 0 0 10px #4dffc4;
+}
+
+.tv-skin--iris .tv-volume-slider,
+.tv-skin--iris .tv-volume-slider::-moz-range-track {
+  background: linear-gradient(90deg, #14121c, #8b6cff);
+}
+
+:host.tv-skin--iris {
+  color-scheme: dark;
+  --pat-title-accent: #8b6cff;
+  --pat-title-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  --pat-title-bg: linear-gradient(180deg, #f0ecff 0%, #8b6cff 42%, #4dffc4 100%);
+  --pat-page-bg: #0c0b12;
+  --title-btn-bg: #1c1a28;
+  --title-btn-fg: #f0ecff;
+  --title-btn-border: #8b6cff;
+  --title-btn-hover-bg: #1c1a28;
+  --title-btn-active-bg: #8b6cff;
+  --title-btn-active-fg: #0c0b12;
+  --title-btn-shadow: 0 0 0 1px #8b6cff;
+  --menu-bg: #1c1a28;
+  --menu-fg: #f0ecff;
+  --menu-muted: #b8b0d4;
+  --menu-border: #8b6cff;
+  --menu-border-width: 1px;
+  --menu-accent: #8b6cff;
+  --menu-accent-fg: #0c0b12;
+  --menu-toolbar: rgba(139, 108, 255, 0.1);
+  --menu-input-bg: #14121c;
+  --menu-input-fg: #f0ecff;
+  --menu-input-border: #8b6cff;
+  --menu-hover: rgba(255, 255, 255, 0.08);
+  --menu-active: rgba(139, 108, 255, 0.22);
+  --menu-meta-bg: rgba(139, 108, 255, 0.1);
+  --menu-shadow: 0 0 18px rgba(139, 108, 255, 0.22);
+  --menu-radius: 1rem;
+  --menu-logo-bg: #14121c;
+  background-color: #0c0b12;
+  background-image: radial-gradient(ellipse at 70% 20%, rgba(139, 108, 255, 0.32), transparent 40%), radial-gradient(circle at 18% 78%, rgba(77, 255, 196, 0.22), transparent 22%);
+  background-attachment: fixed;
+}
+
+.tv-skin-swatch--miel {
+  background: radial-gradient(circle at 30% 68%, #c47a12 0 16%, transparent 17%), linear-gradient(180deg, #fff4d6, #e0b04a);
+  box-shadow: inset 0 0 0 2px #c47a12;
+}
+
+.tv-player-panel.tv-skin--miel {
+  --tv-wood-edge: #c47a12;
+  --tv-bezel: #fff4d6;
+  background: linear-gradient(180deg, #fff4d6, #e0b04a 70%, #c47a12);
+  border: 2px solid #c47a12;
+  border-radius: 0.85rem;
+  box-shadow: 0 16px 32px rgba(61, 38, 18, 0.22);
+}
+
+.tv-skin--miel .tv-player-frame,
+.tv-skin--miel .tv-video-wrap {
+  background: #fff4d6;
+  border-color: #c47a12;
+}
+
+.tv-skin--miel .tv-placeholder,
+.tv-skin--miel .tv-placeholder-icon {
+  color: #3d2612;
+}
+
+.tv-skin--miel .tv-antenna-base,
+.tv-skin--miel .tv-antenna-mast,
+.tv-skin--miel .tv-antenna-ear {
+  background: linear-gradient(180deg, #e0b04a, #8a5a18);
+}
+
+.tv-skin--miel .tv-antenna-ball {
+  background: #c47a12;
+  box-shadow: 0 0 10px #c47a12;
+}
+
+.tv-skin--miel .tv-volume-slider,
+.tv-skin--miel .tv-volume-slider::-moz-range-track {
+  background: linear-gradient(90deg, #fff4d6, #c47a12);
+}
+
+:host.tv-skin--miel {
+  --pat-title-accent: #c47a12;
+  --pat-title-shadow: 0 8px 22px rgba(61, 38, 18, 0.22);
+  --pat-title-bg: linear-gradient(180deg, #fff8e8 0%, #e0b04a 40%, #8a5a18 100%);
+  --pat-page-bg: #f0ddb0;
+  --title-btn-bg: #fff8e8;
+  --title-btn-fg: #3d2612;
+  --title-btn-border: #c47a12;
+  --title-btn-hover-bg: #ffffff;
+  --title-btn-active-bg: #c47a12;
+  --title-btn-active-fg: #fff8e8;
+  --title-btn-shadow: 0 0 0 1px #c47a12;
+  --menu-bg: #fff8e8;
+  --menu-fg: #3d2612;
+  --menu-muted: #7a5a32;
+  --menu-border: #c47a12;
+  --menu-border-width: 2px;
+  --menu-accent: #c47a12;
+  --menu-accent-fg: #fff8e8;
+  --menu-toolbar: rgba(61, 38, 18, 0.06);
+  --menu-input-bg: #ffffff;
+  --menu-input-fg: #3d2612;
+  --menu-input-border: #c47a12;
+  --menu-hover: rgba(196, 122, 18, 0.12);
+  --menu-active: rgba(196, 122, 18, 0.18);
+  --menu-meta-bg: rgba(61, 38, 18, 0.06);
+  --menu-shadow: 0 12px 28px rgba(61, 38, 18, 0.16);
+  --menu-radius: 0.85rem;
+  --menu-logo-bg: #ffffff;
+  background-color: #f0ddb0;
+  background-image: linear-gradient(180deg, #fff4d6, #f0ddb0 55%, #e0b04a);
+  background-attachment: fixed;
+}
+
+.tv-skin-swatch--pistache {
+  background: radial-gradient(circle at 74% 26%, #c2185b 0 12%, transparent 13%), linear-gradient(180deg, #f4f8e0, #b7cc6a);
+  box-shadow: inset 0 0 0 2px #c2185b;
+}
+
+.tv-player-panel.tv-skin--pistache {
+  --tv-wood-edge: #c2185b;
+  --tv-bezel: #f4f8e0;
+  background: radial-gradient(circle at 82% 18%, rgba(194, 24, 91, 0.28), transparent 22%), linear-gradient(180deg, #f4f8e0, #c5d48a);
+  border: 2px solid #c2185b;
+  border-radius: 1rem;
+  box-shadow: 0 16px 32px rgba(44, 51, 32, 0.22);
+}
+
+.tv-skin--pistache .tv-player-frame,
+.tv-skin--pistache .tv-video-wrap {
+  background: #f4f8e0;
+  border-color: #c2185b;
+}
+
+.tv-skin--pistache .tv-placeholder,
+.tv-skin--pistache .tv-placeholder-icon {
+  color: #2c3320;
+}
+
+.tv-skin--pistache .tv-antenna-base,
+.tv-skin--pistache .tv-antenna-mast,
+.tv-skin--pistache .tv-antenna-ear {
+  background: linear-gradient(180deg, #b7cc6a, #c2185b);
+}
+
+.tv-skin--pistache .tv-antenna-ball {
+  background: #c2185b;
+  box-shadow: 0 0 10px #c2185b;
+}
+
+.tv-skin--pistache .tv-volume-slider,
+.tv-skin--pistache .tv-volume-slider::-moz-range-track {
+  background: linear-gradient(90deg, #f4f8e0, #c2185b);
+}
+
+:host.tv-skin--pistache {
+  --pat-title-accent: #c2185b;
+  --pat-title-shadow: 0 8px 22px rgba(44, 51, 32, 0.22);
+  --pat-title-bg: linear-gradient(180deg, #f8fbe8 0%, #b7cc6a 48%, #c2185b 100%);
+  --pat-page-bg: #e8efc8;
+  --title-btn-bg: #f8fbe8;
+  --title-btn-fg: #2c3320;
+  --title-btn-border: #c2185b;
+  --title-btn-hover-bg: #ffffff;
+  --title-btn-active-bg: #c2185b;
+  --title-btn-active-fg: #fff6f8;
+  --title-btn-shadow: 0 0 0 1px #c2185b;
+  --menu-bg: #f8fbe8;
+  --menu-fg: #2c3320;
+  --menu-muted: #5a6840;
+  --menu-border: #c2185b;
+  --menu-border-width: 2px;
+  --menu-accent: #c2185b;
+  --menu-accent-fg: #fff6f8;
+  --menu-toolbar: rgba(44, 51, 32, 0.06);
+  --menu-input-bg: #ffffff;
+  --menu-input-fg: #2c3320;
+  --menu-input-border: #c2185b;
+  --menu-hover: rgba(194, 24, 91, 0.12);
+  --menu-active: rgba(194, 24, 91, 0.18);
+  --menu-meta-bg: rgba(44, 51, 32, 0.06);
+  --menu-shadow: 0 12px 28px rgba(44, 51, 32, 0.16);
+  --menu-radius: 1rem;
+  --menu-logo-bg: #ffffff;
+  background-color: #e8efc8;
+  background-image: linear-gradient(180deg, #f4f8e0, #e8efc8 50%, #c5d48a);
+  background-attachment: fixed;
+}
+
+:host.tv-skin--safran,
+:host.tv-skin--matcha,
+:host.tv-skin--grenat,
+:host.tv-skin--citron,
+:host.tv-skin--patine,
+:host.tv-skin--lavande,
+:host.tv-skin--corail,
+:host.tv-skin--iris,
+:host.tv-skin--miel,
+:host.tv-skin--pistache {
+  position: relative;
+  isolation: isolate;
+}
+
+:host.tv-skin--safran::before,
+:host.tv-skin--matcha::before,
+:host.tv-skin--grenat::before,
+:host.tv-skin--citron::before,
+:host.tv-skin--patine::before,
+:host.tv-skin--lavande::before,
+:host.tv-skin--corail::before,
+:host.tv-skin--iris::before,
+:host.tv-skin--miel::before,
+:host.tv-skin--pistache::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+:host.tv-skin--safran::before {
+  background: radial-gradient(circle at 18% 22%, rgba(240, 180, 41, 0.45) 0 4px, transparent 5px), radial-gradient(circle at 78% 70%, rgba(240, 180, 41, 0.28) 0 3px, transparent 4px);
+  background-size: 180px 160px;
+  animation: media-page-drift 16s ease-in-out infinite alternate;
+}
+
+:host.tv-skin--matcha::before {
+  background: radial-gradient(ellipse at 16% 78%, rgba(95, 138, 34, 0.28), transparent 20%), radial-gradient(ellipse at 84% 24%, rgba(95, 138, 34, 0.2), transparent 18%);
+  animation: media-page-drift 18s ease-in-out infinite alternate;
+}
+
+:host.tv-skin--grenat::before {
+  background: repeating-linear-gradient(115deg, transparent 0 22px, rgba(224, 180, 74, 0.16) 22px 24px);
+  animation: media-page-scroll 14s linear infinite;
+}
+
+:host.tv-skin--citron::before {
+  background: radial-gradient(circle at 20% 30%, #f4e04d 0 2px, transparent 3px), radial-gradient(circle at 70% 64%, rgba(244, 224, 77, 0.7) 0 2px, transparent 3px);
+  background-size: 160px 140px;
+  animation: media-page-drift 12s ease-in-out infinite alternate;
+}
+
+:host.tv-skin--patine::before {
+  background: radial-gradient(circle at 24% 70%, #3d9b86 0 3px, transparent 4px), radial-gradient(circle at 68% 40%, #d4783a 0 2px, transparent 3px);
+  background-size: 150px 170px;
+  animation: media-page-drift 17s ease-in-out infinite alternate;
+}
+
+:host.tv-skin--lavande::before {
+  background: radial-gradient(circle at 18% 30%, rgba(122, 77, 179, 0.22) 0 8px, transparent 9px), radial-gradient(circle at 72% 68%, rgba(212, 154, 42, 0.28) 0 5px, transparent 6px);
+  background-size: 200px 180px;
+  animation: media-page-drift 19s ease-in-out infinite alternate;
+}
+
+:host.tv-skin--corail::before {
+  background: radial-gradient(circle at 22% 78%, #ff6b5a 0 3px, transparent 4px), radial-gradient(circle at 64% 70%, #ffb0a4 0 2px, transparent 3px);
+  background-size: 150px 190px;
+  animation: media-page-rise 11s linear infinite;
+}
+
+:host.tv-skin--iris::before {
+  background: radial-gradient(circle at 20% 30%, #8b6cff 0 2px, transparent 3px), radial-gradient(circle at 68% 62%, #4dffc4 0 2px, transparent 3px);
+  background-size: 140px 160px;
+  animation: media-page-drift 14s ease-in-out infinite alternate;
+}
+
+:host.tv-skin--miel::before {
+  background: radial-gradient(circle at 18% 24%, rgba(196, 122, 18, 0.22) 0 10px, transparent 11%), radial-gradient(circle at 80% 72%, rgba(196, 122, 18, 0.16) 0 7px, transparent 8px);
+  background-size: 190px 170px;
+  animation: media-page-drift 20s ease-in-out infinite alternate;
+}
+
+:host.tv-skin--pistache::before {
+  background: radial-gradient(circle at 16% 70%, rgba(111, 148, 40, 0.28), transparent 16%), radial-gradient(circle at 84% 28%, rgba(194, 24, 91, 0.22), transparent 14%);
+  animation: media-page-drift 18s ease-in-out infinite alternate;
+}
+
+:host.tv-landscape-fs.tv-skin--safran::before,
+:host.tv-landscape-fs.tv-skin--matcha::before,
+:host.tv-landscape-fs.tv-skin--grenat::before,
+:host.tv-landscape-fs.tv-skin--citron::before,
+:host.tv-landscape-fs.tv-skin--patine::before,
+:host.tv-landscape-fs.tv-skin--lavande::before,
+:host.tv-landscape-fs.tv-skin--corail::before,
+:host.tv-landscape-fs.tv-skin--iris::before,
+:host.tv-landscape-fs.tv-skin--miel::before,
+:host.tv-landscape-fs.tv-skin--pistache::before {
+  display: none;
+}

@@ -1,0 +1,48 @@
+<section class="aq-panel" [attr.aria-label]="'AIR_QUALITY.TITLE' | translate">
+  <div class="aq-head">
+    <h3 class="aq-title" [attr.title]="'AIR_QUALITY.TIP_TITLE' | translate">
+      <i class="fa fa-leaf" aria-hidden="true"></i>
+      {{ (cityLabel() ? 'AIR_QUALITY.TITLE_AT' : 'AIR_QUALITY.TITLE') | translate:{ place: cityLabel() } }}
+    </h3>
+    <p class="aq-source">
+      {{ 'AIR_QUALITY.SOURCE' | translate }}
+      <span *ngIf="place"> · {{ 'AIR_QUALITY.PLACE' | translate:{ place: place } }}</span>
+    </p>
+  </div>
+  <p class="aq-muted" *ngIf="loading">{{ 'AIR_QUALITY.LOADING' | translate }}</p>
+  <p class="aq-error" *ngIf="error" role="alert">{{ error | translate }}</p>
+  <div class="aq-body" *ngIf="data && !loading">
+    <div class="aq-score"
+         [ngClass]="aqiClass(data.europeanAqi)"
+         [attr.title]="'AIR_QUALITY.TIP_AQI' | translate">
+      <strong [ngClass]="aqiValueClass(data.europeanAqi)">{{ format(data.europeanAqi) }}</strong>
+      <span>{{ aqiLabel(data.europeanAqi) | translate }}</span>
+    </div>
+    <ul class="aq-metrics">
+      <li [attr.title]="'AIR_QUALITY.TIP_PM25' | translate">
+        <span>{{ 'AIR_QUALITY.PM25' | translate }}</span>
+        <strong [ngClass]="metricClass('pm25', data.pm25)">{{ format(data.pm25, 1) }} µg/m³</strong>
+      </li>
+      <li [attr.title]="'AIR_QUALITY.TIP_PM10' | translate">
+        <span>{{ 'AIR_QUALITY.PM10' | translate }}</span>
+        <strong [ngClass]="metricClass('pm10', data.pm10)">{{ format(data.pm10, 1) }} µg/m³</strong>
+      </li>
+      <li [attr.title]="'AIR_QUALITY.TIP_UV' | translate">
+        <span>{{ 'AIR_QUALITY.UV' | translate }}</span>
+        <strong [ngClass]="metricClass('uv', data.uvIndex)">{{ format(data.uvIndex, 1) }}</strong>
+      </li>
+      <li [attr.title]="'AIR_QUALITY.TIP_OZONE' | translate">
+        <span>{{ 'AIR_QUALITY.OZONE' | translate }}</span>
+        <strong [ngClass]="metricClass('ozone', data.ozone)">{{ format(data.ozone, 0) }} µg/m³</strong>
+      </li>
+      <li [attr.title]="'AIR_QUALITY.TIP_NO2' | translate">
+        <span>{{ 'AIR_QUALITY.NO2' | translate }}</span>
+        <strong [ngClass]="metricClass('no2', data.nitrogenDioxide)">{{ format(data.nitrogenDioxide, 0) }} µg/m³</strong>
+      </li>
+      <li *ngIf="pollenTotal() > 0" [attr.title]="'AIR_QUALITY.TIP_POLLEN' | translate">
+        <span>{{ 'AIR_QUALITY.POLLEN' | translate }}</span>
+        <strong [ngClass]="metricClass('pollen', pollenTotal())">{{ format(pollenTotal(), 0) }}</strong>
+      </li>
+    </ul>
+  </div>
+</section>

@@ -149,7 +149,7 @@
         </select>
       </div>
 
-      <ul class="nav nav-tabs meteo-france-tabs-desktop d-none d-md-flex" role="tablist">
+      <ul class="meteo-france-tabs-desktop d-none d-md-flex" role="tablist">
         <li class="nav-item" role="presentation">
           <button type="button" class="nav-link" [class.active]="activeMainTab === 'radar'"
                   (click)="onMainTabChange('radar')">
@@ -233,7 +233,9 @@
         </li>
       </ul>
 
-
+      <div class="api-container mf-air-quality-block" *ngIf="lat != null && lon != null">
+        <app-air-quality-panel [lat]="lat" [lon]="lon" [place]="city || fullAddress"></app-air-quality-panel>
+      </div>
 
       <!-- Radar tab -->
 

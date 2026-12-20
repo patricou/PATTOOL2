@@ -414,9 +414,14 @@ export class MaptoolkitTerrainView {
 	private gps: { lat: number; lng: number } | null = null;
 	private markerOverlay: HTMLDivElement | null = null;
 	private gpsMarker: HTMLDivElement | null = null;
+	/** Point visé par la flèche quand ce n’est pas le GPS (retour ou adresse). */
+	private directionTarget: { lat: number; lng: number } | null = null;
+	private directionTargetMarker: HTMLDivElement | null = null;
 	/** Repère du lieu choisi (centrage), distinct du point GPS. */
 	private pin: { lat: number; lng: number } | null = null;
 	private pinMarker: HTMLDivElement | null = null;
+	private pinArrow: { screenAngle: number; label: string } | null = null;
+	private pinArrowEl: HTMLDivElement | null = null;
 	private photoMarkerPoint: { lat: number; lng: number; imageUrl?: string | null } | null = null;
 	private photoMarkerEl: HTMLDivElement | null = null;
 	private photoPins: ReliefPhotoPin[] = [];
@@ -1089,6 +1094,12 @@ export class MaptoolkitTerrainView {
 		this.applyGps();
 	}
 
+	/** Rond bleu du point vers lequel la flèche verte est revenue. */
+	setDirectionTarget(point: { lat: number; lng: number } | null): void {
+		this.directionTarget = point && Number.isFinite(point.lat) && Number.isFinite(point.lng) ? point : null;
+		this.applyDirectionTarget();
+	}
+
 	/** Miniature de la photo principale, au-dessus du relief. */
 	setPhotoMarker(marker: { lat: number; lng: number; imageUrl?: string | null } | null): void {
 		if (!marker || !Number.isFinite(marker.lat) || !Number.isFinite(marker.lng)) {
@@ -1136,7 +1147,51 @@ export class MaptoolkitTerrainView {
 	/** Repère rouge du lieu sur lequel la carte vient d’être centrée. */
 	setPin(point: { lat: number; lng: number } | null): void {
 		this.pin = point && Number.isFinite(point.lat) && Number.isFinite(point.lng) ? point : null;
+		if (!this.pin) {
+			this.setPinArrow(null);
+		}
 		this.applyPin();
+	}
+
+	/** Flèche verte et distance, depuis le repère vers le point précédent. */
+	setPinArrow(arrow: { screenAngle: number; label: string } | null): void {
+		if (!arrow || !this.pin || !Number.isFinite(arrow.screenAngle)) {
+			this.pinArrow = null;
+			this.pinArrowEl?.remove();
+			this.pinArrowEl = null;
+			return;
+		}
+		this.pinArrow = arrow;
+		const overlay = this.ensureMarkerOverlay();
+		if (!overlay) {
+			return;
+		}
+		if (!this.pinArrowEl) {
+			const el = document.createElement('div');
+			el.className = 'tv-relief-pin-arrow';
+			const c = 80;
+			el.innerHTML = `<svg width="160" height="160" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" style="display:block;overflow:visible">` +
+				`<g class="tv-relief-pin-arrow-rot">` +
+				`<line x1="${c}" y1="${c - 12}" x2="${c}" y2="26" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>` +
+				`<line x1="${c}" y1="${c - 12}" x2="${c}" y2="26" stroke="#16a34a" stroke-width="1.5" stroke-linecap="round"/>` +
+				`<polygon points="${c},8 ${c - 7},28 ${c + 7},28" fill="#16a34a" stroke="#ffffff" stroke-width="1.25" stroke-linejoin="round"/>` +
+				`<text class="tv-relief-pin-arrow-km" x="${c}" y="47" text-anchor="middle" font-size="12" font-weight="700" ` +
+				`font-family="system-ui, sans-serif" fill="#16a34a" stroke="#ffffff" stroke-width="3" paint-order="stroke"></text>` +
+				`</g></svg>`;
+			overlay.appendChild(el);
+			this.pinArrowEl = el;
+		}
+		const group = this.pinArrowEl.querySelector('.tv-relief-pin-arrow-rot');
+		const text = this.pinArrowEl.querySelector('.tv-relief-pin-arrow-km');
+		if (group) {
+			group.setAttribute('transform', `rotate(${arrow.screenAngle} 80 80)`);
+		}
+		if (text) {
+			text.textContent = arrow.label;
+			const wrapped = ((arrow.screenAngle % 360) + 360) % 360;
+			text.setAttribute('transform', `rotate(${wrapped < 180 ? -90 : 90} 80 47)`);
+		}
+		this.layoutReliefMarkers();
 	}
 
 	/**
@@ -1841,7 +1896,10 @@ export class MaptoolkitTerrainView {
 		this.destroyLabelMap();
 		this.destroyBlend();
 		this.gpsMarker = null;
+		this.directionTargetMarker = null;
 		this.pinMarker = null;
+		this.pinArrowEl = null;
+		this.pinArrow = null;
 		this.photoMarkerEl = null;
 		this.photoMarkerPoint = null;
 		this.photoPins = [];
@@ -1895,6 +1953,7 @@ export class MaptoolkitTerrainView {
 		}
 		this.applyTraces();
 		this.applyGps();
+		this.applyDirectionTarget();
 		this.applyPin();
 		this.applyElevationColors();
 		this.applyFit();
@@ -2980,6 +3039,34 @@ export class MaptoolkitTerrainView {
 		this.layoutReliefMarkers();
 	}
 
+	private applyDirectionTarget(): void {
+		const point = this.directionTarget;
+		if (!point) {
+			this.directionTargetMarker?.remove();
+			this.directionTargetMarker = null;
+			return;
+		}
+		const overlay = this.ensureMarkerOverlay();
+		if (!overlay) {
+			return;
+		}
+		if (!this.directionTargetMarker) {
+			const el = document.createElement('div');
+			el.className = 'tv-relief-direction-target';
+			el.style.position = 'absolute';
+			el.style.left = '0';
+			el.style.top = '0';
+			el.style.width = '22px';
+			el.style.height = '22px';
+			el.style.pointerEvents = 'none';
+			el.innerHTML = '<svg width="22" height="22" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg" style="display:block">' +
+				'<circle cx="11" cy="11" r="8" fill="#1d4ed8" stroke="#ffffff" stroke-width="2.5"/></svg>';
+			overlay.appendChild(el);
+			this.directionTargetMarker = el;
+		}
+		this.layoutReliefMarkers();
+	}
+
 	/** Épingle au-dessus des deux cartes : un symbole dans le mesh disparaît dès que la vue est inclinée. */
 	private applyPin(): void {
 		const point = this.pin;
@@ -2995,13 +3082,13 @@ export class MaptoolkitTerrainView {
 		if (!this.pinMarker) {
 			const el = document.createElement('div');
 			el.className = 'tv-relief-pin';
-			el.innerHTML = `<svg width="25" height="41" viewBox="0 0 25 41" xmlns="http://www.w3.org/2000/svg" style="display:block">
-				<path d="M12.5 0C5.596 0 0 5.596 0 12.5c0 12.5 12.5 28.5 12.5 28.5s12.5-16 12.5-28.5C25 5.596 19.404 0 12.5 0z" fill="#FF0000" stroke="#FFFFFF" stroke-width="1"/>
-				<circle cx="12.5" cy="12.5" r="5" fill="#FFFFFF"/>
-			</svg>`;
 			overlay.appendChild(el);
 			this.pinMarker = el;
 		}
+		this.pinMarker.innerHTML = `<svg width="16" height="26" viewBox="0 0 25 41" xmlns="http://www.w3.org/2000/svg" style="display:block">
+			<path d="M12.5 0C5.596 0 0 5.596 0 12.5c0 12.5 12.5 28.5 12.5 28.5s12.5-16 12.5-28.5C25 5.596 19.404 0 12.5 0z" fill="#FF0000" stroke="#FFFFFF" stroke-width="1"/>
+			<circle cx="12.5" cy="12.5" r="5" fill="#FFFFFF"/>
+		</svg>`;
 		this.layoutReliefMarkers();
 	}
 
@@ -3026,7 +3113,9 @@ export class MaptoolkitTerrainView {
 			return;
 		}
 		this.placeReliefMarker(this.gpsMarker, this.gps, 'center');
+		this.placeReliefMarker(this.directionTargetMarker, this.directionTarget, 'center');
 		this.placeReliefMarker(this.pinMarker, this.pin, 'bottom');
+		this.placeReliefMarker(this.pinArrowEl, this.pinArrow ? this.pin : null, 'center');
 		this.placeReliefMarker(this.photoMarkerEl, this.photoMarkerPoint, 'bottom');
 		for (const pin of this.photoPins) {
 			const el = this.photoPinNodes.get(pin.imageUrl);

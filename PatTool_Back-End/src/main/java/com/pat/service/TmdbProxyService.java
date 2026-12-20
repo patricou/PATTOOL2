@@ -9,6 +9,7 @@ import com.pat.controller.dto.TmdbGenresDto;
 import com.pat.controller.dto.TmdbItemDto;
 import com.pat.controller.dto.TmdbPageDto;
 import com.pat.controller.dto.TmdbVideoDto;
+import com.pat.controller.dto.TmdbWatchProviderDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -276,6 +277,10 @@ public class TmdbProxyService {
     }
 
     public TmdbDetailDto detail(String media, long id, String lang) {
+        return detail(media, id, lang, null);
+    }
+
+    public TmdbDetailDto detail(String media, long id, String lang, String country) {
         if (!isConfigured()) {
             return TmdbDetailDto.missingKey();
         }
@@ -283,7 +288,8 @@ public class TmdbProxyService {
             return TmdbDetailDto.failure("invalid_query");
         }
         String language = normalizeLang(lang);
-        String cacheKey = "detail|" + media + "|" + id + "|" + language;
+        String watchCountry = watchCountry(country, lang);
+        String cacheKey = "detail|" + media + "|" + id + "|" + language + "|" + watchCountry;
         CacheEntry hit = cache.get(cacheKey);
         if (hit != null && hit.expiresAt.isAfter(Instant.now()) && hit.detail != null) {
             return hit.detail;
@@ -291,7 +297,7 @@ public class TmdbProxyService {
         UriComponentsBuilder builder = UriComponentsBuilder
                 .fromUriString(apiBase + "/" + media + "/" + id)
                 .queryParam("language", language)
-                .queryParam("append_to_response", "credits,videos");
+                .queryParam("append_to_response", "credits,videos,watch/providers");
         JsonNode raw = fetchJson(withKey(builder), "detail");
         if (raw == null) {
             return TmdbDetailDto.failure("upstream_error");
@@ -303,7 +309,7 @@ public class TmdbProxyService {
         if (err != null) {
             return TmdbDetailDto.failure(err);
         }
-        TmdbDetailDto result = mapDetail(raw, media, id);
+        TmdbDetailDto result = mapDetail(raw, media, id, watchCountry);
         putCache(cacheKey, result);
         return result;
     }
@@ -370,7 +376,7 @@ public class TmdbProxyService {
         return items;
     }
 
-    private TmdbDetailDto mapDetail(JsonNode node, String media, long id) {
+    private TmdbDetailDto mapDetail(JsonNode node, String media, long id, String watchCountry) {
         String title = firstText(node, "movie".equals(media) ? "title" : "name", "title");
         String original = firstText(
                 node,
@@ -381,6 +387,7 @@ public class TmdbProxyService {
                 "movie".equals(media) ? "release_date" : "first_air_date",
                 "release_date");
         List<TmdbVideoDto> videos = youtubeVideos(node.path("videos"));
+        JsonNode offers = watchOffers(node.path("watch/providers").path("results"), watchCountry);
         return new TmdbDetailDto(
                 true,
                 null,
@@ -403,8 +410,70 @@ public class TmdbProxyService {
                 videos.isEmpty() ? null : videos.get(0).key(),
                 videos,
                 tmdbUrl(media, id),
-                castOf(node.path("credits"))
+                castOf(node.path("credits")),
+                watchCountry,
+                blankToNull(textOrEmpty(offers.path("link"))),
+                watchProviders(offers.path("flatrate")),
+                watchProviders(offers.path("rent")),
+                watchProviders(offers.path("buy")),
+                watchProviders(offers.path("free"))
         );
+    }
+
+    private JsonNode watchOffers(JsonNode results, String country) {
+        if (results == null || results.isMissingNode()) {
+            return objectMapper.createObjectNode();
+        }
+        JsonNode local = results.path(country);
+        if (local.isObject()) {
+            return local;
+        }
+        JsonNode france = results.path("FR");
+        if (france.isObject()) {
+            return france;
+        }
+        JsonNode us = results.path("US");
+        return us.isObject() ? us : objectMapper.createObjectNode();
+    }
+
+    private List<TmdbWatchProviderDto> watchProviders(JsonNode rows) {
+        List<TmdbWatchProviderDto> providers = new ArrayList<>();
+        if (rows == null || !rows.isArray()) {
+            return providers;
+        }
+        for (JsonNode row : rows) {
+            int id = row.path("provider_id").asInt(0);
+            String name = textOrEmpty(row.path("provider_name"));
+            if (id <= 0 || !StringUtils.hasText(name)) {
+                continue;
+            }
+            providers.add(new TmdbWatchProviderDto(id, name, imageUrl(textOrNull(row.path("logo_path")), "w45")));
+            if (providers.size() >= 12) {
+                break;
+            }
+        }
+        return providers;
+    }
+
+    private static String watchCountry(String country, String lang) {
+        if (StringUtils.hasText(country) && country.trim().matches("(?i)[a-z]{2}")) {
+            return country.trim().toUpperCase(Locale.ROOT);
+        }
+        String code = lang == null ? "" : lang.trim().toLowerCase(Locale.ROOT);
+        return switch (code) {
+            case "en" -> "US";
+            case "de" -> "DE";
+            case "es" -> "ES";
+            case "it" -> "IT";
+            case "ru" -> "RU";
+            case "jp", "ja" -> "JP";
+            case "cn", "zh" -> "CN";
+            case "ar" -> "SA";
+            case "he" -> "IL";
+            case "el" -> "GR";
+            case "in", "hi" -> "IN";
+            default -> "FR";
+        };
     }
 
     private List<String> genreNames(JsonNode genres) {

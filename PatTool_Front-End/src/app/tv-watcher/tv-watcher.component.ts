@@ -117,7 +117,17 @@ export type TvSkin =
   | 'zollner'
   | 'necker'
   | 'ouchi'
-  | 'ehrenstein';
+  | 'ehrenstein'
+  | 'safran'
+  | 'matcha'
+  | 'grenat'
+  | 'citron'
+  | 'patine'
+  | 'lavande'
+  | 'corail'
+  | 'iris'
+  | 'miel'
+  | 'pistache';
 
 const TV_SKINS: readonly TvSkin[] = [
   'classic',
@@ -152,7 +162,17 @@ const TV_SKINS: readonly TvSkin[] = [
   'zollner',
   'necker',
   'ouchi',
-  'ehrenstein'
+  'ehrenstein',
+  'safran',
+  'matcha',
+  'grenat',
+  'citron',
+  'patine',
+  'lavande',
+  'corail',
+  'iris',
+  'miel',
+  'pistache'
 ];
 
 @Component({
@@ -453,6 +473,16 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
   @HostBinding('class.tv-skin--necker') get skinNecker(): boolean { return this.tvSkin === 'necker'; }
   @HostBinding('class.tv-skin--ouchi') get skinOuchi(): boolean { return this.tvSkin === 'ouchi'; }
   @HostBinding('class.tv-skin--ehrenstein') get skinEhrenstein(): boolean { return this.tvSkin === 'ehrenstein'; }
+  @HostBinding('class.tv-skin--safran') get skinSafran(): boolean { return this.tvSkin === 'safran'; }
+  @HostBinding('class.tv-skin--matcha') get skinMatcha(): boolean { return this.tvSkin === 'matcha'; }
+  @HostBinding('class.tv-skin--grenat') get skinGrenat(): boolean { return this.tvSkin === 'grenat'; }
+  @HostBinding('class.tv-skin--citron') get skinCitron(): boolean { return this.tvSkin === 'citron'; }
+  @HostBinding('class.tv-skin--patine') get skinPatine(): boolean { return this.tvSkin === 'patine'; }
+  @HostBinding('class.tv-skin--lavande') get skinLavande(): boolean { return this.tvSkin === 'lavande'; }
+  @HostBinding('class.tv-skin--corail') get skinCorail(): boolean { return this.tvSkin === 'corail'; }
+  @HostBinding('class.tv-skin--iris') get skinIris(): boolean { return this.tvSkin === 'iris'; }
+  @HostBinding('class.tv-skin--miel') get skinMiel(): boolean { return this.tvSkin === 'miel'; }
+  @HostBinding('class.tv-skin--pistache') get skinPistache(): boolean { return this.tvSkin === 'pistache'; }
   skinMenuOpen = false;
   private skinChosenThisVisit = false;
   private skinLoadSub?: Subscription;

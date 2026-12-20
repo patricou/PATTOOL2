@@ -19,6 +19,7 @@ import { MeteoFranceChartPanelComponent } from './meteo-france-chart-panel.compo
 import { MeteoChartFullscreenService } from './meteo-chart-fullscreen.service';
 import { WeatherPointTimelineComponent } from '../shared/weather-point-timeline/weather-point-timeline.component';
 import { TraceViewerModalComponent } from '../shared/trace-viewer-modal/trace-viewer-modal.component';
+import { AirQualityPanelComponent } from '../shared/air-quality-panel/air-quality-panel.component';
 import {
 	extractGeocodeCityName,
 	formatMfStationProximityLabel,
@@ -116,7 +117,8 @@ interface MeteoBackendLogEntry {
     WeatherPointTimelineComponent,
     MeteoSwissPrecipTabComponent,
     MeteoFranceArpegeTabComponent,
-    TraceViewerModalComponent
+    TraceViewerModalComponent,
+    AirQualityPanelComponent
   ]
 })
 export class MeteoFranceComponent implements OnInit, OnDestroy {

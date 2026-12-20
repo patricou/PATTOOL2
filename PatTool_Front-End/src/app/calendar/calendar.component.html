@@ -94,6 +94,28 @@
         </label>
       </div>
     </div>
+    <label class="form-label mb-0 text-secondary pat-cal-holidays-label" for="pat-cal-openagenda-city">{{ 'CALENDAR.OPENAGENDA_CITY' | translate }}</label>
+    <input
+      id="pat-cal-openagenda-city"
+      type="text"
+      class="form-control form-control-sm pat-cal-holiday-select"
+      name="openAgendaCity"
+      [(ngModel)]="openAgendaCity"
+      (change)="onOpenAgendaCityChange()"
+      [placeholder]="'CALENDAR.OPENAGENDA_CITY_PLACEHOLDER' | translate" />
+    <div class="form-check form-switch m-0 pat-cal-holidays-switch">
+      <input
+        class="form-check-input"
+        type="checkbox"
+        role="switch"
+        id="pat-cal-openagenda-enabled"
+        name="openAgendaEnabled"
+        [(ngModel)]="openAgendaEnabled"
+        (ngModelChange)="onOpenAgendaToggle()" />
+      <label class="form-check-label pat-cal-holidays-label" for="pat-cal-openagenda-enabled">
+        {{ 'CALENDAR.OPENAGENDA_TOGGLE' | translate }}
+      </label>
+    </div>
   </div>
 
   <div class="calendar-fc-wrap">
@@ -234,6 +256,16 @@
     <pre class="pat-cal-mobile-entry-detail-text mb-0">{{ d.detailText }}</pre>
   </div>
   <div class="modal-footer border-top gap-1 py-2 px-2 pat-cal-entry-detail-footer" *ngIf="mobileEntryDetail as d">
+    <a
+      *ngIf="d.kind === 'OPENAGENDA' && d.openAgendaUrl"
+      class="btn btn-sm btn-primary"
+      [href]="d.openAgendaUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+      [attr.aria-label]="'CALENDAR.OPENAGENDA_OPEN' | translate">
+      <i class="fa fa-external-link pat-cal-entry-detail-footer-icon" aria-hidden="true"></i>
+      <span class="pat-cal-modal-btn-label ms-1">{{ 'CALENDAR.OPENAGENDA_OPEN' | translate }}</span>
+    </a>
     <button
       *ngIf="d.kind === 'ACTIVITY' && d.eventId"
       type="button"

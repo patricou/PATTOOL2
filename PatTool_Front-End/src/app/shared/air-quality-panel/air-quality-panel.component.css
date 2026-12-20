@@ -1,0 +1,156 @@
+.aq-panel {
+  margin-top: 0;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 0.7rem;
+  background: rgba(255, 255, 255, 0.72);
+  font-size: 0.85rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.aq-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.aq-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: help;
+}
+
+.aq-source,
+.aq-muted,
+.aq-error {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.aq-source,
+.aq-muted {
+  color: #64748b;
+}
+
+.aq-error {
+  margin-top: 0.3rem;
+  color: #b91c1c;
+}
+
+.aq-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.7rem;
+  margin-top: 0.55rem;
+  align-items: stretch;
+  width: 100%;
+}
+
+.aq-score {
+  min-width: 4.6rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.55rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: #0f172a;
+  cursor: help;
+}
+
+.aq-score strong {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.aq-score span {
+  margin-top: 0.1rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.aq-good { background: #bbf7d0; }
+.aq-fair { background: #fdba74; }
+.aq-moderate { background: #fdba74; }
+.aq-poor { background: #fca5a5; }
+.aq-bad { background: #fca5a5; }
+
+.aq-metrics {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 0.45rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.aq-metrics li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.45rem;
+  background: rgba(15, 23, 42, 0.06);
+  font-size: 0.85rem;
+  line-height: 1.3;
+  cursor: help;
+  box-sizing: border-box;
+}
+
+.aq-val-good {
+  color: #16a34a !important;
+}
+
+.aq-val-limit {
+  color: #ea580c !important;
+}
+
+.aq-val-bad {
+  color: #dc2626 !important;
+}
+
+.aq-score .aq-val-good {
+  color: #166534 !important;
+}
+
+.aq-score .aq-val-limit {
+  color: #c2410c !important;
+}
+
+.aq-score .aq-val-bad {
+  color: #b91c1c !important;
+}
+
+@media (max-width: 768px) {
+  .aq-body {
+    grid-template-columns: 1fr;
+  }
+
+  .aq-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.aq-metrics span {
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.aq-metrics strong {
+  font-size: 0.85rem;
+  font-weight: 600;
+}

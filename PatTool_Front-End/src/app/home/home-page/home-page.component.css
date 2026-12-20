@@ -521,6 +521,37 @@ a.home-user-meta {
 	text-transform: uppercase;
 }
 
+.home-weather-air {
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
+	color: var(--menu-muted, rgba(244, 241, 234, 0.78));
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.home-weather-air-values {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.15rem 0.7rem;
+}
+
+.home-weather-air strong {
+	font-weight: 700;
+}
+
+.home-weather-air .aq-val-good {
+	color: #4ade80;
+}
+
+.home-weather-air .aq-val-limit {
+	color: #fb923c;
+}
+
+.home-weather-air .aq-val-bad {
+	color: #f87171;
+}
+
 .home-meteo {
 	flex: none;
 	display: block;

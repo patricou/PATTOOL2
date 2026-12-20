@@ -3,21 +3,27 @@
   --pat-title-accent: #0e7490;
   --pat-title-shadow: 0 4px 15px rgba(14, 116, 144, 0.35);
   --pat-title-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M0 16h32M16 0v32' stroke='white' stroke-opacity='0.1'/%3E%3C/svg%3E");
+  --pat-page-bg: #071428;
+  display: block;
+  color: #e8eef7;
+  background: #071428;
 }
 
 .api-container {
-    background: #f8f9fa;
-    border-radius: 4px;
-    padding: 10px;
+    background: rgba(8, 28, 58, 0.72);
+    border: 1px solid rgba(125, 211, 252, 0.18);
+    border-radius: 12px;
+    padding: 12px;
     margin-bottom: 10px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    box-shadow: none;
+    color: #e8eef7;
 }
 
 .api-title {
-    color: #333;
+    color: #f8fafc;
     margin-bottom: 10px;
     font-size: 1rem;
-    border-bottom: 1px solid #007bff;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.45);
     padding-bottom: 5px;
     font-weight: 600;
 }
@@ -44,14 +50,29 @@
     display: block;
     margin-bottom: 2px;
     font-weight: 500;
-    color: #555;
+    color: #93c5fd;
     font-size: 0.8rem;
 }
 
-.form-group .form-control {
+.form-group .form-control,
+.form-control {
     padding: 4px 8px;
     font-size: 0.85rem;
     height: 28px;
+    background-color: rgba(8, 28, 58, 0.92);
+    color: #f8fafc;
+    border-color: rgba(125, 211, 252, 0.35);
+}
+
+.form-control:focus {
+    background-color: rgba(8, 28, 58, 0.96);
+    color: #f8fafc;
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 0.2rem rgba(56, 189, 248, 0.22);
+}
+
+.form-control::placeholder {
+    color: #9fb4cc;
 }
 
 .input-group .btn {
@@ -78,7 +99,45 @@
 }
 
 .address-results .list-group-item:hover {
-    background-color: #f8f9fa;
+    background-color: rgba(56, 189, 248, 0.16);
+}
+
+.card {
+    background: rgba(8, 28, 58, 0.88);
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    color: #e8eef7;
+}
+
+.card-body,
+.card strong {
+    color: #f8fafc;
+}
+
+.text-muted,
+.small.text-muted {
+    color: #9fb4cc !important;
+}
+
+.btn-outline-secondary {
+    color: #dbeafe;
+    border-color: rgba(125, 211, 252, 0.4);
+}
+
+.btn-outline-secondary:hover {
+    color: #ffffff;
+    background: rgba(56, 189, 248, 0.18);
+    border-color: #7dd3fc;
+}
+
+.btn-outline-primary {
+    color: #7dd3fc;
+    border-color: rgba(125, 211, 252, 0.45);
+}
+
+.btn-outline-primary:hover {
+    color: #ffffff;
+    background: rgba(56, 189, 248, 0.22);
+    border-color: #7dd3fc;
 }
 
 .address-results .list-group-item.active {
@@ -122,6 +181,72 @@
 
 .api-container .card .btn i {
     font-size: 0.75rem;
+}
+
+.ag-air-quality-block {
+    padding: 8px 10px;
+    border: 1px solid rgba(125, 211, 252, 0.18);
+    border-radius: 10px;
+    background: rgba(8, 28, 58, 0.55);
+}
+
+:host ::ng-deep app-air-quality-panel,
+:host ::ng-deep app-air-quality-panel .aq-panel {
+    display: block;
+    width: 100%;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-panel {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: #e8eef7;
+    font-size: 0.85rem;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #f8fafc;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-metrics li {
+    background: rgba(8, 28, 58, 0.72);
+    border: 1px solid rgba(125, 211, 252, 0.18);
+}
+
+:host ::ng-deep app-air-quality-panel .aq-metrics strong {
+    font-weight: 700;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-metrics .aq-val-good {
+    color: #4ade80 !important;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-metrics .aq-val-limit {
+    color: #fb923c !important;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-metrics .aq-val-bad {
+    color: #f87171 !important;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-score .aq-val-good {
+    color: #166534 !important;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-score .aq-val-limit {
+    color: #c2410c !important;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-score .aq-val-bad {
+    color: #b91c1c !important;
+}
+
+:host ::ng-deep app-air-quality-panel .aq-source,
+:host ::ng-deep app-air-quality-panel .aq-muted,
+:host ::ng-deep app-air-quality-panel .aq-metrics span {
+    color: #dbeafe;
 }
 
 @media (max-width: 576px) {

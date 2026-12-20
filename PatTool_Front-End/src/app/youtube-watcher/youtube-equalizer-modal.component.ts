@@ -56,7 +56,17 @@ export type YoutubeEqCabinet =
   | 'zollner'
   | 'necker'
   | 'ouchi'
-  | 'ehrenstein';
+  | 'ehrenstein'
+  | 'safran'
+  | 'matcha'
+  | 'grenat'
+  | 'citron'
+  | 'patine'
+  | 'lavande'
+  | 'corail'
+  | 'iris'
+  | 'miel'
+  | 'pistache';
 
 type SpectrumShape = 'bars' | 'curve' | 'line' | 'dots';
 type SpectrumPalette = 'skin' | 'rainbow' | 'fire' | 'ocean' | 'violet' | 'gold';

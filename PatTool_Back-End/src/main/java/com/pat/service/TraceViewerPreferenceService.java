@@ -118,6 +118,7 @@ public class TraceViewerPreferenceService {
                 dto.reliefLabelsOnTop(),
                 dto.reliefBuildings(),
                 dto.reliefMapLines(),
+                dto.showDirectionArrows(),
                 true
         );
     }
@@ -167,6 +168,7 @@ public class TraceViewerPreferenceService {
                 normalized.reliefLabelsOnTop(),
                 normalized.reliefBuildings(),
                 normalized.reliefMapLines(),
+                normalized.showDirectionArrows(),
                 true
         );
     }
@@ -216,6 +218,7 @@ public class TraceViewerPreferenceService {
                 true,
                 false,
                 false,
+                true,
                 persisted
         );
     }
@@ -256,6 +259,7 @@ public class TraceViewerPreferenceService {
                 patch.reliefLabelsOnTop() != null ? patch.reliefLabelsOnTop() : base.reliefLabelsOnTop(),
                 patch.reliefBuildings() != null ? patch.reliefBuildings() : base.reliefBuildings(),
                 patch.reliefMapLines() != null ? patch.reliefMapLines() : base.reliefMapLines(),
+                patch.showDirectionArrows() != null ? patch.showDirectionArrows() : base.showDirectionArrows(),
                 null
         );
     }
@@ -291,6 +295,7 @@ public class TraceViewerPreferenceService {
                 boolOrDefault(dto.reliefLabelsOnTop(), true),
                 boolOrDefault(dto.reliefBuildings(), false),
                 boolOrDefault(dto.reliefMapLines(), false),
+                boolOrDefault(dto.showDirectionArrows(), true),
                 null
         ));
     }

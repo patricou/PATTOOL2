@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { NavigationButtonsModule } from '../shared/navigation-buttons/navigation-buttons.module';
 import { TraceViewerModalComponent } from '../shared/trace-viewer-modal/trace-viewer-modal.component';
+import { AirQualityPanelComponent } from '../shared/air-quality-panel/air-quality-panel.component';
 import { ApiService } from '../services/api.service';
 
 export interface GeocodeResult {
@@ -24,7 +25,8 @@ export interface GeocodeResult {
 		FormsModule,
 		TranslateModule,
 		NavigationButtonsModule,
-		TraceViewerModalComponent
+		TraceViewerModalComponent,
+		AirQualityPanelComponent
 	]
 })
 export class AddressGeocodeComponent implements OnInit {
@@ -42,6 +44,7 @@ export class AddressGeocodeComponent implements OnInit {
 	// Reverse: GPS → Address
 	coordinatesInput: string = '';
 	reverseAddressResult: string = '';
+	reverseAddressParts: Record<string, string> | null = null;
 	reverseLat: number | null = null;
 	reverseLon: number | null = null;
 	reverseAltitudes: Array<{ altitude: number; source: string; sourceDescription?: string }> = [];
@@ -53,6 +56,7 @@ export class AddressGeocodeComponent implements OnInit {
 
 	// Ma Position block (dedicated state)
 	myPositionAddress: string = '';
+	myPositionAddressParts: Record<string, string> | null = null;
 	myPositionLat: number | null = null;
 	myPositionLon: number | null = null;
 	myPositionAltitudes: Array<{ altitude: number; source: string; sourceDescription?: string }> = [];
@@ -68,6 +72,7 @@ export class AddressGeocodeComponent implements OnInit {
 
 	copyFeedback: string = '';
 	copyFeedbackReverse: string = '';
+	private mapTarget: 'my' | 'selected' | 'reverse' = 'my';
 
 	constructor(
 		private readonly translateService: TranslateService,
@@ -221,7 +226,8 @@ export class AddressGeocodeComponent implements OnInit {
 			return;
 		}
 		const { lat, lon, displayName } = this.selectedResult;
-		this.traceViewerModalComponent.openAtLocation(lat, lon, displayName, undefined, false);
+		this.mapTarget = 'selected';
+		this.traceViewerModalComponent.openAtLocation(lat, lon, displayName, undefined, true, true);
 	}
 
 	showFirstResultOnMap(): void {
@@ -288,6 +294,7 @@ export class AddressGeocodeComponent implements OnInit {
 				this.reverseLat = data.lat ?? lat;
 				this.reverseLon = data.lon ?? lon;
 				this.reverseAddressResult = (data?.displayName ?? data?.display_name ?? '')?.trim() || this.translateService.instant('ADDRESS_GEOCODE.ADDRESS_NOT_FOUND');
+				this.reverseAddressParts = data?.address && typeof data.address === 'object' ? data.address : null;
 				this.fetchReverseAltitude(lat, lon, deviceAlt);
 				this.cdr.detectChanges();
 			},
@@ -341,7 +348,8 @@ export class AddressGeocodeComponent implements OnInit {
 	showReverseOnMap(): void {
 		if (this.reverseLat == null || this.reverseLon == null || !this.traceViewerModalComponent) return;
 		const label = this.reverseAddressResult || `${this.reverseLat.toFixed(6)}, ${this.reverseLon.toFixed(6)}`;
-		this.traceViewerModalComponent.openAtLocation(this.reverseLat, this.reverseLon, label, undefined, false);
+		this.mapTarget = 'reverse';
+		this.traceViewerModalComponent.openAtLocation(this.reverseLat, this.reverseLon, label, undefined, true, true);
 	}
 
 	/** Copy text to clipboard; returns true on success. */
@@ -444,6 +452,7 @@ export class AddressGeocodeComponent implements OnInit {
 				const currentIsReal = this.myPositionAddress.length > 0 && !isCoordinatesOnly(this.myPositionAddress) && this.myPositionAddress !== this.translateService.instant('ADDRESS_GEOCODE.ADDRESS_NOT_FOUND');
 				if (isNewRealAddress || !currentIsReal) {
 					this.myPositionAddress = newAddress;
+					this.myPositionAddressParts = data?.address && typeof data.address === 'object' ? data.address : null;
 				}
 				this.cdr.detectChanges();
 			},
@@ -481,10 +490,61 @@ export class AddressGeocodeComponent implements OnInit {
 		});
 	}
 
+	onMapLocationSelected(location: { lat: number; lng: number; alt?: number | null }): void {
+		const lat = location.lat;
+		const lon = location.lng;
+		if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+			return;
+		}
+		if (this.mapTarget === 'selected') {
+			this.applySelectedMapPoint(lat, lon);
+			return;
+		}
+		if (this.mapTarget === 'reverse') {
+			this.applyReverseMapPoint(lat, lon);
+			return;
+		}
+		this.myPositionAddress = '';
+		this.myPositionAddressParts = null;
+		this.fetchMyPositionAddressAndAltitude(lat, lon, location.alt ?? undefined);
+		this.cdr.detectChanges();
+	}
+
+	private applySelectedMapPoint(lat: number, lon: number): void {
+		this.selectedResult = {
+			lat,
+			lon,
+			displayName: `${lat.toFixed(6)}, ${lon.toFixed(6)}`
+		};
+		this.selectResult(this.selectedResult);
+		this.apiService.geocodeReverse(lat, lon).subscribe({
+			next: (data) => {
+				const address = (data?.displayName ?? data?.display_name ?? '')?.trim();
+				if (address && this.selectedResult) {
+					this.selectedResult = {
+						...this.selectedResult,
+						displayName: address,
+						address: data?.address && typeof data.address === 'object' ? data.address : this.selectedResult.address
+					};
+				}
+				this.cdr.detectChanges();
+			},
+			error: () => this.cdr.detectChanges()
+		});
+	}
+
+	private applyReverseMapPoint(lat: number, lon: number): void {
+		this.reverseLat = lat;
+		this.reverseLon = lon;
+		this.coordinatesInput = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+		this.getAddressFromCoordinates();
+	}
+
 	showMyPositionOnMap(): void {
 		if (this.myPositionLat == null || this.myPositionLon == null || !this.traceViewerModalComponent) return;
 		const label = this.myPositionAddress || `${this.myPositionLat.toFixed(6)}, ${this.myPositionLon.toFixed(6)}`;
-		this.traceViewerModalComponent.openAtLocation(this.myPositionLat, this.myPositionLon, label, undefined, false);
+		this.mapTarget = 'my';
+		this.traceViewerModalComponent.openAtLocation(this.myPositionLat, this.myPositionLon, label, undefined, true, true);
 	}
 
 	async copyMyPositionCoordinates(): Promise<void> {

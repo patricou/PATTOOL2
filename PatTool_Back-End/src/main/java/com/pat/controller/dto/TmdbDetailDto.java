@@ -2,7 +2,7 @@ package com.pat.controller.dto;
 
 import java.util.List;
 
-/** TMDB movie or TV detail, including a short cast and an optional YouTube trailer key. */
+/** TMDB movie or TV detail, including a short cast, an optional YouTube trailer key, and watch offers. */
 public record TmdbDetailDto(
         boolean configured,
         String error,
@@ -25,17 +25,26 @@ public record TmdbDetailDto(
         String trailerKey,
         List<TmdbVideoDto> videos,
         String tmdbUrl,
-        List<TmdbCreditDto> cast
+        List<TmdbCreditDto> cast,
+        String watchCountry,
+        String watchLink,
+        List<TmdbWatchProviderDto> watchFlatrate,
+        List<TmdbWatchProviderDto> watchRent,
+        List<TmdbWatchProviderDto> watchBuy,
+        List<TmdbWatchProviderDto> watchFree
 ) {
     public static TmdbDetailDto missingKey() {
-        return new TmdbDetailDto(
-                false, "missing_api_key", null, null, null, null, null, null,
-                null, null, null, null, null, null, List.of(), null, null, null, null, List.of(), null, List.of());
+        return empty(false, "missing_api_key");
     }
 
     public static TmdbDetailDto failure(String error) {
+        return empty(true, error);
+    }
+
+    private static TmdbDetailDto empty(boolean configured, String error) {
         return new TmdbDetailDto(
-                true, error, null, null, null, null, null, null,
-                null, null, null, null, null, null, List.of(), null, null, null, null, List.of(), null, List.of());
+                configured, error, null, null, null, null, null, null,
+                null, null, null, null, null, null, List.of(), null, null, null, null, List.of(), null, List.of(),
+                null, null, List.of(), List.of(), List.of(), List.of());
     }
 }

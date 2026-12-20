@@ -13,7 +13,7 @@ import { CLOCK_FACES, ClockComponent } from '../../clock/clock.component';
 import { isMediaSkin, MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin } from '../../services/media-skin';
 import { secureAssetUrl } from '../../radio-watcher/radio-pip.util';
 import { DeezerKeepAliveService } from '../../deezer-watcher/deezer-keep-alive.service';
-import { ApiService, NewsSourcePreference, RadioStation, TvChannel } from '../../services/api.service';
+import { AirQuality, ApiService, NewsSourcePreference, RadioStation, TvChannel } from '../../services/api.service';
 import { MembersService } from '../../services/members.service';
 import { FileService } from '../../services/file.service';
 import { PositionService } from '../../services/position.service';
@@ -162,7 +162,17 @@ const LANG_FLAGS: Record<string, string> = {
 		'[class.radio-skin--zollner]': 'radioSkin === "zollner"',
 		'[class.radio-skin--necker]': 'radioSkin === "necker"',
 		'[class.radio-skin--ouchi]': 'radioSkin === "ouchi"',
-		'[class.radio-skin--ehrenstein]': 'radioSkin === "ehrenstein"'
+		'[class.radio-skin--ehrenstein]': 'radioSkin === "ehrenstein"',
+    '[class.radio-skin--safran]': 'radioSkin === "safran"',
+    '[class.radio-skin--matcha]': 'radioSkin === "matcha"',
+    '[class.radio-skin--grenat]': 'radioSkin === "grenat"',
+    '[class.radio-skin--citron]': 'radioSkin === "citron"',
+    '[class.radio-skin--patine]': 'radioSkin === "patine"',
+    '[class.radio-skin--lavande]': 'radioSkin === "lavande"',
+    '[class.radio-skin--corail]': 'radioSkin === "corail"',
+    '[class.radio-skin--iris]': 'radioSkin === "iris"',
+    '[class.radio-skin--miel]': 'radioSkin === "miel"',
+    '[class.radio-skin--pistache]': 'radioSkin === "pistache"'
 	}
 })
 export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
@@ -199,6 +209,7 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 	weatherObservedAt = '';
 	weatherOmTempC: number | null = null;
 	weatherOmObservedAt = '';
+	airQuality: AirQuality | null = null;
 	weatherSunriseAt: Date | null = null;
 	weatherSunsetAt: Date | null = null;
 	private sunKey = '';
@@ -301,6 +312,94 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 			maximumFractionDigits: 5
 		});
 		return `${fmt(this.weatherLat)}°, ${fmt(this.weatherLon)}°`;
+	}
+
+	formatAir(value: number | null | undefined, digits = 0): string {
+		const n = Number(value);
+		if (!Number.isFinite(n)) {
+			return '—';
+		}
+		return n.toFixed(digits);
+	}
+
+	airAqiLabel(value: number | null | undefined): string {
+		const n = Number(value);
+		if (!Number.isFinite(n)) {
+			return 'AIR_QUALITY.UNKNOWN';
+		}
+		if (n <= 20) {
+			return 'AIR_QUALITY.GOOD';
+		}
+		if (n <= 40) {
+			return 'AIR_QUALITY.FAIR';
+		}
+		if (n <= 60) {
+			return 'AIR_QUALITY.MODERATE';
+		}
+		if (n <= 80) {
+			return 'AIR_QUALITY.POOR';
+		}
+		if (n <= 100) {
+			return 'AIR_QUALITY.VERY_POOR';
+		}
+		return 'AIR_QUALITY.EXTREME';
+	}
+
+	airAqiClass(value: number | null | undefined): string {
+		const n = Number(value);
+		if (!Number.isFinite(n)) {
+			return '';
+		}
+		if (n <= 20) {
+			return 'aq-val-good';
+		}
+		if (n <= 40) {
+			return 'aq-val-limit';
+		}
+		return 'aq-val-bad';
+	}
+
+	airMetricClass(kind: 'pm25' | 'pm10' | 'uv' | 'ozone' | 'no2' | 'pollen', value: number | null | undefined): string {
+		const n = Number(value);
+		if (!Number.isFinite(n)) {
+			return '';
+		}
+		const limits = {
+			pm25: [5, 15],
+			pm10: [15, 45],
+			uv: [2, 5],
+			ozone: [60, 100],
+			no2: [10, 25],
+			pollen: [20, 50]
+		}[kind];
+		if (n <= limits[0]) {
+			return 'aq-val-good';
+		}
+		if (n <= limits[1]) {
+			return 'aq-val-limit';
+		}
+		return 'aq-val-bad';
+	}
+
+	airPollen(): number {
+		const row = this.airQuality;
+		if (!row) {
+			return 0;
+		}
+		return [row.alderPollen, row.birchPollen, row.grassPollen, row.mugwortPollen, row.olivePollen, row.ragweedPollen]
+			.map((value) => Number(value) || 0)
+			.reduce((sum, value) => sum + value, 0);
+	}
+
+	private loadAirQuality(lat: number, lon: number): void {
+		this.subs.add(this.api.getAirQuality(lat, lon).pipe(take(1), this.checked()).subscribe({
+			next: (payload) => {
+				this.airQuality = payload?.error ? null : payload;
+			},
+			error: () => {
+				this.airQuality = null;
+			}
+		}));
 	}
 
 	/** Local clock time of sunrise or sunset at the weather GPS position. */
@@ -965,6 +1064,7 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 					})
 					: '';
 				this.refreshSunTimes();
+				this.loadAirQuality(pos.latitude, pos.longitude);
 				this.weatherState = 'ready';
 				if (quiet) {
 					this.weatherRefreshing = false;
@@ -2126,6 +2226,9 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 		this.weatherOmObservedAt = snap.weatherOmObservedAt
 			?? (this.weatherSource === 'open-meteo' ? this.weatherObservedAt : '');
 		this.refreshSunTimes();
+		if (this.weatherLat != null && this.weatherLon != null) {
+			this.loadAirQuality(this.weatherLat, this.weatherLon);
+		}
 		this.userAddress = snap.userAddress;
 		this.userLabel = snap.userLabel;
 		this.userLogin = snap.userLogin;

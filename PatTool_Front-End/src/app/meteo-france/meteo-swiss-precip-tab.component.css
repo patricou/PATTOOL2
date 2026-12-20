@@ -19,13 +19,45 @@
   flex: 1;
 }
 
+:host {
+  display: block;
+  color: #e8eef7;
+}
+
+.api-container {
+  background: rgba(8, 28, 58, 0.72);
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  border-radius: 12px;
+  padding: 12px;
+  color: #e8eef7;
+}
+
+.api-title {
+  color: #f8fafc;
+}
+
+.mf-section-head {
+  border-bottom: 1px solid rgba(56, 189, 248, 0.45);
+}
+
+.form-select,
+.form-control {
+  background-color: rgba(8, 28, 58, 0.92);
+  color: #f8fafc;
+  border-color: rgba(125, 211, 252, 0.35);
+}
+
+.text-muted {
+  color: #9fb4cc !important;
+}
+
 .ms-precip-legend {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
   align-items: center;
   font-size: 0.8rem;
-  color: var(--bs-secondary-color, #6c757d);
+  color: #9fb4cc;
 }
 
 .ms-precip-legend-title {
