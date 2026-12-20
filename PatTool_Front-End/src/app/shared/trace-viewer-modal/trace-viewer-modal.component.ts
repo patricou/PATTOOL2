@@ -365,7 +365,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	public mapOrientation: TraceMapOrientation = 'fixed';
 	readonly mapOrientations: { id: TraceMapOrientation; labelKey: string; hintKey: string; icon: string }[] = [
 		{ id: 'north', labelKey: 'GPS_ROUTING.ORIENT_NORTH', hintKey: 'GPS_ROUTING.ORIENT_NORTH_HINT', icon: 'fa-compass' },
-		{ id: 'heading', labelKey: 'GPS_ROUTING.ORIENT_HEADING', hintKey: 'GPS_ROUTING.ORIENT_WALK_HINT', icon: 'fa-location-arrow' },
+		{ id: 'heading', labelKey: 'GPS_ROUTING.ORIENT_HEADING', hintKey: 'GPS_ROUTING.ORIENT_WALK_HINT', icon: 'fa-male' },
 		{ id: 'fixed', labelKey: 'GPS_ROUTING.ORIENT_FIXED', hintKey: 'GPS_ROUTING.ORIENT_FIXED_HINT', icon: 'fa-lock' }
 	];
 	public showGpsCoordinates = false;
@@ -904,6 +904,12 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private reliefOrientationHeld = false;
 	/** The user asked for the flat view; keep it until they pick another 3D map or reopen. */
 	private relief3dDismissed = false;
+	/** Saved 2D / 3D choice. Default true: relief maps open in 3D. */
+	private relief3dPref = true;
+	/** Saved offline-pack switch. Applied once the device pack is known. */
+	private offlineUseDevicePref = false;
+	private reliefPitchPersistTimer: number | null = null;
+	private poiPhotoRadiusPersistTimer: number | null = null;
 	/** Bearing of the 3D view, degrees clockwise from north. */
 	private reliefBearing = 0;
 	private terrainView: MaptoolkitTerrainView | null = null;
@@ -1296,6 +1302,40 @@ export class TraceViewerModalComponent implements OnDestroy {
 				}
 			}
 		}
+		if (pref.relief3d != null) {
+			this.relief3dPref = pref.relief3d;
+			this.relief3dDismissed = !pref.relief3d;
+		}
+		if (pref.elevationColors != null) {
+			this.elevationColors = pref.elevationColors;
+			this.terrainView?.setElevationColors(this.elevationColors && this.relief3d);
+		}
+		if (pref.offlineUseDevice != null) {
+			this.offlineUseDevicePref = pref.offlineUseDevice;
+			this.applyOfflineUseDevicePref();
+		}
+		if (pref.reliefPitch != null && Number.isFinite(pref.reliefPitch)) {
+			this.reliefPitch = Math.max(0, Math.min(180, Math.round(pref.reliefPitch)));
+			this.terrainView?.setPitch(this.reliefPitch);
+		}
+		if (pref.mapOrientation === 'north' || pref.mapOrientation === 'heading' || pref.mapOrientation === 'fixed') {
+			this.mapOrientation = pref.mapOrientation;
+		}
+		if (pref.reliefTiltFollow != null) {
+			this.reliefTiltFollow = pref.reliefTiltFollow;
+		}
+		if (pref.poiPhotoRadiusM != null && Number.isFinite(pref.poiPhotoRadiusM)) {
+			this.poiPhotoRadiusM = this.clampPoiPhotoRadius(pref.poiPhotoRadiusM);
+			this.poiPhotoRadiusChosen = true;
+		}
+		if (pref.cartesGouvLayerId && this.cartesGouvEmbedLayers.some((layer) => layer.id === pref.cartesGouvLayerId)) {
+			this.selectedCartesGouvLayerId = pref.cartesGouvLayerId;
+			this.persistCartesGouvLayerPreference();
+		}
+		if (pref.poiPhotoBox !== undefined) {
+			this.poiPhotoBox = this.normalizePoiPhotoBox(pref.poiPhotoBox);
+			this.savePoiPhotoBox();
+		}
 		if (this.secondaryBaseLayerId === this.selectedBaseLayerId) {
 			this.secondaryBaseLayerId = '';
 		}
@@ -1335,7 +1375,16 @@ export class TraceViewerModalComponent implements OnDestroy {
 			showPoiPhotoPins: this.showPoiPhotoPins,
 			reliefLabelsOnTop: this.reliefLabelsOnTop,
 			reliefBuildings: this.reliefBuildings,
-			reliefMapLines: this.reliefMapLines
+			reliefMapLines: this.reliefMapLines,
+			relief3d: this.relief3dPref,
+			elevationColors: this.elevationColors,
+			offlineUseDevice: this.offlineUseDevicePref,
+			reliefPitch: Math.max(0, Math.min(180, Math.round(this.reliefPitch))),
+			mapOrientation: this.mapOrientation,
+			reliefTiltFollow: this.reliefTiltFollow,
+			poiPhotoRadiusM: this.clampPoiPhotoRadius(this.poiPhotoRadiusM),
+			cartesGouvLayerId: this.selectedCartesGouvLayerId,
+			poiPhotoBox: this.poiPhotoBox ?? { left: 0, top: 0, width: 0, height: 0 }
 		}).pipe(takeUntil(this.destroy$)).subscribe({ error: () => { /* keep local value */ } });
 	}
 
@@ -1371,6 +1420,21 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (this.keepScreenAwake) {
 			void this.acquireScreenWakeLock();
 		}
+		this.applyOfflineUseDevicePref();
+		this.syncMapOrientationWatch();
+		this.applyMapBearing();
+		if (this.reliefTiltFollow) {
+			void this.armReliefTiltSensor();
+		}
+		if (this.relief3dPref) {
+			this.startRelief3dFromFlat();
+		} else if (this.relief3d) {
+			this.stopRelief3d(true);
+		}
+		if (this.relief3d) {
+			this.terrainView?.setElevationColors(this.elevationColors);
+			this.terrainView?.setPitch(this.reliefPitch);
+		}
 	}
 
 	ngOnDestroy(): void {
@@ -1388,6 +1452,14 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (this.basemapBlendPersistTimer != null) {
 			clearTimeout(this.basemapBlendPersistTimer);
 			this.basemapBlendPersistTimer = null;
+		}
+		if (this.reliefPitchPersistTimer != null) {
+			clearTimeout(this.reliefPitchPersistTimer);
+			this.reliefPitchPersistTimer = null;
+		}
+		if (this.poiPhotoRadiusPersistTimer != null) {
+			clearTimeout(this.poiPhotoRadiusPersistTimer);
+			this.poiPhotoRadiusPersistTimer = null;
 		}
 		window.removeEventListener('offline', this.onOffline);
 		window.removeEventListener('online', this.onOnline);
@@ -2270,6 +2342,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 		this.selectedCartesGouvLayerId = layerId;
 		this.persistCartesGouvLayerPreference();
+		this.persistTraceViewerPreferences();
 		if (!this.cartesGouvModalRef) {
 			return;
 		}
@@ -6158,10 +6231,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.compassNorthDeg = null;
 		this.gpsCourseActive = false;
 		this.lastGpsFix = null;
-		this.mapOrientation = 'fixed';
 		this.manualMapBearing = null;
-		this.relief3dDismissed = false;
-		this.reliefTiltFollow = false;
+		this.relief3dDismissed = !this.relief3dPref;
 		this.reliefTiltSmoothed = null;
 		this.reliefTiltPitch = null;
 		this.stopMapOrientationWatch();
@@ -6880,11 +6951,13 @@ export class TraceViewerModalComponent implements OnDestroy {
 	public onBaseLayerChange(layerId: string): void {
 		const previousVisibleId = this.visibleBasemapId();
 		this.offlineUseDevice = false;
+		this.offlineUseDevicePref = false;
 		const online = typeof navigator === 'undefined' || navigator.onLine;
 		this.offlineFallback = !online && this.offlineMeta.tileCount > 0;
 		if (layerId === 'cartes-gouv') {
 			this.lastBaseLayerBeforeCartesGouv = this.selectedBaseLayerId === 'cartes-gouv' ? this.lastBaseLayerBeforeCartesGouv : this.selectedBaseLayerId;
 			this.selectedBaseLayerId = 'cartes-gouv';
+			this.persistTraceViewerPreferences();
 			this.syncVisibleRelief(previousVisibleId);
 			setTimeout(() => this.openCartesGouvEmbed(), 0);
 			return;
@@ -6905,11 +6978,15 @@ export class TraceViewerModalComponent implements OnDestroy {
 	public toggleRelief3d(): void {
 		if (this.relief3d) {
 			this.relief3dDismissed = true;
+			this.relief3dPref = false;
 			this.stopRelief3d(true);
+			this.persistTraceViewerPreferences();
 			return;
 		}
 		this.relief3dDismissed = false;
+		this.relief3dPref = true;
 		this.startRelief3dFromFlat();
+		this.persistTraceViewerPreferences();
 	}
 
 	public toggleElevationColors(): void {
@@ -6920,6 +6997,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 		this.terrainView?.setElevationColors(this.elevationColors && this.relief3d);
 		this.scheduleTraceViewerCdr();
+		this.persistTraceViewerPreferences();
 	}
 
 	private elevationSpanTimer: number | null = null;
@@ -7050,13 +7128,12 @@ export class TraceViewerModalComponent implements OnDestroy {
 		});
 	}
 
-	/** Relief basemaps open in the vertical 3D view unless the user just chose 2D. */
+	/** Relief basemaps open in 3D unless the user saved the flat view. */
 	private startRelief3dFromFlat(): void {
-		if (this.relief3d || this.relief3dDismissed || !this.relief3dAvailable || !this.map) {
+		if (this.relief3d || this.relief3dDismissed || !this.relief3dPref || !this.relief3dAvailable || !this.map) {
 			return;
 		}
-		this.reliefPitch = 0;
-		this.reliefOrientationHeld = true;
+		this.reliefOrientationHeld = this.reliefPitch <= 0;
 		this.stopMapBearingGlide();
 		this.relief3d = true;
 		this.relief3dPending = true;
@@ -7076,6 +7153,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.reliefPitch = next;
 		this.terrainView?.setPitch(next);
 		this.updateAxisGizmo(this.reliefZAngle);
+		this.scheduleReliefPitchPersist();
 	}
 
 	/** Mobile switch: pitch follows the phone only in 3D with Nord on. */
@@ -7083,6 +7161,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.reliefTiltFollow = !!on;
 		this.reliefTiltSmoothed = null;
 		this.reliefTiltPitch = null;
+		this.persistTraceViewerPreferences();
 		this.syncReliefTouchLocks();
 		if (!this.reliefTiltFollow) {
 			this.syncReliefTiltListener();
@@ -7106,6 +7185,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.reliefTiltFollow = false;
 			this.syncReliefTiltListener();
 			this.syncReliefTouchLocks();
+			this.persistTraceViewerPreferences();
 			this.scheduleTraceViewerCdr();
 			return;
 		}
@@ -7126,10 +7206,12 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	private stopReliefTiltListener(): void {
-		this.reliefTiltFollow = false;
 		this.reliefTiltSmoothed = null;
 		this.reliefTiltPitch = null;
-		this.syncReliefTiltListener();
+		if (this.reliefTiltListening && typeof window !== 'undefined') {
+			window.removeEventListener('deviceorientation', this.onReliefTilt, true);
+			this.reliefTiltListening = false;
+		}
 	}
 
 	/**
@@ -7191,6 +7273,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 				}
 				this.ngZone.run(() => {
 					this.reliefPitch = pending;
+					this.scheduleReliefPitchPersist();
 					this.cdr.markForCheck();
 				});
 			}, 0);
@@ -7501,6 +7584,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		} catch {
 			/* navigation privée */
 		}
+		this.persistTraceViewerPreferences();
 	}
 
 	private bindPoiPhotoCard(card: HTMLElement | undefined): void {
@@ -7777,29 +7861,57 @@ export class TraceViewerModalComponent implements OnDestroy {
 			if (!raw) {
 				return null;
 			}
-			const parsed = JSON.parse(raw) as Partial<PoiPhotoBox>;
-			const left = Number(parsed.left);
-			const top = Number(parsed.top);
-			const width = Number(parsed.width);
-			const height = Number(parsed.height);
-			if (![left, top, width, height].every((value) => Number.isFinite(value)) || width < 80 || height < 80) {
-				return null;
-			}
-			return { left, top, width, height };
+			return this.normalizePoiPhotoBox(JSON.parse(raw) as Partial<PoiPhotoBox>);
 		} catch {
 			return null;
 		}
 	}
 
-	private savePoiPhotoBox(): void {
-		if (!this.poiPhotoBox) {
-			return;
+	private normalizePoiPhotoBox(raw: Partial<PoiPhotoBox> | null | undefined): PoiPhotoBox | null {
+		if (!raw) {
+			return null;
 		}
+		const left = Number(raw.left);
+		const top = Number(raw.top);
+		const width = Number(raw.width);
+		const height = Number(raw.height);
+		if (![left, top, width, height].every((value) => Number.isFinite(value)) || width < 80 || height < 80) {
+			return null;
+		}
+		return { left, top, width, height };
+	}
+
+	private savePoiPhotoBox(): void {
 		try {
-			localStorage.setItem(TraceViewerModalComponent.POI_PHOTO_BOX_KEY, JSON.stringify(this.poiPhotoBox));
+			if (!this.poiPhotoBox) {
+				localStorage.removeItem(TraceViewerModalComponent.POI_PHOTO_BOX_KEY);
+			} else {
+				localStorage.setItem(TraceViewerModalComponent.POI_PHOTO_BOX_KEY, JSON.stringify(this.poiPhotoBox));
+			}
 		} catch {
 			/* quota ou navigation privée */
 		}
+		this.persistTraceViewerPreferences();
+	}
+
+	private scheduleReliefPitchPersist(): void {
+		if (this.reliefPitchPersistTimer != null) {
+			clearTimeout(this.reliefPitchPersistTimer);
+		}
+		this.reliefPitchPersistTimer = window.setTimeout(() => {
+			this.reliefPitchPersistTimer = null;
+			this.persistTraceViewerPreferences();
+		}, 350);
+	}
+
+	private schedulePoiPhotoRadiusPersist(): void {
+		if (this.poiPhotoRadiusPersistTimer != null) {
+			clearTimeout(this.poiPhotoRadiusPersistTimer);
+		}
+		this.poiPhotoRadiusPersistTimer = window.setTimeout(() => {
+			this.poiPhotoRadiusPersistTimer = null;
+			this.persistTraceViewerPreferences();
+		}, 350);
 	}
 
 	private samePoiPhotoBox(a: PoiPhotoBox, b: PoiPhotoBox): boolean {
@@ -8070,6 +8182,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 		this.poiPhotoRadiusM = this.clampPoiPhotoRadius(value);
 		this.poiPhotoRadiusChosen = true;
+		this.schedulePoiPhotoRadiusPersist();
 	}
 
 	/** Reloads every source with the radius currently shown on the slider. */
@@ -9671,7 +9784,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			}
 			return;
 		}
-		if (visible !== previousVisibleId) {
+		if (visible !== previousVisibleId && this.relief3dPref) {
 			this.relief3dDismissed = false;
 		}
 		if (this.relief3d) {
@@ -9965,9 +10078,27 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.stopRelief3d(true);
 		}
 		this.offlineUseDevice = !!useDevice && this.offlineMeta.tileCount > 0;
+		this.offlineUseDevicePref = this.offlineUseDevice;
 		this.offlineFallback = false;
 		this.applySelectedBaseLayer();
+		this.persistTraceViewerPreferences();
 		this.cdr.markForCheck();
+	}
+
+	private applyOfflineUseDevicePref(): void {
+		if (!this.offlineUseDevicePref || this.offlineMeta.tileCount <= 0) {
+			return;
+		}
+		if (this.offlineUseDevice) {
+			return;
+		}
+		this.offlineUseDevice = true;
+		if (this.relief3d) {
+			this.stopRelief3d(true);
+		}
+		if (this.map) {
+			this.applySelectedBaseLayer();
+		}
 	}
 
 
@@ -9981,8 +10112,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.offlineMeta = m;
 			if (hadPack && !m.tileCount) {
 				this.offlineUseDevice = false;
-			} else if (this.map && this.usingOfflineDeviceMap) {
-				this.applySelectedBaseLayer();
+			} else {
+				this.applyOfflineUseDevicePref();
+				if (this.map && this.usingOfflineDeviceMap) {
+					this.applySelectedBaseLayer();
+				}
 			}
 			this.cdr.markForCheck();
 		}));
@@ -11656,6 +11790,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.syncMapOrientationWatch();
 		this.applyMapBearing();
 		this.scheduleTraceViewerCdr();
+		this.persistTraceViewerPreferences();
 	}
 
 	private syncMapOrientationWatch(): void {

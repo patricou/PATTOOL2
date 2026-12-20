@@ -3,6 +3,7 @@ package com.pat.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pat.controller.dto.TraceViewerPreferenceDto;
+import com.pat.controller.dto.TraceViewerPreferenceDto.PoiPhotoBoxPref;
 import com.pat.repo.domain.AppParameter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -72,6 +73,16 @@ public class TraceViewerPreferenceService {
             "mapilio",
             "ortho"
     );
+    private static final Set<String> MAP_ORIENTATIONS = Set.of("north", "heading", "fixed");
+    private static final Set<String> CARTES_GOUV_LAYERS = Set.of(
+            "ign-maps",
+            "ign-plan",
+            "ign-scan-regional",
+            "ign-ortho",
+            "ign-cadastre",
+            "ign-limites",
+            "ign-relief"
+    );
 
     private final AppParameterService appParameterService;
     private final ObjectMapper objectMapper;
@@ -91,36 +102,7 @@ public class TraceViewerPreferenceService {
         if (stored.isEmpty()) {
             return defaults(false);
         }
-        TraceViewerPreferenceDto dto = stored.get();
-        return new TraceViewerPreferenceDto(
-                dto.showAddress(),
-                dto.showWeather(),
-                dto.showWeatherStations(),
-                dto.autoRefreshRadar(),
-                dto.showHikingTrailsOverlay(),
-                dto.showCyclingTrailsOverlay(),
-                dto.showMtbTrailsOverlay(),
-                dto.showRailwayOverlay(),
-                dto.showSlopesOverlay(),
-                dto.showRidingOverlay(),
-                dto.showSkatingOverlay(),
-                dto.showPlacesOverlay(),
-                dto.showMapPhotos(),
-                dto.followDeviceLocation(),
-                dto.keepScreenAwake(),
-                dto.showGpsCoordinates(),
-                dto.baseLayerId(),
-                dto.secondaryBaseLayerId(),
-                dto.basemapBlend(),
-                dto.reliefAltitudeAuto(),
-                dto.disabledPoiPhotoSources(),
-                dto.showPoiPhotoPins(),
-                dto.reliefLabelsOnTop(),
-                dto.reliefBuildings(),
-                dto.reliefMapLines(),
-                dto.showDirectionArrows(),
-                true
-        );
+        return withPersisted(stored.get(), true);
     }
 
     public TraceViewerPreferenceDto saveForSubject(String jwtSubject, TraceViewerPreferenceDto body) {
@@ -142,35 +124,7 @@ public class TraceViewerPreferenceService {
             throw new IllegalStateException("Serialization trace viewer preference", e);
         }
         userOwnerService.dropAliasKeys(PARAM_KEY_PREFIX, jwtSubject);
-        return new TraceViewerPreferenceDto(
-                normalized.showAddress(),
-                normalized.showWeather(),
-                normalized.showWeatherStations(),
-                normalized.autoRefreshRadar(),
-                normalized.showHikingTrailsOverlay(),
-                normalized.showCyclingTrailsOverlay(),
-                normalized.showMtbTrailsOverlay(),
-                normalized.showRailwayOverlay(),
-                normalized.showSlopesOverlay(),
-                normalized.showRidingOverlay(),
-                normalized.showSkatingOverlay(),
-                normalized.showPlacesOverlay(),
-                normalized.showMapPhotos(),
-                normalized.followDeviceLocation(),
-                normalized.keepScreenAwake(),
-                normalized.showGpsCoordinates(),
-                normalized.baseLayerId(),
-                normalized.secondaryBaseLayerId(),
-                normalized.basemapBlend(),
-                normalized.reliefAltitudeAuto(),
-                normalized.disabledPoiPhotoSources(),
-                normalized.showPoiPhotoPins(),
-                normalized.reliefLabelsOnTop(),
-                normalized.reliefBuildings(),
-                normalized.reliefMapLines(),
-                normalized.showDirectionArrows(),
-                true
-        );
+        return withPersisted(normalized, true);
     }
 
     private Optional<TraceViewerPreferenceDto> findForSubject(String jwtSubject) {
@@ -219,6 +173,15 @@ public class TraceViewerPreferenceService {
                 false,
                 false,
                 true,
+                true,
+                false,
+                false,
+                0,
+                "fixed",
+                false,
+                300,
+                "ign-maps",
+                null,
                 persisted
         );
     }
@@ -260,6 +223,15 @@ public class TraceViewerPreferenceService {
                 patch.reliefBuildings() != null ? patch.reliefBuildings() : base.reliefBuildings(),
                 patch.reliefMapLines() != null ? patch.reliefMapLines() : base.reliefMapLines(),
                 patch.showDirectionArrows() != null ? patch.showDirectionArrows() : base.showDirectionArrows(),
+                patch.relief3d() != null ? patch.relief3d() : base.relief3d(),
+                patch.elevationColors() != null ? patch.elevationColors() : base.elevationColors(),
+                patch.offlineUseDevice() != null ? patch.offlineUseDevice() : base.offlineUseDevice(),
+                patch.reliefPitch() != null ? patch.reliefPitch() : base.reliefPitch(),
+                patch.mapOrientation() != null ? patch.mapOrientation() : base.mapOrientation(),
+                patch.reliefTiltFollow() != null ? patch.reliefTiltFollow() : base.reliefTiltFollow(),
+                patch.poiPhotoRadiusM() != null ? patch.poiPhotoRadiusM() : base.poiPhotoRadiusM(),
+                patch.cartesGouvLayerId() != null ? patch.cartesGouvLayerId() : base.cartesGouvLayerId(),
+                patch.poiPhotoBox() != null ? patch.poiPhotoBox() : base.poiPhotoBox(),
                 null
         );
     }
@@ -296,8 +268,58 @@ public class TraceViewerPreferenceService {
                 boolOrDefault(dto.reliefBuildings(), false),
                 boolOrDefault(dto.reliefMapLines(), false),
                 boolOrDefault(dto.showDirectionArrows(), true),
+                boolOrDefault(dto.relief3d(), true),
+                boolOrDefault(dto.elevationColors(), false),
+                boolOrDefault(dto.offlineUseDevice(), false),
+                normalizeReliefPitch(dto.reliefPitch()),
+                normalizeMapOrientation(dto.mapOrientation()),
+                boolOrDefault(dto.reliefTiltFollow(), false),
+                normalizePoiPhotoRadius(dto.poiPhotoRadiusM()),
+                normalizeCartesGouvLayerId(dto.cartesGouvLayerId()),
+                normalizePoiPhotoBox(dto.poiPhotoBox()),
                 null
         ));
+    }
+
+    private static TraceViewerPreferenceDto withPersisted(TraceViewerPreferenceDto dto, boolean persisted) {
+        return new TraceViewerPreferenceDto(
+                dto.showAddress(),
+                dto.showWeather(),
+                dto.showWeatherStations(),
+                dto.autoRefreshRadar(),
+                dto.showHikingTrailsOverlay(),
+                dto.showCyclingTrailsOverlay(),
+                dto.showMtbTrailsOverlay(),
+                dto.showRailwayOverlay(),
+                dto.showSlopesOverlay(),
+                dto.showRidingOverlay(),
+                dto.showSkatingOverlay(),
+                dto.showPlacesOverlay(),
+                dto.showMapPhotos(),
+                dto.followDeviceLocation(),
+                dto.keepScreenAwake(),
+                dto.showGpsCoordinates(),
+                dto.baseLayerId(),
+                dto.secondaryBaseLayerId(),
+                dto.basemapBlend(),
+                dto.reliefAltitudeAuto(),
+                dto.disabledPoiPhotoSources(),
+                dto.showPoiPhotoPins(),
+                dto.reliefLabelsOnTop(),
+                dto.reliefBuildings(),
+                dto.reliefMapLines(),
+                dto.showDirectionArrows(),
+                dto.relief3d(),
+                dto.elevationColors(),
+                dto.offlineUseDevice(),
+                dto.reliefPitch(),
+                dto.mapOrientation(),
+                dto.reliefTiltFollow(),
+                dto.poiPhotoRadiusM(),
+                dto.cartesGouvLayerId(),
+                dto.poiPhotoBox(),
+                persisted
+        );
     }
 
     /** Unknown site ids are dropped. An empty list leaves every site enabled. */
@@ -360,5 +382,51 @@ public class TraceViewerPreferenceService {
             return 50;
         }
         return Math.max(0, Math.min(100, raw));
+    }
+
+    private static int normalizeReliefPitch(Integer raw) {
+        if (raw == null) {
+            return 0;
+        }
+        return Math.max(0, Math.min(180, raw));
+    }
+
+    private static String normalizeMapOrientation(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "fixed";
+        }
+        String id = raw.trim().toLowerCase(Locale.ROOT);
+        return MAP_ORIENTATIONS.contains(id) ? id : "fixed";
+    }
+
+    private static int normalizePoiPhotoRadius(Integer raw) {
+        if (raw == null) {
+            return 300;
+        }
+        int stepped = Math.round(raw / 25f) * 25;
+        return Math.max(50, Math.min(1000, stepped));
+    }
+
+    private static String normalizeCartesGouvLayerId(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "ign-maps";
+        }
+        String id = raw.trim().toLowerCase(Locale.ROOT);
+        return CARTES_GOUV_LAYERS.contains(id) ? id : "ign-maps";
+    }
+
+    /** A missing or zero-size box restores the default photo corner. */
+    private static PoiPhotoBoxPref normalizePoiPhotoBox(PoiPhotoBoxPref raw) {
+        if (raw == null) {
+            return null;
+        }
+        Integer width = raw.width();
+        Integer height = raw.height();
+        if (width == null || height == null || width < 80 || height < 80) {
+            return null;
+        }
+        int left = raw.left() != null ? raw.left() : 0;
+        int top = raw.top() != null ? raw.top() : 0;
+        return new PoiPhotoBoxPref(left, top, width, height);
     }
 }

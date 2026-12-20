@@ -107,7 +107,7 @@
                     (click)="togglePoiSave()"
                     [attr.aria-label]="'EVENTELEM.POI_PHOTO_SAVE' | translate"
                     [attr.title]="'EVENTELEM.POI_PHOTO_SAVE' | translate">
-              <i class="fa fa-download" aria-hidden="true"></i>
+              <i class="fa fa-floppy-o" aria-hidden="true"></i>
             </button>
             <button type="button"
                     class="tv-poi-photo-close"
@@ -125,7 +125,7 @@
                     [attr.aria-pressed]="poiDepthOn"
                     [attr.aria-label]="(poiDepthError ? 'EVENTELEM.POI_PHOTO_DEPTH_ERROR' : 'EVENTELEM.POI_PHOTO_DEPTH') | translate"
                     [attr.title]="(poiDepthError ? 'EVENTELEM.POI_PHOTO_DEPTH_ERROR' : 'EVENTELEM.POI_PHOTO_DEPTH') | translate">
-              <i class="fa" [class.fa-cube]="!poiDepthPending" [class.fa-spinner]="poiDepthPending" [class.fa-spin]="poiDepthPending" aria-hidden="true"></i>
+              <i class="fa" [class.fa-cubes]="!poiDepthPending" [class.fa-spinner]="poiDepthPending" [class.fa-spin]="poiDepthPending" aria-hidden="true"></i>
             </button>
             <button type="button"
                     class="tv-poi-photo-close"
@@ -335,7 +335,7 @@
                     (click)="refreshPoiPhotos()"
                     [attr.aria-label]="'EVENTELEM.POI_PHOTO_REFRESH' | translate"
                     [attr.title]="'EVENTELEM.POI_PHOTO_REFRESH' | translate">
-              <i class="fa fa-refresh" [class.fa-spin]="!!reliefPoiPhoto?.loading" aria-hidden="true"></i>
+              <i class="fa fa-repeat" [class.fa-spin]="!!reliefPoiPhoto?.loading" aria-hidden="true"></i>
             </button>
           </div>
         </ng-template>
@@ -366,7 +366,7 @@
                     [attr.aria-pressed]="poiDepthOn"
                     [attr.aria-label]="(poiDepthError ? 'EVENTELEM.POI_PHOTO_DEPTH_ERROR' : 'EVENTELEM.POI_PHOTO_DEPTH') | translate"
                     [attr.title]="(poiDepthError ? 'EVENTELEM.POI_PHOTO_DEPTH_ERROR' : 'EVENTELEM.POI_PHOTO_DEPTH') | translate">
-              <i class="fa" [class.fa-cube]="!poiDepthPending" [class.fa-spinner]="poiDepthPending" [class.fa-spin]="poiDepthPending" aria-hidden="true"></i>
+              <i class="fa" [class.fa-cubes]="!poiDepthPending" [class.fa-spinner]="poiDepthPending" [class.fa-spin]="poiDepthPending" aria-hidden="true"></i>
             </button>
             <button type="button"
                     (click)="zoomPoiPhotoBy(1.35)"
@@ -456,7 +456,7 @@
                     (click)="$event.stopPropagation(); togglePoiSave()"
                     [attr.aria-label]="'EVENTELEM.POI_PHOTO_SAVE' | translate"
                     [attr.title]="'EVENTELEM.POI_PHOTO_SAVE' | translate">
-              <i class="fa fa-download" aria-hidden="true"></i>
+              <i class="fa fa-floppy-o" aria-hidden="true"></i>
             </button>
             <ng-container *ngTemplateOutlet="poiPhotoTools"></ng-container>
           </div>
@@ -1189,7 +1189,7 @@
                    [(ngModel)]="showDirectionArrows"
                    (ngModelChange)="onShowDirectionArrowsChange()">
             <label class="form-check-label gps-switch-label" for="show-direction-arrows-fullscreen" [title]="'EVENTELEM.TRACK_FOOTER_ARROW_HINT' | translate">
-              <i class="fa fa-location-arrow"></i> <span class="tv-fs-label-full">{{ 'EVENTELEM.TRACK_FOOTER_ARROW_LABEL' | translate }}</span><span class="tv-fs-label-short">{{ 'EVENTELEM.TRACK_FOOTER_ARROW_SHORT' | translate }}</span>
+              <i class="fa fa-long-arrow-up"></i> <span class="tv-fs-label-full">{{ 'EVENTELEM.TRACK_FOOTER_ARROW_LABEL' | translate }}</span><span class="tv-fs-label-short">{{ 'EVENTELEM.TRACK_FOOTER_ARROW_SHORT' | translate }}</span>
             </label>
           </div>
           <div class="form-check form-switch mt-2">
@@ -1254,7 +1254,7 @@
                    [(ngModel)]="followDeviceLocation"
                    (ngModelChange)="onFollowDeviceLocationChange()">
             <label class="form-check-label gps-switch-label" for="follow-device-location-fullscreen" [title]="'EVENTELEM.TRACK_FOLLOW_DEVICE' | translate">
-              <i class="fa fa-location-arrow"></i> <span class="tv-fs-label-full">{{ 'EVENTELEM.TRACK_FOLLOW_DEVICE' | translate }}</span><span class="tv-fs-label-short">{{ 'EVENTELEM.TRACK_FOLLOW_DEVICE_SHORT' | translate }}</span>
+              <i class="fa fa-street-view"></i> <span class="tv-fs-label-full">{{ 'EVENTELEM.TRACK_FOLLOW_DEVICE' | translate }}</span><span class="tv-fs-label-short">{{ 'EVENTELEM.TRACK_FOLLOW_DEVICE_SHORT' | translate }}</span>
               <span *ngIf="followDeviceLocation" class="ms-1 device-countdown">({{ deviceLocationCountdown }} s)</span>
             </label>
           </div>
@@ -1284,7 +1284,7 @@
                   [disabled]="locatingUser"
                   [attr.data-tv-tip]="'EVENTELEM.TRACK_RECENTER_USER' | translate"
                   [attr.aria-label]="'EVENTELEM.TRACK_RECENTER_USER' | translate">
-            <i class="fa" [ngClass]="locatingUser ? 'fa-spinner fa-spin' : 'fa-location-arrow'" aria-hidden="true"></i>
+            <i class="fa" [ngClass]="locatingUser ? 'fa-spinner fa-spin' : 'fa-user'" aria-hidden="true"></i>
           </button>
           <button type="button"
                   class="btn btn-sm tv-tip"
@@ -1508,7 +1508,7 @@
                 [disabled]="locatingUser"
                 [attr.data-tv-tip]="'EVENTELEM.TRACK_RECENTER_USER' | translate"
                 [attr.aria-label]="'EVENTELEM.TRACK_RECENTER_USER' | translate">
-          <i class="fa" [ngClass]="locatingUser ? 'fa-spinner fa-spin' : 'fa-location-arrow'" aria-hidden="true"></i>
+          <i class="fa" [ngClass]="locatingUser ? 'fa-spinner fa-spin' : 'fa-user'" aria-hidden="true"></i>
         </button>
         <button type="button"
                 class="btn tv-tip"
@@ -1679,7 +1679,7 @@
                (ngModelChange)="onShowDirectionArrowsChange()"
                [attr.aria-label]="'EVENTELEM.TRACK_FOOTER_ARROW_HINT' | translate">
         <label class="form-check-label ms-1 gps-switch-label" for="show-direction-arrows-switch">
-          <i class="fa fa-location-arrow" aria-hidden="true"></i>
+          <i class="fa fa-long-arrow-up" aria-hidden="true"></i>
           <span class="tv-trail-short">{{ 'EVENTELEM.TRACK_FOOTER_ARROW_SHORT' | translate }}</span>
         </label>
       </div>
@@ -1767,7 +1767,7 @@
                (ngModelChange)="onFollowDeviceLocationChange()"
                [attr.aria-label]="'EVENTELEM.TRACK_FOLLOW_DEVICE' | translate">
         <label class="form-check-label ms-1 gps-switch-label" for="follow-device-location-switch">
-          <i class="fa fa-location-arrow" aria-hidden="true"></i>
+          <i class="fa fa-street-view" aria-hidden="true"></i>
           <span *ngIf="followDeviceLocation" class="ms-1 device-countdown">({{ deviceLocationCountdown }} s)</span>
         </label>
       </div>
@@ -1846,7 +1846,7 @@
             class="btn btn-outline-primary w-100 tv-place-recenter"
             (click)="useMyPositionInPlace()"
             [disabled]="placeLocating">
-      <i class="fa" [ngClass]="placeLocating ? 'fa-spinner fa-spin' : 'fa-location-arrow'" aria-hidden="true"></i>
+      <i class="fa" [ngClass]="placeLocating ? 'fa-spinner fa-spin' : 'fa-user'" aria-hidden="true"></i>
       {{ 'EVENTELEM.TRACK_RECENTER_USER' | translate }}
     </button>
     <div class="btn-group w-100 tv-place-modes" role="group" [attr.aria-label]="'EVENTELEM.TRACK_PLACE' | translate">
@@ -1855,14 +1855,14 @@
               [class.active]="placeMode === 'address'"
               (click)="setPlaceMode('address')"
               [attr.aria-pressed]="placeMode === 'address'">
-        <i class="fa fa-home" aria-hidden="true"></i>{{ 'EVENTELEM.TRACK_GOTO_MODE_ADDRESS' | translate }}
+        <i class="fa fa-search" aria-hidden="true"></i>{{ 'EVENTELEM.TRACK_GOTO_MODE_ADDRESS' | translate }}
       </button>
       <button type="button"
               class="btn btn-outline-primary"
               [class.active]="placeMode === 'coords'"
               (click)="setPlaceMode('coords')"
               [attr.aria-pressed]="placeMode === 'coords'">
-        <i class="fa fa-crosshairs" aria-hidden="true"></i>{{ 'EVENTELEM.TRACK_GOTO_MODE_COORDS' | translate }}
+        <i class="fa fa-thumb-tack" aria-hidden="true"></i>{{ 'EVENTELEM.TRACK_GOTO_MODE_COORDS' | translate }}
       </button>
     </div>
 
@@ -1987,13 +1987,13 @@
               class="btn btn-primary"
               (click)="confirmGotoLocation()"
               [disabled]="!placeSelected || directionLocating">
-        <i class="fa fa-crosshairs" aria-hidden="true"></i>{{ 'EVENTELEM.TRACK_GOTO_USE' | translate }}
+        <i class="fa fa-check" aria-hidden="true"></i>{{ 'EVENTELEM.TRACK_GOTO_USE' | translate }}
       </button>
       <button type="button"
               class="btn btn-success"
               (click)="confirmDirectionTarget()"
               [disabled]="!placeSelected || directionLocating">
-        <i class="fa" [ngClass]="directionLocating ? 'fa-spinner fa-spin' : 'fa-location-arrow'" aria-hidden="true"></i>{{ 'EVENTELEM.TRACK_DIRECTION_USE' | translate }}
+        <i class="fa" [ngClass]="directionLocating ? 'fa-spinner fa-spin' : 'fa-long-arrow-up'" aria-hidden="true"></i>{{ 'EVENTELEM.TRACK_DIRECTION_USE' | translate }}
       </button>
     </div>
   </div>

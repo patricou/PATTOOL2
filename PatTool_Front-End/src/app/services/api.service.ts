@@ -240,6 +240,24 @@ export interface TraceViewerPreference {
   reliefBuildings?: boolean | null;
   /** Contours, paths, lifts, pistes, cycle routes and protected areas on every basemap. */
   reliefMapLines?: boolean | null;
+  /** Last 2D / 3D choice. Default true: relief maps open in 3D. */
+  relief3d?: boolean | null;
+  /** Altitude rainbow on the 3D relief. */
+  elevationColors?: boolean | null;
+  /** Use the tile pack stored on this device. */
+  offlineUseDevice?: boolean | null;
+  /** Last 3D camera tilt, degrees. */
+  reliefPitch?: number | null;
+  /** north, heading or fixed. */
+  mapOrientation?: string | null;
+  /** Mobile: phone tilt drives the 3D camera while Nord is on. */
+  reliefTiltFollow?: boolean | null;
+  /** Photo search radius in metres. */
+  poiPhotoRadiusM?: number | null;
+  /** Last cartes.gouv.fr embed layer. */
+  cartesGouvLayerId?: string | null;
+  /** Custom photo card position. A zero-size box means the default corner. */
+  poiPhotoBox?: { left: number; top: number; width: number; height: number } | null;
   persisted?: boolean | null;
 }
 

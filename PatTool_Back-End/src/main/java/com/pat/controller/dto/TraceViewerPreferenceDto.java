@@ -44,5 +44,25 @@ public record TraceViewerPreferenceDto(
         Boolean reliefMapLines,
         /** Green direction arrows and their distance. */
         Boolean showDirectionArrows,
+        /** Last 2D / 3D choice. Default true: relief maps open in 3D. */
+        Boolean relief3d,
+        /** Altitude rainbow on the 3D relief. */
+        Boolean elevationColors,
+        /** Use the tile pack stored on this device. */
+        Boolean offlineUseDevice,
+        /** Last 3D camera tilt, degrees. */
+        Integer reliefPitch,
+        /** north, heading or fixed. */
+        String mapOrientation,
+        /** Mobile: phone tilt drives the 3D camera while Nord is on. */
+        Boolean reliefTiltFollow,
+        /** Photo search radius in metres. */
+        Integer poiPhotoRadiusM,
+        /** Last cartes.gouv.fr embed layer. */
+        String cartesGouvLayerId,
+        /** Custom photo card position. A zero-size box means the default corner. */
+        PoiPhotoBoxPref poiPhotoBox,
         Boolean persisted
-) {}
+) {
+    public record PoiPhotoBoxPref(Integer left, Integer top, Integer width, Integer height) {}
+}
