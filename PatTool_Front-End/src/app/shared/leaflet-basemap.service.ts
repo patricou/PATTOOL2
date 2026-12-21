@@ -275,6 +275,10 @@ export class LeafletBasemapService {
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
         { maxNativeZoom: 19, maxZoom: 20, attribution: 'Tiles &copy; Esri' }
       ),
+      'google-satellite': () => L.tileLayer(
+        'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+        { maxNativeZoom: 19, maxZoom: 20, subdomains: ['0', '1', '2', '3'], attribution: '&copy; Google' }
+      ),
       'esri-topo': () => L.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
         { maxNativeZoom: 19, maxZoom: 20, attribution: 'Tiles &copy; Esri' }
@@ -332,6 +336,7 @@ export class LeafletBasemapService {
       { id: 'osm-fr', label: 'OSM France' },
       { id: 'osm-swiss-style', label: 'OSM Swiss Style' },
       { id: 'esri-imagery', label: 'Esri Satellite' },
+      { id: 'google-satellite', label: 'Google Satellite' },
       { id: 'esri-topo', label: 'Esri Topo' },
       { id: 'opentopomap', label: 'OpenTopoMap' },
       { id: 'opentopomap-r', label: 'OpenTopoMap-R' },

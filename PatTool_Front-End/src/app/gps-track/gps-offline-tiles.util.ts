@@ -29,6 +29,7 @@ export const OFFLINE_BASEMAP_PARTS: Record<string, OfflineBasemapPart[]> = {
   'voyager': [{}],
   'osm-fr': [{}, {}],
   'esri-imagery': [{}],
+  'google-satellite': [{}],
   'esri-topo': [{}],
   'osm-swiss-style': [{}],
   'opentopomap': [{}],

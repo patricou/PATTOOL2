@@ -546,6 +546,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	/** GPS fix fetched for the current open (may arrive before the Leaflet map exists). */
 	private pendingUserGps: { lat: number; lng: number } | null = null;
 	private userGpsFetchGen = 0;
+	private userGpsFetchSeq = 0;
 	/** Menu open: keep the first map paint until the GPS fix, so the view is not loaded twice. */
 	private openGpsHold = false;
 	private openGpsHoldTimer: number | null = null;
@@ -880,6 +881,10 @@ export class TraceViewerModalComponent implements OnDestroy {
 	readonly depthGrayCss = DEPTH_GRAY_CSS;
 	/** Camera tilt in degrees, 0 = straight down, same frame as the flat map. */
 	public reliefPitch = 0;
+	/** Last closed view: center, zoom, direction and tilt. */
+	private savedMapCamera: { lat: number; lng: number; zoom: number; bearing: number; pitch: number } | null = null;
+	/** Menu map: reopen on the last view instead of jumping back to GPS. */
+	private restoreSavedCameraOnOpen = false;
 	/**
 	 * Mobile only: while Nord and the 3D view are on, the phone’s tilt drives `reliefPitch`.
 	 * The choice stays if Nord is left, but the camera stops following until Nord is back.
@@ -1213,11 +1218,17 @@ export class TraceViewerModalComponent implements OnDestroy {
 						this.paintOpeningMaps();
 					}
 				}
+				if (this.restoreSavedCameraOnOpen && !this.hasSavedMapCamera() && this.modalRef) {
+					this.scheduleRecenterOnUser();
+				}
 			},
 			error: () => {
 				this.showDirectionArrows = this.readDirectionArrowsPref();
 				this.traceViewerPrefsReady = true;
 				this.paintOpeningMaps();
+				if (this.restoreSavedCameraOnOpen && this.modalRef) {
+					this.scheduleRecenterOnUser();
+				}
 			}
 		});
 	}
@@ -1390,6 +1401,13 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.reliefPitch = Math.max(0, Math.min(180, Math.round(pref.reliefPitch)));
 			this.terrainView?.setPitch(this.reliefPitch);
 		}
+		this.savedMapCamera = this.cameraFromPreference(pref);
+		if (this.savedMapCamera) {
+			this.reliefPitch = this.savedMapCamera.pitch;
+		}
+		if (this.restoreSavedCameraOnOpen && this.map) {
+			this.applySavedMapCamera();
+		}
 		if (pref.mapOrientation === 'north' || pref.mapOrientation === 'heading' || pref.mapOrientation === 'fixed') {
 			this.mapOrientation = pref.mapOrientation;
 		}
@@ -1416,6 +1434,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private persistTraceViewerPreferences(): void {
 		if (!this.traceViewerPrefsReady || this.applyingTraceViewerPrefs) {
 			return;
+		}
+		if (this.map) {
+			this.rememberMapCamera();
 		}
 		const baseLayerId =
 			this.selectedBaseLayerId === 'cartes-gouv'
@@ -1456,8 +1477,103 @@ export class TraceViewerModalComponent implements OnDestroy {
 			reliefTiltFollow: this.reliefTiltFollow,
 			poiPhotoRadiusM: this.clampPoiPhotoRadius(this.poiPhotoRadiusM),
 			cartesGouvLayerId: this.selectedCartesGouvLayerId,
-			poiPhotoBox: this.poiPhotoBox ?? { left: 0, top: 0, width: 0, height: 0 }
+			poiPhotoBox: this.poiPhotoBox ?? { left: 0, top: 0, width: 0, height: 0 },
+			mapCenterLat: this.savedMapCamera?.lat ?? null,
+			mapCenterLng: this.savedMapCamera?.lng ?? null,
+			mapZoom: this.savedMapCamera?.zoom ?? null,
+			mapBearing: this.savedMapCamera?.bearing ?? null
 		}).pipe(takeUntil(this.destroy$)).subscribe({ error: () => { /* keep local value */ } });
+	}
+
+	private cameraFromPreference(pref: TraceViewerPreference): { lat: number; lng: number; zoom: number; bearing: number; pitch: number } | null {
+		const lat = pref.mapCenterLat;
+		const lng = pref.mapCenterLng;
+		const zoom = pref.mapZoom;
+		const bearing = pref.mapBearing;
+		if (lat == null || lng == null || zoom == null || bearing == null) {
+			return null;
+		}
+		if (!Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(zoom) || !Number.isFinite(bearing)) {
+			return null;
+		}
+		if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+			return null;
+		}
+		const pitch = pref.reliefPitch != null && Number.isFinite(pref.reliefPitch)
+			? Math.max(0, Math.min(180, Math.round(pref.reliefPitch)))
+			: this.reliefPitch;
+		return {
+			lat,
+			lng,
+			zoom: Math.max(2, Math.min(20, zoom)),
+			bearing: this.wrapDeg(bearing),
+			pitch
+		};
+	}
+
+	private hasSavedMapCamera(): boolean {
+		return this.savedMapCamera != null;
+	}
+
+	/** Read the live camera so closing the viewer can reopen on the same picture. */
+	private rememberMapCamera(): void {
+		const snap = this.snapshotMapCamera();
+		if (snap) {
+			this.savedMapCamera = snap;
+			this.reliefPitch = snap.pitch;
+		}
+	}
+
+	private snapshotMapCamera(): { lat: number; lng: number; zoom: number; bearing: number; pitch: number } | null {
+		if (this.relief3d && this.terrainView) {
+			const cam = this.terrainView.camera();
+			const earth = this.terrainView.earthCamera();
+			if (cam && Number.isFinite(cam.lat) && Number.isFinite(cam.lng) && Number.isFinite(cam.zoom)) {
+				const heading = earth?.heading ?? this.reliefBearing;
+				const tilt = earth?.tilt ?? this.reliefPitch;
+				return {
+					lat: cam.lat,
+					lng: cam.lng,
+					zoom: Math.max(2, Math.min(20, maplibreZoomToLeaflet(cam.zoom))),
+					bearing: this.wrapDeg(-heading),
+					pitch: Math.max(0, Math.min(180, Math.round(tilt)))
+				};
+			}
+		}
+		if (!this.map) {
+			return null;
+		}
+		const center = this.map.getCenter();
+		const zoom = this.map.getZoom();
+		if (!Number.isFinite(center?.lat) || !Number.isFinite(center?.lng) || !Number.isFinite(zoom)) {
+			return null;
+		}
+		return {
+			lat: center.lat,
+			lng: center.lng,
+			zoom: Math.max(2, Math.min(20, zoom)),
+			bearing: this.currentMapBearingDeg(),
+			pitch: Math.max(0, Math.min(180, Math.round(this.reliefPitch)))
+		};
+	}
+
+	private applySavedMapCamera(): boolean {
+		const cam = this.savedMapCamera;
+		if (!this.map || !cam) {
+			return false;
+		}
+		const zoom = Math.min(this.map.getMaxZoom(), Math.max(this.map.getMinZoom(), cam.zoom));
+		this.map.setView([cam.lat, cam.lng], zoom, { animate: false });
+		this.currentZoom = this.map.getZoom();
+		this.manualMapBearing = cam.bearing;
+		this.reliefPitch = cam.pitch;
+		this.applyLeafletBearing(cam.bearing);
+		if (this.relief3d && this.terrainView) {
+			this.terrainView.jumpTo(cam.lat, cam.lng, zoom);
+			this.terrainView.setPitch(cam.pitch);
+			this.terrainView.setBearing(this.wrapDeg(-cam.bearing), cam.pitch);
+		}
+		return true;
 	}
 
 	/** Re-apply overlay switches after map init (prefs loaded before open). */
@@ -2221,6 +2337,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	public close(): void {
+		this.rememberMapCamera();
+		this.persistTraceViewerPreferences();
 		this.placesListOpen = false;
 		this.closePlaceModal();
 		this.closeOfflineTracesModal();
@@ -4095,6 +4213,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.pendingTrackPoints = null;
 			this.trackStats = null;
 		}
+		this.restoreSavedCameraOnOpen = !openedOnPlace;
 		if (this.pendingPositions) {
 			this.pendingTrackPoints = null;
 			this.pendingLocation = null;
@@ -5244,6 +5363,19 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (!this.map) {
 			return;
 		}
+		if (this.shouldRestoreSavedCamera() && this.applySavedMapCamera()) {
+			return;
+		}
+		if (this.restoreSavedCameraOnOpen && !this.traceViewerPrefsReady) {
+			const loc = this.pendingLocation;
+			if (loc && isValidGeoCoordinate(loc.lat, loc.lng)) {
+				const rawZ = loc.zoom;
+				const zoom = rawZ != null && !Number.isNaN(rawZ) ? Math.min(19, Math.max(2, Math.round(rawZ))) : 14;
+				this.map.setView([loc.lat, loc.lng], zoom, { animate: false });
+				this.currentZoom = zoom;
+			}
+			return;
+		}
 		const anchor = this.previewCenterForPendingTrack();
 		if (anchor) {
 			this.map.setView(anchor, 13, { animate: false });
@@ -6089,6 +6221,16 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.syncReliefLocationPin();
 
 		if (hidePin) {
+			if (this.shouldRestoreSavedCamera() && this.applySavedMapCamera()) {
+				this.trackStats = null;
+				this.scheduleTraceViewerCdr();
+				return;
+			}
+			if (this.restoreSavedCameraOnOpen && !this.traceViewerPrefsReady) {
+				this.trackStats = null;
+				this.scheduleTraceViewerCdr();
+				return;
+			}
 			// Point provisoire (météo / Genève) uniquement pour l’ouverture :
 			// ne pas le marquer comme position GPS — scheduleRecenterOnUser s’en charge.
 			if (this.pendingUserGps) {
@@ -6382,6 +6524,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 			clearTimeout(this.airQualityMoveTimer);
 			this.airQualityMoveTimer = null;
 		}
+		this.rememberMapCamera();
+		this.persistTraceViewerPreferences();
 		this.stopFollowDeviceLocation();
 		this.clearActivityPhoto();
 		void this.releaseScreenWakeLock();
@@ -6394,6 +6538,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	private destroyMap(): void {
+		this.rememberMapCamera();
 		this.destroyFlatGlBlend();
 		this.destroyFlatGlLabels();
 		this.stopRelief3d(false);
@@ -6922,6 +7067,12 @@ export class TraceViewerModalComponent implements OnDestroy {
 				maxZoom: 20,
 				attribution: 'Tiles &copy; Esri'
 			}),
+			'google-satellite': L.tileLayer('https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+				maxNativeZoom: 19,
+				maxZoom: 20,
+				subdomains: ['0', '1', '2', '3'],
+				attribution: '&copy; Google'
+			}),
 			'esri-topo': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
 				maxNativeZoom: 19,
 				maxZoom: 20,
@@ -7045,6 +7196,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			{ id: 'osm-fr', label: 'OSM France', relief: true },
 			{ id: 'osm-swiss-style', label: 'OSM Swiss Style', relief: true },
 			{ id: 'esri-imagery', label: 'Esri Satellite', relief: true },
+			{ id: 'google-satellite', label: 'Google Satellite', relief: true },
 			{ id: 'esri-topo', label: 'Esri Topo', relief: true },
 			{ id: 'opentopomap', label: 'OpenTopoMap', relief: true },
 			{ id: 'opentopomap-r', label: 'OpenTopoMap-R', relief: true },
@@ -11845,6 +11997,17 @@ export class TraceViewerModalComponent implements OnDestroy {
 			if (generation !== this.modalGeneration || !this.modalRef) {
 				return;
 			}
+			if (this.restoreSavedCameraOnOpen && !this.traceViewerPrefsReady) {
+				if (n < 100) {
+					window.setTimeout(() => attempt(n + 1), 50);
+				}
+				return;
+			}
+			if (this.shouldRestoreSavedCamera()) {
+				this.applySavedMapCamera();
+				this.releaseOpenGpsHold();
+				return;
+			}
 			if (this.reapplyPendingUserGpsToView()) {
 				this.releaseOpenGpsHold();
 				// 3D may mount a moment later on the weather center — re-apply a few times.
@@ -11862,6 +12025,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 	/** One shot: center the map on the device GPS and show the position marker. */
 	public recenterOnUser(): void {
+		// The button always targets the live position, even if this open restored the last view.
+		this.restoreSavedCameraOnOpen = false;
 		this.keepOpenedPlace = false;
 		if (!this.map) {
 			this.scheduleRecenterOnUser();
@@ -11872,23 +12037,24 @@ export class TraceViewerModalComponent implements OnDestroy {
 		} else if (this.lastGpsFix) {
 			this.applyUserRecenter(this.lastGpsFix.lat, this.lastGpsFix.lon, false);
 		}
-		this.beginUserGpsFetch(this.modalGeneration);
+		this.beginUserGpsFetch(this.modalGeneration, true);
 	}
 
 	/** Fetch GPS for this modal generation; high accuracy first, then network/Wi‑Fi fallback. */
-	private beginUserGpsFetch(generation: number): void {
+	private beginUserGpsFetch(generation: number, fresh = false): void {
 		if (!navigator.geolocation) {
 			this.releaseOpenGpsHold();
 			return;
 		}
-		if (this.userGpsFetchGen === generation && this.locatingUser) {
+		if (!fresh && this.userGpsFetchGen === generation && this.locatingUser) {
 			return;
 		}
 		this.userGpsFetchGen = generation;
+		const seq = ++this.userGpsFetchSeq;
 		this.locatingUser = true;
 		this.cdr.markForCheck();
 		const onFix = (lat: number, lng: number): void => {
-			if (this.userGpsFetchGen !== generation || generation !== this.modalGeneration) {
+			if (seq !== this.userGpsFetchSeq || this.userGpsFetchGen !== generation || generation !== this.modalGeneration) {
 				return;
 			}
 			this.locatingUser = false;
@@ -11903,23 +12069,24 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.cdr.markForCheck();
 		};
 		const onFailFinal = (): void => {
-			if (this.userGpsFetchGen !== generation) {
+			if (seq !== this.userGpsFetchSeq || this.userGpsFetchGen !== generation) {
 				return;
 			}
 			this.locatingUser = false;
 			this.releaseOpenGpsHold();
 			this.cdr.markForCheck();
 		};
+		const cachedMs = fresh ? 0 : 60000;
 		navigator.geolocation.getCurrentPosition(
 			(pos) => onFix(pos.coords.latitude, pos.coords.longitude),
 			() => {
 				navigator.geolocation.getCurrentPosition(
 					(pos) => onFix(pos.coords.latitude, pos.coords.longitude),
 					onFailFinal,
-					{ enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 }
+					{ enableHighAccuracy: false, timeout: 15000, maximumAge: fresh ? 0 : 120000 }
 				);
 			},
-			{ enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+			{ enableHighAccuracy: true, timeout: 8000, maximumAge: cachedMs }
 		);
 	}
 
@@ -11928,6 +12095,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 	 * If the flat map has since been moved, leave that place alone.
 	 */
 	private catchUpReliefCameraToGps(): void {
+		if (this.restoreSavedCameraOnOpen && (!this.traceViewerPrefsReady || this.hasSavedMapCamera())) {
+			return;
+		}
 		const fix = this.pendingUserGps;
 		const map = this.map;
 		const view = this.terrainView;
@@ -11950,11 +12120,26 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	/** Apply pending/live GPS to Leaflet + MapLibre when the view exists. */
+	private shouldRestoreSavedCamera(): boolean {
+		return this.restoreSavedCameraOnOpen && this.hasSavedMapCamera();
+	}
+
 	private reapplyPendingUserGpsToView(): boolean {
+		if (this.restoreSavedCameraOnOpen && !this.traceViewerPrefsReady) {
+			return false;
+		}
 		const fix = this.pendingUserGps
 			?? (this.lastGpsFix && this.userGpsRecenterGen === this.modalGeneration
 				? { lat: this.lastGpsFix.lat, lng: this.lastGpsFix.lon }
 				: null);
+		if (this.shouldRestoreSavedCamera()) {
+			// Keep the restored view. The GPS fix only updates the position marker.
+			if (fix && this.map) {
+				this.updateDeviceLocationMarker(fix.lat, fix.lng);
+				return true;
+			}
+			return !!this.map;
+		}
 		if (!fix || !this.map || !this.mapContainerIsSized()) {
 			return false;
 		}
@@ -13837,6 +14022,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.restoreMapFullscreenOnEscape = false;
 		this.mapFullscreenBeforePhoto = false;
 		this.traceMapHeldFullscreen = false;
+		this.rememberMapCamera();
+		this.persistTraceViewerPreferences();
 		this.destroyMap();
 		this.cleanupFullscreenListener();
 		this.cleanupOrientationListener();

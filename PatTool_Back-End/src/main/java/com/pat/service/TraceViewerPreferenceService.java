@@ -32,6 +32,7 @@ public class TraceViewerPreferenceService {
             "osm-standard",
             "osm-fr",
             "esri-imagery",
+            "google-satellite",
             "esri-topo",
             "osm-swiss-style",
             "opentopomap",
@@ -182,6 +183,10 @@ public class TraceViewerPreferenceService {
                 300,
                 "ign-maps",
                 null,
+                null,
+                null,
+                null,
+                null,
                 persisted
         );
     }
@@ -232,6 +237,10 @@ public class TraceViewerPreferenceService {
                 patch.poiPhotoRadiusM() != null ? patch.poiPhotoRadiusM() : base.poiPhotoRadiusM(),
                 patch.cartesGouvLayerId() != null ? patch.cartesGouvLayerId() : base.cartesGouvLayerId(),
                 patch.poiPhotoBox() != null ? patch.poiPhotoBox() : base.poiPhotoBox(),
+                patch.mapCenterLat() != null ? patch.mapCenterLat() : base.mapCenterLat(),
+                patch.mapCenterLng() != null ? patch.mapCenterLng() : base.mapCenterLng(),
+                patch.mapZoom() != null ? patch.mapZoom() : base.mapZoom(),
+                patch.mapBearing() != null ? patch.mapBearing() : base.mapBearing(),
                 null
         );
     }
@@ -277,6 +286,10 @@ public class TraceViewerPreferenceService {
                 normalizePoiPhotoRadius(dto.poiPhotoRadiusM()),
                 normalizeCartesGouvLayerId(dto.cartesGouvLayerId()),
                 normalizePoiPhotoBox(dto.poiPhotoBox()),
+                normalizeMapLatitude(dto.mapCenterLat()),
+                normalizeMapLongitude(dto.mapCenterLng()),
+                normalizeMapZoom(dto.mapZoom()),
+                normalizeMapBearing(dto.mapBearing()),
                 null
         ));
     }
@@ -318,6 +331,10 @@ public class TraceViewerPreferenceService {
                 dto.poiPhotoRadiusM(),
                 dto.cartesGouvLayerId(),
                 dto.poiPhotoBox(),
+                dto.mapCenterLat(),
+                dto.mapCenterLng(),
+                dto.mapZoom(),
+                dto.mapBearing(),
                 persisted
         );
     }
@@ -382,6 +399,36 @@ public class TraceViewerPreferenceService {
             return 50;
         }
         return Math.max(0, Math.min(100, raw));
+    }
+
+    /** Incomplete camera snapshots are dropped so the next open keeps the previous view. */
+    private static Double normalizeMapLatitude(Double raw) {
+        if (raw == null || !Double.isFinite(raw) || raw < -90 || raw > 90) {
+            return null;
+        }
+        return raw;
+    }
+
+    private static Double normalizeMapLongitude(Double raw) {
+        if (raw == null || !Double.isFinite(raw) || raw < -180 || raw > 180) {
+            return null;
+        }
+        return raw;
+    }
+
+    private static Double normalizeMapZoom(Double raw) {
+        if (raw == null || !Double.isFinite(raw)) {
+            return null;
+        }
+        return Math.max(2, Math.min(20, raw));
+    }
+
+    private static Double normalizeMapBearing(Double raw) {
+        if (raw == null || !Double.isFinite(raw)) {
+            return null;
+        }
+        double wrapped = raw % 360;
+        return wrapped < 0 ? wrapped + 360 : wrapped;
     }
 
     private static int normalizeReliefPitch(Integer raw) {

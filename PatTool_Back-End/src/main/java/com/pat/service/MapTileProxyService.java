@@ -38,6 +38,8 @@ public class MapTileProxyService {
                     "https://a.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png")),
             Map.entry("esri-imagery", List.of(
                     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}")),
+            Map.entry("google-satellite", List.of(
+                    "https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}")),
             Map.entry("esri-topo", List.of(
                     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}")),
             Map.entry("osm-swiss-style", List.of("https://tile.osm.ch/osm-swiss-style/{z}/{x}/{y}.png")),

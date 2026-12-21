@@ -57,6 +57,10 @@ const RASTER_RELIEF: Record<string, RasterRelief> = {
 		sheets: [{ part: 0, nativeMaxZoom: 19 }],
 		attribution: 'Tiles © Esri'
 	},
+	'google-satellite': {
+		sheets: [{ part: 0, nativeMaxZoom: 19 }],
+		attribution: '© Google'
+	},
 	'esri-topo': {
 		sheets: [{ part: 0, nativeMaxZoom: 19 }],
 		attribution: 'Tiles © Esri'

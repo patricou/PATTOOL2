@@ -258,6 +258,11 @@ export interface TraceViewerPreference {
   cartesGouvLayerId?: string | null;
   /** Custom photo card position. A zero-size box means the default corner. */
   poiPhotoBox?: { left: number; top: number; width: number; height: number } | null;
+  /** Last map center, zoom and direction. Missing until the viewer has been closed once. */
+  mapCenterLat?: number | null;
+  mapCenterLng?: number | null;
+  mapZoom?: number | null;
+  mapBearing?: number | null;
   persisted?: boolean | null;
 }
 

@@ -62,6 +62,13 @@ public record TraceViewerPreferenceDto(
         String cartesGouvLayerId,
         /** Custom photo card position. A zero-size box means the default corner. */
         PoiPhotoBoxPref poiPhotoBox,
+        /** Last map center. Null until the viewer has been closed once. */
+        Double mapCenterLat,
+        Double mapCenterLng,
+        /** Last Leaflet zoom. */
+        Double mapZoom,
+        /** Last map direction, degrees, same frame as the flat map. */
+        Double mapBearing,
         Boolean persisted
 ) {
     public record PoiPhotoBoxPref(Integer left, Integer top, Integer width, Integer height) {}
