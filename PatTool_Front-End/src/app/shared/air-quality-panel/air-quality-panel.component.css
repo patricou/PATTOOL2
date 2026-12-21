@@ -26,12 +26,18 @@
   cursor: help;
 }
 
+.aq-coords,
 .aq-source,
 .aq-muted,
 .aq-error {
   margin: 0;
   font-size: 0.85rem;
   line-height: 1.35;
+}
+
+.aq-coords {
+  color: #334155;
+  font-variant-numeric: tabular-nums;
 }
 
 .aq-source,

@@ -1,5 +1,5 @@
 import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
-import { Map as MlMap, setWorkerUrl } from 'maplibre-gl';
+import { Map as MlMap, setWorkerUrl, type StyleSpecification } from 'maplibre-gl';
 import { environment } from '../../environments/environment';
 import { L, RotatableLeafletMap } from './leaflet-rotate-setup';
 
@@ -528,6 +528,47 @@ export function createVectorBasemapLayer(id: string): L.Layer | null {
 	return style ? createMaptoolkitLayer(style) : null;
 }
 
+/**
+ * Hide or restore the names of a flat Maptoolkit basemap.
+ * The copy drawn above a 2D sheet is the one that stays visible.
+ */
+export function setVectorBasemapSymbolsVisible(layer: L.Layer | null | undefined, visible: boolean): void {
+	if (!layer) {
+		return;
+	}
+	const glLayer = layer as GlLayer & {
+		_symbolsVisible?: boolean;
+		_symbolsHooked?: boolean;
+	};
+	glLayer._symbolsVisible = visible;
+	const apply = (): void => {
+		const map = glLayer._glMap;
+		if (!map?.getStyle || !map.setLayoutProperty || !map.getLayoutProperty) {
+			return;
+		}
+		const visibility = glLayer._symbolsVisible === false ? 'none' : 'visible';
+		for (const item of map.getStyle()?.layers ?? []) {
+			if (item.type !== 'symbol') {
+				continue;
+			}
+			try {
+				if (map.getLayoutProperty(item.id, 'visibility') === visibility) {
+					continue;
+				}
+				map.setLayoutProperty(item.id, 'visibility', visibility);
+			} catch {
+				/* style still loading */
+			}
+		}
+	};
+	apply();
+	if (!glLayer._symbolsHooked && glLayer._glMap) {
+		glLayer._symbolsHooked = true;
+		glLayer._glMap.on('styledata', apply);
+		glLayer._glMap.on('load', apply);
+	}
+}
+
 export function createMaptoolkitHikingLayer(): L.Layer {
 	return createMaptoolkitLayer(MAPTOOLKIT_HIKING_STYLE);
 }
@@ -694,4 +735,159 @@ export class FlatMaptoolkitBlend {
 		this.styleUrl = '';
 		this.pendingReady = null;
 	}
+}
+
+/**
+ * Names of a Maptoolkit map, drawn flat above a 2D sheet.
+ * The sheet is opaque, so the names underneath would disappear.
+ */
+export class FlatMaptoolkitLabels {
+	private map: MlMap | null = null;
+	private host: HTMLDivElement | null = null;
+	private frame: HTMLDivElement | null = null;
+	private styleUrl = '';
+	private mountGeneration = 0;
+
+	mount(pane: HTMLElement, styleUrl: string, onReady?: () => void): void {
+		this.destroy();
+		ensureMaplibreWorker();
+		const generation = ++this.mountGeneration;
+		const host = document.createElement('div');
+		host.className = 'trace-flat-gl-blend trace-flat-gl-labels';
+		const frame = document.createElement('div');
+		frame.className = 'trace-flat-gl-blend-frame';
+		host.appendChild(frame);
+		pane.appendChild(host);
+		this.host = host;
+		this.frame = frame;
+		this.styleUrl = styleUrl;
+		void whenMaptoolkitReady().then(() => {
+			if (generation !== this.mountGeneration || !this.frame) {
+				return;
+			}
+			this.openMap(this.styleUrl, onReady);
+		});
+	}
+
+	private openMap(styleUrl: string, onReady?: () => void): void {
+		if (angularZoneCurrent()) {
+			runOutsideAngularZone(() => this.openMap(styleUrl, onReady));
+			return;
+		}
+		const frame = this.frame;
+		if (!frame || this.map) {
+			return;
+		}
+		const map = new MlMap({
+			container: frame,
+			style: EMPTY_STYLE,
+			transformRequest: maptoolkitTransformRequest,
+			center: [0, 0],
+			zoom: 1,
+			pitch: 0,
+			bearing: 0,
+			interactive: false,
+			attributionControl: false,
+			fadeDuration: 0,
+			canvasContextAttributes: {
+				alpha: true,
+				powerPreference: 'default',
+				failIfMajorPerformanceCaveat: false
+			}
+		});
+		ignoreMissingStyleIcons(map as unknown as StyleImageMap);
+		this.map = map;
+		map.setStyle(styleUrl, { diff: false, transformStyle: flatSymbolLayersOnly });
+		map.once('style.load', () => {
+			if (this.map !== map) {
+				return;
+			}
+			map.resize();
+			onReady?.();
+		});
+	}
+
+	setStyle(styleUrl: string, onReady?: () => void): void {
+		if (this.styleUrl === styleUrl && this.map) {
+			return;
+		}
+		this.styleUrl = styleUrl;
+		const map = this.map;
+		if (!map) {
+			return;
+		}
+		map.setStyle(styleUrl, { diff: false, transformStyle: flatSymbolLayersOnly });
+		map.once('style.load', () => {
+			if (this.map !== map) {
+				return;
+			}
+			onReady?.();
+		});
+	}
+
+	sync(view: {
+		lng: number;
+		lat: number;
+		zoom: number;
+		bearing: number;
+		width: number;
+		height: number;
+		x: number;
+		y: number;
+	}): void {
+		const host = this.host;
+		const frame = this.frame;
+		const map = this.map;
+		if (!host || !frame || !map || view.width < 2 || view.height < 2) {
+			return;
+		}
+		const width = `${Math.round(view.width)}px`;
+		const height = `${Math.round(view.height)}px`;
+		if (host.style.width !== width || host.style.height !== height) {
+			host.style.width = width;
+			host.style.height = height;
+			map.resize();
+		}
+		host.style.left = `${Math.round(view.x)}px`;
+		host.style.top = `${Math.round(view.y)}px`;
+		const turn = Math.abs(view.bearing) > 0.05 ? `rotate(${view.bearing}deg)` : 'none';
+		if (frame.style.transform !== turn) {
+			frame.style.transform = turn;
+		}
+		const center = map.getCenter();
+		const same = Math.abs(center.lng - view.lng) < 1e-7
+			&& Math.abs(center.lat - view.lat) < 1e-7
+			&& Math.abs(map.getZoom() - view.zoom) < 1e-3
+			&& Math.abs(map.getBearing() - view.bearing) < 0.05
+			&& Math.abs(map.getPitch()) < 0.05;
+		if (!same) {
+			map.jumpTo({
+				center: [view.lng, view.lat],
+				zoom: view.zoom,
+				bearing: view.bearing,
+				pitch: 0
+			});
+		}
+	}
+
+	destroy(): void {
+		this.mountGeneration += 1;
+		this.map?.remove();
+		this.map = null;
+		this.host?.remove();
+		this.host = null;
+		this.frame = null;
+		this.styleUrl = '';
+	}
+}
+
+/** Roads and land stay on the maps underneath. Only the names are copied. */
+function flatSymbolLayersOnly(_previous: StyleSpecification | undefined, next: StyleSpecification): StyleSpecification {
+	const style: StyleSpecification = {
+		...next,
+		layers: next.layers.filter((layer) => layer.type === 'symbol')
+	};
+	delete style.terrain;
+	delete style.sky;
+	return style;
 }

@@ -419,6 +419,8 @@ export class MaptoolkitTerrainView {
 	private directionTargetMarker: HTMLDivElement | null = null;
 	/** Repère du lieu choisi (centrage), distinct du point GPS. */
 	private pin: { lat: number; lng: number } | null = null;
+	/** Un glisser de carte ne doit pas être pris pour un clic, y compris au relâchement. */
+	private suppressMapClick = false;
 	private pinMarker: HTMLDivElement | null = null;
 	private pinArrow: { screenAngle: number; label: string } | null = null;
 	private pinArrowEl: HTMLDivElement | null = null;
@@ -584,7 +586,15 @@ export class MaptoolkitTerrainView {
 		});
 		ignoreMissingStyleIcons(map);
 		this.map = map;
-		this.releaseRotate = attachScreenCenterDragRotate(map);
+		this.releaseRotate = attachScreenCenterDragRotate(
+			map,
+			() => {
+				this.suppressMapClick = false;
+			},
+			() => {
+				this.suppressMapClick = true;
+			}
+		);
 		/*
 		 * Built-in pinch fights the slope guard and the page zoom on phones.
 		 * The touch handler below owns pinch, twist and two-finger tilt.
@@ -597,6 +607,12 @@ export class MaptoolkitTerrainView {
 			setFreeZoom: (on) => { this.freeZoom = on; },
 			setGesturing: (on) => this.setTouchGesturing(on),
 			panByPixels: (dx, dy) => this.panByPixels(dx, dy),
+			noteMapPan: () => {
+				this.suppressMapClick = true;
+			},
+			allowMapClick: () => {
+				this.suppressMapClick = false;
+			},
 			doubleTapInspects: () => !map.doubleClickZoom.isEnabled(),
 			onDoubleTap: (clientX, clientY) => {
 				if (this.map !== map) {
@@ -752,6 +768,10 @@ export class MaptoolkitTerrainView {
 		});
 		map.on('click', (event) => {
 			if (this.map !== map) {
+				return;
+			}
+			if (this.suppressMapClick) {
+				this.suppressMapClick = false;
 				return;
 			}
 			const lat = event.lngLat?.lat;
@@ -1021,7 +1041,10 @@ export class MaptoolkitTerrainView {
 		this.syncLabelOverlay();
 	}
 
-	/** Keep names above the second basemap. A Maptoolkit street style supplies them when neither map is 3D. */
+	/**
+	 * Keep names above the second basemap. A Maptoolkit street style supplies them when neither map is 3D.
+	 * A 3D map mixed with a 2D sheet keeps its names in front even when this is off.
+	 */
 	setLabelsOnTop(on: boolean): void {
 		this.labelsOnTop = on;
 		this.syncLabelOverlay();
@@ -1727,6 +1750,7 @@ export class MaptoolkitTerrainView {
 			if (target?.closest('.maplibregl-ctrl, .maplibregl-marker, .maplibregl-popup')) {
 				return;
 			}
+			this.suppressMapClick = false;
 			drag = {
 				lastX: event.clientX,
 				lastY: event.clientY,
@@ -1773,6 +1797,7 @@ export class MaptoolkitTerrainView {
 			if (!moved) {
 				return;
 			}
+			this.suppressMapClick = true;
 			const swallow = (click: Event): void => {
 				click.stopPropagation();
 				click.preventDefault();
@@ -3635,12 +3660,21 @@ export class MaptoolkitTerrainView {
 	}
 
 	private desiredLabelStyle(): { url: string; source: 'primary' | 'blend' | 'none' } | null {
+		const primary = typeof this.activeStyle === 'string' ? this.activeStyle : null;
+		const primaryRaster = this.activeStyle != null && typeof this.activeStyle !== 'string';
+		const blendVisible = !!this.blendMap && this.blendOpacity > 0;
+		const blend = typeof this.blendStyle === 'string' && blendVisible ? this.blendStyle : null;
+		const blendRaster = blendVisible && this.blendStyle != null && typeof this.blendStyle !== 'string';
+		// A 2D sheet covers the map under it. The 3D names stay in front of that sheet.
+		if (primary && blendRaster) {
+			return { url: primary, source: 'primary' };
+		}
+		if (primaryRaster && blend) {
+			return { url: blend, source: 'blend' };
+		}
 		if (!this.labelsOnTop) {
 			return null;
 		}
-		const primary = typeof this.activeStyle === 'string' ? this.activeStyle : null;
-		const blendVisible = !!this.blendMap && this.blendOpacity > 0;
-		const blend = typeof this.blendStyle === 'string' && blendVisible ? this.blendStyle : null;
 		if (primary && blendVisible) {
 			return { url: primary, source: 'primary' };
 		}
@@ -4394,6 +4428,9 @@ type MobileTouchHooks = {
 	setGesturing: (on: boolean) => void;
 	/** One-finger pan in screen pixels. The built-in terrain drag barely moves when zoomed in. */
 	panByPixels: (dx: number, dy: number) => void;
+	/** A pan must not become a click when the finger lifts. */
+	noteMapPan: () => void;
+	allowMapClick: () => void;
 	/** Photos, address or weather: a double tap opens the point instead of zooming. */
 	doubleTapInspects: () => boolean;
 	onDoubleTap: (clientX: number, clientY: number) => void;
@@ -4503,6 +4540,7 @@ function attachMobileTouchCamera(map: MlMap, hooks: MobileTouchHooks): () => voi
 		if (!touch) {
 			return;
 		}
+		hooks.allowMapClick();
 		const now = Date.now();
 		const repeat = now - lastTap.t < 300 && Math.hypot(touch.clientX - lastTap.x, touch.clientY - lastTap.y) < 32;
 		if (repeat && hooks.doubleTapInspects()) {
@@ -4613,6 +4651,14 @@ function attachMobileTouchCamera(map: MlMap, hooks: MobileTouchHooks): () => voi
 			frame(clampZoom(tapZoom.zoom + 1.2), map.getBearing(), map.getPitch(), tapZoom.x, tapZoom.y);
 		} else if (finger && finger.moved < 16) {
 			lastTap = { t: Date.now(), x: finger.x, y: finger.y };
+		} else if ((finger && finger.moved >= 16) || pinch || (tapZoom && tapZoom.moved >= 16) || (tapInspect && tapInspect.moved >= 16)) {
+			hooks.noteMapPan();
+			const swallow = (click: Event): void => {
+				click.stopPropagation();
+				click.preventDefault();
+				el.removeEventListener('click', swallow, true);
+			};
+			el.addEventListener('click', swallow, true);
 		}
 		pinch = null;
 		tapZoom = null;
@@ -4690,7 +4736,11 @@ function touchZoomLimit(map: MlMap, desired: number): number {
  * Ctrl + glisser, ou glisser bouton droit : le cap suit la main autour du centre de l'écran.
  * Le centre projeté sur le MNT bouge quand un relief passe derrière la caméra.
  */
-function attachScreenCenterDragRotate(map: MlMap): () => void {
+function attachScreenCenterDragRotate(
+	map: MlMap,
+	onRotatePress?: () => void,
+	onRotated?: () => void
+): () => void {
 	const canvas = map.getCanvasContainer();
 	let active = false;
 	let moved = false;
@@ -4712,12 +4762,23 @@ function attachScreenCenterDragRotate(map: MlMap): () => void {
 		if (!active) {
 			return;
 		}
+		const wasMoved = moved;
 		active = false;
 		moved = false;
 		button = -1;
 		window.removeEventListener('mousemove', onMove, true);
 		window.removeEventListener('mouseup', onUp, true);
 		window.removeEventListener('blur', onUp, true);
+		if (!wasMoved) {
+			return;
+		}
+		onRotated?.();
+		const swallow = (click: Event): void => {
+			click.stopPropagation();
+			click.preventDefault();
+			canvas.removeEventListener('click', swallow, true);
+		};
+		canvas.addEventListener('click', swallow, true);
 	};
 
 	const onMove = (event: MouseEvent): void => {
@@ -4772,6 +4833,7 @@ function attachScreenCenterDragRotate(map: MlMap): () => void {
 		}
 		event.preventDefault();
 		event.stopPropagation();
+		onRotatePress?.();
 		active = true;
 		moved = false;
 		button = event.button;

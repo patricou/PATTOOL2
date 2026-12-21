@@ -1174,6 +1174,8 @@
       "HUMIDITY": "Υγρασία {{value}}%",
       "SUNRISE": "Ανατολή {{time}}",
       "SUNSET": "Δύση {{time}}",
+      "SUN_DELTA": "{{delta}} λεπ.",
+      "SUN_VS_YESTERDAY": "Σε σχέση με χθες",
       "ALT_YOU": "εσείς {{alt}}",
       "ALT_STATION": "σταθμός {{alt}}",
       "AGENDA": "Ατζέντα",

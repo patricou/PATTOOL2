@@ -20,12 +20,28 @@ export class AirQualityPanelComponent implements OnChanges {
   loading = false;
   error = '';
   data: AirQuality | null = null;
+  alt: number | null = null;
   private loadedKey = '';
+  private altKey = '';
 
   constructor(private api: ApiService, private cdr: ChangeDetectorRef) {}
 
   ngOnChanges(_changes: SimpleChanges): void {
     this.load();
+    this.loadAltitude();
+  }
+
+  coordsLabel(): string {
+    const lat = Number(this.lat);
+    const lon = Number(this.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+      return '';
+    }
+    const coords = `${lat.toFixed(7)}, ${lon.toFixed(7)}`;
+    if (this.alt == null) {
+      return coords;
+    }
+    return `${coords}, ${this.alt.toFixed(1)} m`;
   }
 
   aqiClass(value: number | null | undefined): string {
@@ -158,6 +174,39 @@ export class AirQualityPanelComponent implements OnChanges {
       return '—';
     }
     return n.toFixed(digits);
+  }
+
+  private loadAltitude(): void {
+    const lat = Number(this.lat);
+    const lon = Number(this.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+      this.alt = null;
+      this.altKey = '';
+      return;
+    }
+    const key = `${lat.toFixed(6)}|${lon.toFixed(6)}`;
+    if (key === this.altKey) {
+      return;
+    }
+    this.altKey = key;
+    this.alt = null;
+    this.api.getAllAltitudes(lat, lon, null).subscribe({
+      next: (response) => {
+        if (this.altKey !== key) {
+          return;
+        }
+        const altitude = response?.altitudes?.[0]?.altitude;
+        this.alt = typeof altitude === 'number' && Number.isFinite(altitude) ? altitude : null;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        if (this.altKey !== key) {
+          return;
+        }
+        this.alt = null;
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   private load(): void {

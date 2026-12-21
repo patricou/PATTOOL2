@@ -34,7 +34,7 @@ import { GpsOfflinePackMeta, GpsOfflineTilesStore } from '../../gps-track/gps-of
 import { offlineTraceIdForWall, OfflineTraceSummary, OfflineTracesStore } from '../../gps-track/offline-traces.store';
 import { viewWindowFromMap } from '../../gps-track/gps-offline-tiles.util';
 import { cachedBasemapTileUrl, createOfflineBasemapLayer } from '../leaflet-cached-tile.layer';
-import { createVectorBasemapLayer, maptoolkitStyleForBasemap, vectorStyleForBasemap, applyGlLayerOpacity, FlatMaptoolkitBlend } from '../maptoolkit-basemap.layer';
+import { createVectorBasemapLayer, maptoolkitStyleForBasemap, vectorStyleForBasemap, applyGlLayerOpacity, FlatMaptoolkitBlend, FlatMaptoolkitLabels, setVectorBasemapSymbolsVisible } from '../maptoolkit-basemap.layer';
 import { basemapSupportsRelief, reliefStyleForBasemap } from '../relief-basemap-style';
 import { DEPTH_GRAY_CSS, ELEVATION_RAINBOW_CSS, MaptoolkitTerrainView, ReliefAttraction, ReliefPlaceMark, ReliefTrace, ReliefTrailOverlays, leafletZoomToMaplibre, maplibreZoomToLeaflet } from '../maptoolkit-terrain-view';
 import { EquirectView } from '../equirect-view';
@@ -374,6 +374,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	public airQualityLon: number | null = null;
 	public airQualityPlace = '';
 	private airQualityCityKey = '';
+	private airQualityMoveTimer: number | null = null;
 	public currentLat: number = 0;
 	public currentLng: number = 0;
 	public currentAlt: number | null = null;
@@ -545,6 +546,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 	/** GPS fix fetched for the current open (may arrive before the Leaflet map exists). */
 	private pendingUserGps: { lat: number; lng: number } | null = null;
 	private userGpsFetchGen = 0;
+	/** Menu open: keep the first map paint until the GPS fix, so the view is not loaded twice. */
+	private openGpsHold = false;
+	private openGpsHoldTimer: number | null = null;
+	private static readonly OPEN_GPS_HOLD_MS = 2000;
+	private static readonly PREFS_PAINT_FALLBACK_MS = 2500;
 	/** Keep the device screen on while the trace viewer is open (mobile). */
 	public keepScreenAwake = false;
 	private screenWakeLock: WakeLockSentinel | null = null;
@@ -734,6 +740,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private clickMarker?: L.Marker;
 	private clickDirectionMarker?: L.Marker;
 	private clickMarkerPlacedAt = 0;
+	/** True from map dragstart until the next press, so the release is not a click. */
+	private mapPanMoved = false;
 	private clickArrowPaintTries = 0;
 	private directionTargetMarker?: L.Marker;
 	private locationSelectionClickHandler?: (e: L.LeafletMouseEvent) => void;
@@ -920,6 +928,10 @@ export class TraceViewerModalComponent implements OnDestroy {
 	/** Second 3D map in the flat view. Leaflet cannot fade a WebGL canvas, so this overlay does. */
 	private flatGlBlend: FlatMaptoolkitBlend | null = null;
 	private flatGlBlendMove?: () => void;
+	/** 3D names kept above a 2D sheet in the flat view. */
+	private flatGlLabels: FlatMaptoolkitLabels | null = null;
+	private flatLabelStyle = '';
+	private flatLabelLayers: L.Layer[] = [];
 	private basemapBlendPersistTimer: number | null = null;
 	/** Current map zoom level (shown in the UI corner). */
 	private _currentZoom = 6;
@@ -1136,6 +1148,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.cdr.markForCheck();
 		});
 		this.loadTraceViewerPreferences();
+		this.armTraceViewerPrefsPaintFallback();
 		this.loadMapLayerCloudPreferences();
 	}
 
@@ -1187,21 +1200,80 @@ export class TraceViewerModalComponent implements OnDestroy {
 				this.applyingTraceViewerPrefs = true;
 				try {
 					this.applyTraceViewerPreferences(pref);
-					if (this.map) {
-						this.applySelectedBaseLayer();
-						this.applyPersistedSwitchEffects();
-						this.startRelief3dFromFlat();
-					}
 				} finally {
 					this.applyingTraceViewerPrefs = false;
 					this.traceViewerPrefsReady = true;
+				}
+				if (this.map) {
+					this.applyPersistedSwitchEffects();
+					if (this.relief3d) {
+						this.applySelectedBaseLayer();
+						this.syncRelief3dBlend();
+					} else {
+						this.paintOpeningMaps();
+					}
 				}
 			},
 			error: () => {
 				this.showDirectionArrows = this.readDirectionArrowsPref();
 				this.traceViewerPrefsReady = true;
+				this.paintOpeningMaps();
 			}
 		});
+	}
+
+	/** If preferences never answer, still paint the maps with the defaults. */
+	private armTraceViewerPrefsPaintFallback(): void {
+		window.setTimeout(() => {
+			if (this.traceViewerPrefsReady) {
+				return;
+			}
+			this.traceViewerPrefsReady = true;
+			this.paintOpeningMaps();
+		}, TraceViewerModalComponent.PREFS_PAINT_FALLBACK_MS);
+	}
+
+	/** First paint waits for saved layers, and for GPS when the menu map is opening. */
+	private openingMapPaintHeld(): boolean {
+		return !this.traceViewerPrefsReady || this.openGpsHold;
+	}
+
+	private paintOpeningMaps(): void {
+		if (this.openingMapPaintHeld() || !this.map) {
+			return;
+		}
+		this.applySelectedBaseLayer();
+		this.startRelief3dFromFlat();
+	}
+
+	private beginOpenGpsHold(): void {
+		this.clearOpenGpsHoldTimer();
+		this.openGpsHold = true;
+		this.openGpsHoldTimer = window.setTimeout(() => {
+			this.openGpsHoldTimer = null;
+			this.releaseOpenGpsHold();
+		}, TraceViewerModalComponent.OPEN_GPS_HOLD_MS);
+	}
+
+	private releaseOpenGpsHold(): void {
+		if (!this.openGpsHold) {
+			return;
+		}
+		this.openGpsHold = false;
+		this.clearOpenGpsHoldTimer();
+		this.paintOpeningMaps();
+	}
+
+	private clearOpenGpsHoldTimer(): void {
+		if (this.openGpsHoldTimer != null) {
+			clearTimeout(this.openGpsHoldTimer);
+			this.openGpsHoldTimer = null;
+		}
+	}
+
+	private clearOpenGpsHold(): void {
+		this.openGpsHold = false;
+		this.clearOpenGpsHoldTimer();
 	}
 
 	private applyTraceViewerPreferences(pref: TraceViewerPreference | null | undefined): void {
@@ -2961,36 +3033,62 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	private resolveAirQualityPoint(): { lat: number; lon: number; place: string } | null {
+		const point = this.airQualityAnchor();
+		if (!point) {
+			return null;
+		}
+		return {
+			lat: point.lat,
+			lon: point.lon,
+			place: this.airQualityCityForCoords(point.lat, point.lon)
+		};
+	}
+
+	/**
+	 * The pin on the map, otherwise the center currently on screen.
+	 * The provisional opening point is often Geneva, and the map then moves to the user.
+	 */
+	private airQualityAnchor(): { lat: number; lon: number } | null {
 		if (this.selectionMode && this.finalSelectedCoordinates
 			&& this.hasMapPoint(this.finalSelectedCoordinates.lat, this.finalSelectedCoordinates.lng)) {
-			return {
-				lat: this.finalSelectedCoordinates.lat,
-				lon: this.finalSelectedCoordinates.lng,
-				place: this.airQualityCityForCoords(this.finalSelectedCoordinates.lat, this.finalSelectedCoordinates.lng)
-			};
+			return { lat: this.finalSelectedCoordinates.lat, lon: this.finalSelectedCoordinates.lng };
 		}
-		if (this.hasMapPoint(this.clickedLat, this.clickedLng)) {
-			return {
-				lat: this.clickedLat,
-				lon: this.clickedLng,
-				place: this.airQualityCityForCoords(this.clickedLat, this.clickedLng)
-			};
+		if (this.clickMarker) {
+			const pos = this.clickMarker.getLatLng();
+			if (this.hasMapPoint(pos.lat, pos.lng)) {
+				return { lat: pos.lat, lon: pos.lng };
+			}
 		}
-		if (this.followDeviceLocation && this.lastGpsFix && this.hasMapPoint(this.lastGpsFix.lat, this.lastGpsFix.lon)) {
-			return {
-				lat: this.lastGpsFix.lat,
-				lon: this.lastGpsFix.lon,
-				place: this.airQualityCityForCoords(this.lastGpsFix.lat, this.lastGpsFix.lon)
-			};
+		if (this.openedLocationPin && this.hasMapPoint(this.openedLocationPin.lat, this.openedLocationPin.lng)) {
+			return { lat: this.openedLocationPin.lat, lon: this.openedLocationPin.lng };
 		}
-		if (this.hasMapPoint(this.currentLat, this.currentLng)) {
-			return {
-				lat: this.currentLat,
-				lon: this.currentLng,
-				place: this.airQualityCityForCoords(this.currentLat, this.currentLng)
-			};
+		if (this.map) {
+			const center = this.map.getCenter();
+			if (this.hasMapPoint(center.lat, center.lng)) {
+				return { lat: center.lat, lon: center.lng };
+			}
+		}
+		if (this.deviceLocationLatLng && this.hasMapPoint(this.deviceLocationLatLng.lat, this.deviceLocationLatLng.lng)) {
+			return { lat: this.deviceLocationLatLng.lat, lon: this.deviceLocationLatLng.lng };
+		}
+		if (this.lastGpsFix && this.hasMapPoint(this.lastGpsFix.lat, this.lastGpsFix.lon)) {
+			return { lat: this.lastGpsFix.lat, lon: this.lastGpsFix.lon };
 		}
 		return null;
+	}
+
+	/** After a pan or a GPS recenter, the open panel follows the pin or the new center. */
+	private scheduleAirQualityForVisiblePoint(): void {
+		if (!this.showAirQuality) {
+			return;
+		}
+		if (this.airQualityMoveTimer != null) {
+			clearTimeout(this.airQualityMoveTimer);
+		}
+		this.airQualityMoveTimer = window.setTimeout(() => {
+			this.airQualityMoveTimer = null;
+			this.syncAirQualityToAddress();
+		}, 280);
 	}
 
 	private airQualityCityForPoint(): string {
@@ -4567,6 +4665,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.refreshOrientationAfterMapMove();
 			this.schedulePlaces();
 			this.scheduleMapScale();
+			this.scheduleAirQualityForVisiblePoint();
 		});
 		this.schedulePlaces();
 		this.map.on('zoomend', () => {
@@ -4618,7 +4717,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.updateCompassRose();
 			this.applyPersistedSwitchEffects();
 			this.applyWeatherStationsOverlay();
-			this.startRelief3dFromFlat();
+			this.paintOpeningMaps();
 		});
 	}
 
@@ -4665,6 +4764,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			},
 			onRotateEnd: () => {
 				this.mapCtrlRotateActive = false;
+				this.mapPanMoved = true;
 				this.forceCrosshairCursor();
 				this.syncDeviceLocationArrows();
 			}
@@ -5147,6 +5247,18 @@ export class TraceViewerModalComponent implements OnDestroy {
 		const anchor = this.previewCenterForPendingTrack();
 		if (anchor) {
 			this.map.setView(anchor, 13, { animate: false });
+			return;
+		}
+		const loc = this.pendingLocation;
+		if (loc && isValidGeoCoordinate(loc.lat, loc.lng)) {
+			const rawZ = loc.zoom;
+			const zoom = rawZ != null && !Number.isNaN(rawZ) ? Math.min(19, Math.max(2, Math.round(rawZ))) : 14;
+			const gps = !this.keepOpenedPlace ? this.pendingUserGps : null;
+			if (gps) {
+				this.map.setView([gps.lat, gps.lng], TraceViewerModalComponent.USER_POSITION_ZOOM, { animate: false });
+				return;
+			}
+			this.map.setView([loc.lat, loc.lng], zoom, { animate: false });
 			return;
 		}
 		if (!this.trackBounds?.isValid()) {
@@ -5979,6 +6091,12 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (hidePin) {
 			// Point provisoire (météo / Genève) uniquement pour l’ouverture :
 			// ne pas le marquer comme position GPS — scheduleRecenterOnUser s’en charge.
+			if (this.pendingUserGps) {
+				this.applyUserRecenter(this.pendingUserGps.lat, this.pendingUserGps.lng, true);
+				this.trackStats = null;
+				this.scheduleTraceViewerCdr();
+				return;
+			}
 			if (this.userGpsRecenterGen === this.modalGeneration) {
 				this.trackStats = null;
 				this.scheduleTraceViewerCdr();
@@ -6211,6 +6329,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.userGpsRecenterGen = 0;
 		this.pendingUserGps = null;
 		this.userGpsFetchGen = 0;
+		this.clearOpenGpsHold();
 		this.trackBounds = null;
 		this.locationRecenterZoom = null;
 		this.hasError = false;
@@ -6259,6 +6378,10 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.airQualityLon = null;
 		this.airQualityPlace = '';
 		this.airQualityCityKey = '';
+		if (this.airQualityMoveTimer != null) {
+			clearTimeout(this.airQualityMoveTimer);
+			this.airQualityMoveTimer = null;
+		}
 		this.stopFollowDeviceLocation();
 		this.clearActivityPhoto();
 		void this.releaseScreenWakeLock();
@@ -6272,6 +6395,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 	private destroyMap(): void {
 		this.destroyFlatGlBlend();
+		this.destroyFlatGlLabels();
 		this.stopRelief3d(false);
 		this.teardownMapLayoutObserver();
 		this.clearPendingRenderRetry();
@@ -7133,6 +7257,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (this.relief3d || this.relief3dDismissed || !this.relief3dPref || !this.relief3dAvailable || !this.map) {
 			return;
 		}
+		if (this.openingMapPaintHeld()) {
+			this.relief3dPending = true;
+			this.cdr.markForCheck();
+			return;
+		}
 		this.reliefOrientationHeld = this.reliefPitch <= 0;
 		this.stopMapBearingGlide();
 		this.relief3d = true;
@@ -7302,6 +7431,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (!this.relief3d || !this.map || !host || !style) {
 			this.relief3d = false;
 			this.relief3dPending = false;
+			this.applySelectedBaseLayer();
 			return;
 		}
 		const center = this.map.getCenter();
@@ -10034,6 +10164,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.applyBasemapBlendOpacity();
 		}
 		this.syncRelief3dBlend();
+		this.syncFlatGlLabels();
 		this.scheduleBasemapBlendPersist();
 	}
 
@@ -10194,6 +10325,70 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.syncFlatGlBlendCamera();
 	}
 
+	/** Flat view: a 2D sheet covers the Maptoolkit names. Draw those names above it. */
+	private syncFlatGlLabels(): void {
+		const style = this.flatLabelStyleUrl();
+		const pane = style ? this.ensureBasemapLabelPane() : null;
+		if (!style || !pane) {
+			this.destroyFlatGlLabels();
+			return;
+		}
+		this.bindFlatGlBlendCamera();
+		const hidden = this.flatLabelSourceLayers();
+		for (const layer of this.flatLabelLayers) {
+			if (!hidden.includes(layer)) {
+				setVectorBasemapSymbolsVisible(layer, true);
+			}
+		}
+		this.flatLabelLayers = hidden;
+		for (const layer of hidden) {
+			setVectorBasemapSymbolsVisible(layer, false);
+		}
+		if (!this.flatGlLabels) {
+			this.flatGlLabels = new FlatMaptoolkitLabels();
+			this.flatLabelStyle = style;
+			this.flatGlLabels.mount(pane, style, () => this.syncFlatGlBlendCamera());
+		} else if (this.flatLabelStyle !== style) {
+			this.flatLabelStyle = style;
+			this.flatGlLabels.setStyle(style, () => this.syncFlatGlBlendCamera());
+		}
+		this.syncFlatGlBlendCamera();
+	}
+
+	private flatLabelStyleUrl(): string | null {
+		if (this.relief3d || !this.map || this.usingOfflineDeviceMap) {
+			return null;
+		}
+		const secondary = this.showBasemapBlend ? this.activeSecondaryBaseLayerId() : '';
+		if (!secondary || this.clampBasemapBlend(this.basemapBlend) <= 0) {
+			return null;
+		}
+		const primary3d = this.isMaptoolkitBasemap(this.selectedBaseLayerId);
+		const secondary3d = this.isMaptoolkitBasemap(secondary);
+		if (primary3d && !secondary3d) {
+			return maptoolkitStyleForBasemap(this.selectedBaseLayerId);
+		}
+		if (!primary3d && secondary3d) {
+			return maptoolkitStyleForBasemap(secondary);
+		}
+		return null;
+	}
+
+	private flatLabelSourceLayers(): L.Layer[] {
+		const secondary = this.activeSecondaryBaseLayerId();
+		if (this.isMaptoolkitBasemap(this.selectedBaseLayerId) && this.activeBaseLayer) {
+			return [this.activeBaseLayer];
+		}
+		if (this.isMaptoolkitBasemap(secondary) && this.activeBlendLayer) {
+			return [this.activeBlendLayer];
+		}
+		return [];
+	}
+
+	private ensureBasemapLabelPane(): HTMLElement | null {
+		return this.ensureRotatedPane('basemapLabelPane', '360');
+	}
+
 	private bindFlatGlBlendCamera(): void {
 		if (!this.map || this.flatGlBlendMove) {
 			return;
@@ -10206,9 +10401,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	private syncFlatGlBlendCamera(): void {
-		const overlay = this.flatGlBlend;
 		const map = this.map;
-		if (!overlay || !map) {
+		if ((!this.flatGlBlend && !this.flatGlLabels) || !map) {
 			return;
 		}
 		const size = map.getSize();
@@ -10220,7 +10414,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		const center = map.getCenter();
 		const leafletBearing = this.currentMapBearingDeg();
 		const upright = Number.isFinite(leafletBearing) ? -leafletBearing : 0;
-		overlay.sync({
+		const view = {
 			lng: center.lng,
 			lat: center.lat,
 			zoom: leafletZoomToMaplibre(map.getZoom()),
@@ -10229,19 +10423,37 @@ export class TraceViewerModalComponent implements OnDestroy {
 			height: size.y,
 			x: topLeft.x,
 			y: topLeft.y
-		});
+		};
+		this.flatGlBlend?.sync(view);
+		this.flatGlLabels?.sync(view);
 	}
 
 	private destroyFlatGlBlend(): void {
-		if (this.map && this.flatGlBlendMove) {
-			this.map.off('move', this.flatGlBlendMove);
-			this.map.off('zoom', this.flatGlBlendMove);
-			this.map.off('rotate', this.flatGlBlendMove);
-			this.map.off('resize', this.flatGlBlendMove);
-		}
-		this.flatGlBlendMove = undefined;
 		this.flatGlBlend?.destroy();
 		this.flatGlBlend = null;
+		this.unbindFlatGlCameraIfIdle();
+	}
+
+	private destroyFlatGlLabels(): void {
+		for (const layer of this.flatLabelLayers) {
+			setVectorBasemapSymbolsVisible(layer, true);
+		}
+		this.flatLabelLayers = [];
+		this.flatGlLabels?.destroy();
+		this.flatGlLabels = null;
+		this.flatLabelStyle = '';
+		this.unbindFlatGlCameraIfIdle();
+	}
+
+	private unbindFlatGlCameraIfIdle(): void {
+		if (this.flatGlBlend || this.flatGlLabels || !this.map || !this.flatGlBlendMove) {
+			return;
+		}
+		this.map.off('move', this.flatGlBlendMove);
+		this.map.off('zoom', this.flatGlBlendMove);
+		this.map.off('rotate', this.flatGlBlendMove);
+		this.map.off('resize', this.flatGlBlendMove);
+		this.flatGlBlendMove = undefined;
 	}
 
 	private applySelectedBaseLayer(): void {
@@ -10252,6 +10464,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (!usePack && this.selectedBaseLayerId === 'cartes-gouv') {
 			this.removeBlendLayer();
 			this.destroyFlatGlBlend();
+			this.destroyFlatGlLabels();
 			return;
 		}
 
@@ -10263,8 +10476,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 		// The 3D view already draws this basemap. A second WebGL copy under it
 		// can stop the transparent overlay from getting a graphics context.
-		if (this.relief3d && (basemapSupportsRelief(this.selectedBaseLayerId) || basemapSupportsRelief(this.secondaryBaseLayerId))) {
+		const reliefSoon = this.relief3d
+			|| (this.relief3dPref && !this.relief3dDismissed && this.relief3dAvailable);
+		if (this.openingMapPaintHeld() || (reliefSoon && (basemapSupportsRelief(this.selectedBaseLayerId) || basemapSupportsRelief(this.secondaryBaseLayerId)))) {
 			this.destroyFlatGlBlend();
+			this.destroyFlatGlLabels();
 			return;
 		}
 
@@ -10292,6 +10508,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 
 		this.syncFlatGlBlend();
+		this.syncFlatGlLabels();
 
 		this.applyTrailOverlays();
 		this.applyWeatherRadarOverlay();
@@ -10305,8 +10522,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 			if (blendRef && this.activeBlendLayer === blendRef) {
 				this.setBasemapOpacity(blendRef, this.clampBasemapBlend(this.basemapBlend) / 100);
 			}
-			if (this.flatGlBlend) {
+			if (this.flatGlBlend || this.flatGlLabels) {
 				this.syncFlatGlBlendCamera();
+			}
+			if (this.flatGlLabels) {
+				this.syncFlatGlLabels();
 			}
 			if ((primaryRef && this.activeBaseLayer === primaryRef) || (blendRef && this.activeBlendLayer === blendRef)) {
 				this.map.invalidateSize();
@@ -11618,6 +11838,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	 */
 	public scheduleRecenterOnUser(): void {
 		this.keepOpenedPlace = false;
+		this.beginOpenGpsHold();
 		const generation = this.modalGeneration;
 		this.beginUserGpsFetch(generation);
 		const attempt = (n: number): void => {
@@ -11625,6 +11846,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 				return;
 			}
 			if (this.reapplyPendingUserGpsToView()) {
+				this.releaseOpenGpsHold();
 				// 3D may mount a moment later on the weather center — re-apply a few times.
 				if (n < 40 && (this.relief3dPending || (this.relief3d && !this.terrainView))) {
 					window.setTimeout(() => attempt(n + 1), 100);
@@ -11656,6 +11878,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	/** Fetch GPS for this modal generation; high accuracy first, then network/Wi‑Fi fallback. */
 	private beginUserGpsFetch(generation: number): void {
 		if (!navigator.geolocation) {
+			this.releaseOpenGpsHold();
 			return;
 		}
 		if (this.userGpsFetchGen === generation && this.locatingUser) {
@@ -11672,7 +11895,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.pendingUserGps = { lat, lng };
 			this.lastGpsFix = { lat, lon: lng };
 			this.syncGpsMarkerForArrow();
-			this.reapplyPendingUserGpsToView();
+			const applied = this.reapplyPendingUserGpsToView();
+			// Keep the first paint held until the map can take the fix, or until it exists.
+			if (applied || !this.map) {
+				this.releaseOpenGpsHold();
+			}
 			this.cdr.markForCheck();
 		};
 		const onFailFinal = (): void => {
@@ -11680,6 +11907,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 				return;
 			}
 			this.locatingUser = false;
+			this.releaseOpenGpsHold();
 			this.cdr.markForCheck();
 		};
 		navigator.geolocation.getCurrentPosition(
@@ -11753,11 +11981,24 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.map.getMaxZoom(),
 			Math.max(this.visibleLeafletZoom(), TraceViewerModalComponent.USER_POSITION_ZOOM)
 		);
-		this.map.setView([lat, lng], zoom, { animate: false });
-		this.currentZoom = zoom;
-		// Always push to MapLibre when present — even if relief3d flag races the mount.
-		this.terrainView?.jumpTo(lat, lng, zoom);
+		const center = this.map.getCenter();
+		const alreadyThere = Math.abs(center.lat - lat) < 1e-7
+			&& Math.abs(center.lng - lng) < 1e-7
+			&& Math.abs(this.map.getZoom() - zoom) < 0.05;
+		if (!alreadyThere) {
+			this.map.setView([lat, lng], zoom, { animate: false });
+			this.currentZoom = zoom;
+			// Always push to MapLibre when present — even if relief3d flag races the mount.
+			this.terrainView?.jumpTo(lat, lng, zoom);
+		} else {
+			this.currentZoom = zoom;
+			const cam = this.terrainView?.camera();
+			if (cam && (Math.abs(cam.lat - lat) > 1e-5 || Math.abs(cam.lng - lng) > 1e-5)) {
+				this.terrainView?.jumpTo(lat, lng, zoom);
+			}
+		}
 		this.updateDeviceLocationMarker(lat, lng);
+		this.scheduleAirQualityForVisiblePoint();
 		// Hors tracé : le prochain Recentrer (R) doit aussi viser ce point, pas le provisoire.
 		if (!this.hasMultiPointTrack()) {
 			this.trackBounds = L.latLngBounds([lat, lng], [lat, lng]);
@@ -13215,6 +13456,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 		// Clic pour placer le repère. Le glisser de la carte ne déclenche pas ce clic.
 		this.locationSelectionClickHandler = (e: L.LeafletMouseEvent) => {
+			if (this.mapPanJustEnded()) {
+				return;
+			}
 			this.ngZone.run(() => {
 				L.DomEvent.stop(e);
 				this.placeMapSelection(e.latlng.lat, e.latlng.lng);
@@ -13943,7 +14187,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.cleanupMapClickHandler();
 
 		// Simple clic : marqueur de position. Double-clic : photos seulement si l’interrupteur Photos est actif.
+		this.bindMapPanGuard();
 		this.mapSingleClickHandler = (e: L.LeafletMouseEvent) => {
+			if (this.mapPanJustEnded()) {
+				return;
+			}
 			this.ngZone.run(() => {
 				if (this.selectionMode || this.measureActive) {
 					return;
@@ -14001,6 +14249,46 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.map.off('dblclick', this.mapClickHandler);
 			this.mapClickHandler = undefined;
 		}
+		this.unbindMapPanGuard();
+	}
+
+	private bindMapPanGuard(): void {
+		if (!this.map) {
+			return;
+		}
+		this.map.off('dragstart', this.onMapPanStart);
+		this.map.off('mousedown', this.onMapPanPress);
+		this.map.off('touchstart', this.onMapPanPress);
+		this.map.on('dragstart', this.onMapPanStart);
+		this.map.on('mousedown', this.onMapPanPress);
+		this.map.on('touchstart', this.onMapPanPress);
+	}
+
+	private unbindMapPanGuard(): void {
+		if (!this.map) {
+			return;
+		}
+		this.map.off('dragstart', this.onMapPanStart);
+		this.map.off('mousedown', this.onMapPanPress);
+		this.map.off('touchstart', this.onMapPanPress);
+		this.mapPanMoved = false;
+	}
+
+	private onMapPanStart = (): void => {
+		this.mapPanMoved = true;
+	};
+
+	private onMapPanPress = (): void => {
+		this.mapPanMoved = false;
+	};
+
+	/** Leaflet can still emit click after a drag; that release must leave the pin where it is. */
+	private mapPanJustEnded(): boolean {
+		if (this.mapPanMoved) {
+			this.mapPanMoved = false;
+			return true;
+		}
+		return false;
 	}
 
 	/**
@@ -14812,9 +15100,13 @@ export class TraceViewerModalComponent implements OnDestroy {
 				const address = this.extractGeocodeDisplayName(data) || this.resolveAddressLabel(lat, lng);
 				const locationName = resolvePlaceNameFromGeocode(data, lat, lng);
 				const cityName = extractGeocodeCityName(data);
-				if (cityName) {
+				const airKey = `${lat.toFixed(4)}|${lng.toFixed(4)}`;
+				const airLat = this.airQualityLat;
+				const airLon = this.airQualityLon;
+				if (cityName && airLat != null && airLon != null
+					&& `${airLat.toFixed(4)}|${airLon.toFixed(4)}` === airKey) {
 					this.airQualityPlace = cityName;
-					this.airQualityCityKey = `${lat.toFixed(4)}|${lng.toFixed(4)}`;
+					this.airQualityCityKey = airKey;
 				}
 				const countryCode = this.extractGeocodeCountryCode(data);
 				this.deferWeatherUiUpdate(() => {

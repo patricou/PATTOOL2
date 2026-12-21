@@ -104,10 +104,25 @@
 					{{ weatherFeels }}<span *ngIf="weatherFeels && weatherHumidity"> · </span>{{ weatherHumidity }}
 				</span>
 				<span class="home-weather-sun" *ngIf="weatherSunriseAt || weatherSunsetAt">
-					<i class="fa fa-sun-o" aria-hidden="true"></i>
-					<ng-container *ngIf="weatherSunriseAt">{{ 'HOME.DASHBOARD.SUNRISE' | translate:{ time: sunClock(weatherSunriseAt) } }}</ng-container>
-					<span *ngIf="weatherSunriseAt && weatherSunsetAt"> · </span>
-					<ng-container *ngIf="weatherSunsetAt">{{ 'HOME.DASHBOARD.SUNSET' | translate:{ time: sunClock(weatherSunsetAt) } }}</ng-container>
+					<span class="home-weather-sun-item" *ngIf="weatherSunriseAt">
+						<svg class="home-weather-sun-icon home-weather-sun-icon--rise" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+							<path d="M10 1.1 6.2 5.2h2.3V8.4h3V5.2h2.3z" fill="currentColor"/>
+							<circle cx="10" cy="12.1" r="3.15" fill="currentColor"/>
+							<path d="M10 7.55v1.15M6.35 9.05l.85.85M13.65 9.05l-.85.85M4.55 12.1h1.2M14.25 12.1h1.2" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+							<path d="M2.2 16.55h15.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+						</svg>
+						{{ 'HOME.DASHBOARD.SUNRISE' | translate:{ time: sunClock(weatherSunriseAt) } }}<span class="home-weather-sun-delta" *ngIf="sunriseDeltaMin != null" [attr.title]="sunVsYesterdayTitle()"> {{ sunDeltaText(sunriseDeltaMin) }}</span>
+					</span>
+					<span class="home-weather-sun-sep" *ngIf="weatherSunriseAt && weatherSunsetAt">·</span>
+					<span class="home-weather-sun-item" *ngIf="weatherSunsetAt">
+						<svg class="home-weather-sun-icon home-weather-sun-icon--set" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+							<circle cx="10" cy="8.15" r="3.15" fill="currentColor"/>
+							<path d="M10 3.55v1.15M6.35 5.1l.85.85M13.65 5.1l-.85.85M4.55 8.15h1.2M14.25 8.15h1.2" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+							<path d="M2.2 12.35h15.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+							<path d="M10 18.9 13.8 14.8h-2.3V11.6h-3v3.2H6.2z" fill="currentColor"/>
+						</svg>
+						{{ 'HOME.DASHBOARD.SUNSET' | translate:{ time: sunClock(weatherSunsetAt) } }}<span class="home-weather-sun-delta" *ngIf="sunsetDeltaMin != null" [attr.title]="sunVsYesterdayTitle()"> {{ sunDeltaText(sunsetDeltaMin) }}</span>
+					</span>
 				</span>
 				<span class="home-weather-air" *ngIf="airQuality">
 					<span class="home-weather-air-title" [ngClass]="airAqiClass(airQuality.europeanAqi)" [attr.title]="'AIR_QUALITY.TIP_AQI' | translate">

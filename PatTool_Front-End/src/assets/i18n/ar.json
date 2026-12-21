@@ -1174,6 +1174,8 @@
       "HUMIDITY": "الرطوبة {{value}}%",
       "SUNRISE": "الشروق {{time}}",
       "SUNSET": "الغروب {{time}}",
+      "SUN_DELTA": "{{delta}} د",
+      "SUN_VS_YESTERDAY": "مقارنة بالأمس",
       "ALT_YOU": "أنت {{alt}}",
       "ALT_STATION": "المحطة {{alt}}",
       "AGENDA": "الأجندة",

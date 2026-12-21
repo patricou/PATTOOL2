@@ -212,6 +212,10 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 	airQuality: AirQuality | null = null;
 	weatherSunriseAt: Date | null = null;
 	weatherSunsetAt: Date | null = null;
+	/** Minutes later (+) or earlier (−) than yesterday's sunrise. */
+	sunriseDeltaMin: number | null = null;
+	/** Minutes later (+) or earlier (−) than yesterday's sunset. */
+	sunsetDeltaMin: number | null = null;
 	private sunKey = '';
 	userLabel = '';
 	userLogin = '';
@@ -410,6 +414,19 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 		const hours = date.getHours().toString().padStart(2, '0');
 		const minutes = date.getMinutes().toString().padStart(2, '0');
 		return `${hours}:${minutes}`;
+	}
+
+	/** Signed minute delta versus yesterday, for example +1 mn or −2 mn. */
+	sunDeltaText(deltaMin: number | null): string {
+		if (deltaMin == null || !Number.isFinite(deltaMin)) {
+			return '';
+		}
+		const signed = deltaMin > 0 ? `+${deltaMin}` : deltaMin < 0 ? `−${Math.abs(deltaMin)}` : '0';
+		return this.translate.instant('HOME.DASHBOARD.SUN_DELTA', { delta: signed });
+	}
+
+	sunVsYesterdayTitle(): string {
+		return this.translate.instant('HOME.DASHBOARD.SUN_VS_YESTERDAY');
 	}
 
 	/** Map viewer centered on the same position as the weather. */
@@ -2051,6 +2068,8 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 		if (lat == null || lon == null || !Number.isFinite(lat) || !Number.isFinite(lon)) {
 			this.weatherSunriseAt = null;
 			this.weatherSunsetAt = null;
+			this.sunriseDeltaMin = null;
+			this.sunsetDeltaMin = null;
 			this.sunKey = '';
 			return;
 		}
@@ -2063,13 +2082,40 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 		this.sunKey = key;
 		const observer = new Observer(lat, lon, alt);
 		const dayStart = this.solarMidnight(now, lon);
+		const yesterday = new Date(now);
+		yesterday.setDate(yesterday.getDate() - 1);
+		const yesterdayStart = this.solarMidnight(yesterday, lon);
 		try {
 			this.weatherSunriseAt = SearchRiseSet(Body.Sun, observer, +1, dayStart, 1.5)?.date ?? null;
 			this.weatherSunsetAt = SearchRiseSet(Body.Sun, observer, -1, dayStart, 1.5)?.date ?? null;
+			const yesterdaySunrise = SearchRiseSet(Body.Sun, observer, +1, yesterdayStart, 1.5)?.date ?? null;
+			const yesterdaySunset = SearchRiseSet(Body.Sun, observer, -1, yesterdayStart, 1.5)?.date ?? null;
+			this.sunriseDeltaMin = this.sunDeltaMinutes(this.weatherSunriseAt, yesterdaySunrise);
+			this.sunsetDeltaMin = this.sunDeltaMinutes(this.weatherSunsetAt, yesterdaySunset);
 		} catch {
 			this.weatherSunriseAt = null;
 			this.weatherSunsetAt = null;
+			this.sunriseDeltaMin = null;
+			this.sunsetDeltaMin = null;
 		}
+	}
+
+	/** Clock-minute shift versus the previous day's rise or set, matching the displayed HH:MM. */
+	private sunDeltaMinutes(today: Date | null, yesterday: Date | null): number | null {
+		if (!today || !yesterday || Number.isNaN(today.getTime()) || Number.isNaN(yesterday.getTime())) {
+			return null;
+		}
+		const gapHours = (today.getTime() - yesterday.getTime()) / 3_600_000;
+		if (gapHours < 12 || gapHours > 36) {
+			return null;
+		}
+		let delta = (today.getHours() * 60 + today.getMinutes()) - (yesterday.getHours() * 60 + yesterday.getMinutes());
+		if (delta > 12 * 60) {
+			delta -= 24 * 60;
+		} else if (delta < -12 * 60) {
+			delta += 24 * 60;
+		}
+		return delta;
 	}
 
 	/** Approximate local solar midnight at the observer longitude. */

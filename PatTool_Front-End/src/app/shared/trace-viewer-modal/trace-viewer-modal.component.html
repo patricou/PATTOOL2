@@ -725,6 +725,12 @@
           </div>
         </div>
 
+        <div class="tv-selection-hint" *ngIf="selectionMode">
+          <span>{{ 'EVENTELEM.TRACK_SELECT_POINT_HINT' | translate }}</span>
+          <strong *ngIf="finalSelectedCoordinates">{{ finalSelectedCoordinates.lat | number:'1.6-6' }}, {{ finalSelectedCoordinates.lng | number:'1.6-6' }}</strong>
+        </div>
+
+        <div class="tv-map-callouts">
         <div *ngIf="clickedAddress && showAddress" class="clicked-address-overlay">
           <div class="clicked-address-box">
             <div class="clicked-address-header">
@@ -755,11 +761,6 @@
           </div>
         </div>
 
-        <div class="tv-selection-hint" *ngIf="selectionMode">
-          <span>{{ 'EVENTELEM.TRACK_SELECT_POINT_HINT' | translate }}</span>
-          <strong *ngIf="finalSelectedCoordinates">{{ finalSelectedCoordinates.lat | number:'1.6-6' }}, {{ finalSelectedCoordinates.lng | number:'1.6-6' }}</strong>
-        </div>
-
         <div class="tv-air-quality-overlay" *ngIf="showAirQuality && airQualityLat != null && airQualityLon != null">
           <button type="button"
                   class="tv-air-quality-close"
@@ -773,6 +774,7 @@
             [lon]="airQualityLon"
             [place]="airQualityPlace">
           </app-air-quality-panel>
+        </div>
         </div>
 
         <div *ngIf="showWeatherPointOverlay" class="weather-overlay">

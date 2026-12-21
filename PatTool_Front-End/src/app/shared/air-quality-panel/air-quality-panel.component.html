@@ -4,6 +4,7 @@
       <i class="fa fa-leaf" aria-hidden="true"></i>
       {{ (cityLabel() ? 'AIR_QUALITY.TITLE_AT' : 'AIR_QUALITY.TITLE') | translate:{ place: cityLabel() } }}
     </h3>
+    <p class="aq-coords" *ngIf="coordsLabel()">{{ coordsLabel() }}</p>
     <p class="aq-source">
       {{ 'AIR_QUALITY.SOURCE' | translate }}
       <span *ngIf="place"> · {{ 'AIR_QUALITY.PLACE' | translate:{ place: place } }}</span>

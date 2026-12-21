@@ -1174,6 +1174,8 @@
       "HUMIDITY": "湿度 {{value}}%",
       "SUNRISE": "日の出 {{time}}",
       "SUNSET": "日の入り {{time}}",
+      "SUN_DELTA": "{{delta}}分",
+      "SUN_VS_YESTERDAY": "昨日との差",
       "ALT_YOU": "あなた {{alt}}",
       "ALT_STATION": "観測点 {{alt}}",
       "AGENDA": "予定",

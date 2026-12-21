@@ -503,11 +503,39 @@ a.home-user-meta {
 }
 
 .home-weather-sun {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.12rem 0.38rem;
 	font-variant-numeric: tabular-nums;
 }
 
-.home-weather-sun .fa {
-	margin-right: 0.28rem;
+.home-weather-sun-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.22rem;
+}
+
+.home-weather-sun-icon {
+	width: 1.15rem;
+	height: 1.15rem;
+	flex: 0 0 auto;
+}
+
+.home-weather-sun-icon--rise {
+	color: #ffd45a;
+}
+
+.home-weather-sun-icon--set {
+	color: #ff8a3d;
+}
+
+.home-weather-sun-sep {
+	opacity: 0.7;
+}
+
+.home-weather-sun-delta {
+	opacity: 0.88;
 }
 
 .home-weather--quiet {
