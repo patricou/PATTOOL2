@@ -6,6 +6,7 @@ import com.pat.repo.domain.DiscussionMessage;
 import com.pat.repo.domain.Member;
 import com.pat.repo.domain.DiscussionStatisticsDTO;
 import com.pat.repo.MembersRepository;
+import com.pat.service.CurrentMemberService;
 import com.pat.service.DiscussionConnectionService;
 import com.pat.service.DiscussionService;
 import com.pat.util.SafePaths;
@@ -30,6 +31,7 @@ import java.util.concurrent.CompletableFuture;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,6 +58,9 @@ public class DiscussionRestController {
     @Autowired
     private MembersRepository membersRepository;
 
+    @Autowired
+    private CurrentMemberService currentMemberService;
+
     // Get upload directory from application properties
     @org.springframework.beans.factory.annotation.Value("${app.uploaddir:./uploads}")
     private String uploadDir;
@@ -66,7 +71,16 @@ public class DiscussionRestController {
     @GetMapping
     public ResponseEntity<List<Discussion>> getAllDiscussions() {
         try {
-            List<Discussion> discussions = discussionService.getAllDiscussions();
+            Member user = currentMemberService.currentMember();
+            if (user == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+            List<Discussion> discussions = new ArrayList<>();
+            for (Discussion discussion : discussionService.getAllDiscussions()) {
+                if (discussion != null && discussionService.canUserAccessDiscussion(discussion.getId(), user)) {
+                    discussions.add(discussion);
+                }
+            }
             return ResponseEntity.ok(discussions);
         } catch (Exception e) {
             log.error("Error getting discussions", e);
@@ -202,6 +216,10 @@ public class DiscussionRestController {
     @GetMapping("/default")
     public ResponseEntity<Discussion> getDefaultDiscussion() {
         try {
+            Member user = currentMemberService.currentMember();
+            if (user == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
             Discussion discussion = discussionService.getDefaultDiscussion();
             if (discussion != null) {
                 return ResponseEntity.ok(discussion);
@@ -220,6 +238,13 @@ public class DiscussionRestController {
     @GetMapping("/{id}")
     public ResponseEntity<Discussion> getDiscussionById(@PathVariable String id) {
         try {
+            Member user = currentMemberService.currentMember();
+            if (user == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+            if (!discussionService.canUserAccessDiscussion(id, user)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
             Discussion discussion = discussionService.getDiscussionById(id);
             if (discussion != null) {
                 return ResponseEntity.ok(discussion);
@@ -268,6 +293,10 @@ public class DiscussionRestController {
             if (userName == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
             }
+            Member user = currentMemberService.currentMember();
+            if (user == null || !discussionService.canUserAccessDiscussion(discussionId, user)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
 
             String imageUrl = null;
             String imageFileName = null;
@@ -312,6 +341,13 @@ public class DiscussionRestController {
     @GetMapping("/{discussionId}/messages")
     public ResponseEntity<List<DiscussionMessage>> getMessages(@PathVariable String discussionId) {
         try {
+            Member user = currentMemberService.currentMember();
+            if (user == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+            if (!discussionService.canUserAccessDiscussion(discussionId, user)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
             List<DiscussionMessage> messages = discussionService.getMessages(discussionId);
             return ResponseEntity.ok(messages);
         } catch (Exception e) {
@@ -333,6 +369,10 @@ public class DiscussionRestController {
             String userName = extractUserName(authentication);
             if (userName == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+            Member user = currentMemberService.currentMember();
+            if (user == null || !discussionService.canUserAccessDiscussion(discussionId, user)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
             }
 
             DiscussionMessage updatedMessage = discussionService.updateMessage(discussionId, messageId, message, userName);
@@ -368,6 +408,10 @@ public class DiscussionRestController {
             String userName = extractUserName(authentication);
             if (userName == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+            Member user = currentMemberService.currentMember();
+            if (user == null || !discussionService.canUserAccessDiscussion(discussionId, user)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
             }
 
             boolean deleted = discussionService.deleteMessage(discussionId, messageId, userName);
@@ -439,6 +483,13 @@ public class DiscussionRestController {
             @PathVariable String discussionId,
             @PathVariable String subfolder,
             @PathVariable String filename) {
+        Member user = currentMemberService.currentMember();
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if (!discussionService.canUserAccessDiscussion(discussionId, user)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         Path filePath;
         try {
             filePath = SafePaths.resolveInside(
@@ -508,6 +559,9 @@ public class DiscussionRestController {
     @GetMapping("/active-connections")
     public ResponseEntity<List<DiscussionConnectionService.ActiveConnectionDTO>> getActiveConnections() {
         try {
+            if (!currentMemberService.hasAdminRole()) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
             List<DiscussionConnectionService.ActiveConnectionDTO> connections = connectionService.getActiveConnections();
             HttpHeaders headers = new HttpHeaders();
             headers.set("Content-Type", "application/json; charset=UTF-8");
@@ -539,9 +593,10 @@ public class DiscussionRestController {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
             }
             
-            // Check admin role (you may need to adjust this based on your role checking mechanism)
-            // For now, we'll allow it - you can add role checking here if needed
-            
+            if (!currentMemberService.hasAdminRole()) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
+
             List<DiscussionStatisticsDTO> statistics = discussionService.getDiscussionStatisticsForAllUsers(userId);
             HttpHeaders headers = new HttpHeaders();
             headers.set("Content-Type", "application/json; charset=UTF-8");

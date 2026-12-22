@@ -1,6 +1,9 @@
 package com.pat.config;
 
+import com.pat.repo.domain.Member;
+import com.pat.service.CurrentMemberService;
 import com.pat.service.DiscussionConnectionService;
+import com.pat.service.DiscussionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,42 +38,65 @@ public class WebSocketChannelInterceptor implements ChannelInterceptor {
     @Autowired
     private JwtDecoder jwtDecoder;
 
+    @Autowired
+    private CurrentMemberService currentMemberService;
+
+    @Autowired
+    private DiscussionService discussionService;
+
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
         StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
-        
-        if (accessor != null && accessor.getCommand() == StompCommand.CONNECT) {
+        if (accessor == null || accessor.getCommand() == null) {
+            return message;
+        }
+
+        if (accessor.getCommand() == StompCommand.CONNECT) {
             String sessionId = accessor.getSessionId();
             log.debug("STOMP CONNECT received for session: {}", sessionId);
-            
-            // Extract JWT token and create Authentication
+
             Jwt jwt = extractJwtFromConnectHeaders(accessor);
-            if (jwt != null) {
-                // Create JwtAuthenticationToken and set it as the user
-                JwtAuthenticationToken authentication = new JwtAuthenticationToken(
-                    jwt, 
-                    Collections.emptyList() // Authorities can be extracted from JWT if needed
-                );
-                accessor.setUser(authentication);
-                log.debug("Set authentication for session {} with user: {}", sessionId, 
-                    jwt.getClaimAsString("preferred_username"));
+            if (jwt == null) {
+                log.warn("Rejected anonymous STOMP CONNECT for session {}", sessionId);
+                throw new IllegalArgumentException("Authentication required");
             }
-            
-            // Extract user name for connection tracking
+            JwtAuthenticationToken authentication = new JwtAuthenticationToken(
+                jwt,
+                Collections.emptyList()
+            );
+            accessor.setUser(authentication);
+            log.debug("Set authentication for session {} with user: {}", sessionId,
+                jwt.getClaimAsString("preferred_username"));
+
             String userName = extractUserNameFromConnectHeaders(accessor);
-            
             if (userName != null && !userName.equals("anonymous")) {
-                // Update connection with user info
                 Map<String, Object> sessionAttributes = accessor.getSessionAttributes();
                 String ipAddress = sessionAttributes != null ? (String) sessionAttributes.get("ipAddress") : "unknown";
                 String domain = sessionAttributes != null ? (String) sessionAttributes.get("domain") : "unknown";
                 String location = extractLocation(ipAddress);
-                
-                log.debug("Updating connection {} with user: {}", sessionId, userName);
                 connectionService.updateConnectionUser(sessionId, userName, ipAddress, domain, location);
             }
+            return message;
         }
-        
+
+        if (accessor.getCommand() == StompCommand.SUBSCRIBE) {
+            Principal principal = accessor.getUser();
+            if (!(principal instanceof Authentication authentication)
+                    || !(authentication.getPrincipal() instanceof Jwt)) {
+                log.warn("Rejected unauthenticated STOMP SUBSCRIBE");
+                throw new IllegalArgumentException("Authentication required");
+            }
+            String destination = accessor.getDestination();
+            if (destination != null && destination.startsWith("/topic/discussion/")) {
+                String discussionId = destination.substring("/topic/discussion/".length());
+                Member member = currentMemberService.memberFrom(authentication);
+                if (member == null || !discussionService.canUserAccessDiscussion(discussionId, member)) {
+                    log.warn("Rejected STOMP SUBSCRIBE to discussion {}", discussionId);
+                    throw new IllegalArgumentException("Discussion access denied");
+                }
+            }
+        }
+
         return message;
     }
 

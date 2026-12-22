@@ -1422,7 +1422,6 @@ public class EvenementRestController {
             body.put("eventId", id);
             body.put("message", "You do not have permission to view this event. Ask the activity owner to grant you access.");
             String ownerName = "";
-            String ownerEmail = "";
             if (evenement.getAuthor() != null) {
                 Member author = evenement.getAuthor();
                 if (author.getFirstName() != null || author.getLastName() != null) {
@@ -1431,12 +1430,8 @@ public class EvenementRestController {
                 if (ownerName.trim().isEmpty() && author.getUserName() != null) {
                     ownerName = author.getUserName().trim();
                 }
-                if (author.getAddressEmail() != null) {
-                    ownerEmail = author.getAddressEmail().trim();
-                }
             }
             body.put("ownerName", ownerName.trim().isEmpty() ? null : ownerName.trim());
-            body.put("ownerEmail", ownerEmail.isEmpty() ? null : ownerEmail);
             String eventName = evenement.getEvenementName() != null ? evenement.getEvenementName().trim() : "";
             body.put("eventName", eventName.isEmpty() ? null : eventName);
             // 200 + body EVENT_ACCESS_DENIED pour que le front affiche le message immédiatement (sans passer par le flux erreur HTTP)
@@ -2159,20 +2154,52 @@ public class EvenementRestController {
     // Additional endpoint to match frontend expectations
     @RequestMapping(value = "/evenements", method = RequestMethod.GET)
     public ResponseEntity<List<Evenement>> getAllEvenements() {
-        //log.info("Get all evenements");
-        List<Evenement> evenements = evenementsRepository.findAll();
+        String currentUserId = getCurrentUserId();
+        if (!StringUtils.hasText(currentUserId) && !hasAdminRole()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        List<Evenement> evenements = hasAdminRole()
+                ? evenementsRepository.findAll()
+                : evenementsRepository.searchByFilterStream("", currentUserId);
+        for (Evenement evenement : evenements) {
+            stripMemberLocations(evenement);
+        }
         return ResponseEntity.ok(evenements);
     }
 
     @RequestMapping(value = "/evenements/{id}", method = RequestMethod.GET)
     public ResponseEntity<Evenement> getEvenementById(@PathVariable String id) {
-        //log.info("Get evenement by id: " + id);
         Evenement evenement = evenementsRepository.findById(id).orElse(null);
-        if (evenement != null) {
-            return ResponseEntity.ok(evenement);
-        } else {
+        if (evenement == null) {
             return ResponseEntity.notFound().build();
         }
+        String currentUserId = getCurrentUserId();
+        if (!hasAdminRole() && !discussionService.canUserAccessEventForDetail(id, currentUserId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+        stripMemberLocations(evenement);
+        return ResponseEntity.ok(evenement);
+    }
+
+    private void stripMemberLocations(Evenement evenement) {
+        if (evenement == null) {
+            return;
+        }
+        if (evenement.getAuthor() != null) {
+            evenement.getAuthor().setPositions(null);
+            evenement.getAuthor().setRequestLatitude(null);
+            evenement.getAuthor().setRequestLongitude(null);
+        }
+        if (evenement.getMembers() != null) {
+            for (Member member : evenement.getMembers()) {
+                if (member != null) {
+                    member.setPositions(null);
+                    member.setRequestLatitude(null);
+                    member.setRequestLongitude(null);
+                }
+            }
+        }
+        clearUploaderMemberPositions(evenement.getFileUploadeds());
     }
 
     @RequestMapping(value = "/evenements", method = RequestMethod.POST)

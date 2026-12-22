@@ -1504,6 +1504,61 @@ public class DiscussionService {
         }
         return false;
     }
+
+    /**
+     * Access to a discussion follows the linked event or friend group.
+     * The general discussion is open to every authenticated member.
+     * A standalone discussion is limited to its creator.
+     */
+    public boolean canUserAccessDiscussion(String discussionId, Member user) {
+        if (discussionId == null || discussionId.trim().isEmpty() || user == null || user.getId() == null) {
+            return false;
+        }
+        String id = discussionId.trim();
+        Discussion discussion = discussionRepository.findById(id).orElse(null);
+        if (discussion == null) {
+            return false;
+        }
+
+        Discussion defaultDiscussion = getDefaultDiscussion();
+        if (defaultDiscussion != null && id.equals(defaultDiscussion.getId())) {
+            return true;
+        }
+
+        java.util.Set<String> friendIds = loadFriendIds(user);
+        java.util.Map<String, com.pat.repo.domain.FriendGroup> accessibleGroups = loadAccessibleFriendGroups(user);
+
+        List<com.pat.repo.domain.Evenement> events = evenementsRepository.findAllByDiscussionId(id);
+        if (events != null) {
+            for (com.pat.repo.domain.Evenement event : events) {
+                if (canUserAccessEvent(event, user, friendIds, accessibleGroups)) {
+                    return true;
+                }
+                if (event.getFriendGroupIds() != null) {
+                    for (String gid : event.getFriendGroupIds()) {
+                        if (gid != null && accessibleGroups.containsKey(gid)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+
+        List<com.pat.repo.domain.FriendGroup> groups = friendGroupRepository.findByDiscussionId(id);
+        if (groups != null) {
+            for (com.pat.repo.domain.FriendGroup group : groups) {
+                if (canUserAccessFriendGroup(group, user)) {
+                    return true;
+                }
+            }
+        }
+
+        boolean linked = (events != null && !events.isEmpty()) || (groups != null && !groups.isEmpty());
+        if (!linked && discussion.getCreatedBy() != null && user.getId().equals(discussion.getCreatedBy().getId())) {
+            return true;
+        }
+        return false;
+    }
     
     /**
      * Check if user can access a friend group

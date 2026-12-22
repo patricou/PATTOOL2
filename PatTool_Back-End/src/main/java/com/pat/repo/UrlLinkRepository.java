@@ -7,7 +7,7 @@ import org.springframework.data.rest.core.annotation.RepositoryRestResource;
 
 import java.util.List;
 
-@RepositoryRestResource(collectionResourceRel = "urllink", path = "urllink")
+@RepositoryRestResource(exported = false)
 public interface UrlLinkRepository extends MongoRepository<UrlLink,String> {
 
     //List<UrlLink> findAllByVisibilityContainsAuthor_id(Sort sort,String visibility, String authorId);

@@ -473,13 +473,12 @@ export class DiscussionService {
           this.tokenCacheTime = Date.now();
           this.connectWebSocketWithToken(discussionId, token);
         } else {
-          console.warn('Token is null, connecting without token');
-          this.connectWebSocketWithToken(discussionId, null);
+          console.warn('Token is null, WebSocket connection aborted');
+          this.messageSubject.next({ action: 'status', status: 'Error', discussionId: discussionId });
         }
       }).catch((error) => {
-        console.warn('Could not get token for WebSocket connection, connecting without token', error);
-        // Connect without token - backend will handle anonymous users
-        this.connectWebSocketWithToken(discussionId, null);
+        console.warn('Could not get token for WebSocket connection', error);
+        this.messageSubject.next({ action: 'status', status: 'Error', discussionId: discussionId });
       });
     }
   }
@@ -487,7 +486,7 @@ export class DiscussionService {
   /**
    * Internal method to connect with token
    */
-  private connectWebSocketWithToken(discussionId: string, token: string | null): void {
+  private connectWebSocketWithToken(discussionId: string, token: string): void {
 
     // Determine WebSocket URL based on environment
     // Extract base URL from API_URL
@@ -500,14 +499,8 @@ export class DiscussionService {
       }
     }
     
-    // Add token as query parameter for SockJS (since it doesn't support custom headers)
+    // SockJS cannot send Authorization on the handshake; the JWT is sent on the STOMP CONNECT frame.
     let wsUrl = baseUrl ? `${baseUrl}/ws` : '/ws';
-    if (token) {
-      wsUrl += '?token=' + encodeURIComponent(token);
-      console.log('WebSocket URL with token (length):', wsUrl.substring(0, 50) + '...');
-    } else {
-      console.warn('WebSocket connecting without token!');
-    }
 
     // Lazy load SockJS and Stomp to avoid import issues
     const SockJS = getSockJS();
@@ -518,12 +511,7 @@ export class DiscussionService {
       
       // Prepare connect headers with token
       const connectHeaders: any = {};
-      if (token) {
-        connectHeaders['Authorization'] = 'Bearer ' + token;
-        console.log('STOMP connect headers include Authorization token');
-      } else {
-        console.warn('STOMP connect headers do NOT include Authorization token!');
-      }
+      connectHeaders['Authorization'] = 'Bearer ' + token;
       
       this.stompClient = new StompClient({
         webSocketFactory: () => this.socket,

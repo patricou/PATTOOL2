@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * Repository for Discussion entities
  */
-@RepositoryRestResource(collectionResourceRel = "discussions", path = "discussions")
+@RepositoryRestResource(exported = false)
 public interface DiscussionRepository extends PagingAndSortingRepository<Discussion, String>, MongoRepository<Discussion, String> {
 
     List<Discussion> findAllByOrderByCreationDateDesc();

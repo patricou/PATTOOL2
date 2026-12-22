@@ -96,14 +96,9 @@ public class FriendsService {
             return null;
         }
 
-        // Try to find by keycloakId first
-        List<Member> members = membersRepository.findAll();
-        Optional<Member> memberOpt = members.stream()
-                .filter(m -> keycloakId.equals(m.getKeycloakId()))
-                .findFirst();
-
-        if (memberOpt.isPresent()) {
-            return memberOpt.get();
+        Member byKeycloak = membersRepository.findByKeycloakId(keycloakId);
+        if (byKeycloak != null) {
+            return byKeycloak;
         }
 
         // Fallback: try to get from username in token

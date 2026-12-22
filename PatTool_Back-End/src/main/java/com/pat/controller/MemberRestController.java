@@ -20,6 +20,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
+import org.springframework.util.StringUtils;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.concurrent.CompletableFuture;
@@ -126,7 +127,11 @@ public class MemberRestController {
 
     @RequestMapping(method = RequestMethod.GET)
     public List<Member> getListMembers(){
-        return membersRepository.findAll();
+        boolean admin = hasAdminRole();
+        String currentUserId = getCurrentUserId();
+        return membersRepository.findAll().stream()
+                .map(member -> sanitizeMember(member, admin, currentUserId))
+                .toList();
     }
 
     @RequestMapping(
@@ -531,7 +536,34 @@ public class MemberRestController {
             )
     public Member getMember(@PathVariable String id) {
         log.debug("Get Member : " +  id );
-        return membersRepository.findById(id).orElse(null);
+        Member member = membersRepository.findById(id).orElse(null);
+        if (member == null) {
+            return null;
+        }
+        return sanitizeMember(member, hasAdminRole(), getCurrentUserId());
+    }
+
+    /**
+     * Directory view for other users: no email, Keycloak id, roles or GPS history.
+     * The owner and admins still receive the full profile, without exposing GPS on list calls.
+     */
+    private Member sanitizeMember(Member source, boolean admin, String currentUserId) {
+        if (source == null) {
+            return null;
+        }
+        boolean self = StringUtils.hasText(currentUserId) && currentUserId.equals(source.getId());
+        if (admin || self) {
+            return source;
+        }
+        Member view = new Member();
+        view.setId(source.getId());
+        view.setFirstName(source.getFirstName());
+        view.setLastName(source.getLastName());
+        view.setUserName(source.getUserName());
+        view.setVisible(source.getVisible());
+        view.setWhatsappLink(source.getWhatsappLink());
+        view.setLocale(source.getLocale());
+        return view;
     }
 
     /**

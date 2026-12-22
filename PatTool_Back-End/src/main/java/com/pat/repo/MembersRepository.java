@@ -8,7 +8,7 @@ import org.springframework.data.rest.core.annotation.RepositoryRestResource;
 /**
  * Created by patricou on 4/20/2017.
  */
-@RepositoryRestResource(collectionResourceRel = "members", path = "members")
+@RepositoryRestResource(exported = false)
 public interface MembersRepository  extends PagingAndSortingRepository<Member, String>, MongoRepository<Member,String>  {
 
     Member findByUserName(String userName);

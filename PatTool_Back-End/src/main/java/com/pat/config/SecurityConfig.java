@@ -253,6 +253,9 @@ public class SecurityConfig {
                 .requestMatchers("/api/relais1status", "/api/relais1statuson", "/api/relais1statusoff").hasAnyRole("Iot", "iot")
                 .requestMatchers("/api/govee/**").hasAnyRole("Iot", "iot")
                 
+                // Legacy list endpoints must stay authenticated ( /api/even/* would otherwise match /evenements ).
+                .requestMatchers(HttpMethod.GET, "/api/even/evenements", "/api/even/evenements/**").authenticated()
+                .requestMatchers("/api/evenements", "/api/evenements/**", "/api/members", "/api/members/**").authenticated()
                 // GET event details by ID: allow anonymous so controller can return 403 (no access) instead of 401
                 // This way the frontend can show "ask owner for access" instead of redirecting to login
                 .requestMatchers(HttpMethod.GET, "/api/even/*").permitAll()
