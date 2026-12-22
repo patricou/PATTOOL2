@@ -2335,10 +2335,10 @@
 
     "TRACK_AIR_QUALITY_HINT": "Mostrar la calidad del aire del punto del mapa",
     "TRACK_SELECT_POINT_HINT": "Haga clic en el mapa para colocar el marcador. Haga doble clic para ver las fotos. Al cerrar, la página usa este punto.",
-    "TRACK_MEASURE_HINT": "Distancia, desnivel y orientación a lo largo de varios puntos",
+    "TRACK_MEASURE_HINT": "Distancia, desnivel y orientación a lo largo de varios puntos. Doble clic para terminar.",
     "TRACK_MEASURE_PICK_A": "Pulse el primer punto",
     "TRACK_MEASURE_PICK_B": "Pulse el segundo punto",
-    "TRACK_MEASURE_PICK_NEXT": "Pulse el punto {{letter}}",
+    "TRACK_MEASURE_PICK_NEXT": "Pulse el punto {{letter}}, doble clic para terminar",
     "TRACK_MEASURE_DISTANCE": "Distancia",
     "TRACK_MEASURE_TOTAL": "Distancia total",
     "TRACK_MEASURE_LAST": "Último tramo",

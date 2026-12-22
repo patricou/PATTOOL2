@@ -2437,10 +2437,10 @@
 
     "TRACK_AIR_QUALITY_HINT": "הצגת איכות האוויר של נקודת המפה",
     "TRACK_SELECT_POINT_HINT": "לחצו על המפה כדי להציב את הסמן. לחצו פעמיים כדי להציג את התמונות. בסגירה הדף ישתמש בנקודה זו.",
-    "TRACK_MEASURE_HINT": "מרחק, הפרש גובה וכיוון לאורך כמה נקודות",
+    "TRACK_MEASURE_HINT": "מרחק, הפרש גובה וכיוון לאורך כמה נקודות. לחצו פעמיים לסיום.",
     "TRACK_MEASURE_PICK_A": "לחצו על הנקודה הראשונה",
     "TRACK_MEASURE_PICK_B": "לחצו על הנקודה השנייה",
-    "TRACK_MEASURE_PICK_NEXT": "לחצו על הנקודה {{letter}}",
+    "TRACK_MEASURE_PICK_NEXT": "לחצו על הנקודה {{letter}}, לחצו פעמיים לסיום",
     "TRACK_MEASURE_DISTANCE": "מרחק",
     "TRACK_MEASURE_TOTAL": "מרחק כולל",
     "TRACK_MEASURE_LAST": "המקטע האחרון",

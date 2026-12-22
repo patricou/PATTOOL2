@@ -2339,10 +2339,10 @@
 
     "TRACK_AIR_QUALITY_HINT": "Mostra la qualità dell’aria del punto sulla mappa",
     "TRACK_SELECT_POINT_HINT": "Clicca sulla mappa per posizionare il segnaposto. Fai doppio clic per mostrare le foto. Alla chiusura, la pagina usa questo punto.",
-    "TRACK_MEASURE_HINT": "Distanza, dislivello e orientamento lungo più punti",
+    "TRACK_MEASURE_HINT": "Distanza, dislivello e orientamento lungo più punti. Doppio clic per terminare.",
     "TRACK_MEASURE_PICK_A": "Clicca il primo punto",
     "TRACK_MEASURE_PICK_B": "Clicca il secondo punto",
-    "TRACK_MEASURE_PICK_NEXT": "Clicca il punto {{letter}}",
+    "TRACK_MEASURE_PICK_NEXT": "Clicca il punto {{letter}}, doppio clic per terminare",
     "TRACK_MEASURE_DISTANCE": "Distanza",
     "TRACK_MEASURE_TOTAL": "Distanza totale",
     "TRACK_MEASURE_LAST": "Ultimo tratto",

@@ -4768,6 +4768,57 @@
 	border-radius: 4px;
 }
 
+.tv-fs-photos-switch {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.3rem;
+	box-sizing: border-box;
+	height: 2.5rem;
+	min-height: 2.5rem;
+	margin: 0;
+	padding: 0 0.55rem;
+	border: 1px solid rgba(15, 23, 42, 0.22);
+	border-radius: 8px;
+	background: rgba(255, 255, 255, 0.82);
+	color: #1e293b;
+	box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25);
+	cursor: pointer;
+	white-space: nowrap;
+	font-size: 0.78rem;
+	font-weight: 600;
+	line-height: 1;
+}
+
+.tv-fs-photos-switch-input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.tv-fs-photos-switch .fa {
+	font-size: 0.95rem;
+	pointer-events: none;
+}
+
+.tv-fs-photos-switch--on,
+.tv-fs-photos-switch:has(input:checked) {
+	background: #0f766e;
+	border-color: #0f766e;
+	color: #fff;
+}
+
+.tv-fs-photos-switch-input:focus-visible + .fa {
+	outline: 2px solid rgba(32, 201, 151, 0.85);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
 .zoom-footer-label {
 	font-size: 0.8rem;
 	font-style: italic;
@@ -4938,6 +4989,16 @@
 
 	.map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .fullscreen-selector-collapsed-row > * {
 		pointer-events: auto;
+	}
+
+	.map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .tv-fs-photos-switch {
+		width: 2.5rem;
+		min-width: 2.5rem;
+		padding: 0;
+	}
+
+	.map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .tv-fs-photos-switch span {
+		display: none;
 	}
 
 	/* À droite de la première ligne, au-dessus de la seconde. */
@@ -6335,10 +6396,11 @@
 	width: 0.85rem;
 	height: 0.85rem;
 	padding: 0.25rem;
-	margin: 0 0 0 0.5rem;
+	margin: 0 0 0 auto;
 	background-size: 0.85rem;
 	filter: invert(1) grayscale(100%);
 	opacity: 0.85;
+	flex-shrink: 0;
 }
 
 ::ng-deep .trace-viewer-direction-modal .tv-place-metrics {
@@ -7349,10 +7411,13 @@
 
 ::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .tv-footer-tools .trace-viewer-footer-buttons-group .btn.tv-fullscreen-btn i,
 ::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .trace-viewer-footer-buttons-group .btn.tv-fullscreen-btn i,
-::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .tv-footer-tools .trace-viewer-footer-buttons-group .btn.tv-fullscreen-btn:hover:not(:disabled),
 ::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .tv-footer-tools .trace-viewer-footer-buttons-group .btn.tv-fullscreen-btn:hover:not(:disabled) i,
-::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .trace-viewer-footer-buttons-group .btn.tv-fullscreen-btn:hover:not(:disabled),
 ::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .trace-viewer-footer-buttons-group .btn.tv-fullscreen-btn:hover:not(:disabled) i {
+	color: #f5c400 !important;
+}
+
+::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .tv-footer-tools .trace-viewer-footer-buttons-group .btn.tv-fullscreen-btn:hover:not(:disabled),
+::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .trace-viewer-footer-buttons-group .btn.tv-fullscreen-btn:hover:not(:disabled) {
 	color: var(--menu-accent, #0d6efd) !important;
 	border-color: var(--menu-accent, #0d6efd) !important;
 }
@@ -7370,5 +7435,15 @@
 ::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .trace-viewer-footer-buttons-group .btn.tv-fullscreen-btn i,
 ::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .tv-footer-tools .trace-viewer-footer-buttons-group .btn.tv-fullscreen-btn:hover:not(:disabled) i,
 ::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .trace-viewer-footer-buttons-group .btn.tv-fullscreen-btn:hover:not(:disabled) i {
-	color: var(--menu-accent, #0d6efd) !important;
+	color: #f5c400 !important;
+}
+
+/* Icônes plein écran / quitter le plein écran : jaune, y compris au survol. */
+.map-wrapper .fullscreen-selector .fullscreen-exit-btn i,
+.map-wrapper .fullscreen-selector .fullscreen-exit-btn:hover i,
+.map-wrapper .fullscreen-selector .fullscreen-exit-btn:focus-visible i,
+.map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .fullscreen-selector-collapsed-actions .btn.btn-sm.fullscreen-exit-btn i,
+.map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .fullscreen-selector-collapsed-actions .btn.btn-sm.fullscreen-exit-btn:hover i,
+.map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .fullscreen-selector-collapsed-actions .btn.btn-sm.fullscreen-exit-btn:focus-visible i {
+	color: #f5c400 !important;
 }

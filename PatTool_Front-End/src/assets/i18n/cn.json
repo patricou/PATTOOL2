@@ -2333,10 +2333,10 @@
 
     "TRACK_AIR_QUALITY_HINT": "显示地图点的空气质量",
     "TRACK_SELECT_POINT_HINT": "点击地图放置标记。双击可显示照片。关闭后页面将使用该点。",
-    "TRACK_MEASURE_HINT": "沿多个点测量距离、高差和方向",
+    "TRACK_MEASURE_HINT": "沿多个点测量距离、高差和方向。双击结束。",
     "TRACK_MEASURE_PICK_A": "点击第一个点",
     "TRACK_MEASURE_PICK_B": "点击第二个点",
-    "TRACK_MEASURE_PICK_NEXT": "点击点 {{letter}}",
+    "TRACK_MEASURE_PICK_NEXT": "点击点 {{letter}}，双击结束",
     "TRACK_MEASURE_DISTANCE": "距离",
     "TRACK_MEASURE_TOTAL": "总距离",
     "TRACK_MEASURE_LAST": "最后一段",

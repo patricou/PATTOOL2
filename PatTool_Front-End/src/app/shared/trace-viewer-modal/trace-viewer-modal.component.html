@@ -614,6 +614,18 @@
           </button>
         </ng-template>
 
+        <ng-template #reliefAltitudeButton>
+          <button type="button"
+                  class="btn btn-sm btn-outline-secondary tv-relief-altitude-btn tv-tip"
+                  *ngIf="relief3dAvailable && relief3d && !reliefAltitudeAuto"
+                  (click)="recalibrateReliefAltitude()"
+                  [attr.data-tv-tip]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_BTN' | translate"
+                  [attr.title]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_HINT' | translate"
+                  [attr.aria-label]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_BTN' | translate">
+            <i class="fa fa-bullseye" aria-hidden="true"></i>
+          </button>
+        </ng-template>
+
         <ng-template #placesListButton>
           <button type="button"
                   *ngIf="showPlacesOverlay"
@@ -957,12 +969,15 @@
                     [attr.aria-expanded]="false">
               <i class="fa fa-sliders" aria-hidden="true"></i>
             </button>
+            <ng-container *ngIf="isMobileViewport">
+              <ng-container *ngTemplateOutlet="reliefAltitudeButton"></ng-container>
+            </ng-container>
             <button type="button"
                     class="btn btn-sm btn-secondary fullscreen-exit-btn tv-tip"
                     (click)="toggleFullscreen()"
                     [attr.data-tv-tip]="'EVENTELEM.EXIT_FULLSCREEN' | translate"
                     [attr.aria-label]="'EVENTELEM.EXIT_FULLSCREEN' | translate">
-              <i class="fa fa-compress" aria-hidden="true"></i>
+              <i class="fa fa-window-restore" aria-hidden="true"></i>
             </button>
             </div>
             <div class="fullscreen-selector-collapsed-row">
@@ -973,15 +988,22 @@
             <ng-container *ngTemplateOutlet="elevationColorButton"></ng-container>
             <ng-container *ngTemplateOutlet="measureButton"></ng-container>
             <ng-container *ngTemplateOutlet="airQualityButton"></ng-container>
-            <button type="button"
-                    class="btn btn-sm btn-outline-secondary tv-relief-altitude-btn tv-tip"
-                    *ngIf="relief3dAvailable && relief3d && !reliefAltitudeAuto"
-                    (click)="recalibrateReliefAltitude()"
-                    [attr.data-tv-tip]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_BTN' | translate"
-                    [attr.title]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_HINT' | translate"
-                    [attr.aria-label]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_BTN' | translate">
-              <i class="fa fa-arrows-v" aria-hidden="true"></i>
-            </button>
+            <label class="tv-fs-photos-switch tv-tip"
+                   [class.tv-fs-photos-switch--on]="showMapPhotos"
+                   [attr.data-tv-tip]="'EVENTELEM.TRACK_FOOTER_PHOTOS_HINT' | translate"
+                   [attr.title]="'EVENTELEM.TRACK_FOOTER_PHOTOS_HINT' | translate">
+              <input type="checkbox"
+                     class="tv-fs-photos-switch-input"
+                     role="switch"
+                     [ngModel]="showMapPhotos"
+                     (ngModelChange)="setShowMapPhotos($event)"
+                     [attr.aria-label]="'EVENTELEM.TRACK_FOOTER_PHOTOS_LABEL' | translate">
+              <i class="fa fa-camera" aria-hidden="true"></i>
+              <span>{{ 'EVENTELEM.TRACK_FOOTER_PHOTOS_SHORT' | translate }}</span>
+            </label>
+            <ng-container *ngIf="!isMobileViewport">
+              <ng-container *ngTemplateOutlet="reliefAltitudeButton"></ng-container>
+            </ng-container>
             <button type="button"
                     class="btn btn-sm btn-outline-secondary tv-tip"
                     (click)="openGoogleEarth()"
@@ -1011,7 +1033,7 @@
                       (click)="toggleFullscreen()"
                       [attr.data-tv-tip]="'EVENTELEM.EXIT_FULLSCREEN' | translate"
                       [attr.aria-label]="'EVENTELEM.EXIT_FULLSCREEN' | translate">
-                <i class="fa fa-compress" aria-hidden="true"></i>
+                <i class="fa fa-window-restore" aria-hidden="true"></i>
               </button>
               <ng-container *ngTemplateOutlet="placesListButton"></ng-container>
               <button type="button"
@@ -1090,7 +1112,7 @@
                       (click)="recalibrateReliefAltitude()"
                       [attr.title]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_HINT' | translate"
                       [attr.aria-label]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_BTN' | translate">
-                <i class="fa fa-arrows-v" aria-hidden="true"></i>
+                <i class="fa fa-bullseye" aria-hidden="true"></i>
                 <span>{{ 'EVENTELEM.TRACK_RELIEF_ALTITUDE_BTN' | translate }}</span>
               </button>
             </div>
@@ -1441,7 +1463,7 @@
                     (click)="recalibrateReliefAltitude()"
                     [attr.title]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_HINT' | translate"
                     [attr.aria-label]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_BTN' | translate">
-              <i class="fa fa-arrows-v" aria-hidden="true"></i>
+              <i class="fa fa-bullseye" aria-hidden="true"></i>
               <span>{{ 'EVENTELEM.TRACK_RELIEF_ALTITUDE_BTN' | translate }}</span>
             </button>
           </div>
@@ -1572,7 +1594,7 @@
                 (click)="toggleFullscreen()"
                 [attr.data-tv-tip]="isFullscreen ? ('EVENTELEM.EXIT_FULLSCREEN' | translate) : ('EVENTELEM.FULLSCREEN' | translate)"
                 [attr.aria-label]="isFullscreen ? ('EVENTELEM.EXIT_FULLSCREEN' | translate) : ('EVENTELEM.FULLSCREEN' | translate)">
-          <i class="fa" [ngClass]="isFullscreen ? 'fa-compress' : 'fa-arrows-alt'" aria-hidden="true"></i>
+          <i class="fa" [ngClass]="isFullscreen ? 'fa-window-restore' : 'fa-window-maximize'" aria-hidden="true"></i>
         </button>
         </div>
         <ng-container *ngTemplateOutlet="zoomReadout"></ng-container>

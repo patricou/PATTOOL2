@@ -1867,10 +1867,10 @@
 
     "TRACK_AIR_QUALITY_HINT": "地図上の地点の大気質を表示",
     "TRACK_SELECT_POINT_HINT": "地図をクリックしてマーカーを置きます。ダブルクリックで写真を表示します。閉じるとページがこの地点を反映します。",
-    "TRACK_MEASURE_HINT": "複数の点に沿って距離・高低差・方位を測る",
+    "TRACK_MEASURE_HINT": "複数の点に沿って距離・高低差・方位を測る。ダブルクリックで終了。",
     "TRACK_MEASURE_PICK_A": "1点目をクリック",
     "TRACK_MEASURE_PICK_B": "2点目をクリック",
-    "TRACK_MEASURE_PICK_NEXT": "点 {{letter}} をクリック",
+    "TRACK_MEASURE_PICK_NEXT": "点 {{letter}} をクリック、ダブルクリックで終了",
     "TRACK_MEASURE_DISTANCE": "距離",
     "TRACK_MEASURE_TOTAL": "合計距離",
     "TRACK_MEASURE_LAST": "最後の区間",

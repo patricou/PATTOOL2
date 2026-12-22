@@ -2409,10 +2409,10 @@
 
     "TRACK_AIR_QUALITY_HINT": "Luftqualität für den Kartenpunkt anzeigen",
     "TRACK_SELECT_POINT_HINT": "Klicken Sie auf die Karte, um die Markierung zu setzen. Doppelklicken Sie, um Fotos anzuzeigen. Beim Schließen übernimmt die Seite diesen Punkt.",
-    "TRACK_MEASURE_HINT": "Distanz, Höhenunterschied und Richtung entlang mehrerer Punkte",
+    "TRACK_MEASURE_HINT": "Distanz, Höhenunterschied und Richtung entlang mehrerer Punkte. Doppelklick zum Beenden.",
     "TRACK_MEASURE_PICK_A": "Ersten Punkt klicken",
     "TRACK_MEASURE_PICK_B": "Zweiten Punkt klicken",
-    "TRACK_MEASURE_PICK_NEXT": "Punkt {{letter}} klicken",
+    "TRACK_MEASURE_PICK_NEXT": "Punkt {{letter}} klicken, Doppelklick zum Beenden",
     "TRACK_MEASURE_DISTANCE": "Distanz",
     "TRACK_MEASURE_TOTAL": "Gesamtdistanz",
     "TRACK_MEASURE_LAST": "Letzter Abschnitt",

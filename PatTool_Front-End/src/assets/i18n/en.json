@@ -3399,10 +3399,10 @@
 
     "TRACK_AIR_QUALITY_HINT": "Show air quality for the map point",
     "TRACK_SELECT_POINT_HINT": "Click the map to place the marker. Double-click to show photos. Closing the map applies this point.",
-    "TRACK_MEASURE_HINT": "Distance, elevation change and bearing along several points",
+    "TRACK_MEASURE_HINT": "Distance, elevation change and bearing along several points. Double-click to finish.",
     "TRACK_MEASURE_PICK_A": "Click the first point",
     "TRACK_MEASURE_PICK_B": "Click the second point",
-    "TRACK_MEASURE_PICK_NEXT": "Click point {{letter}}",
+    "TRACK_MEASURE_PICK_NEXT": "Click point {{letter}}, double-click to finish",
     "TRACK_MEASURE_DISTANCE": "Distance",
     "TRACK_MEASURE_TOTAL": "Total distance",
     "TRACK_MEASURE_LAST": "Last segment",

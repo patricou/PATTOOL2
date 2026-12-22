@@ -2337,10 +2337,10 @@
 
     "TRACK_AIR_QUALITY_HINT": "عرض جودة الهواء لنقطة الخريطة",
     "TRACK_SELECT_POINT_HINT": "انقر على الخريطة لوضع العلامة. انقر مرتين لعرض الصور. عند الإغلاق تعتمد الصفحة هذه النقطة.",
-    "TRACK_MEASURE_HINT": "المسافة وفرق الارتفاع والاتجاه على طول عدة نقاط",
+    "TRACK_MEASURE_HINT": "المسافة وفرق الارتفاع والاتجاه على طول عدة نقاط. انقر نقرًا مزدوجًا للإنهاء.",
     "TRACK_MEASURE_PICK_A": "انقر النقطة الأولى",
     "TRACK_MEASURE_PICK_B": "انقر النقطة الثانية",
-    "TRACK_MEASURE_PICK_NEXT": "انقر النقطة {{letter}}",
+    "TRACK_MEASURE_PICK_NEXT": "انقر النقطة {{letter}}، انقر نقرًا مزدوجًا للإنهاء",
     "TRACK_MEASURE_DISTANCE": "المسافة",
     "TRACK_MEASURE_TOTAL": "المسافة الإجمالية",
     "TRACK_MEASURE_LAST": "المقطع الأخير",

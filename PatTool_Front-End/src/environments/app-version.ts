@@ -1,4 +1,4 @@
 /**
  * Stamped by build-and-deploy.ps1 for this deployment.
  */
-export const APP_VERSION = '2026.12.22.191101';
+export const APP_VERSION = '2026.12.21.200648';

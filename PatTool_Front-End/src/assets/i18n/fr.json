@@ -3485,10 +3485,10 @@
 
     "TRACK_AIR_QUALITY_HINT": "Afficher la qualité de l’air du point de la carte",
     "TRACK_SELECT_POINT_HINT": "Cliquez sur la carte pour placer le repère. Double-cliquez pour afficher les photos. À la fermeture, la page reprend ce point.",
-    "TRACK_MEASURE_HINT": "Distance, dénivelé et orientation le long de plusieurs points",
+    "TRACK_MEASURE_HINT": "Distance, dénivelé et orientation le long de plusieurs points. Double-cliquez pour terminer.",
     "TRACK_MEASURE_PICK_A": "Cliquez le premier point",
     "TRACK_MEASURE_PICK_B": "Cliquez le second point",
-    "TRACK_MEASURE_PICK_NEXT": "Cliquez le point {{letter}}",
+    "TRACK_MEASURE_PICK_NEXT": "Cliquez le point {{letter}}, double-cliquez pour terminer",
     "TRACK_MEASURE_DISTANCE": "Distance",
     "TRACK_MEASURE_TOTAL": "Distance totale",
     "TRACK_MEASURE_LAST": "Dernier tronçon",

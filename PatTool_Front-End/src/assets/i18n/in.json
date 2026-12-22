@@ -461,10 +461,10 @@
 
     "TRACK_AIR_QUALITY_HINT": "मानचित्र बिंदु की वायु गुणवत्ता दिखाएँ",
     "TRACK_SELECT_POINT_HINT": "मार्कर रखने के लिए मानचित्र पर क्लिक करें। फ़ोटो दिखाने के लिए दो बार क्लिक करें। बंद करने पर पृष्ठ यह बिंदु लेगा।",
-    "TRACK_MEASURE_HINT": "कई बिंदुओं के साथ दूरी, ऊँचाई का अंतर और दिशा",
+    "TRACK_MEASURE_HINT": "कई बिंदुओं के साथ दूरी, ऊँचाई का अंतर और दिशा। समाप्त करने के लिए डबल-क्लिक करें।",
     "TRACK_MEASURE_PICK_A": "पहला बिंदु क्लिक करें",
     "TRACK_MEASURE_PICK_B": "दूसरा बिंदु क्लिक करें",
-    "TRACK_MEASURE_PICK_NEXT": "बिंदु {{letter}} क्लिक करें",
+    "TRACK_MEASURE_PICK_NEXT": "बिंदु {{letter}} क्लिक करें, समाप्त करने के लिए डबल-क्लिक करें",
     "TRACK_MEASURE_DISTANCE": "दूरी",
     "TRACK_MEASURE_TOTAL": "कुल दूरी",
     "TRACK_MEASURE_LAST": "अंतिम खंड",

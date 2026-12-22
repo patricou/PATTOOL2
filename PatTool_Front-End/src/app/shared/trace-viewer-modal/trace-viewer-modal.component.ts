@@ -607,8 +607,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private placeCoordsCache?: { input: string; point: { lat: number; lng: number; label: string } | null };
 	private readonly placeMetricsCache = new Map<string, { distance: string; bearing: number; cardinal: string }>();
 
-	/** Mesure le long d’une polyligne : A → B, puis B → C, C → D, etc. */
+	/** Mesure le long d’une polyligne : A → B, puis B → C, C → D, etc. Un double-clic termine. */
 	public measureActive = false;
+	public measureFinished = false;
 	public measureStep: 0 | 1 | 2 = 0;
 	public measureDistanceLabel = '';
 	public measureLastSegmentLabel = '';
@@ -3013,6 +3014,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	public get measureHintKey(): string {
+		if (this.measureFinished) {
+			return 'EVENTELEM.TRACK_MEASURE_DONE';
+		}
 		if (this.measurePoints.length === 1) {
 			return 'EVENTELEM.TRACK_MEASURE_PICK_B';
 		}
@@ -3220,6 +3224,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private resetMeasureFigures(): void {
 		this.measurePoints = [];
 		this.measureHover = null;
+		this.measureFinished = false;
 		this.measureStep = 0;
 		this.measureLastClickAt = 0;
 		this.measureLastClick = null;
@@ -3251,6 +3256,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 				return;
 			}
 			L.DomEvent.stop(e);
+			this.completeMeasureAt(e.latlng.lat, e.latlng.lng);
 		};
 		this.measureMoveHandler = (e: L.LeafletMouseEvent) => {
 			if (this.relief3d) {
@@ -3322,6 +3328,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (!this.measureActive || this.selectionMode || !isValidGeoCoordinate(lat, lng)) {
 			return;
 		}
+		if (this.measureFinished) {
+			this.resetMeasureFigures();
+		}
 		const now = Date.now();
 		const prev = this.measureLastClick;
 		const rapid = prev != null && now - this.measureLastClickAt < 350;
@@ -3355,8 +3364,31 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.cdr.markForCheck();
 	}
 
+	/** Double-clic : pose le dernier point s’il manque, puis fige la polyligne. */
+	private completeMeasureAt(lat: number, lng: number): void {
+		if (!this.measureActive || this.measureFinished || this.selectionMode || !isValidGeoCoordinate(lat, lng)) {
+			return;
+		}
+		const last = this.measurePoints.length ? this.measurePoints[this.measurePoints.length - 1] : null;
+		if (!last || !this.sameScreenSpot(last, { lat, lng })) {
+			this.placeMeasurePoint(lat, lng);
+		}
+		this.finishMeasure();
+	}
+
+	private finishMeasure(): void {
+		if (!this.measureActive || this.measureFinished || this.measurePoints.length < 2) {
+			return;
+		}
+		this.measureFinished = true;
+		this.measureHover = null;
+		this.refreshMeasureReadout(false);
+		this.refreshMeasureGeometry();
+		this.cdr.markForCheck();
+	}
+
 	private previewMeasure(lat: number, lng: number): void {
-		if (!this.measureActive || this.measurePoints.length < 1 || !isValidGeoCoordinate(lat, lng)) {
+		if (!this.measureActive || this.measureFinished || this.measurePoints.length < 1 || !isValidGeoCoordinate(lat, lng)) {
 			return;
 		}
 		this.measureHover = { lat, lng };
@@ -3562,7 +3594,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 				this.measureSegmentColor(i - 1)
 			);
 		}
-		const hover = this.measureHover ? this.projectMeasure(this.measureHover) : null;
+		const hover = !this.measureFinished && this.measureHover ? this.projectMeasure(this.measureHover) : null;
 		if (hover && committed.length >= 1) {
 			const last = committed[committed.length - 1];
 			this.appendMeasureSegment(
@@ -7599,6 +7631,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.terrainView?.recalibrateStoredAltitude();
 	}
 
+	public setShowMapPhotos(on: boolean): void {
+		this.showMapPhotos = !!on;
+		this.onShowMapPhotosChange();
+	}
+
 	public onShowMapPhotosChange(): void {
 		this.syncReliefDoubleClickZoom();
 		// Keep the open photo + map miniatures until the panel × is clicked.
@@ -7647,7 +7684,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	/** Same point actions as the flat map. The relief canvas sits above Leaflet, so it must do this itself. */
 	private onReliefMapDoubleClick(lat: number, lng: number): void {
 		if (this.measureActive) {
-			this.placeMeasurePoint(lat, lng);
+			this.completeMeasureAt(lat, lng);
 			return;
 		}
 		if (this.selectionMode) {
