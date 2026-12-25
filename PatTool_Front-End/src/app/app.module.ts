@@ -241,6 +241,16 @@ export function HttpLoaderFactory(http: HttpClient) {
 				data: { provider: 'chercher-trouver' }
 			},
 			{
+				path: 'api/foncier/fluximmo',
+				loadComponent: () => import('./foncier/foncier.component').then(m => m.FoncierComponent),
+				data: { provider: 'fluximmo' }
+			},
+			{
+				path: 'api/foncier/regroupe-immo',
+				loadComponent: () => import('./foncier/foncier.component').then(m => m.FoncierComponent),
+				data: { provider: 'regroupe-immo' }
+			},
+			{
 				path: 'api/foncier-suisse',
 				loadComponent: () => import('./foncier-suisse/foncier-suisse.component').then(m => m.FoncierSuisseComponent)
 			},

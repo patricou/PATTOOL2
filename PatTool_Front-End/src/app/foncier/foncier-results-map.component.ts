@@ -57,6 +57,8 @@ export class FoncierResultsMapComponent implements AfterViewInit, OnChanges, OnD
   private mapLayer?: L.FeatureGroup;
   private markers = new Map<string, L.CircleMarker>();
   private resizeObserver: ResizeObserver | null = null;
+  private lastPointsKey = '';
+  private lastCenterKey = '';
 
   constructor(
     private readonly basemap: LeafletBasemapService,
@@ -81,10 +83,19 @@ export class FoncierResultsMapComponent implements AfterViewInit, OnChanges, OnD
     if (!this.map) {
       return;
     }
-    if (changes['points'] || changes['centerLat'] || changes['centerLon']) {
+    const pointsKey = this.pointsKey(this.points);
+    const centerKey = this.centerKey();
+    const pointsChanged = pointsKey !== this.lastPointsKey;
+    const centerChanged = centerKey !== this.lastCenterKey;
+    if (pointsChanged || centerChanged) {
+      this.lastPointsKey = pointsKey;
+      this.lastCenterKey = centerKey;
       this.refreshMarkers(true);
-    } else if (changes['selectedId']) {
+      return;
+    }
+    if (changes['selectedId']) {
       this.syncSelectedMarker();
+      this.panToSelected();
     }
   }
 
@@ -199,6 +210,8 @@ export class FoncierResultsMapComponent implements AfterViewInit, OnChanges, OnD
     }
     setTimeout(() => {
       this.map?.invalidateSize();
+      this.lastPointsKey = this.pointsKey(this.points);
+      this.lastCenterKey = this.centerKey();
       this.refreshMarkers(true);
     }, 0);
   }
@@ -283,14 +296,35 @@ export class FoncierResultsMapComponent implements AfterViewInit, OnChanges, OnD
     });
   }
 
+  private panToSelected(): void {
+    if (!this.map || !this.selectedId) {
+      return;
+    }
+    const marker = this.markers.get(this.selectedId);
+    if (!marker) {
+      return;
+    }
+    this.map.panTo(marker.getLatLng(), { animate: true });
+  }
+
+  private pointsKey(points: FoncierMapPoint[]): string {
+    return (points || [])
+      .map((point) => `${point.id}:${point.lat}:${point.lon}`)
+      .join('|');
+  }
+
+  private centerKey(): string {
+    return `${this.centerLat ?? ''},${this.centerLon ?? ''}`;
+  }
+
   private markerStyle(id: string) {
     const selected = !!this.selectedId && id === this.selectedId;
     return {
-      radius: selected ? 10 : 7,
+      radius: selected ? 11 : 7,
       weight: selected ? 2 : 1,
       color: '#fff',
-      fillColor: selected ? '#1d4ed8' : '#4d7c0f',
-      fillOpacity: 0.92
+      fillColor: selected ? '#dc2626' : '#4d7c0f',
+      fillOpacity: 0.95
     };
   }
 

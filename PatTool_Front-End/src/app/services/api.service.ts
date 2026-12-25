@@ -3372,6 +3372,26 @@ export class ApiService {
     });
   }
 
+  getFluximmoStatus(): Observable<FoncierListingStatus> {
+    return this._http.get<FoncierListingStatus>(this.API_URL + 'external/foncier/fluximmo/status');
+  }
+
+  searchFluximmoListings(opts: FoncierListingSearch): Observable<FoncierListingPage> {
+    return this._http.get<FoncierListingPage>(this.API_URL + 'external/foncier/fluximmo/listings', {
+      params: this.foncierListingParams(opts)
+    });
+  }
+
+  getRegroupeImmoStatus(): Observable<FoncierListingStatus> {
+    return this._http.get<FoncierListingStatus>(this.API_URL + 'external/foncier/regroupe-immo/status');
+  }
+
+  searchRegroupeImmoListings(opts: FoncierListingSearch): Observable<FoncierListingPage> {
+    return this._http.get<FoncierListingPage>(this.API_URL + 'external/foncier/regroupe-immo/listings', {
+      params: this.foncierListingParams(opts)
+    });
+  }
+
   searchFoncierSuissePlaces(query: string): Observable<FoncierCommuneSearch> {
     return this._http.get<FoncierCommuneSearch>(this.API_URL + 'external/foncier-suisse/places', {
       params: new HttpParams().set('q', query)
@@ -7106,7 +7126,7 @@ export interface FoncierMutationPage {
 }
 
 export type FoncierCacheSource = 'cache' | 'both' | 'api';
-export type FoncierCacheProvider = 'cerema' | 'stream-estate' | 'chercher-trouver' | 'immoswipe';
+export type FoncierCacheProvider = 'cerema' | 'stream-estate' | 'chercher-trouver' | 'fluximmo' | 'regroupe-immo' | 'immoswipe';
 
 export interface FoncierCacheStatus {
   provider?: FoncierCacheProvider;

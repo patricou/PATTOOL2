@@ -611,6 +611,14 @@ export class FoncierSuisseComponent implements OnInit, OnDestroy {
     el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
+  selectListingOnMap(id: string, event?: Event): void {
+    const target = event?.target as HTMLElement | null;
+    if (target?.closest('a, button')) {
+      return;
+    }
+    this.selectedMapId = id;
+  }
+
   toggleFiltersCollapsed(): void {
     this.filtersCollapsed = !this.filtersCollapsed;
   }

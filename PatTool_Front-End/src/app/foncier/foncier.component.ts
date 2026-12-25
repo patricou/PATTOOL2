@@ -29,7 +29,7 @@ import { SheetSelectComponent, SheetSelectOption } from '../shared/sheet-select/
 import { openWhatsAppTextShare } from '../shared/share-whatsapp-image.util';
 import { FoncierMapPoint, FoncierResultsMapComponent } from './foncier-results-map.component';
 
-export type FoncierProvider = 'cerema' | 'stream-estate' | 'chercher-trouver';
+export type FoncierProvider = 'cerema' | 'stream-estate' | 'chercher-trouver' | 'fluximmo' | 'regroupe-immo';
 
 @Component({
   selector: 'app-foncier',
@@ -43,7 +43,9 @@ export class FoncierComponent implements OnInit, OnDestroy {
   readonly providers: Array<{ id: FoncierProvider; labelKey: string; icon: string }> = [
     { id: 'cerema', labelKey: 'FONCIER.TAB_CEREMA', icon: 'fa fa-database' },
     { id: 'stream-estate', labelKey: 'FONCIER.TAB_STREAM_ESTATE', icon: 'fa fa-building' },
-    { id: 'chercher-trouver', labelKey: 'FONCIER.TAB_CHERCHER_TROUVER', icon: 'fa fa-search' }
+    { id: 'chercher-trouver', labelKey: 'FONCIER.TAB_CHERCHER_TROUVER', icon: 'fa fa-search' },
+    { id: 'fluximmo', labelKey: 'FONCIER.TAB_FLUXIMMO', icon: 'fa fa-clone' },
+    { id: 'regroupe-immo', labelKey: 'FONCIER.TAB_REGROUPE_IMMO', icon: 'fa fa-th-large' }
   ];
   readonly radiusOptions = [0, 2, 5, 10, 20, 30];
   readonly sourceOptions: FoncierCacheSource[] = ['cache', 'both', 'api'];
@@ -94,6 +96,8 @@ export class FoncierComponent implements OnInit, OnDestroy {
   hasNext = false;
   seConfigured = true;
   ctConfigured = true;
+  fxConfigured = true;
+  riConfigured = true;
 
   searchingCommunes = false;
   loading = false;
@@ -125,6 +129,16 @@ export class FoncierComponent implements OnInit, OnDestroy {
     return this.provider === 'chercher-trouver';
   }
 
+  @HostBinding('class.foncier-fluximmo')
+  get isFluximmo(): boolean {
+    return this.provider === 'fluximmo';
+  }
+
+  @HostBinding('class.foncier-regroupe-immo')
+  get isRegroupeImmo(): boolean {
+    return this.provider === 'regroupe-immo';
+  }
+
   get isListings(): boolean {
     return !this.isCerema;
   }
@@ -133,19 +147,34 @@ export class FoncierComponent implements OnInit, OnDestroy {
     if (this.isCerema) {
       return true;
     }
-    return this.provider === 'chercher-trouver' ? this.ctConfigured : this.seConfigured;
+    if (this.provider === 'chercher-trouver') {
+      return this.ctConfigured;
+    }
+    if (this.provider === 'fluximmo') {
+      return this.fxConfigured;
+    }
+    if (this.provider === 'regroupe-immo') {
+      return this.riConfigured;
+    }
+    return this.seConfigured;
   }
 
   get typeOptions(): SheetSelectOption[] {
     return this.isCerema ? this.typeOptionsCerema : this.typeOptionsListings;
   }
 
-  get providerBadge(): 'DVF' | 'SE' | 'CT' {
+  get providerBadge(): 'DVF' | 'SE' | 'CT' | 'FX' | 'RI' {
     if (this.provider === 'stream-estate') {
       return 'SE';
     }
     if (this.provider === 'chercher-trouver') {
       return 'CT';
+    }
+    if (this.provider === 'fluximmo') {
+      return 'FX';
+    }
+    if (this.provider === 'regroupe-immo') {
+      return 'RI';
     }
     return 'DVF';
   }
@@ -166,6 +195,12 @@ export class FoncierComponent implements OnInit, OnDestroy {
     if (this.provider === 'chercher-trouver') {
       return 'FONCIER.CT_EMPTY';
     }
+    if (this.provider === 'fluximmo') {
+      return 'FONCIER.FX_EMPTY';
+    }
+    if (this.provider === 'regroupe-immo') {
+      return 'FONCIER.RI_EMPTY';
+    }
     if (this.provider === 'stream-estate') {
       return 'FONCIER.SE_EMPTY';
     }
@@ -173,13 +208,29 @@ export class FoncierComponent implements OnInit, OnDestroy {
   }
 
   get keyHelpKey(): string {
-    return this.provider === 'chercher-trouver' ? 'FONCIER.CT_KEY_HELP' : 'FONCIER.SE_KEY_HELP';
+    if (this.provider === 'chercher-trouver') {
+      return 'FONCIER.CT_KEY_HELP';
+    }
+    if (this.provider === 'fluximmo') {
+      return 'FONCIER.FX_KEY_HELP';
+    }
+    if (this.provider === 'regroupe-immo') {
+      return 'FONCIER.RI_KEY_HELP';
+    }
+    return 'FONCIER.SE_KEY_HELP';
   }
 
   get signupUrl(): string {
-    return this.provider === 'chercher-trouver'
-      ? 'https://cherchertrouver.immo/api'
-      : 'https://stream.estate/fr/api-immobilier';
+    if (this.provider === 'chercher-trouver') {
+      return 'https://cherchertrouver.immo/api';
+    }
+    if (this.provider === 'fluximmo') {
+      return 'https://app.fluximmo.io';
+    }
+    if (this.provider === 'regroupe-immo') {
+      return 'https://dev.regroupe-immo.fr/';
+    }
+    return 'https://stream.estate/fr/api-immobilier';
   }
 
   get hasResults(): boolean {
@@ -311,6 +362,38 @@ export class FoncierComponent implements OnInit, OnDestroy {
         },
         error: () => {
           this.ctConfigured = false;
+        }
+      })
+    );
+    this.subs.push(
+      this.api.getFluximmoStatus().subscribe({
+        next: (res) => {
+          this.fxConfigured = !!res?.configured;
+          if (this.provider === 'fluximmo' && res?.cacheCount != null) {
+            this.cacheCount = res.cacheCount;
+          }
+          if (this.provider === 'fluximmo' && this.selected && this.canSearch()) {
+            this.runSearch(1);
+          }
+        },
+        error: () => {
+          this.fxConfigured = false;
+        }
+      })
+    );
+    this.subs.push(
+      this.api.getRegroupeImmoStatus().subscribe({
+        next: (res) => {
+          this.riConfigured = !!res?.configured;
+          if (this.provider === 'regroupe-immo' && res?.cacheCount != null) {
+            this.cacheCount = res.cacheCount;
+          }
+          if (this.provider === 'regroupe-immo' && this.selected && this.canSearch()) {
+            this.runSearch(1);
+          }
+        },
+        error: () => {
+          this.riConfigured = false;
         }
       })
     );
@@ -712,6 +795,14 @@ export class FoncierComponent implements OnInit, OnDestroy {
     el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
+  selectListingOnMap(id: string, event?: Event): void {
+    const target = event?.target as HTMLElement | null;
+    if (target?.closest('a, button')) {
+      return;
+    }
+    this.selectedMapId = id;
+  }
+
   toggleFiltersCollapsed(): void {
     this.filtersCollapsed = !this.filtersCollapsed;
   }
@@ -783,7 +874,7 @@ export class FoncierComponent implements OnInit, OnDestroy {
   }
 
   private parseProvider(raw: string | null | undefined): FoncierProvider {
-    if (raw === 'stream-estate' || raw === 'chercher-trouver' || raw === 'cerema') {
+    if (raw === 'stream-estate' || raw === 'chercher-trouver' || raw === 'fluximmo' || raw === 'regroupe-immo' || raw === 'cerema') {
       return raw;
     }
     return 'cerema';
@@ -990,11 +1081,7 @@ export class FoncierComponent implements OnInit, OnDestroy {
         const incoming = res?.items || [];
         this.pushUnique(this.fullListings, incoming);
         this.count = Math.max(res?.count ?? 0, this.fullListings.length);
-        if (this.provider === 'chercher-trouver') {
-          this.ctConfigured = res?.configured !== false;
-        } else {
-          this.seConfigured = res?.configured !== false;
-        }
+        this.setConfiguredFromResponse(res?.configured !== false);
         if (res?.cacheCount != null) {
           this.cacheCount = res.cacheCount;
         }
@@ -1021,11 +1108,7 @@ export class FoncierComponent implements OnInit, OnDestroy {
         this.hasNext = false;
         const code = err?.error?.error;
         if (code === 'not_configured') {
-          if (this.provider === 'chercher-trouver') {
-            this.ctConfigured = false;
-          } else {
-            this.seConfigured = false;
-          }
+          this.setConfiguredFromResponse(false);
           this.errorMessage = this.keyHelpKey;
         } else if (code === 'invalid_key') {
           this.errorMessage = 'FONCIER.ERROR_INVALID_KEY';
@@ -1066,9 +1149,32 @@ export class FoncierComponent implements OnInit, OnDestroy {
       lon: this.selected?.lon,
       source: page > 1 && this.cacheMode === 'both' ? 'api' as FoncierCacheSource : this.cacheMode
     };
-    return this.provider === 'chercher-trouver'
-      ? this.api.searchChercherTrouverListings(opts)
-      : this.api.searchStreamEstateListings(opts);
+    if (this.provider === 'chercher-trouver') {
+      return this.api.searchChercherTrouverListings(opts);
+    }
+    if (this.provider === 'fluximmo') {
+      return this.api.searchFluximmoListings(opts);
+    }
+    if (this.provider === 'regroupe-immo') {
+      return this.api.searchRegroupeImmoListings(opts);
+    }
+    return this.api.searchStreamEstateListings(opts);
+  }
+
+  private setConfiguredFromResponse(configured: boolean): void {
+    if (this.provider === 'chercher-trouver') {
+      this.ctConfigured = configured;
+      return;
+    }
+    if (this.provider === 'fluximmo') {
+      this.fxConfigured = configured;
+      return;
+    }
+    if (this.provider === 'regroupe-immo') {
+      this.riConfigured = configured;
+      return;
+    }
+    this.seConfigured = configured;
   }
 
   private refreshCacheCount(): void {

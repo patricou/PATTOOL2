@@ -8,7 +8,8 @@
 <div
   class="foncier-page"
   [class.foncier-page--filters-collapsed]="filtersCollapsed"
-  [class.foncier-page--results-collapsed]="resultsCollapsed">
+  [class.foncier-page--results-collapsed]="resultsCollapsed"
+  [class.foncier-page--split]="showResultsMap">
   <div
     class="foncier-search-overlay"
     *ngIf="loading || locating"
@@ -222,7 +223,9 @@
     <p class="mb-0">{{ emptyKey | translate }}</p>
   </div>
 
-  <div class="foncier-toolbar" *ngIf="isListingsTab && (selected || searched)">
+  <div class="foncier-results-layout" *ngIf="isListingsTab" [class.foncier-results-layout--split]="showResultsMap">
+  <div class="foncier-results-main">
+  <div class="foncier-toolbar" *ngIf="selected || searched">
     <div class="foncier-toolbar-place" *ngIf="selected">
       <strong>{{ selected.nom }}</strong>
       <span>{{ communeMeta(selected) }}</span>
@@ -252,20 +255,10 @@
     </div>
   </div>
 
-  <app-foncier-results-map
-    *ngIf="showResultsMap"
-    [points]="mapPoints"
-    [centerLat]="selected?.lat"
-    [centerLon]="selected?.lon"
-    [selectedId]="selectedMapId"
-    defaultLayerId="swisstopo-pixelkarte"
-    (pointSelect)="onMapPointSelect($event)">
-  </app-foncier-results-map>
-
   <button
     type="button"
     class="foncier-collapse-btn foncier-collapse-btn--results"
-    *ngIf="isListingsTab && listings.length"
+    *ngIf="listings.length"
     (click)="toggleResultsCollapsed()"
     [attr.aria-expanded]="!resultsCollapsed"
     [attr.title]="(resultsCollapsed ? 'FONCIER.RESULTS_SHOW' : 'FONCIER.RESULTS_HIDE') | translate">
@@ -276,12 +269,13 @@
     </span>
   </button>
 
-  <div class="foncier-cards" *ngIf="!resultsCollapsed && isListingsTab && listings.length">
+  <div class="foncier-cards" *ngIf="!resultsCollapsed && listings.length">
     <article
       class="foncier-card"
       *ngFor="let listing of listings; let i = index"
       [attr.data-foncier-id]="mapItemId(listing, i)"
-      [class.foncier-card--on]="selectedMapId === mapItemId(listing, i)">
+      [class.foncier-card--on]="selectedMapId === mapItemId(listing, i)"
+      (click)="selectListingOnMap(mapItemId(listing, i), $event)">
       <div class="foncier-card-photo" [class.foncier-card-photo--empty]="!listing.photo || isPhotoBroken(listing)">
         <img
           *ngIf="listing.photo && !isPhotoBroken(listing)"
@@ -334,6 +328,33 @@
     </article>
   </div>
 
+  <div class="foncier-empty foncier-empty--soft" *ngIf="searched && !loading && !hasResults">
+    <span class="foncier-empty-icon" aria-hidden="true"><i class="fa fa-home"></i></span>
+    <p class="mb-0">{{ 'FONCIER.NO_RESULTS' | translate }}</p>
+  </div>
+
+  <div class="foncier-pager" *ngIf="!resultsCollapsed && showPager">
+    <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="page <= 1 || loading" (click)="loadPage(-1)">
+      <i class="fa fa-chevron-left" aria-hidden="true"></i>
+    </button>
+    <span class="foncier-pager-label">{{ 'FONCIER.PAGE' | translate:{ page: page } }}<ng-container *ngIf="pageCount > 1"> / {{ pageCount }}</ng-container></span>
+    <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="!canGoNext" (click)="loadPage(1)">
+      <i class="fa fa-chevron-right" aria-hidden="true"></i>
+    </button>
+  </div>
+  </div>
+
+  <app-foncier-results-map
+    *ngIf="showResultsMap"
+    [points]="mapPoints"
+    [centerLat]="selected?.lat"
+    [centerLon]="selected?.lon"
+    [selectedId]="selectedMapId"
+    defaultLayerId="swisstopo-pixelkarte"
+    (pointSelect)="onMapPointSelect($event)">
+  </app-foncier-results-map>
+  </div>
+
   <div class="foncier-chances" *ngIf="tab === 'chances' && chanceScores.length">
     <p class="foncier-chance-hint" *ngIf="chanceBudgetHint">{{ chanceBudgetHint }}</p>
     <p class="foncier-chance-hint" *ngIf="chanceAltHint">{{ chanceAltHint }}</p>
@@ -380,19 +401,9 @@
     </section>
   </div>
 
-  <div class="foncier-empty foncier-empty--soft" *ngIf="searched && !loading && !hasResults">
+  <div class="foncier-empty foncier-empty--soft" *ngIf="!isListingsTab && searched && !loading && !hasResults">
     <span class="foncier-empty-icon" aria-hidden="true"><i class="fa fa-home"></i></span>
     <p class="mb-0">{{ 'FONCIER.NO_RESULTS' | translate }}</p>
-  </div>
-
-  <div class="foncier-pager" *ngIf="!resultsCollapsed && showPager">
-    <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="page <= 1 || loading" (click)="loadPage(-1)">
-      <i class="fa fa-chevron-left" aria-hidden="true"></i>
-    </button>
-    <span class="foncier-pager-label">{{ 'FONCIER.PAGE' | translate:{ page: page } }}<ng-container *ngIf="pageCount > 1"> / {{ pageCount }}</ng-container></span>
-    <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="!canGoNext" (click)="loadPage(1)">
-      <i class="fa fa-chevron-right" aria-hidden="true"></i>
-    </button>
   </div>
 </div>
 

@@ -17,6 +17,21 @@
   min-height: 16rem;
 }
 
+:host-context(.foncier-page--split) {
+  display: block;
+  height: 100%;
+}
+
+:host-context(.foncier-page--split) .foncier-map-shell {
+  height: 100%;
+  margin: 0;
+}
+
+:host-context(.foncier-page--split) .foncier-results-map {
+  height: 100%;
+  min-height: 0;
+}
+
 :host-context(.foncier-page--filters-collapsed) .foncier-results-map,
 :host-context(.foncier-page--results-collapsed) .foncier-results-map {
   height: min(64vh, 40rem);
@@ -24,6 +39,12 @@
 
 :host-context(.foncier-page--filters-collapsed.foncier-page--results-collapsed) .foncier-results-map {
   height: min(82vh, calc(100vh - 8rem));
+}
+
+:host-context(.foncier-page--split.foncier-page--filters-collapsed) .foncier-results-map,
+:host-context(.foncier-page--split.foncier-page--results-collapsed) .foncier-results-map,
+:host-context(.foncier-page--split.foncier-page--filters-collapsed.foncier-page--results-collapsed) .foncier-results-map {
+  height: 100%;
 }
 
 .foncier-basemap {
@@ -100,6 +121,14 @@
 
 :host ::ng-deep .foncier-map-tooltip.leaflet-tooltip-top::before {
   border-top-color: #111827;
+}
+
+@media (max-width: 980px) {
+  :host-context(.foncier-page--split),
+  :host-context(.foncier-page--split) .foncier-map-shell,
+  :host-context(.foncier-page--split) .foncier-results-map {
+    height: min(42vh, 22rem);
+  }
 }
 
 @media (max-width: 700px) {

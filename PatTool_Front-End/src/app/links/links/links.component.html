@@ -1,6 +1,6 @@
 <div class="links-container">
     <!-- Hero Section : titre + stats centrés, Administration à droite (comme links-admin) -->
-    <div class="pat-title title-with-photo-wall-btn">
+    <div class="pat-title title-with-photo-wall-btn" [class.radio-title--menu-open]="skinMenuOpen">
         <span class="pat-title-spacer"></span>
         <div class="links-title-center">
             <h2>{{ "LINKS.TITLE" | translate }}</h2>
@@ -17,7 +17,57 @@
             </p>
         </div>
         <span class="pat-title-actions">
-            <a class="btn btn-sm btn-outline-primary"
+            <span class="radio-skin-picker links-skin-picker">
+                <button type="button" class="radio-skin-open-btn" [class.is-open]="skinMenuOpen"
+                        (click)="toggleSkinMenu($event)" aria-haspopup="menu" [attr.aria-expanded]="skinMenuOpen"
+                        [attr.title]="'RADIO.SKIN_TITLE' | translate" [attr.aria-label]="'RADIO.SKIN_TITLE' | translate">
+                    <span class="radio-skin-swatch radio-skin-swatch--mini" [ngClass]="'radio-skin-swatch--' + radioSkin" aria-hidden="true"></span>
+                    <span class="radio-skin-open-label">{{ 'RADIO.SKIN_OPEN' | translate }}</span>
+                    <i class="fa fa-caret-down" aria-hidden="true"></i>
+                </button>
+                <span class="radio-skin-menu" *ngIf="skinMenuOpen" role="menu" [attr.aria-label]="'RADIO.SKIN_TITLE' | translate">
+                    <span class="radio-skin-menu-title">
+                        <i class="fa fa-paint-brush" aria-hidden="true"></i>
+                        {{ 'RADIO.SKIN_GROUP_ILLUSION' | translate }}
+                    </span>
+                    <button type="button" *ngFor="let skin of illusionSkins; trackBy: trackSkin"
+                            class="radio-skin-option" role="menuitemradio"
+                            [class.active]="skin === radioSkin" [attr.aria-checked]="skin === radioSkin"
+                            (click)="setSkin(skin)">
+                        <span class="radio-skin-swatch" [ngClass]="'radio-skin-swatch--' + skin" aria-hidden="true"></span>
+                        <span class="radio-skin-option-text">
+                            <span class="radio-skin-option-name">{{ skinNameKey(skin) | translate }}</span>
+                            <span class="radio-skin-option-desc">{{ skinDescKey(skin) | translate }}</span>
+                        </span>
+                        <i class="fa fa-check radio-skin-option-check" *ngIf="skin === radioSkin" aria-hidden="true"></i>
+                    </button>
+                    <span class="radio-skin-menu-title radio-skin-menu-title--next">{{ 'RADIO.SKIN_GROUP_SCENE' | translate }}</span>
+                    <button type="button" *ngFor="let skin of sceneSkins; trackBy: trackSkin"
+                            class="radio-skin-option" role="menuitemradio"
+                            [class.active]="skin === radioSkin" [attr.aria-checked]="skin === radioSkin"
+                            (click)="setSkin(skin)">
+                        <span class="radio-skin-swatch" [ngClass]="'radio-skin-swatch--' + skin" aria-hidden="true"></span>
+                        <span class="radio-skin-option-text">
+                            <span class="radio-skin-option-name">{{ skinNameKey(skin) | translate }}</span>
+                            <span class="radio-skin-option-desc">{{ skinDescKey(skin) | translate }}</span>
+                        </span>
+                        <i class="fa fa-check radio-skin-option-check" *ngIf="skin === radioSkin" aria-hidden="true"></i>
+                    </button>
+                    <span class="radio-skin-menu-title radio-skin-menu-title--next">{{ 'RADIO.SKIN_TITLE' | translate }}</span>
+                    <button type="button" *ngFor="let skin of sortedSkins; trackBy: trackSkin"
+                            class="radio-skin-option" role="menuitemradio"
+                            [class.active]="skin === radioSkin" [attr.aria-checked]="skin === radioSkin"
+                            (click)="setSkin(skin)">
+                        <span class="radio-skin-swatch" [ngClass]="'radio-skin-swatch--' + skin" aria-hidden="true"></span>
+                        <span class="radio-skin-option-text">
+                            <span class="radio-skin-option-name">{{ skinNameKey(skin) | translate }}</span>
+                            <span class="radio-skin-option-desc">{{ skinDescKey(skin) | translate }}</span>
+                        </span>
+                        <i class="fa fa-check radio-skin-option-check" *ngIf="skin === radioSkin" aria-hidden="true"></i>
+                    </button>
+                </span>
+            </span>
+            <a class="btn btn-sm btn-outline-primary links-admin-btn"
                routerLink="/links-admin"
                [title]="'LINKS.ADMIN_BUTTON' | translate">
                 <i class="fa fa-cog me-0 me-md-1"></i><span class="d-none d-md-inline">{{ 'LINKS.ADMIN_BUTTON' | translate }}</span>

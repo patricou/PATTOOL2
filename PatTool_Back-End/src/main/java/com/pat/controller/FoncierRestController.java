@@ -3,10 +3,12 @@ package com.pat.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pat.service.FoncierCeremaProxyService;
 import com.pat.service.FoncierChercherTrouverProxyService;
+import com.pat.service.FoncierFluximmoProxyService;
 import com.pat.service.FoncierGeoService;
 import com.pat.service.FoncierItemCacheService;
 import com.pat.service.FoncierItemCacheService.ListingQuery;
 import com.pat.service.FoncierItemCacheService.Source;
+import com.pat.service.FoncierRegroupeImmoProxyService;
 import com.pat.service.FoncierStreamEstateProxyService;
 import com.pat.service.news.NewsImageProxyService;
 import org.springframework.http.HttpStatus;
@@ -31,6 +33,8 @@ public class FoncierRestController {
     private final FoncierCeremaProxyService ceremaProxyService;
     private final FoncierStreamEstateProxyService streamEstateProxyService;
     private final FoncierChercherTrouverProxyService chercherTrouverProxyService;
+    private final FoncierFluximmoProxyService fluximmoProxyService;
+    private final FoncierRegroupeImmoProxyService regroupeImmoProxyService;
     private final FoncierItemCacheService itemCache;
     private final NewsImageProxyService imageProxyService;
 
@@ -39,12 +43,16 @@ public class FoncierRestController {
             FoncierCeremaProxyService ceremaProxyService,
             FoncierStreamEstateProxyService streamEstateProxyService,
             FoncierChercherTrouverProxyService chercherTrouverProxyService,
+            FoncierFluximmoProxyService fluximmoProxyService,
+            FoncierRegroupeImmoProxyService regroupeImmoProxyService,
             FoncierItemCacheService itemCache,
             NewsImageProxyService imageProxyService) {
         this.geoService = geoService;
         this.ceremaProxyService = ceremaProxyService;
         this.streamEstateProxyService = streamEstateProxyService;
         this.chercherTrouverProxyService = chercherTrouverProxyService;
+        this.fluximmoProxyService = fluximmoProxyService;
+        this.regroupeImmoProxyService = regroupeImmoProxyService;
         this.itemCache = itemCache;
         this.imageProxyService = imageProxyService;
     }
@@ -202,6 +210,60 @@ public class FoncierRestController {
                 q, type, priceMin, priceMax, surfaceMin, surfaceMax, page, codeInsee, radiusKm, lat, lon, source);
     }
 
+    @GetMapping("/fluximmo/status")
+    public ResponseEntity<Map<String, Object>> fluximmoStatus() {
+        return ResponseEntity.ok(Map.of(
+                "configured", fluximmoProxyService.isConfigured(),
+                "cacheCount", itemCache.size(FoncierItemCacheService.FLUXIMMO)));
+    }
+
+    @GetMapping("/fluximmo/listings")
+    public ResponseEntity<?> fluximmoListings(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) Integer priceMin,
+            @RequestParam(required = false) Integer priceMax,
+            @RequestParam(required = false) Integer surfaceMin,
+            @RequestParam(required = false) Integer surfaceMax,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) String codeInsee,
+            @RequestParam(required = false) Integer radiusKm,
+            @RequestParam(required = false) Double lat,
+            @RequestParam(required = false) Double lon,
+            @RequestParam(required = false) String source) {
+        return listings(
+                FoncierItemCacheService.FLUXIMMO,
+                fluximmoProxyService::listings,
+                q, type, priceMin, priceMax, surfaceMin, surfaceMax, page, codeInsee, radiusKm, lat, lon, source);
+    }
+
+    @GetMapping("/regroupe-immo/status")
+    public ResponseEntity<Map<String, Object>> regroupeImmoStatus() {
+        return ResponseEntity.ok(Map.of(
+                "configured", regroupeImmoProxyService.isConfigured(),
+                "cacheCount", itemCache.size(FoncierItemCacheService.REGROUPE_IMMO)));
+    }
+
+    @GetMapping("/regroupe-immo/listings")
+    public ResponseEntity<?> regroupeImmoListings(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) Integer priceMin,
+            @RequestParam(required = false) Integer priceMax,
+            @RequestParam(required = false) Integer surfaceMin,
+            @RequestParam(required = false) Integer surfaceMax,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) String codeInsee,
+            @RequestParam(required = false) Integer radiusKm,
+            @RequestParam(required = false) Double lat,
+            @RequestParam(required = false) Double lon,
+            @RequestParam(required = false) String source) {
+        return listings(
+                FoncierItemCacheService.REGROUPE_IMMO,
+                regroupeImmoProxyService::listings,
+                q, type, priceMin, priceMax, surfaceMin, surfaceMax, page, codeInsee, radiusKm, lat, lon, source);
+    }
+
     private ResponseEntity<?> listings(
             String provider,
             ListingFn fn,
@@ -246,7 +308,7 @@ public class FoncierRestController {
             if ("insufficient_credits".equals(code)) {
                 return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of(
                         "error", "insufficient_credits",
-                        "billingUrl", "https://stream.estate/console/billing"));
+                        "billingUrl", billingUrl(provider)));
             }
             if ("forbidden".equals(code)) {
                 return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", "forbidden"));
@@ -334,10 +396,22 @@ public class FoncierRestController {
         String key = provider.trim().toLowerCase();
         if (FoncierItemCacheService.CEREMA.equals(key)
                 || FoncierItemCacheService.STREAM_ESTATE.equals(key)
-                || FoncierItemCacheService.CHERCHER_TROUVER.equals(key)) {
+                || FoncierItemCacheService.CHERCHER_TROUVER.equals(key)
+                || FoncierItemCacheService.FLUXIMMO.equals(key)
+                || FoncierItemCacheService.REGROUPE_IMMO.equals(key)) {
             return key;
         }
         return "";
+    }
+
+    private static String billingUrl(String provider) {
+        if (FoncierItemCacheService.FLUXIMMO.equals(provider)) {
+            return "https://app.fluximmo.io";
+        }
+        if (FoncierItemCacheService.REGROUPE_IMMO.equals(provider)) {
+            return "https://dev.regroupe-immo.fr/";
+        }
+        return "https://stream.estate/console/billing";
     }
 
     @FunctionalInterface
