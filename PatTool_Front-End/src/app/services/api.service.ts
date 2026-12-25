@@ -5023,8 +5023,8 @@ export class ApiService {
     );
   }
 
-  createDeezerUserPlaylist(name: string, track?: DeezerTrack): Observable<DeezerUserPlaylists> {
-    const body = track ? { name, track } : { name };
+  createDeezerUserPlaylist(name: string, track?: DeezerTrack, tracks?: DeezerTrack[]): Observable<DeezerUserPlaylists> {
+    const body = tracks?.length ? { name, tracks } : (track ? { name, track } : { name });
     return this.getHeaderWithToken().pipe(
       switchMap((headers) =>
         this._http.post<DeezerUserPlaylists>(this.API_URL + 'external/deezer/user-playlists', body, { headers })

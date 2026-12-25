@@ -1,12 +1,15 @@
 package com.pat.controller.dto;
 
+import java.util.List;
+
 /**
- * Create or rename a user playlist. {@code track} is optional and only used on create.
+ * Create or rename a user playlist. {@code track} and {@code tracks} are optional and only used on create.
  */
 public class DeezerPlaylistWriteRequest {
 
     private String name;
     private DeezerTrackDto track;
+    private List<DeezerTrackDto> tracks;
 
     public String getName() {
         return name;
@@ -22,5 +25,13 @@ public class DeezerPlaylistWriteRequest {
 
     public void setTrack(DeezerTrackDto track) {
         this.track = track;
+    }
+
+    public List<DeezerTrackDto> getTracks() {
+        return tracks;
+    }
+
+    public void setTracks(List<DeezerTrackDto> tracks) {
+        this.tracks = tracks;
     }
 }

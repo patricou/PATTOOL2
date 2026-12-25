@@ -977,7 +977,7 @@
                     (click)="toggleFullscreen()"
                     [attr.data-tv-tip]="'EVENTELEM.EXIT_FULLSCREEN' | translate"
                     [attr.aria-label]="'EVENTELEM.EXIT_FULLSCREEN' | translate">
-              <i class="fa fa-window-restore" aria-hidden="true"></i>
+              <i class="fa fa-compress" aria-hidden="true"></i>
             </button>
             </div>
             <div class="fullscreen-selector-collapsed-row">
@@ -1033,7 +1033,7 @@
                       (click)="toggleFullscreen()"
                       [attr.data-tv-tip]="'EVENTELEM.EXIT_FULLSCREEN' | translate"
                       [attr.aria-label]="'EVENTELEM.EXIT_FULLSCREEN' | translate">
-                <i class="fa fa-window-restore" aria-hidden="true"></i>
+                <i class="fa fa-compress" aria-hidden="true"></i>
               </button>
               <ng-container *ngTemplateOutlet="placesListButton"></ng-container>
               <button type="button"
@@ -1594,7 +1594,7 @@
                 (click)="toggleFullscreen()"
                 [attr.data-tv-tip]="isFullscreen ? ('EVENTELEM.EXIT_FULLSCREEN' | translate) : ('EVENTELEM.FULLSCREEN' | translate)"
                 [attr.aria-label]="isFullscreen ? ('EVENTELEM.EXIT_FULLSCREEN' | translate) : ('EVENTELEM.FULLSCREEN' | translate)">
-          <i class="fa" [ngClass]="isFullscreen ? 'fa-window-restore' : 'fa-window-maximize'" aria-hidden="true"></i>
+          <i class="fa" [ngClass]="isFullscreen ? 'fa-compress' : 'fa-expand'" aria-hidden="true"></i>
         </button>
         </div>
         <ng-container *ngTemplateOutlet="zoomReadout"></ng-container>

@@ -363,6 +363,8 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
   renameDraft = '';
   renamingPlaylistId = '';
   confirmDeletePlaylistId = '';
+  favoritesPlaylistAsk = false;
+  favoritesPlaylistName = '';
   playlistMenuTrack: DeezerTrack | null = null;
   playlistPickerQuery = '';
   similarOpen = false;
@@ -1399,6 +1401,8 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
     this.playlistMenuTrack = null;
     this.renamingPlaylistId = '';
     this.confirmDeletePlaylistId = '';
+    this.favoritesPlaylistAsk = false;
+    this.favoritesPlaylistName = '';
     this.renamingConcertId = '';
     this.confirmDeleteConcertId = '';
     this.exitDrill();
@@ -2942,6 +2946,94 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
       next: (saved) => {
         this.playlistBusy = '';
         this.applyUserPlaylists(saved?.playlists || []);
+      },
+      error: () => {
+        this.playlistBusy = '';
+        this.playlistsError = 'DEEZER.ERR_PLAYLISTS_SAVE';
+      }
+    });
+  }
+
+  openFavoritesPlaylistDialog(): void {
+    if (this.playlistBusy || this.favoriteBusyKey || !this.favoritesReady) {
+      return;
+    }
+    if (!this.keycloak.isLoggedIn()) {
+      this.favoritesHint = 'DEEZER.FAVORITES_LOGIN';
+      return;
+    }
+    if (!this.playlistsReady) {
+      return;
+    }
+    if (!this.favoriteTracks.length) {
+      this.favoritesError = 'DEEZER.FAVORITES_TO_PLAYLIST_EMPTY';
+      return;
+    }
+    if (this.favoriteTracks.length > 100) {
+      this.favoritesError = 'DEEZER.FAVORITES_TO_PLAYLIST_FULL';
+      return;
+    }
+    this.favoritesError = '';
+    this.playlistsError = '';
+    this.favoritesHint = '';
+    this.favoritesPlaylistName = '';
+    this.favoritesPlaylistAsk = true;
+  }
+
+  cancelFavoritesPlaylistDialog(event?: Event): void {
+    event?.stopPropagation();
+    event?.preventDefault();
+    if (this.playlistBusy === 'create-from-favorites') {
+      return;
+    }
+    this.favoritesPlaylistAsk = false;
+    this.favoritesPlaylistName = '';
+  }
+
+  createPlaylistFromFavorites(): void {
+    const name = this.favoritesPlaylistName.trim();
+    const tracks = this.favoriteTracks.slice();
+    if (!name || !tracks.length || this.playlistBusy || !this.favoritesPlaylistAsk || !this.playlistsReady) {
+      return;
+    }
+    if (!this.keycloak.isLoggedIn()) {
+      this.favoritesHint = 'DEEZER.FAVORITES_LOGIN';
+      return;
+    }
+    if (tracks.length > 100) {
+      this.favoritesError = 'DEEZER.FAVORITES_TO_PLAYLIST_FULL';
+      return;
+    }
+    this.playlistBusy = 'create-from-favorites';
+    this.playlistsError = '';
+    this.favoritesError = '';
+    const previous = new Set(this.userPlaylists.map((playlist) => playlist.id));
+    this.playlistsSub?.unsubscribe();
+    this.playlistsSub = this.api.createDeezerUserPlaylist(name, undefined, tracks).subscribe({
+      next: (saved) => {
+        const remaining = this.favorites.filter((fav) => fav.kind !== 'track');
+        this.favoritesSub?.unsubscribe();
+        this.favoritesSub = this.api.saveDeezerFavorites({ items: remaining }).subscribe({
+          next: (fav) => {
+            this.playlistBusy = '';
+            this.favoritesPlaylistAsk = false;
+            this.favoritesPlaylistName = '';
+            this.applyUserPlaylists(saved?.playlists || []);
+            this.applyFavorites(fav?.items || remaining);
+            const created = (saved?.playlists || []).find((playlist) => playlist?.id && !previous.has(playlist.id));
+            if (created?.id) {
+              this.setListMode('playlists');
+              this.openSavedPlaylist(created);
+            }
+          },
+          error: () => {
+            this.playlistBusy = '';
+            this.favoritesPlaylistAsk = false;
+            this.favoritesPlaylistName = '';
+            this.applyUserPlaylists(saved?.playlists || []);
+            this.favoritesError = 'DEEZER.ERR_FAVORITES_CLEAR';
+          }
+        });
       },
       error: () => {
         this.playlistBusy = '';
@@ -5705,6 +5797,10 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
     }
     if (this.confirmDeletePlaylistId) {
       this.confirmDeletePlaylistId = '';
+      return;
+    }
+    if (this.favoritesPlaylistAsk) {
+      this.cancelFavoritesPlaylistDialog();
       return;
     }
     if (this.landscapeFullscreen) {

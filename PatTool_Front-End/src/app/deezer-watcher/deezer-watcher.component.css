@@ -1802,6 +1802,27 @@ a.dz-page-jump {
   color: #fff;
 }
 
+.dz-fav-pl-dialog .form-control {
+  width: 100%;
+  margin: 0 0 0.85rem;
+}
+
+.dz-fav-pl-hint {
+  margin: -0.45rem 0 0.85rem !important;
+  font-size: 0.82rem !important;
+  font-weight: 500 !important;
+  opacity: 0.82;
+}
+
+.dz-fav-pl-yes {
+  border-color: var(--dz-violet, #7c3aed);
+  background: var(--dz-violet, #7c3aed);
+}
+
+.dz-fav-pl-dialog .dz-pl-error {
+  margin: 0 0 0.75rem;
+}
+
 .dz-yt-clear-cancel:hover,
 .dz-yt-clear-cancel:focus-visible,
 .dz-yt-clear-yes:hover,

@@ -68,13 +68,35 @@ public class DeezerPlaylistsService {
     }
 
     public DeezerUserPlaylistsDto create(String jwtSubject, String name, DeezerTrackDto track) {
+        return create(jwtSubject, name, track == null ? List.of() : List.of(track), track != null);
+    }
+
+    public DeezerUserPlaylistsDto createFromTracks(String jwtSubject, String name, List<DeezerTrackDto> tracks) {
+        return create(jwtSubject, name, tracks == null ? List.of() : tracks, false);
+    }
+
+    private DeezerUserPlaylistsDto create(
+            String jwtSubject, String name, List<DeezerTrackDto> tracks, boolean rejectInvalidSingle) {
         String playlistName = normalizeName(name);
         if (playlistName == null) {
             throw new IllegalArgumentException("invalid name");
         }
-        DeezerTrackDto normalizedTrack = track == null ? null : normalizeTrack(track);
-        if (track != null && normalizedTrack == null) {
-            throw new IllegalArgumentException("invalid track");
+        if (tracks.size() > MAX_TRACKS) {
+            throw new IllegalArgumentException("too many tracks");
+        }
+        Map<Long, DeezerTrackDto> normalizedTracks = new LinkedHashMap<>();
+        for (DeezerTrackDto track : tracks) {
+            DeezerTrackDto normalizedTrack = normalizeTrack(track);
+            if (normalizedTrack == null) {
+                if (rejectInvalidSingle) {
+                    throw new IllegalArgumentException("invalid track");
+                }
+                continue;
+            }
+            normalizedTracks.putIfAbsent(normalizedTrack.id(), normalizedTrack);
+            if (normalizedTracks.size() > MAX_TRACKS) {
+                throw new IllegalArgumentException("too many tracks");
+            }
         }
         DeezerUserPlaylistsDto current = findForSubject(jwtSubject);
         if (current.getPlaylists().size() >= MAX_PLAYLISTS) {
@@ -83,9 +105,7 @@ public class DeezerPlaylistsService {
         DeezerUserPlaylistDto created = new DeezerUserPlaylistDto();
         created.setId(UUID.randomUUID().toString());
         created.setName(playlistName);
-        if (normalizedTrack != null) {
-            created.getTracks().add(normalizedTrack);
-        }
+        created.getTracks().addAll(normalizedTracks.values());
         List<DeezerUserPlaylistDto> next = new ArrayList<>();
         next.add(created);
         next.addAll(current.getPlaylists());

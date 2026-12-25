@@ -58,7 +58,7 @@ import java.util.function.Supplier;
  *   <li>{@code POST /api/external/deezer/youtube-links/stored}</li>
  *   <li>{@code GET/PUT /api/external/deezer/favorites}</li>
  *   <li>{@code PUT/DELETE /api/external/deezer/favorites/item}</li>
- *   <li>{@code GET/POST /api/external/deezer/user-playlists}</li>
+ *   <li>{@code GET/POST /api/external/deezer/user-playlists} — POST may include {@code track} or {@code tracks}</li>
  *   <li>{@code PUT/DELETE /api/external/deezer/user-playlists/{id}}</li>
  *   <li>{@code PUT/DELETE /api/external/deezer/user-playlists/{id}/tracks}</li>
  *   <li>{@code PUT /api/external/deezer/user-playlists/{id}/order}</li>
@@ -312,6 +312,9 @@ public class DeezerRestController {
         }
         if (body == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "invalid name"));
+        }
+        if (body.getTracks() != null) {
+            return playlists(() -> deezerPlaylistsService.createFromTracks(sub, body.getName(), body.getTracks()));
         }
         return playlists(() -> deezerPlaylistsService.create(sub, body.getName(), body.getTrack()));
     }

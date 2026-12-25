@@ -69,6 +69,31 @@ class DeezerPlaylistsServiceTest {
     }
 
     @Test
+    void createFromTracksKeepsOrderAndDropsDuplicates() {
+        when(userOwnerService.findParam("deezer.playlists.", "sub-1")).thenReturn(Optional.empty());
+        when(userOwnerService.writeKey("deezer.playlists.", "sub-1"))
+                .thenReturn("deezer.playlists.patricou");
+
+        DeezerUserPlaylistsDto saved = service.createFromTracks(
+                "sub-1",
+                "Favoris",
+                List.of(track(2, "Two"), track(1, "One"), track(2, "Two again")));
+
+        assertEquals(1, saved.getPlaylists().size());
+        assertEquals("Favoris", saved.getPlaylists().get(0).getName());
+        assertEquals(List.of(2L, 1L), saved.getPlaylists().get(0).getTracks().stream().map(DeezerTrackDto::id).toList());
+    }
+
+    @Test
+    void createFromTracksRejectsMoreThanMax() {
+        List<DeezerTrackDto> tracks = new java.util.ArrayList<>();
+        for (int i = 1; i <= DeezerPlaylistsService.MAX_TRACKS + 1; i++) {
+            tracks.add(track(i, "Track " + i));
+        }
+        assertThrows(IllegalArgumentException.class, () -> service.createFromTracks("sub-1", "Trop", tracks));
+    }
+
+    @Test
     void renameAndRemoveTrackKeepThePlaylist() throws Exception {
         DeezerUserPlaylistDto playlist = stored("11111111-1111-1111-1111-111111111111", "Soir", track(7, "Night"));
         stubStored(playlist);
