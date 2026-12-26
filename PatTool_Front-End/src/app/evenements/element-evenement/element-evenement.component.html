@@ -252,34 +252,31 @@
                 <span *ngSwitchCase="5">{{"EVENTCREATION.DIFF.4" | translate }}</span>
             </li>
             <li class="card-info-item card-info-item-start-location" *ngIf="hasValidDepartureLocation(evenement.startLocation)">
-                {{"EVENTELEM.STARTLOCATION" | translate }} :
-                <span class="d-inline d-md-none"
-                      [ngbTooltip]="getStartLocationTooltip(evenement.startLocation, startLocationDisplayMaxMobile) ?? ''"
-                      [disableTooltip]="!getStartLocationTooltip(evenement.startLocation, startLocationDisplayMaxMobile)"
-                      placement="top"
-                      container="body">{{ formatStartLocationDisplay(evenement.startLocation, startLocationDisplayMaxMobile) }}</span>
-                <span class="d-none d-md-inline"
-                      [ngbTooltip]="getStartLocationTooltip(evenement.startLocation, startLocationDisplayMaxDesktop) ?? ''"
-                      [disableTooltip]="!getStartLocationTooltip(evenement.startLocation, startLocationDisplayMaxDesktop)"
-                      placement="top"
-                      container="body">{{ formatStartLocationDisplay(evenement.startLocation, startLocationDisplayMaxDesktop) }}</span>
-                <button type="button"
-                        class="btn btn-sm btn-outline-secondary ms-1 dynamic-footer-btn start-location-map-btn"
-                        [ngStyle]="getFooterButtonStyles('details')"
-                        (click)="openStartLocationOnMap($event)"
-                        [disabled]="startLocationMapLoading"
-                        [title]="'EVENTELEM.MAP' | translate">
-                    <i class="fa" [ngClass]="startLocationMapLoading ? 'fa-spinner fa-spin' : 'fa-map-marker'" aria-hidden="true"></i>
-                </button>
+                <div class="card-info-oneline-row">
+                    <span class="card-info-oneline-label">{{"EVENTELEM.STARTLOCATION_CARD" | translate }} :</span>
+                    <span class="card-info-oneline-value"
+                          [ngbTooltip]="getStartLocationFull(evenement.startLocation)"
+                          placement="top"
+                          container="body"
+                          [attr.title]="getStartLocationFull(evenement.startLocation)">{{ getStartLocationFull(evenement.startLocation) }}</span>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary dynamic-footer-btn start-location-map-btn"
+                            [ngStyle]="getFooterButtonStyles('details')"
+                            (click)="openStartLocationOnMap($event)"
+                            [disabled]="startLocationMapLoading"
+                            [title]="'EVENTELEM.MAP' | translate">
+                        <i class="fa" [ngClass]="startLocationMapLoading ? 'fa-spinner fa-spin' : 'fa-map-marker'" aria-hidden="true"></i>
+                    </button>
+                </div>
             </li>
             <li class="card-info-item card-info-item-begin-dt">
                 <div class="card-info-begin-dt-row">
-                    <span>
-                        {{"EVENTELEM.BEGINDT" | translate }} : {{formatEventDateTime(evenement.beginEventDate, evenement.startHour)}}
+                    <span class="card-info-oneline-text">
+                        {{"EVENTELEM.BEGINDT_CARD" | translate }} : {{formatEventDateTime(evenement.beginEventDate, evenement.startHour, true)}}
                     </span>
                     <button *ngIf="evenement.beginEventDate"
                             type="button"
-                            class="btn btn-sm btn-outline-secondary ms-1 dynamic-footer-btn begin-dt-agenda-btn"
+                            class="btn btn-sm btn-outline-secondary dynamic-footer-btn begin-dt-agenda-btn"
                             [ngStyle]="getFooterButtonStyles('details')"
                             (click)="openEventInAgenda($event)"
                             [title]="'EVENTELEM.OPEN_AGENDA' | translate"

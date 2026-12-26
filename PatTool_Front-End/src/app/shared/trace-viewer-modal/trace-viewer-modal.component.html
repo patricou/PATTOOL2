@@ -2183,7 +2183,7 @@
               (click)="toggleCartesGouvFullscreen()"
               [attr.data-tv-tip]="cartesGouvFullscreen ? ('EVENTELEM.EXIT_FULLSCREEN' | translate) : ('EVENTELEM.FULLSCREEN' | translate)"
               [attr.aria-label]="cartesGouvFullscreen ? ('EVENTELEM.EXIT_FULLSCREEN' | translate) : ('EVENTELEM.FULLSCREEN' | translate)">
-        <i class="fa" [ngClass]="cartesGouvFullscreen ? 'fa-compress' : 'fa-arrows-alt'" aria-hidden="true"></i>
+        <i class="fa" [ngClass]="cartesGouvFullscreen ? 'fa-compress' : 'fa-expand'" aria-hidden="true"></i>
       </button>
       <button type="button" class="btn-close btn-close-white" aria-label="Fermer" (click)="closeCartesGouvEmbed()"></button>
     </div>

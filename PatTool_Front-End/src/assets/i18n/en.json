@@ -2853,6 +2853,7 @@
     "AUTHOR": "Author",
     "REF": "Ref",
     "BEGINDT": "Begin Activity Date/Time",
+    "BEGINDT_CARD": "Start",
     "DAYS_UNTIL_START_ONE": "In {{count}} day",
     "DAYS_UNTIL_START_MANY": "In {{count}} days",
     "DAYS_LCD_LABEL": "DAYS",
@@ -2862,6 +2863,7 @@
     "TYPE": "Type",
     "DIFF": "Difficulty",
     "STARTLOCATION": "Activity location",
+    "STARTLOCATION_CARD": "Place",
     "DURATION": "Duration",
     "MEMBERS": "Participants",
     "MAP": "See the Map",
@@ -3615,7 +3617,10 @@
     "PHOTOFROMFS_UNAUTHORIZED": "You are not authorized to create or edit links of type 'Photo from File System'. Only the authorized user can create or edit this type of link.",
     "PHOTOFROMFS_UNAUTHORIZED_UPDATE": "Error: You are not authorized to update events with links of type 'Photo from File System'. Only the authorized user can modify this type of link.",
     "EVENT_UPDATE_UNAUTHORIZED": "You are not authorized to update this event. Only the owner or an administrator can modify it.",
-    "FRIEND_GROUP_UNAUTHORIZED": "You are not authorized to update this event for the selected friend groups."
+    "FRIEND_GROUP_UNAUTHORIZED": "You are not authorized to update this event for the selected friend groups.",
+    "DELETE_ACTIVITY": "Delete activity",
+    "DELETE_ACTIVITY_ERROR": "Unable to delete the activity.",
+    "DELETE_ACTIVITY_UNAUTHORIZED": "Only an administrator can delete this activity from this page."
   },
   "EVENTDEL": {
     "TITLEDELCONF": "Activity deletion Confirmation :",

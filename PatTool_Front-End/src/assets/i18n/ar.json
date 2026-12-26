@@ -1882,6 +1882,7 @@
     "AUTHOR": "منظم",
     "REF": "مرجع",
     "BEGINDT": "تاريخ/وقت البدء",
+    "BEGINDT_CARD": "البدء",
     "DAYS_UNTIL_START_ONE": "خلال {{count}} يوم",
     "DAYS_UNTIL_START_MANY": "خلال {{count}} أيام",
     "DAYS_LCD_LABEL": "أيام",
@@ -1891,6 +1892,7 @@
     "TYPE": "النوع",
     "DIFF": "الصعوبة",
     "STARTLOCATION": "مكان الانطلاق",
+    "STARTLOCATION_CARD": "انطلاق",
     "DURATION": "المدة",
     "MEMBERS": "المشاركون",
     "MAP": "عرض الخريطة",
@@ -2640,7 +2642,10 @@
     "PHOTOFROMFS_UNAUTHORIZED": "غير مصرح لك بإنشاء أو تعديل روابط من نوع 'صورة من نظام الملفات'. فقط المستخدم المصرح له يمكنه إنشاء أو تعديل هذا النوع من الروابط.",
     "PHOTOFROMFS_UNAUTHORIZED_UPDATE": "خطأ: غير مصرح لك بتحديث أحداث مع روابط من نوع 'صورة من نظام الملفات'. فقط المستخدم المصرح له يمكنه تعديل هذا النوع من الروابط.",
     "EVENT_UPDATE_UNAUTHORIZED": "لست مخوّلاً بتعديل هذا النشاط. وحده المالك أو المسؤول يمكنه تعديله.",
-    "FRIEND_GROUP_UNAUTHORIZED": "لست مخولاً بتحديث هذا النشاط لمجموعات الأصدقاء المحددة."
+    "FRIEND_GROUP_UNAUTHORIZED": "لست مخولاً بتحديث هذا النشاط لمجموعات الأصدقاء المحددة.",
+    "DELETE_ACTIVITY": "حذف النشاط",
+    "DELETE_ACTIVITY_ERROR": "تعذر حذف النشاط.",
+    "DELETE_ACTIVITY_UNAUTHORIZED": "يمكن للمسؤول فقط حذف هذا النشاط من هذه الصفحة."
   },
   "EVENTDEL": {
     "TITLEDELCONF": "تأكيد حذف النشاط :",

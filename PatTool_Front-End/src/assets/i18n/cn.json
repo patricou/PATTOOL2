@@ -1882,6 +1882,7 @@
     "AUTHOR": "组织者",
     "REF": "参考",
     "BEGINDT": "开始日期/时间",
+    "BEGINDT_CARD": "开始",
     "DAYS_UNTIL_START_ONE": "还有 {{count}} 天",
     "DAYS_UNTIL_START_MANY": "还有 {{count}} 天",
     "DAYS_LCD_LABEL": "天",
@@ -1891,6 +1892,7 @@
     "TYPE": "类型",
     "DIFF": "难度",
     "STARTLOCATION": "起点",
+    "STARTLOCATION_CARD": "起点",
     "DURATION": "时长",
     "MEMBERS": "参与者",
     "MAP": "查看地图",
@@ -2641,7 +2643,10 @@
     "PHOTOFROMFS_UNAUTHORIZED": "您无权创建或编辑类型为'来自文件系统的照片'的链接。只有授权用户可以创建或编辑此类链接。",
     "PHOTOFROMFS_UNAUTHORIZED_UPDATE": "错误：您无权更新带有'来自文件系统的照片'类型链接的活动。只有授权用户可以修改此类链接。",
     "EVENT_UPDATE_UNAUTHORIZED": "您无权修改此活动。只有所有者或管理员可以修改。",
-    "FRIEND_GROUP_UNAUTHORIZED": "您无权为所选好友群组更新此活动。"
+    "FRIEND_GROUP_UNAUTHORIZED": "您无权为所选好友群组更新此活动。",
+    "DELETE_ACTIVITY": "删除活动",
+    "DELETE_ACTIVITY_ERROR": "无法删除该活动。",
+    "DELETE_ACTIVITY_UNAUTHORIZED": "只有管理员可以从此页面删除此活动。"
   },
   "EVENTDEL": {
     "TITLEDELCONF": "确认删除活动：",

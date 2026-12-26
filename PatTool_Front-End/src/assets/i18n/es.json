@@ -1883,6 +1883,7 @@
     "AUTHOR": "Autor",
     "REF": "Ref.",
     "BEGINDT": "Fecha/Hora de inicio de la actividad",
+    "BEGINDT_CARD": "Inicio",
     "DAYS_UNTIL_START_ONE": "En {{count}} día",
     "DAYS_UNTIL_START_MANY": "En {{count}} días",
     "DAYS_LCD_LABEL": "DíAS",
@@ -1892,6 +1893,7 @@
     "TYPE": "Tipo",
     "DIFF": "Dificultad",
     "STARTLOCATION": "Ubicación de la actividad",
+    "STARTLOCATION_CARD": "Salida",
     "DURATION": "Duración",
     "MEMBERS": "Participantes",
     "MAP": "Ver el mapa",
@@ -2643,7 +2645,10 @@
     "PHOTOFROMFS_UNAUTHORIZED": "No está autorizado a crear o editar enlaces de tipo 'Foto desde el sistema de archivos'. Solo el usuario autorizado puede crear o editar este tipo de enlace.",
     "PHOTOFROMFS_UNAUTHORIZED_UPDATE": "Error: No está autorizado a actualizar eventos con enlaces de tipo 'Foto desde el sistema de archivos'. Solo el usuario autorizado puede modificar este tipo de enlace.",
     "EVENT_UPDATE_UNAUTHORIZED": "No está autorizado a modificar esta actividad. Solo el propietario o un administrador puede modificarla.",
-    "FRIEND_GROUP_UNAUTHORIZED": "No está autorizado a actualizar esta actividad para los grupos de amigos seleccionados."
+    "FRIEND_GROUP_UNAUTHORIZED": "No está autorizado a actualizar esta actividad para los grupos de amigos seleccionados.",
+    "DELETE_ACTIVITY": "Eliminar la actividad",
+    "DELETE_ACTIVITY_ERROR": "No se pudo eliminar la actividad.",
+    "DELETE_ACTIVITY_UNAUTHORIZED": "Solo un administrador puede eliminar esta actividad desde esta página."
   },
   "EVENTDEL": {
     "TITLEDELCONF": "Confirmacián de eliminacián de actividad:",

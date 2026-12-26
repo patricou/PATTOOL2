@@ -1416,6 +1416,7 @@
     "AUTHOR": "主催者",
     "REF": "参照",
     "BEGINDT": "開始日/時間",
+    "BEGINDT_CARD": "開始",
     "DAYS_UNTIL_START_ONE": "{{count}} 日後",
     "DAYS_UNTIL_START_MANY": "{{count}} 日後",
     "DAYS_LCD_LABEL": "日",
@@ -1425,6 +1426,7 @@
     "TYPE": "種類",
     "DIFF": "難易度",
     "STARTLOCATION": "出発場所",
+    "STARTLOCATION_CARD": "出発",
     "DURATION": "時間",
     "MEMBERS": "参加者",
     "MAP": "地図を見る",
@@ -2175,7 +2177,10 @@
     "PHOTOFROMFS_UNAUTHORIZED": "「ファイルシステムからの写真」タイプのリンクを作成または編集する権限がありません。承認されたユーザーのみがこのタイプのリンクを作成または編集できます。",
     "PHOTOFROMFS_UNAUTHORIZED_UPDATE": "エラー：「ファイルシステムからの写真」タイプのリンクを含むイベントを更新する権限がありません。承認されたユーザーのみがこのタイプのリンクを変更できます。",
     "EVENT_UPDATE_UNAUTHORIZED": "この活動を変更する権限がありません。所有者または管理者だけが変更できます。",
-    "FRIEND_GROUP_UNAUTHORIZED": "選択した友達グループについて、このアクティビティを更新する権限がありません。"
+    "FRIEND_GROUP_UNAUTHORIZED": "選択した友達グループについて、このアクティビティを更新する権限がありません。",
+    "DELETE_ACTIVITY": "活動を削除",
+    "DELETE_ACTIVITY_ERROR": "活動を削除できませんでした。",
+    "DELETE_ACTIVITY_UNAUTHORIZED": "このページから活動を削除できるのは管理者のみです。"
   },
   "EVENTDEL": {
     "TITLEDELCONF": "活動の削除の確認：",

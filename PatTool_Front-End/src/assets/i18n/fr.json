@@ -2925,7 +2925,10 @@
     "PHOTOFROMFS_UNAUTHORIZED": "Vous n'êtes pas autorisé à créer ou modifier des liens de type 'Photo depuis le système de fichiers'. Seul l'utilisateur autorisé peut créer ou modifier ce type de lien.",
     "PHOTOFROMFS_UNAUTHORIZED_UPDATE": "Erreur : Vous n'êtes pas autorisé à mettre à jour des événements avec des liens de type 'Photo depuis le système de fichiers'. Seul l'utilisateur autorisé peut modifier ce type de lien.",
     "EVENT_UPDATE_UNAUTHORIZED": "Vous n'êtes pas autorisé à modifier cette activité. Seul le propriétaire ou un administrateur peut la modifier.",
-    "FRIEND_GROUP_UNAUTHORIZED": "Vous n'êtes pas autorisé à modifier cette activité pour les groupes d'amis sélectionnés."
+    "FRIEND_GROUP_UNAUTHORIZED": "Vous n'êtes pas autorisé à modifier cette activité pour les groupes d'amis sélectionnés.",
+    "DELETE_ACTIVITY": "Supprimer l'activité",
+    "DELETE_ACTIVITY_ERROR": "Impossible de supprimer l'activité.",
+    "DELETE_ACTIVITY_UNAUTHORIZED": "Seul un administrateur peut supprimer cette activité depuis cette page."
   },
   "EVENTDEL": {
     "TITLEDELCONF": "Confirmation de la supression de l'Activité :",
@@ -2935,6 +2938,7 @@
     "AUTHOR": "Organisateur",
     "REF": "Réf",
     "BEGINDT": "Date/Heure de début",
+    "BEGINDT_CARD": "Début",
     "DAYS_UNTIL_START_ONE": "Dans {{count}} jour",
     "DAYS_UNTIL_START_MANY": "Dans {{count}} jours",
     "DAYS_LCD_LABEL": "JOURS",
@@ -2944,6 +2948,7 @@
     "TYPE": "Type",
     "DIFF": "Difficulté",
     "STARTLOCATION": "Lieu de Départ",
+    "STARTLOCATION_CARD": "Départ",
     "DURATION": "Durée",
     "MEMBERS": "Participants",
     "MAP": "Voir la Carte",

@@ -1975,7 +1975,10 @@
     "PHOTOFROMFS_UNAUTHORIZED": "אין לך הרשאה ליצור או לערוך קישורים מסוג 'תמונה ממערכת הקבצים'. רק המשתמש המורשה יכול ליצור או לערוך קישורים מסוג זה.",
     "PHOTOFROMFS_UNAUTHORIZED_UPDATE": "שגיאה: אין לך הרשאה לעדכן אירועים עם קישורים מסוג 'תמונה ממערכת הקבצים'. רק המשתמש המורשה יכול לשנות קישורים מסוג זה.",
     "EVENT_UPDATE_UNAUTHORIZED": "אין לך הרשאה לשנות פעילות זו. רק הבעלים או מנהל יכולים לשנות אותה.",
-    "FRIEND_GROUP_UNAUTHORIZED": "אין לך הרשאה לעדכן פעילות זו עבור קבוצות החברים שנבחרו."
+    "FRIEND_GROUP_UNAUTHORIZED": "אין לך הרשאה לעדכן פעילות זו עבור קבוצות החברים שנבחרו.",
+    "DELETE_ACTIVITY": "מחק את הפעילות",
+    "DELETE_ACTIVITY_ERROR": "לא ניתן למחוק את הפעילות.",
+    "DELETE_ACTIVITY_UNAUTHORIZED": "רק מנהל יכול למחוק פעילות זו מדף זה."
   },
   "EVENTDEL": {
     "TITLEDELCONF": "אישור מחיקת הפעילות:",
@@ -2040,6 +2043,7 @@
     "AUTHOR": "מארגן",
     "REF": "הפניה",
     "BEGINDT": "תאריך/שעת התחלה",
+    "BEGINDT_CARD": "התחלה",
     "DAYS_UNTIL_START_ONE": "בעוד {{count}} יום",
     "DAYS_UNTIL_START_MANY": "בעוד {{count}} ימים",
     "DAYS_LCD_LABEL": "ימים",
@@ -2049,6 +2053,7 @@
     "TYPE": "סוג",
     "DIFF": "קושי",
     "STARTLOCATION": "מקום התחלה",
+    "STARTLOCATION_CARD": "יציאה",
     "DURATION": "משך",
     "MEMBERS": "משתתפים",
     "MAP": "צפה במפה",

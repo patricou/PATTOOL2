@@ -2040,7 +2040,7 @@ public class EvenementRestController {
     }
 
     @RequestMapping(value = "/{id}", method = RequestMethod.DELETE)
-    public  ResponseEntity<Evenement>  deleteEvenement(@PathVariable String id) {
+    public  ResponseEntity<?>  deleteEvenement(@PathVariable String id) {
 
         log.info("=== STARTING DELETION OF EVENT {} ===", id);
         
@@ -2050,6 +2050,14 @@ public class EvenementRestController {
         if (evenement == null) {
             log.warn("Event {} not found, cannot delete", id);
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+
+        if (!canCurrentUserModifyEvent(evenement)) {
+            log.warn("Unauthorized attempt to delete event {} by non-owner non-admin user", id);
+            java.util.Map<String, String> errorBody = new java.util.HashMap<>();
+            errorBody.put("error", "EVENT_DELETE_UNAUTHORIZED");
+            errorBody.put("message", "You are not authorized to delete this event. Only the owner or an administrator can delete it.");
+            return new ResponseEntity<>(errorBody, HttpStatus.FORBIDDEN);
         }
         
         log.info("Event found: {} - '{}'", id, evenement.getEvenementName());
@@ -2214,7 +2222,7 @@ public class EvenementRestController {
     }
 
     @RequestMapping(value = "/evenements/{id}", method = RequestMethod.DELETE)
-    public ResponseEntity<Evenement> deleteEvenementViaEvenements(@PathVariable String id) {
+    public ResponseEntity<?> deleteEvenementViaEvenements(@PathVariable String id) {
         return deleteEvenement(id);
     }
 

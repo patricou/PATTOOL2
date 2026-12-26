@@ -16,35 +16,60 @@
     display: flex;
     justify-content: center;
     align-items: center;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    box-sizing: border-box;
 }
 
 :host .card-block .card-info-box .card-info-list {
     list-style: disc;
     margin: 0;
     padding-left: 1.8rem;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    box-sizing: border-box;
 }
 
 :host .card-block .card-info-box .card-info-item {
     margin-bottom: 0.35rem;
+    max-width: 100%;
+    min-width: 0;
+    white-space: nowrap;
 }
 
-:host .card-block .card-info-box .card-info-item-start-location .start-location-map-btn {
-    vertical-align: middle;
-    padding: 0.1rem 0.35rem;
-    line-height: 1;
-    font-size: 0.65rem;
-    border-width: 2px;
-    border-style: solid;
-}
-
+:host .card-block .card-info-box .card-info-oneline-row,
 :host .card-block .card-info-box .card-info-item-begin-dt .card-info-begin-dt-row {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 0.15rem;
+    flex-wrap: nowrap;
+    gap: 0.2rem;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
 }
 
+:host .card-block .card-info-box .card-info-oneline-label {
+    flex-shrink: 0;
+}
+
+:host .card-block .card-info-box .card-info-oneline-value,
+:host .card-block .card-info-box .card-info-oneline-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+:host .card-block .card-info-box .card-info-item-start-location .start-location-map-btn,
 :host .card-block .card-info-box .card-info-item-begin-dt .begin-dt-agenda-btn {
+    flex-shrink: 0;
     vertical-align: middle;
     padding: 0.1rem 0.35rem;
     line-height: 1;

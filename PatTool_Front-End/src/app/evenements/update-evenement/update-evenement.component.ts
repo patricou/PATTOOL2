@@ -154,6 +154,16 @@ export class UpdateEvenementComponent implements OnInit, OnDestroy, CanDeactivat
 
     // Confirmation modal for delete all commentaries
     @ViewChild('confirmDeleteAllCommentariesModal') confirmDeleteAllCommentariesModal!: TemplateRef<any>;
+
+    // Confirmation modal for admin delete event
+    @ViewChild('confirmDeleteEventModal') confirmDeleteEventModal!: TemplateRef<any>;
+    public isDeletingEvent = false;
+    public deleteConfirmImageCount = 0;
+    public deleteConfirmVideoCount = 0;
+    public deleteConfirmOtherFilesCount = 0;
+    public deleteConfirmUrlCount = 0;
+    public deleteConfirmCommentaryCount = 0;
+    public deleteConfirmDiscussionCount = 0;
     
     // Upload logs modal
     @ViewChild('uploadLogsModal') uploadLogsModal!: TemplateRef<any>;
@@ -1226,6 +1236,76 @@ export class UpdateEvenementComponent implements OnInit, OnDestroy, CanDeactivat
 
 	public isAdmin(): boolean {
 		return this._keycloakService.hasAdminRole();
+	}
+
+	public confirmDeleteEvent(): void {
+		if (!this.isAdmin() || !this.evenement?.id || this.isDeletingEvent) {
+			return;
+		}
+
+		this.deleteConfirmUrlCount = this.evenement.urlEvents ? this.evenement.urlEvents.length : 0;
+		this.deleteConfirmCommentaryCount = this.evenement.commentaries ? this.evenement.commentaries.length : 0;
+		this.deleteConfirmDiscussionCount = (this.evenement.discussionId && this.evenement.discussionId.trim() !== '') ? 1 : 0;
+
+		const openModal = (files: Array<{ fileName?: string; name?: string }>) => {
+			const allFiles = files || [];
+			this.deleteConfirmImageCount = allFiles.filter(file => {
+				const fileName = file.fileName || file.name || '';
+				return !!fileName && this.isImageFile(fileName);
+			}).length;
+			this.deleteConfirmVideoCount = allFiles.filter(file => {
+				const fileName = file.fileName || file.name || '';
+				return !!fileName && this.isVideoFile(fileName);
+			}).length;
+			this.deleteConfirmOtherFilesCount = allFiles.filter(file => {
+				const fileName = file.fileName || file.name || '';
+				return !!fileName && !this.isImageFile(fileName) && !this.isVideoFile(fileName);
+			}).length;
+
+			if (!this.confirmDeleteEventModal) {
+				console.error('confirmDeleteEventModal not found');
+				return;
+			}
+
+			this.modalService.open(this.confirmDeleteEventModal, {
+				centered: true,
+				size: 'md',
+				backdrop: 'static',
+				keyboard: false
+			});
+		};
+
+		const existingFiles = this.evenement.fileUploadeds || [];
+		const subscription = this._evenementsService.getEventFiles(this.evenement.id).subscribe({
+			next: (files: any[]) => openModal(files && files.length > 0 ? files : existingFiles),
+			error: () => openModal(existingFiles)
+		});
+		this.activeSubscriptions.add(subscription);
+	}
+
+	public deleteEvent(): void {
+		if (!this.isAdmin() || !this.evenement?.id || this.isDeletingEvent) {
+			if (!this.isAdmin()) {
+				alert(this.translate.instant('EVENTUPDT.DELETE_ACTIVITY_UNAUTHORIZED'));
+			}
+			return;
+		}
+
+		this.isDeletingEvent = true;
+		const eventId = this.evenement.id;
+		const subscription = this._evenementsService.delEvenement(eventId).subscribe({
+			next: () => {
+				this.hasUnsavedChanges = false;
+				this.isDeletingEvent = false;
+				this._router.navigate(['/even']);
+			},
+			error: (err: any) => {
+				this.isDeletingEvent = false;
+				console.error('Del evenement error :', err);
+				alert(this.translate.instant('EVENTUPDT.DELETE_ACTIVITY_ERROR'));
+			}
+		});
+		this.activeSubscriptions.add(subscription);
 	}
 
 	public canDeleteFile(uploadedFile: UploadedFile): boolean {
