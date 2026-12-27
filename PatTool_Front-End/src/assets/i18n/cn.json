@@ -1174,7 +1174,7 @@
       "HUMIDITY": "湿度 {{value}}%",
       "SUNRISE": "日出 {{time}}",
       "SUNSET": "日落 {{time}}",
-      "SUN_DELTA": "{{delta}}分钟",
+      "SUN_DELTA": "{{sign}}{{minutes}}分{{seconds}}秒",
       "SUN_VS_YESTERDAY": "与昨天相比",
       "ALT_YOU": "您 {{alt}}",
       "ALT_STATION": "站点 {{alt}}",

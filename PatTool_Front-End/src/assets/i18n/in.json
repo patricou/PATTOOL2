@@ -1841,7 +1841,7 @@
       "HUMIDITY": "आर्द्रता {{value}}%",
       "SUNRISE": "सूर्योदय {{time}}",
       "SUNSET": "सूर्यास्त {{time}}",
-      "SUN_DELTA": "{{delta}} मि.",
+      "SUN_DELTA": "{{sign}}{{minutes}} मि. {{seconds}} से.",
       "SUN_VS_YESTERDAY": "कल की तुलना में",
       "ALT_YOU": "आप {{alt}}",
       "ALT_STATION": "स्टेशन {{alt}}",

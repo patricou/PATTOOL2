@@ -1238,45 +1238,62 @@ a.home-user-meta {
 
 @media (max-width: 760px) {
 	/* The page itself scrolls. A finger-drag cannot move the browser window on a phone. */
-	:host {
+	:host,
+	:host[class*="radio-skin--"] {
 		height: calc(100dvh - var(--navbar-offset, 60px) - 20px);
 		min-height: 0;
+		max-height: calc(100dvh - var(--navbar-offset, 60px) - 20px);
 		overflow-x: hidden;
 		overflow-y: auto;
 		-webkit-overflow-scrolling: touch;
 		overscroll-behavior: contain;
 	}
 
-	:host-context(body.pat-has-news-ticker) {
+	:host-context(body.pat-has-news-ticker),
+	:host-context(body.pat-has-news-ticker)[class*="radio-skin--"] {
 		height: calc(100dvh - var(--navbar-offset, 60px) - var(--news-ticker-height, 64px) - 12px);
+		max-height: calc(100dvh - var(--navbar-offset, 60px) - var(--news-ticker-height, 64px) - 12px);
 	}
 
-	:host-context(body.pat-has-currency-ticker) {
+	:host-context(body.pat-has-currency-ticker),
+	:host-context(body.pat-has-currency-ticker)[class*="radio-skin--"] {
 		height: calc(100dvh - var(--navbar-offset, 60px) - var(--currency-ticker-height, 40px) - 12px);
+		max-height: calc(100dvh - var(--navbar-offset, 60px) - var(--currency-ticker-height, 40px) - 12px);
 	}
 
-	:host-context(body.pat-has-stock-ticker) {
+	:host-context(body.pat-has-stock-ticker),
+	:host-context(body.pat-has-stock-ticker)[class*="radio-skin--"] {
 		height: calc(100dvh - var(--navbar-offset, 60px) - var(--stock-ticker-height, 40px) - 12px);
+		max-height: calc(100dvh - var(--navbar-offset, 60px) - var(--stock-ticker-height, 40px) - 12px);
 	}
 
-	:host-context(body.pat-has-news-ticker.pat-has-currency-ticker) {
+	:host-context(body.pat-has-news-ticker.pat-has-currency-ticker),
+	:host-context(body.pat-has-news-ticker.pat-has-currency-ticker)[class*="radio-skin--"] {
 		height: calc(100dvh - var(--navbar-offset, 60px) - var(--news-ticker-height, 64px) - var(--currency-ticker-height, 40px) - 12px);
+		max-height: calc(100dvh - var(--navbar-offset, 60px) - var(--news-ticker-height, 64px) - var(--currency-ticker-height, 40px) - 12px);
 	}
 
-	:host-context(body.pat-has-news-ticker.pat-has-stock-ticker) {
+	:host-context(body.pat-has-news-ticker.pat-has-stock-ticker),
+	:host-context(body.pat-has-news-ticker.pat-has-stock-ticker)[class*="radio-skin--"] {
 		height: calc(100dvh - var(--navbar-offset, 60px) - var(--news-ticker-height, 64px) - var(--stock-ticker-height, 40px) - 12px);
+		max-height: calc(100dvh - var(--navbar-offset, 60px) - var(--news-ticker-height, 64px) - var(--stock-ticker-height, 40px) - 12px);
 	}
 
-	:host-context(body.pat-has-currency-ticker.pat-has-stock-ticker) {
+	:host-context(body.pat-has-currency-ticker.pat-has-stock-ticker),
+	:host-context(body.pat-has-currency-ticker.pat-has-stock-ticker)[class*="radio-skin--"] {
 		height: calc(100dvh - var(--navbar-offset, 60px) - var(--currency-ticker-height, 40px) - var(--stock-ticker-height, 40px) - 12px);
+		max-height: calc(100dvh - var(--navbar-offset, 60px) - var(--currency-ticker-height, 40px) - var(--stock-ticker-height, 40px) - 12px);
 	}
 
-	:host-context(body.pat-has-news-ticker.pat-has-currency-ticker.pat-has-stock-ticker) {
+	:host-context(body.pat-has-news-ticker.pat-has-currency-ticker.pat-has-stock-ticker),
+	:host-context(body.pat-has-news-ticker.pat-has-currency-ticker.pat-has-stock-ticker)[class*="radio-skin--"] {
 		height: calc(100dvh - var(--navbar-offset, 60px) - var(--news-ticker-height, 64px) - var(--currency-ticker-height, 40px) - var(--stock-ticker-height, 40px) - 12px);
+		max-height: calc(100dvh - var(--navbar-offset, 60px) - var(--news-ticker-height, 64px) - var(--currency-ticker-height, 40px) - var(--stock-ticker-height, 40px) - 12px);
 	}
 
 	.home-dash {
 		overflow: visible;
+		padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 	}
 
 	.home-grid,

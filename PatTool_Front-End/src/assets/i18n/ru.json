@@ -1841,7 +1841,7 @@
       "HUMIDITY": "Влажность {{value}} %",
       "SUNRISE": "Восход {{time}}",
       "SUNSET": "Закат {{time}}",
-      "SUN_DELTA": "{{delta}} мин",
+      "SUN_DELTA": "{{sign}}{{minutes}} мин {{seconds}} с",
       "SUN_VS_YESTERDAY": "По сравнению со вчерашним днём",
       "ALT_YOU": "вы {{alt}}",
       "ALT_STATION": "станция {{alt}}",

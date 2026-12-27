@@ -212,10 +212,10 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 	airQuality: AirQuality | null = null;
 	weatherSunriseAt: Date | null = null;
 	weatherSunsetAt: Date | null = null;
-	/** Minutes later (+) or earlier (−) than yesterday's sunrise. */
-	sunriseDeltaMin: number | null = null;
-	/** Minutes later (+) or earlier (−) than yesterday's sunset. */
-	sunsetDeltaMin: number | null = null;
+	/** Seconds later (+) or earlier (−) than yesterday's sunrise. */
+	sunriseDeltaSec: number | null = null;
+	/** Seconds later (+) or earlier (−) than yesterday's sunset. */
+	sunsetDeltaSec: number | null = null;
 	private sunKey = '';
 	userLabel = '';
 	userLogin = '';
@@ -416,13 +416,16 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 		return `${hours}:${minutes}`;
 	}
 
-	/** Signed minute delta versus yesterday, for example +1 mn or −2 mn. */
-	sunDeltaText(deltaMin: number | null): string {
-		if (deltaMin == null || !Number.isFinite(deltaMin)) {
+	/** Signed delta versus yesterday, for example +0 mn 17 s or −1 mn 04 s. */
+	sunDeltaText(deltaSec: number | null): string {
+		if (deltaSec == null || !Number.isFinite(deltaSec)) {
 			return '';
 		}
-		const signed = deltaMin > 0 ? `+${deltaMin}` : deltaMin < 0 ? `−${Math.abs(deltaMin)}` : '0';
-		return this.translate.instant('HOME.DASHBOARD.SUN_DELTA', { delta: signed });
+		const sign = deltaSec < 0 ? '−' : '+';
+		const abs = Math.abs(Math.trunc(deltaSec));
+		const minutes = Math.floor(abs / 60);
+		const seconds = (abs % 60).toString().padStart(2, '0');
+		return this.translate.instant('HOME.DASHBOARD.SUN_DELTA', { sign, minutes, seconds });
 	}
 
 	sunVsYesterdayTitle(): string {
@@ -2068,8 +2071,8 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 		if (lat == null || lon == null || !Number.isFinite(lat) || !Number.isFinite(lon)) {
 			this.weatherSunriseAt = null;
 			this.weatherSunsetAt = null;
-			this.sunriseDeltaMin = null;
-			this.sunsetDeltaMin = null;
+			this.sunriseDeltaSec = null;
+			this.sunsetDeltaSec = null;
 			this.sunKey = '';
 			return;
 		}
@@ -2090,18 +2093,18 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 			this.weatherSunsetAt = SearchRiseSet(Body.Sun, observer, -1, dayStart, 1.5)?.date ?? null;
 			const yesterdaySunrise = SearchRiseSet(Body.Sun, observer, +1, yesterdayStart, 1.5)?.date ?? null;
 			const yesterdaySunset = SearchRiseSet(Body.Sun, observer, -1, yesterdayStart, 1.5)?.date ?? null;
-			this.sunriseDeltaMin = this.sunDeltaMinutes(this.weatherSunriseAt, yesterdaySunrise);
-			this.sunsetDeltaMin = this.sunDeltaMinutes(this.weatherSunsetAt, yesterdaySunset);
+			this.sunriseDeltaSec = this.sunDeltaSeconds(this.weatherSunriseAt, yesterdaySunrise);
+			this.sunsetDeltaSec = this.sunDeltaSeconds(this.weatherSunsetAt, yesterdaySunset);
 		} catch {
 			this.weatherSunriseAt = null;
 			this.weatherSunsetAt = null;
-			this.sunriseDeltaMin = null;
-			this.sunsetDeltaMin = null;
+			this.sunriseDeltaSec = null;
+			this.sunsetDeltaSec = null;
 		}
 	}
 
-	/** Clock-minute shift versus the previous day's rise or set, matching the displayed HH:MM. */
-	private sunDeltaMinutes(today: Date | null, yesterday: Date | null): number | null {
+	/** Clock-second shift versus the previous day's rise or set. */
+	private sunDeltaSeconds(today: Date | null, yesterday: Date | null): number | null {
 		if (!today || !yesterday || Number.isNaN(today.getTime()) || Number.isNaN(yesterday.getTime())) {
 			return null;
 		}
@@ -2109,11 +2112,13 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 		if (gapHours < 12 || gapHours > 36) {
 			return null;
 		}
-		let delta = (today.getHours() * 60 + today.getMinutes()) - (yesterday.getHours() * 60 + yesterday.getMinutes());
-		if (delta > 12 * 60) {
-			delta -= 24 * 60;
-		} else if (delta < -12 * 60) {
-			delta += 24 * 60;
+		const todaySec = today.getHours() * 3600 + today.getMinutes() * 60 + today.getSeconds();
+		const yesterdaySec = yesterday.getHours() * 3600 + yesterday.getMinutes() * 60 + yesterday.getSeconds();
+		let delta = todaySec - yesterdaySec;
+		if (delta > 12 * 3600) {
+			delta -= 24 * 3600;
+		} else if (delta < -12 * 3600) {
+			delta += 24 * 3600;
 		}
 		return delta;
 	}

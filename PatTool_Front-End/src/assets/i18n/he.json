@@ -1174,7 +1174,7 @@
       "HUMIDITY": "לחות {{value}}%",
       "SUNRISE": "זריחה {{time}}",
       "SUNSET": "שקיעה {{time}}",
-      "SUN_DELTA": "{{delta}} דק׳",
+      "SUN_DELTA": "{{sign}}{{minutes}} דק׳ {{seconds}} שנ׳",
       "SUN_VS_YESTERDAY": "לעומת אתמול",
       "ALT_YOU": "אתה {{alt}}",
       "ALT_STATION": "תחנה {{alt}}",

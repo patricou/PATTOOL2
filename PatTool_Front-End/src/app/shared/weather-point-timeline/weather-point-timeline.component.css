@@ -680,6 +680,12 @@
   overflow: auto;
 }
 
+@media (max-width: 760px), (pointer: coarse) {
+  .mf-point-timeline-overlay--panel:not(.mf-point-timeline-overlay--fullscreen) .mf-point-timeline-chart-box canvas {
+    touch-action: pan-y !important;
+  }
+}
+
 @media (max-width: 767.98px) {
   .mf-point-timeline-overlay--panel:not(.mf-point-timeline-overlay--fullscreen) .mf-point-timeline-chart-box,
   .mf-point-timeline-overlay--panel:not(.mf-point-timeline-overlay--fullscreen) .mf-point-timeline-chart-box--combined {

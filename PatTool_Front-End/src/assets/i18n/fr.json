@@ -2145,7 +2145,7 @@
       "HUMIDITY": "Humidité {{value}} %",
       "SUNRISE": "Lever {{time}}",
       "SUNSET": "Coucher {{time}}",
-      "SUN_DELTA": "{{delta}} mn",
+      "SUN_DELTA": "{{sign}}{{minutes}} mn {{seconds}} s",
       "SUN_VS_YESTERDAY": "Par rapport à hier",
       "ALT_YOU": "vous {{alt}}",
       "ALT_STATION": "station {{alt}}",

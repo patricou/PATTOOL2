@@ -1949,11 +1949,12 @@ app-root > router-outlet + * {
     background-color: var(--pat-page-bg, color-mix(in srgb, var(--pat-title-accent, #64748b) 18%, #ffffff));
 }
 
-/* Radio / TV / Deezer: the skin must cover the viewport bottom while scrolling, not the flat page color. */
+/* Radio / TV / Deezer: the skin must cover the viewport bottom while scrolling, not the flat page color.
+   Home keeps its own height: on a phone the host is the scroll container under the navbar. */
 app-root > router-outlet + app-radio-watcher,
 app-root > router-outlet + app-tv-watcher,
 app-root > router-outlet + app-deezer-watcher,
-app-root > router-outlet + [class*="radio-skin--"] {
+app-root > router-outlet + [class*="radio-skin--"]:not(app-home-page) {
     min-height: 100dvh;
 }
 

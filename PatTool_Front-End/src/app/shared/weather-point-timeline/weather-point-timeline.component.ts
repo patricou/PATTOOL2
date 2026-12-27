@@ -2149,7 +2149,26 @@ export class WeatherPointTimelineComponent implements OnChanges, AfterViewInit, 
     const zoomed = (chartType === 'bar'
       ? withMeteoChartZoom<'bar'>(options as ChartOptions<'bar'>)
       : withMeteoChartZoom<'line'>(options as ChartOptions<'line'>)) as ChartOptions<'line' | 'bar'>;
+    this.allowPageScrollOverChart(zoomed);
     return this.applyDefaultTimeWindow(zoomed, points, param, chartType, datasets);
+  }
+
+  /** On the home panel, a vertical swipe must scroll the page instead of panning the chart. */
+  private allowPageScrollOverChart(options: ChartOptions<'line' | 'bar'>): void {
+    if (this.overlayMode !== 'panel' || this.timelineFullscreen || !this.pageScrollsOverChart()) {
+      return;
+    }
+    const plugins = options.plugins as {
+      zoom?: { pan?: { mode?: string }; zoom?: { mode?: string } };
+    } | undefined;
+    if (plugins?.zoom?.pan) {
+      plugins.zoom.pan.mode = 'x';
+    }
+  }
+
+  private pageScrollsOverChart(): boolean {
+    return typeof window !== 'undefined'
+      && window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;
   }
 
   /** Home chart opens on the last 6 hours and the next 24 hours. Pan still reaches the full series. */
