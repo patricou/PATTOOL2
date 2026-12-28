@@ -32,7 +32,7 @@ const TERRAIN_MESH_MAX_ZOOM = 15;
 const MAX_ZOOM = 20;
 const TERRAIN_EXAGGERATION = 1.3;
 /** Finger and mouse tilt. The phone can go past this, toward the sky. */
-const MAX_PITCH = 85;
+const MAX_PITCH = 88;
 /** MapLibre accepts up to 180°. 90 is the horizon, above that the view looks at the sky. */
 const SKY_PITCH = 180;
 /**
@@ -46,6 +46,8 @@ const RECALIBRATE_ZOOM_DOWN = 0.4;
  * 35 stopped the wheel while the slope was still far away on a steep pitch.
  */
 const RELIEF_CLEARANCE_M = 16;
+/** The camera may sit on the horizon, but not below the relief under it. */
+const CAMERA_GROUND_MARGIN_M = 0;
 const TRACE_SOURCE = 'relief-traces';
 /**
  * Waymarked Trails / OpenRailwayMap rasters, bottom to top.
@@ -659,6 +661,17 @@ export class MaptoolkitTerrainView {
 			const escape = reliefEscape(map, next);
 			if (escape) {
 				return escape;
+			}
+			const heldPitch = pitchAboveRelief(map, {
+				lng: next.center.lng,
+				lat: next.center.lat,
+				zoom: next.zoom,
+				pitch: next.pitch,
+				bearing: next.bearing,
+				elevation: next.elevation
+			});
+			if (heldPitch != null && heldPitch < next.pitch - 0.15) {
+				return { pitch: heldPitch };
 			}
 			if (this.freeZoom) {
 				return {};
@@ -1436,6 +1449,16 @@ export class MaptoolkitTerrainView {
 
 	isUserGesturing(): boolean {
 		return this.gesturing;
+	}
+
+	/** Camera tilt in degrees. 0 looks straight down, 90 looks at the horizon. Gesture tilt stops at 88. */
+	pitch(): number | null {
+		const map = this.map;
+		if (!map) {
+			return null;
+		}
+		const pitch = map.getPitch();
+		return Number.isFinite(pitch) ? pitch : null;
 	}
 
 	/** MapLibre bearing: the compass direction at the top of the screen. */
@@ -4099,8 +4122,16 @@ export class MaptoolkitTerrainView {
 			return;
 		}
 		const zoom = clampZoom(options.zoom, maxZoom);
-		const pitch = clampPitch(options.pitch, SKY_PITCH);
+		const requested = clampPitch(options.pitch, SKY_PITCH);
 		const bearing = Number.isFinite(options.bearing) ? options.bearing : map.getBearing();
+		const pitch = pitchAboveRelief(map, {
+			lng: options.lng,
+			lat: options.lat,
+			zoom,
+			pitch: requested,
+			bearing,
+			elevation: options.elevation ?? map.getCenterElevation()
+		}) ?? requested;
 		this.holdView = {
 			lng: options.lng,
 			lat: options.lat,
@@ -4929,7 +4960,7 @@ function reliefEscape(map: MlMap, next: ReliefCamera): { pitch: number; zoom: nu
 	if (!at || alt == null || !Number.isFinite(alt) || !map.getTerrain()) {
 		return null;
 	}
-	if (!Number.isFinite(next.pitch) || next.pitch > 88) {
+	if (!Number.isFinite(next.pitch)) {
 		return null;
 	}
 	let ground: number | null = null;
@@ -4941,7 +4972,10 @@ function reliefEscape(map: MlMap, next: ReliefCamera): { pitch: number; zoom: nu
 	if (ground == null || !Number.isFinite(ground)) {
 		return null;
 	}
-	const depth = ground + 8 - alt;
+	// Near the horizon the camera sits close to the ground. An 8 m margin would
+	// treat a flat view near the horizon as underground and pull the zoom back every frame.
+	const margin = next.pitch > 85 ? CAMERA_GROUND_MARGIN_M : 8;
+	const depth = ground + margin - alt;
 	if (depth <= 0) {
 		return null;
 	}
@@ -4962,7 +4996,95 @@ function reliefEscape(map: MlMap, next: ReliefCamera): { pitch: number; zoom: nu
 	if (!(drop > 0.02)) {
 		return null;
 	}
-	return { pitch, zoom: Math.max(0, zoom - drop) };
+	const backed = Math.max(0, zoom - drop);
+	const safePitch = pitchAboveRelief(map, {
+		lng: map.getCenter().lng,
+		lat: map.getCenter().lat,
+		zoom: backed,
+		pitch,
+		bearing: map.getBearing(),
+		elevation: map.getCenterElevation()
+	});
+	return {
+		pitch: safePitch != null ? Math.min(pitch, safePitch) : pitch,
+		zoom: backed
+	};
+}
+
+/**
+ * Highest pitch, up to the one asked for, that keeps the camera on or above the relief.
+ * Null when the terrain under the camera is not known yet.
+ */
+function pitchAboveRelief(
+	map: MlMap,
+	step: { lng: number; lat: number; zoom: number; pitch: number; bearing: number; elevation: number },
+	desired = step.pitch
+): number | null {
+	if (!map.getTerrain() || !Number.isFinite(desired)) {
+		return null;
+	}
+	const target = Math.max(0, desired);
+	try {
+		if (!cameraUnderRelief(map, { ...step, pitch: target })) {
+			return target;
+		}
+		if (cameraUnderRelief(map, { ...step, pitch: 0 })) {
+			return 0;
+		}
+		let low = 0;
+		let high = target;
+		for (let i = 0; i < 12; i++) {
+			const mid = (low + high) / 2;
+			if (cameraUnderRelief(map, { ...step, pitch: mid })) {
+				high = mid;
+			} else {
+				low = mid;
+			}
+		}
+		return low;
+	} catch {
+		return null;
+	}
+}
+
+/** True when the camera, or the ray just in front of it, is below the relief. */
+function cameraUnderRelief(
+	map: MlMap,
+	step: { lng: number; lat: number; zoom: number; pitch: number; bearing: number; elevation: number }
+): boolean {
+	const distancePx = cameraDistancePx(map);
+	if (!(distancePx > 0) || !Number.isFinite(step.zoom) || !Number.isFinite(step.pitch)) {
+		return false;
+	}
+	const elevation = Number.isFinite(step.elevation) ? step.elevation : 0;
+	const mpp = metersPerPixel(step.lat, elevation, step.zoom);
+	if (!(mpp > 0)) {
+		return false;
+	}
+	const pitch = (step.pitch * Math.PI) / 180;
+	const heightM = Math.cos(pitch) * distancePx * mpp;
+	const backM = Math.sin(pitch) * distancePx * mpp;
+	const sampled = map.queryTerrainElevation([step.lng, step.lat]);
+	if (sampled == null || !Number.isFinite(sampled)) {
+		return false;
+	}
+	const cameraAlt = sampled + heightM;
+	const cameraGround = backM > 0.5
+		? moveMeters(step.lng, step.lat, backM, step.bearing + 180)
+		: { lng: step.lng, lat: step.lat };
+	for (const t of [0, 0.12]) {
+		const lng = cameraGround.lng + (step.lng - cameraGround.lng) * t;
+		const lat = cameraGround.lat + (step.lat - cameraGround.lat) * t;
+		const ground = map.queryTerrainElevation([lng, lat]);
+		if (ground == null || !Number.isFinite(ground)) {
+			continue;
+		}
+		const rayAlt = cameraAlt + (sampled - cameraAlt) * t;
+		if (rayAlt < ground + CAMERA_GROUND_MARGIN_M) {
+			return true;
+		}
+	}
+	return false;
 }
 
 /** Closest zoom that keeps this camera above the slope. Null when the view cannot be checked. */

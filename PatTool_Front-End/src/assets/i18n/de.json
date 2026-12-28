@@ -6066,6 +6066,8 @@
     "SKIN_OUCHI_DESC": "Ein rundes Schachbrett, das über den Grund zu gleiten scheint.",
     "SKIN_EHRENSTEIN": "Ehrenstein",
     "SKIN_EHRENSTEIN_DESC": "Strahlen lassen helle Kreise erscheinen, die nicht gezeichnet sind.",
+    "SKIN_STANDARD": "Standard",
+    "SKIN_STANDARD_DESC": "PATTOOL-Look: blaue Titelleiste, helle Seite und schlichtes Fernsehgerät.",
     "GLOBAL_FILTER_TITLE": "Globaler Filter (alle Tabs)",
     "GLOBAL_FILTER_CLOSE": "Schliessen",
     "GLOBAL_FILTER_LEAD": "Gemeinsamen Filter konfigurieren. \"Auf alle Tabs anwenden\" aktivieren fur Alle TVs, Favoriten, ARTE Replay, Archive.org und Aufnahmen.",
@@ -6544,6 +6546,8 @@
     "SKIN_OUCHI_DESC": "Ein rundes Schachbrett, das über den Grund zu gleiten scheint.",
     "SKIN_EHRENSTEIN": "Ehrenstein",
     "SKIN_EHRENSTEIN_DESC": "Strahlen lassen helle Kreise erscheinen, die nicht gezeichnet sind.",
+    "SKIN_STANDARD": "Standard",
+    "SKIN_STANDARD_DESC": "PATTOOL-Look: blaue Titelleiste, helle Seite und schlichtes Radio.",
     "SLEEVE": "Hülle",
     "SLEEVE_SHOW": "Fotos des Stücks anzeigen",
     "SLEEVE_HIDE": "Fotos des Stücks ausblenden",
@@ -9273,7 +9277,9 @@
     "RESULTS_SHOW": "Ergebnisse anzeigen",
     "RESULTS_HIDE": "Ergebnisse ausblenden",
     "BUDGET": "Budget",
-    "PAGE": "Seite {{page}}"
+    "PAGE": "Seite {{page}}",
+    "SPLIT_RESIZE": "Karte und Anzeigen skalieren",
+    "SPLIT_RESIZE_HINT": "Ziehen, um die Breite der Karte gegenüber den Anzeigen anzupassen. Doppelklick zum Zurücksetzen."
   },
   "ARTISANS": {
     "TITLE": "Handwerker und Geschäfte",

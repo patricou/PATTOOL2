@@ -6072,6 +6072,8 @@
     "SKIN_MIEL_DESC": "Miele, noce e crema.",
     "SKIN_PISTACHE": "Pistacchio",
     "SKIN_PISTACHE_DESC": "Pistacchio e lampone.",
+    "SKIN_STANDARD": "Standard",
+    "SKIN_STANDARD_DESC": "Look PATTOOL: barra blu, pagina chiara e televisore sobrio.",
     "GLOBAL_FILTER_TITLE": "Filtro globale (tutte le schede)",
     "GLOBAL_FILTER_CLOSE": "Chiudi",
     "GLOBAL_FILTER_LEAD": "Configura un filtro condiviso. Attiva \"Applica a tutte le schede\" per usarlo su Tutte le TV, Preferiti, ARTE Replay, Archive.org e Registrazioni.",
@@ -6568,6 +6570,8 @@
     "SKIN_MIEL_DESC": "Miele, noce e crema.",
     "SKIN_PISTACHE": "Pistacchio",
     "SKIN_PISTACHE_DESC": "Pistacchio e lampone.",
+    "SKIN_STANDARD": "Standard",
+    "SKIN_STANDARD_DESC": "Look PATTOOL: barra blu, pagina chiara e radio sobria.",
     "SLEEVE": "Copertina",
     "SLEEVE_SHOW": "Mostra le foto del brano",
     "SLEEVE_HIDE": "Nascondi le foto del brano",
@@ -9295,7 +9299,9 @@
     "RESULTS_SHOW": "Mostra risultati",
     "RESULTS_HIDE": "Nascondi risultati",
     "BUDGET": "Budget",
-    "PAGE": "Pagina {{page}}"
+    "PAGE": "Pagina {{page}}",
+    "SPLIT_RESIZE": "Ridimensiona mappa e annunci",
+    "SPLIT_RESIZE_HINT": "Trascina per regolare la larghezza della mappa rispetto agli annunci. Doppio clic per ripristinare."
   },
   "ARTISANS": {
     "TITLE": "Artigiani e negozi",

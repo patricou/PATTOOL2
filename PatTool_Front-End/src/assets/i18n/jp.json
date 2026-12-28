@@ -6092,6 +6092,8 @@
     "SKIN_MIEL_DESC": "蜂蜜、くるみ、クリーム。",
     "SKIN_PISTACHE": "ピスタチオ",
     "SKIN_PISTACHE_DESC": "ピスタチオとラズベリー。",
+    "SKIN_STANDARD": "スタンダード",
+    "SKIN_STANDARD_DESC": "PATTOOLの標準表示：青いタイトルバー、明るいページ、シンプルなテレビ。",
     "GLOBAL_FILTER_TITLE": "全体フィルター（すべてのタブ）",
     "GLOBAL_FILTER_CLOSE": "閉じる",
     "GLOBAL_FILTER_LEAD": "共通のフィルターを設定します。「すべてのタブに適用」をオンにすると、すべてのテレビ、お気に入り、ARTE 見逃し、Archive.org、録画で使えます。",
@@ -6588,6 +6590,8 @@
     "SKIN_MIEL_DESC": "蜂蜜、くるみ、クリーム。",
     "SKIN_PISTACHE": "ピスタチオ",
     "SKIN_PISTACHE_DESC": "ピスタチオとラズベリー。",
+    "SKIN_STANDARD": "スタンダード",
+    "SKIN_STANDARD_DESC": "PATTOOLの標準表示：青いタイトルバー、明るいページ、シンプルなラジオ。",
     "SLEEVE": "ジャケット",
     "SLEEVE_SHOW": "曲の写真を表示",
     "SLEEVE_HIDE": "曲の写真を隠す",
@@ -9315,7 +9319,9 @@
     "RESULTS_SHOW": "結果を表示",
     "RESULTS_HIDE": "結果を隠す",
     "BUDGET": "予算",
-    "PAGE": "{{page}} ページ"
+    "PAGE": "{{page}} ページ",
+    "SPLIT_RESIZE": "地図と物件一覧の幅を変更",
+    "SPLIT_RESIZE_HINT": "ドラッグして地図と一覧の幅を調整します。ダブルクリックで元に戻します。"
   },
   "ARTISANS": {
     "TITLE": "職人・商店",

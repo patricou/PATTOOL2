@@ -7343,6 +7343,8 @@
     "SKIN_MIEL_DESC": "Honey, walnut and cream.",
     "SKIN_PISTACHE": "Pistachio",
     "SKIN_PISTACHE_DESC": "Pistachio and raspberry.",
+    "SKIN_STANDARD": "Standard",
+    "SKIN_STANDARD_DESC": "PATTOOL look: blue title bar, light page and a plain TV set.",
     "GLOBAL_FILTER_TITLE": "Global filter (all tabs)",
     "GLOBAL_FILTER_CLOSE": "Close",
     "GLOBAL_FILTER_LEAD": "Configure a shared filter. Enable \"Apply to all tabs\" to use it on All TVs, Favorites, ARTE Replay, Archive.org and Recordings.",
@@ -7866,6 +7868,8 @@
     "SKIN_MIEL_DESC": "Honey, walnut and cream.",
     "SKIN_PISTACHE": "Pistachio",
     "SKIN_PISTACHE_DESC": "Pistachio and raspberry.",
+    "SKIN_STANDARD": "Standard",
+    "SKIN_STANDARD_DESC": "PATTOOL look: blue title bar, light page and a plain radio.",
     "SLEEVE": "Sleeve",
     "SLEEVE_SHOW": "Show the track photos",
     "SLEEVE_HIDE": "Hide the track photos",
@@ -10302,7 +10306,9 @@
     "RESULTS_SHOW": "Show results",
     "RESULTS_HIDE": "Hide results",
     "BUDGET": "Budget",
-    "PAGE": "Page {{page}}"
+    "PAGE": "Page {{page}}",
+    "SPLIT_RESIZE": "Resize the map and listings",
+    "SPLIT_RESIZE_HINT": "Drag to adjust the map width versus the listings. Double-click to reset."
   },
   "FONCIER_SUISSE": {
     "TITLE": "Swiss property",

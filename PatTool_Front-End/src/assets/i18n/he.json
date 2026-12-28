@@ -6067,6 +6067,8 @@
     "SKIN_MIEL_DESC": "דבש, אגוז ושמנת.",
     "SKIN_PISTACHE": "פיסטוק",
     "SKIN_PISTACHE_DESC": "פיסטוק ופטל.",
+    "SKIN_STANDARD": "סטנדרט",
+    "SKIN_STANDARD_DESC": "מראה PATTOOL: פס כותרת כחול, עמוד בהיר וטלוויזיה פשוטה.",
     "GLOBAL_FILTER_TITLE": "מסנן כללי (כל הלשוניות)",
     "GLOBAL_FILTER_CLOSE": "סגירה",
     "GLOBAL_FILTER_LEAD": "הגדירו מסנן משותף. סמנו «החל על כל הלשוניות» כדי להשתמש בו בכל הטלוויזיות, במועדפים, בשידור חוזר של ARTE, ב-Archive.org ובהקלטות.",
@@ -6563,6 +6565,8 @@
     "SKIN_MIEL_DESC": "דבש, אגוז ושמנת.",
     "SKIN_PISTACHE": "פיסטוק",
     "SKIN_PISTACHE_DESC": "פיסטוק ופטל.",
+    "SKIN_STANDARD": "סטנדרט",
+    "SKIN_STANDARD_DESC": "מראה PATTOOL: פס כותרת כחול, עמוד בהיר ורדיו פשוט.",
     "SLEEVE": "עטיפה",
     "SLEEVE_SHOW": "הצג את תמונות הרצועה",
     "SLEEVE_HIDE": "הסתר את תמונות הרצועה",
@@ -9290,7 +9294,9 @@
     "RESULTS_SHOW": "הצג תוצאות",
     "RESULTS_HIDE": "הסתר תוצאות",
     "BUDGET": "תקציב",
-    "PAGE": "עמוד {{page}}"
+    "PAGE": "עמוד {{page}}",
+    "SPLIT_RESIZE": "שינוי רוחב המפה והמודעות",
+    "SPLIT_RESIZE_HINT": "גררו כדי להתאים את רוחב המפה ביחס למודעות. לחיצה כפולה לאיפוס."
   },
   "ARTISANS": {
     "TITLE": "בעלי מלאכה וחנויות",

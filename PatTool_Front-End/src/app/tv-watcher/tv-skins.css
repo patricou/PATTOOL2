@@ -2,6 +2,7 @@
    TV skins — loaded after tv-watcher.component.css so equal-specificity
    rules here win. Each skin is scoped by .tv-skin--<id> on .tv-player-panel.
    "classic" has no overrides (it is the base wooden TV set).
+   "standard" is the PATTOOL look: blue title bar, misted page, sober set.
    ========================================================================= */
 
 /* ---------- Style picker (title bar) ---------- */
@@ -159,6 +160,14 @@
     radial-gradient(ellipse 30% 22% at 50% 56%, rgba(120, 170, 220, 0.45), transparent 70%),
     linear-gradient(#0b0a09, #0b0a09) 50% 58% / 72% 54% no-repeat,
     linear-gradient(160deg, #c4a574 0%, #8b5e34 48%, #5c3a1e 100%);
+}
+
+.tv-skin-swatch--standard {
+  background:
+    linear-gradient(135deg, #2a78c4 0%, #16324f 58%, #2a6274 100%) 0 0 / 100% 28% no-repeat,
+    linear-gradient(#1b2838, #1b2838) 50% 62% / 68% 44% no-repeat,
+    linear-gradient(180deg, #f6f3ec, #d5e1ec);
+  box-shadow: inset 0 0 0 1px #b8956a;
 }
 
 .tv-skin-swatch--artdeco {
@@ -4974,5 +4983,100 @@
 :host.tv-landscape-fs.tv-skin--iris::before,
 :host.tv-landscape-fs.tv-skin--miel::before,
 :host.tv-landscape-fs.tv-skin--pistache::before {
+  display: none;
+}
+
+/* =========================================================================
+   STANDARD — PATTOOL look, with ivory, slate and a quieter blue
+   ========================================================================= */
+
+.tv-player-panel.tv-skin--standard {
+  --tv-wood-edge: #b4c3d1;
+  --tv-bezel: #1b2838;
+  background: linear-gradient(180deg, #f6f3ec 0%, #e7eef4 58%, #d5e1ec 100%);
+  border: 1px solid #b4c3d1;
+  border-radius: 0.75rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 246, 0.9),
+    0 10px 28px rgba(22, 50, 79, 0.14);
+}
+
+.tv-player-panel.tv-skin--standard::before,
+.tv-skin--standard .tv-antenna {
+  display: none;
+}
+
+.tv-skin--standard .tv-player-frame,
+.tv-skin--standard .tv-video-wrap {
+  background: linear-gradient(180deg, #243447, #1b2838);
+  border-color: #b4c3d1;
+}
+
+.tv-skin--standard .tv-placeholder,
+.tv-skin--standard .tv-placeholder-icon {
+  color: #e7eef4;
+}
+
+.tv-skin--standard .tv-volume-slider,
+.tv-skin--standard .tv-volume-slider::-moz-range-track {
+  background: linear-gradient(90deg, #d5e1ec, #1b6cb5 62%, #2a6274);
+}
+
+:host.tv-skin--standard {
+  --pat-title-accent: #b8956a;
+  --pat-title-shadow: 0 6px 18px rgba(22, 50, 79, 0.28);
+  --pat-title-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='8' cy='10' r='1.5' fill='white' opacity='0.18'/%3E%3Ccircle cx='28' cy='18' r='1.2' fill='%23b8956a' opacity='0.28'/%3E%3Ccircle cx='16' cy='32' r='1.3' fill='white' opacity='0.14'/%3E%3C/svg%3E");
+  --pat-title-bg: linear-gradient(135deg, #2a78c4 0%, #1b5a9a 38%, #16324f 72%, #2a6274 100%);
+  --pat-page-bg: #d5e1ec;
+  --title-btn-bg: #f6f3ec;
+  --title-btn-fg: #1b2838;
+  --title-btn-border: rgba(27, 40, 56, 0.2);
+  --title-btn-hover-bg: #efeae1;
+  --title-btn-active-bg: #1b6cb5;
+  --title-btn-active-fg: #f6f3ec;
+  --title-btn-shadow: none;
+  --menu-bg: #f6f3ec;
+  --menu-fg: #1b2838;
+  --menu-muted: #5b6b7c;
+  --menu-border: #b4c3d1;
+  --menu-border-width: 1px;
+  --menu-accent: #1b6cb5;
+  --menu-accent-fg: #f6f3ec;
+  --menu-toolbar: #e7eef4;
+  --menu-input-bg: #fbf9f4;
+  --menu-input-fg: #1b2838;
+  --menu-input-border: #b4c3d1;
+  --menu-hover: rgba(27, 108, 181, 0.1);
+  --menu-active: rgba(42, 98, 116, 0.16);
+  --menu-meta-bg: #e7eef4;
+  --menu-shadow: 0 12px 26px rgba(22, 50, 79, 0.14);
+  --menu-radius: 0.6rem;
+  --menu-logo-bg: #f6f3ec;
+  background-color: #d5e1ec;
+  background-image:
+    radial-gradient(ellipse at 10% 6%, rgba(246, 243, 236, 0.78), transparent 44%),
+    radial-gradient(ellipse at 92% 94%, rgba(42, 98, 116, 0.18), transparent 42%),
+    linear-gradient(165deg, #eef3f7 0%, #d5e1ec 50%, #c3d2e0 100%);
+  background-attachment: fixed;
+}
+
+:host.tv-skin--standard {
+  position: relative;
+  isolation: isolate;
+}
+
+:host.tv-skin--standard::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 18px, rgba(22, 50, 79, 0.035) 18px 19px),
+    radial-gradient(circle at 18% 78%, rgba(184, 149, 106, 0.16), transparent 18%),
+    radial-gradient(circle at 82% 22%, rgba(42, 98, 116, 0.14), transparent 16%);
+}
+
+:host.tv-landscape-fs.tv-skin--standard::before {
   display: none;
 }

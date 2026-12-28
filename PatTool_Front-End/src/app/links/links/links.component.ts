@@ -22,7 +22,7 @@ import { MembersService } from '../../services/members.service';
 import { UrllinkService } from '../../services/urllink.service';
 import { ApiService } from '../../services/api.service';
 import { NavigationButtonsModule } from '../../shared/navigation-buttons/navigation-buttons.module';
-import { isMediaSkin, MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin } from '../../services/media-skin';
+import { isMediaSkin, MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../../services/media-skin';
 
 const LINKS_ILLUSION_SKINS: readonly MediaSkinId[] = [
   'kanizsa', 'cafewall', 'penrose', 'scintille', 'barber',
@@ -89,7 +89,8 @@ const LINKS_SCENE_SKINS: readonly MediaSkinId[] = [
     '[class.radio-skin--corail]': 'radioSkin === "corail"',
     '[class.radio-skin--iris]': 'radioSkin === "iris"',
     '[class.radio-skin--miel]': 'radioSkin === "miel"',
-    '[class.radio-skin--pistache]': 'radioSkin === "pistache"'
+    '[class.radio-skin--pistache]': 'radioSkin === "pistache"',
+    '[class.radio-skin--standard]': 'radioSkin === "standard"'
   }
 })
 export class LinksComponent implements OnInit, OnDestroy {
@@ -261,15 +262,15 @@ export class LinksComponent implements OnInit, OnDestroy {
   }
 
   get sortedSkins(): MediaSkinId[] {
-    const pinned = new Set<string>([...LINKS_ILLUSION_SKINS, ...LINKS_SCENE_SKINS]);
+    const pinned = new Set<string>([...LINKS_ILLUSION_SKINS, ...LINKS_SCENE_SKINS, 'standard']);
     const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
-    return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+    return ['standard' as MediaSkinId, ...MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
       this.translate.instant(this.skinNameKey(a)).localeCompare(
         this.translate.instant(this.skinNameKey(b)),
         lang,
         { sensitivity: 'base' }
       )
-    );
+    )];
   }
 
   trackSkin(_index: number, skin: MediaSkinId): string {
@@ -317,17 +318,20 @@ export class LinksComponent implements OnInit, OnDestroy {
       if (this.skinChosen) {
         return;
       }
-      if (isMediaSkin(remote)) {
-        this.radioSkin = remote;
-        writeMediaSkin(remote);
+      const next = mediaSkinAfterAccountLoad(remote);
+      if (next.skin) {
+        this.radioSkin = next.skin;
+        writeMediaSkin(next.skin, false);
+        if (next.keepLocal) {
+          this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
+        }
       } else if (local) {
-        writeMediaSkin(local);
+        writeMediaSkin(local, false);
         this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
       }
       this.cdr.markForCheck();
     });
   }
-
   /** Debounced — fired after ngModel has updated (avoids stale reads vs raw input). */
   onSearchFilterChange(): void {
     const term = (this.searchFilter ?? '').trim();
@@ -897,3 +901,4 @@ export class LinksComponent implements OnInit, OnDestroy {
   }
 
 }
+

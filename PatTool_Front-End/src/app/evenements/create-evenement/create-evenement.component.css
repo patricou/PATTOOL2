@@ -758,3 +758,169 @@ textarea.form-control {
     border-top: 1px solid #e9ecef;
     padding-top: 8px;
 }
+
+/* ---------- Cabinet skin (shared with radio / TV / Deezer) ---------- */
+:host {
+    display: block;
+    min-height: 100dvh;
+}
+
+:host .pat-title {
+    overflow: visible;
+    flex-direction: row;
+}
+
+:host .pat-title h2 {
+    padding-left: 8.5rem;
+    padding-right: 8.5rem;
+}
+
+:host .pat-title > .create-even-skin-picker {
+    position: absolute;
+    right: 1.25rem;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 6;
+    margin-right: 0.75rem;
+}
+
+:host .radio-skin-open-btn {
+    background: var(--title-btn-bg, #fff);
+    color: var(--title-btn-fg, #0f766e);
+    border-color: var(--title-btn-border, rgba(0, 0, 0, 0.12));
+    box-shadow: var(--title-btn-shadow, none);
+}
+
+:host .radio-skin-open-btn:hover,
+:host .radio-skin-open-btn.is-open {
+    background: var(--title-btn-hover-bg, #f0fdfa);
+    border-color: var(--title-btn-border, #5eead4);
+    color: var(--title-btn-fg, #0f766e);
+}
+
+:host .form-card,
+:host .commentary-card,
+:host .url-event-card,
+:host .url-event-group,
+:host .commentary-form,
+:host .commentary-edit-form {
+    background: var(--menu-bg, #fff);
+    color: var(--menu-fg, #212529);
+    border-color: var(--menu-border, #e9ecef);
+    border-width: var(--menu-border-width, 1px);
+    border-radius: var(--menu-radius, 12px);
+    box-shadow: var(--menu-shadow, 0 4px 16px rgba(0, 0, 0, 0.08));
+}
+
+:host .card-header,
+:host .url-event-group-title {
+    background: var(--menu-toolbar, var(--menu-meta-bg, #f8f9fa));
+    color: var(--menu-fg, #212529);
+    border-color: var(--menu-border, #dee2e6);
+}
+
+:host .card-header h3,
+:host .form-label,
+:host .commentary-text,
+:host .photo-url,
+:host .form-check-label {
+    color: var(--menu-fg, #212529);
+}
+
+:host .card-header i,
+:host .form-label i,
+:host .url-event-group-title,
+:host .url-event-link .url-link,
+:host .url-link {
+    color: var(--menu-accent, #667eea);
+}
+
+:host .url-event-group-title {
+    border-left-color: var(--menu-accent, #007bff);
+}
+
+:host .form-control,
+:host .input-group-text,
+:host select.form-control,
+:host textarea.form-control {
+    background: var(--menu-input-bg, #fafafa);
+    color: var(--menu-input-fg, #212529);
+    border-color: var(--menu-input-border, #e9ecef);
+}
+
+:host .form-control:focus {
+    border-color: var(--menu-accent, #667eea);
+    background: var(--menu-input-bg, #fff);
+    box-shadow: 0 0 0 0.2rem var(--menu-hover, rgba(102, 126, 234, 0.25));
+}
+
+:host .form-control:read-only,
+:host .input-group-text {
+    background: var(--menu-meta-bg, #f8f9fa);
+    color: var(--menu-muted, #495057);
+}
+
+:host select.form-control option {
+    color: var(--menu-input-fg, #212529);
+    background-color: var(--menu-input-bg, #fff);
+}
+
+:host .text-muted,
+:host .url-event-description,
+:host .url-event-meta,
+:host .commentary-meta {
+    color: var(--menu-muted, #6c757d);
+}
+
+:host .btn-primary {
+    background: var(--menu-accent, #667eea);
+    color: var(--menu-accent-fg, #fff);
+    box-shadow: none;
+}
+
+:host .btn-primary:hover {
+    background: var(--menu-accent, #667eea);
+    color: var(--menu-accent-fg, #fff);
+}
+
+:host .btn-secondary,
+:host .btn-outline-primary {
+    background: var(--menu-input-bg, #fff);
+    color: var(--menu-fg, #212529);
+    border: 1px solid var(--menu-input-border, #dee2e6);
+    box-shadow: none;
+}
+
+:host .btn-outline-primary:hover {
+    background: var(--menu-hover, #f8fafc);
+    color: var(--menu-fg, #212529);
+    border-color: var(--menu-accent, #667eea);
+}
+
+:host .friend-groups-checkboxes {
+    background: var(--menu-meta-bg, #f8f9fa);
+    border: 1px solid var(--menu-border, #e9ecef);
+    border-radius: var(--menu-radius, 8px);
+    padding: 0.65rem 0.8rem;
+}
+
+@media (max-width: 768px) {
+    :host .pat-title h2 {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    :host .pat-title {
+        flex-direction: column;
+    }
+
+    :host .pat-title > .create-even-skin-picker {
+        position: static;
+        transform: none;
+        margin: 0.45rem 0.75rem 0 0;
+    }
+
+    :host .radio-skin-open-label {
+        display: none;
+    }
+}

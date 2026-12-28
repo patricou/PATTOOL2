@@ -905,7 +905,14 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 	/** Valeur affichée par le curseur, bornée à son max. Le modèle peut aller au-delà avec l’inclinaison du téléphone. */
 	public get reliefPitchView(): number {
-		return Math.max(0, Math.min(85, Math.round(this.reliefPitch)));
+		return Math.max(0, Math.min(88, Math.round(this.reliefPitch)));
+	}
+
+	/** Inclinaison sous l’aiguille du nord. 0° = vue verticale. Suit la caméra, y compris au-delà du curseur. */
+	public get compassTiltDeg(): number {
+		const live = this.relief3d ? this.terrainView?.pitch() : null;
+		const pitch = live != null && Number.isFinite(live) ? live : this.reliefPitch;
+		return Math.max(0, Math.round(Number.isFinite(pitch) ? pitch : 0));
 	}
 	/** Off: the button realigns altitude. On: it happens when the view stops moving. */
 	public reliefAltitudeAuto = true;
@@ -1393,6 +1400,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (pref.reliefPitch != null && Number.isFinite(pref.reliefPitch) && !this.openOnUserPosition) {
 			this.reliefPitch = Math.max(0, Math.min(180, Math.round(pref.reliefPitch)));
 			this.terrainView?.setPitch(this.reliefPitch);
+			this.syncReliefPitchFromMap();
 		}
 		if (pref.mapOrientation === 'north' || pref.mapOrientation === 'heading' || pref.mapOrientation === 'fixed') {
 			this.mapOrientation = pref.mapOrientation;
@@ -1529,6 +1537,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (this.relief3d) {
 			this.terrainView?.setElevationColors(this.elevationColors);
 			this.terrainView?.setPitch(this.reliefPitch);
+			this.syncReliefPitchFromMap();
 		}
 	}
 
@@ -7342,12 +7351,13 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.setReliefTiltFollow(false);
 		}
 		const n = typeof value === 'number' ? value : Number(value);
-		const next = Number.isFinite(n) ? Math.max(0, Math.min(85, Math.round(n))) : 0;
+		const next = Number.isFinite(n) ? Math.max(0, Math.min(88, Math.round(n))) : 0;
 		if (next === this.reliefPitch) {
 			return;
 		}
 		this.reliefPitch = next;
 		this.terrainView?.setPitch(next);
+		this.syncReliefPitchFromMap();
 		this.updateAxisGizmo(this.reliefZAngle);
 		this.scheduleReliefPitchPersist();
 	}
@@ -7421,6 +7431,19 @@ export class TraceViewerModalComponent implements OnDestroy {
 		return (Math.acos(clamped) * 180) / Math.PI;
 	}
 
+	/** Keep the readout on the pitch the terrain actually allowed. */
+	private syncReliefPitchFromMap(): void {
+		const applied = this.terrainView?.pitch();
+		if (applied == null || !Number.isFinite(applied)) {
+			return;
+		}
+		const shown = Math.max(0, Math.round(applied));
+		if (shown === this.reliefPitch) {
+			return;
+		}
+		this.reliefPitch = shown;
+	}
+
 	/** Drive the 3D pitch from the phone while Nord is on. Heading stays on the compass listener. */
 	private applyReliefDeviceTilt(event: DeviceOrientationEvent): void {
 		if (!this.reliefTiltFollowDriving || !this.terrainView || this.terrainView.isUserGesturing()) {
@@ -7440,14 +7463,16 @@ export class TraceViewerModalComponent implements OnDestroy {
 			return;
 		}
 		this.reliefTiltPitch = next;
-		const shown = Math.round(next);
-		if (shown !== this.reliefPitch) {
-			this.deferReliefPitch(shown);
-		}
-		this.updateAxisGizmo(90 - next);
 		if (this.mapBearingGlideRaf == null) {
 			this.terrainView.setPitch(next);
 		}
+		const applied = this.terrainView.pitch();
+		const shown = Math.round(applied != null && Number.isFinite(applied) ? applied : next);
+		if (shown !== this.reliefPitch) {
+			this.deferReliefPitch(shown);
+		}
+		this.updateAxisGizmo(90 - shown);
+		this.scheduleTraceViewerCdr();
 	}
 
 	/**
@@ -7541,8 +7566,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 				if (this.reliefTiltFollowDriving) {
 					return;
 				}
-				const next = Math.max(0, Math.min(85, Math.round(pitch)));
+				const next = Math.max(0, Math.min(88, Math.round(pitch)));
 				this.updateAxisGizmo(90 - next);
+				this.scheduleTraceViewerCdr();
 				if (next === this.reliefPitch) {
 					return;
 				}
@@ -12481,6 +12507,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			return;
 		}
 		this.terrainView?.setPitch(this.reliefTiltPitch);
+		this.syncReliefPitchFromMap();
 	}
 
 	private stopMapBearingGlide(): void {
@@ -12504,6 +12531,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 			map.setBearing?.(bearing);
 			const tilt = this.reliefTiltFollowDriving ? this.reliefTiltPitch : null;
 			this.terrainView?.setBearing(reliefBearing, tilt != null ? tilt : undefined);
+			if (tilt != null) {
+				this.syncReliefPitchFromMap();
+			}
 		} catch {
 			/* plugin not ready */
 		} finally {

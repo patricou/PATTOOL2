@@ -14,7 +14,7 @@ import {
   TelegramMessage,
   TelegramStatus
 } from '../services/api.service';
-import { isMediaSkin, MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin } from '../services/media-skin';
+import { isMediaSkin, MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
 
 const TG_ILLUSION_SKINS: readonly MediaSkinId[] = [
   'kanizsa', 'cafewall', 'penrose', 'scintille', 'barber',
@@ -74,7 +74,8 @@ const TG_SCENE_SKINS: readonly MediaSkinId[] = [
     '[class.radio-skin--corail]': 'radioSkin === "corail"',
     '[class.radio-skin--iris]': 'radioSkin === "iris"',
     '[class.radio-skin--miel]': 'radioSkin === "miel"',
-    '[class.radio-skin--pistache]': 'radioSkin === "pistache"'
+    '[class.radio-skin--pistache]': 'radioSkin === "pistache"',
+    '[class.radio-skin--standard]': 'radioSkin === "standard"'
   }
 })
 export class TelegramWatcherComponent implements OnInit, OnDestroy {
@@ -162,15 +163,15 @@ export class TelegramWatcherComponent implements OnInit, OnDestroy {
   }
 
   get sortedSkins(): MediaSkinId[] {
-    const pinned = new Set<string>([...TG_ILLUSION_SKINS, ...TG_SCENE_SKINS]);
+    const pinned = new Set<string>([...TG_ILLUSION_SKINS, ...TG_SCENE_SKINS, 'standard']);
     const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
-    return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+    return ['standard' as MediaSkinId, ...MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
       this.translate.instant(this.skinNameKey(a)).localeCompare(
         this.translate.instant(this.skinNameKey(b)),
         lang,
         { sensitivity: 'base' }
       )
-    );
+    )];
   }
 
   trackSkin(_index: number, skin: MediaSkinId): string {
@@ -215,16 +216,19 @@ export class TelegramWatcherComponent implements OnInit, OnDestroy {
       if (this.skinChosen) {
         return;
       }
-      if (isMediaSkin(remote)) {
-        this.radioSkin = remote;
-        writeMediaSkin(remote);
+      const next = mediaSkinAfterAccountLoad(remote);
+      if (next.skin) {
+        this.radioSkin = next.skin;
+        writeMediaSkin(next.skin, false);
+        if (next.keepLocal) {
+          this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
+        }
       } else if (local) {
-        writeMediaSkin(local);
+        writeMediaSkin(local, false);
         this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
       }
     });
   }
-
   get selectedChat(): TelegramChat | null {
     if (!this.selectedChatId) {
       return this.chats[0] || null;
@@ -594,3 +598,4 @@ export class TelegramWatcherComponent implements OnInit, OnDestroy {
     }
   }
 }
+

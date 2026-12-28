@@ -6121,6 +6121,8 @@
     "SKIN_MIEL_DESC": "Miel, nogal y crema.",
     "SKIN_PISTACHE": "Pistacho",
     "SKIN_PISTACHE_DESC": "Pistacho y frambuesa.",
+    "SKIN_STANDARD": "Estándar",
+    "SKIN_STANDARD_DESC": "Aspecto PATTOOL: barra azul, página clara y televisor sobrio.",
     "GLOBAL_FILTER_TITLE": "Filtro global (todas las pestanas)",
     "GLOBAL_FILTER_CLOSE": "Cerrar",
     "GLOBAL_FILTER_LEAD": "Configure un filtro compartido. Active \"Aplicar a todas las pestanas\" para usarlo en Todas las TV, Favoritos, ARTE Replay, Archive.org y Grabaciones.",
@@ -6571,6 +6573,8 @@
     "SKIN_MIEL_DESC": "Miel, nogal y crema.",
     "SKIN_PISTACHE": "Pistacho",
     "SKIN_PISTACHE_DESC": "Pistacho y frambuesa.",
+    "SKIN_STANDARD": "Estándar",
+    "SKIN_STANDARD_DESC": "Aspecto PATTOOL: barra azul, página clara y radio sobria.",
     "SLEEVE": "Portada",
     "SLEEVE_SHOW": "Mostrar las fotos del tema",
     "SLEEVE_HIDE": "Ocultar las fotos del tema",
@@ -9298,7 +9302,9 @@
     "RESULTS_SHOW": "Mostrar resultados",
     "RESULTS_HIDE": "Ocultar resultados",
     "BUDGET": "Presupuesto",
-    "PAGE": "Página {{page}}"
+    "PAGE": "Página {{page}}",
+    "SPLIT_RESIZE": "Redimensionar el mapa y los anuncios",
+    "SPLIT_RESIZE_HINT": "Arrastre para ajustar el ancho del mapa frente a los anuncios. Doble clic para restablecer."
   },
   "ARTISANS": {
     "TITLE": "Artesanos y comercios",

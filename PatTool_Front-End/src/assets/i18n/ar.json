@@ -6046,6 +6046,8 @@
     "SKIN_OUCHI_DESC": "رقعة دائرية تبدو وكأنها تنزلق على الخلفية.",
     "SKIN_EHRENSTEIN": "إهرنشتاين",
     "SKIN_EHRENSTEIN_DESC": "أشعة تُظهر دوائر فاتحة غير مرسومة.",
+    "SKIN_STANDARD": "قياسي",
+    "SKIN_STANDARD_DESC": "مظهر PATTOOL: شريط أزرق وصفحة فاتحة وتلفزيون بسيط.",
     "GLOBAL_FILTER_TITLE": "تصفية عامة (كل التبويبات)",
     "GLOBAL_FILTER_CLOSE": "إغلاق",
     "GLOBAL_FILTER_LEAD": "اضبط تصفية مشتركة. فعّل «تطبيق على كل التبويبات» لاستخدامها في كل التلفزيونات والمفضّلة وإعادة ARTE وArchive.org والتسجيلات.",
@@ -6522,6 +6524,8 @@
     "SKIN_OUCHI_DESC": "رقعة دائرية تبدو وكأنها تنزلق على الخلفية.",
     "SKIN_EHRENSTEIN": "إهرنشتاين",
     "SKIN_EHRENSTEIN_DESC": "أشعة تُظهر دوائر فاتحة غير مرسومة.",
+    "SKIN_STANDARD": "قياسي",
+    "SKIN_STANDARD_DESC": "مظهر PATTOOL: شريط أزرق وصفحة فاتحة وراديو بسيط.",
     "SLEEVE": "الغلاف",
     "SLEEVE_SHOW": "عرض صور المقطع",
     "SLEEVE_HIDE": "إخفاء صور المقطع",
@@ -9249,7 +9253,9 @@
     "RESULTS_SHOW": "إظهار النتائج",
     "RESULTS_HIDE": "إخفاء النتائج",
     "BUDGET": "الميزانية",
-    "PAGE": "صفحة {{page}}"
+    "PAGE": "صفحة {{page}}",
+    "SPLIT_RESIZE": "تغيير عرض الخريطة والإعلانات",
+    "SPLIT_RESIZE_HINT": "اسحب لضبط عرض الخريطة مقابل الإعلانات. انقر نقرًا مزدوجًا لإعادة الضبط."
   },
   "ARTISANS": {
     "TITLE": "الحرفيون والمتاجر",

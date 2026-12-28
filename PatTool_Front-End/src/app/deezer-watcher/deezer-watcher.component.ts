@@ -33,7 +33,7 @@ import {
   stopRadioPipCarrier,
   supportsRadioPictureInPicture
 } from '../radio-watcher/radio-pip.util';
-import { readMediaSkin, writeMediaSkin } from '../services/media-skin';
+import { readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
 import { activeScreenKeepAliveOwner, screenIsOff, setScreenKeepAlive } from '../services/media-screen-keepalive';
 import { DeezerKeepAliveService } from './deezer-keep-alive.service';
 import { DeezerOfflineAudioStore, DeezerOfflineMeta } from './deezer-offline-audio.store';
@@ -63,7 +63,8 @@ type DzSkin =
   | 'atelier' | 'glacier' | 'encre' | 'chaux' | 'abysse'
   | 'kanizsa' | 'cafewall' | 'penrose' | 'scintille' | 'barber'
   | 'ebbinghaus' | 'zollner' | 'necker' | 'ouchi' | 'ehrenstein'
-  | 'safran' | 'matcha' | 'grenat' | 'citron' | 'patine' | 'lavande' | 'corail' | 'iris' | 'miel' | 'pistache';
+  | 'safran' | 'matcha' | 'grenat' | 'citron' | 'patine' | 'lavande' | 'corail' | 'iris' | 'miel' | 'pistache'
+  | 'standard';
 
 const DZ_SKINS: readonly DzSkin[] = [
   'classic', 'artdeco', 'synthwave', 'spaceage', 'military', 'steampunk',
@@ -72,7 +73,7 @@ const DZ_SKINS: readonly DzSkin[] = [
   'atelier', 'glacier', 'encre', 'chaux', 'abysse',
   'kanizsa', 'cafewall', 'penrose', 'scintille', 'barber',
   'ebbinghaus', 'zollner', 'necker', 'ouchi', 'ehrenstein',
-  'safran', 'matcha', 'grenat', 'citron', 'patine', 'lavande', 'corail', 'iris', 'miel', 'pistache'
+  'safran', 'matcha', 'grenat', 'citron', 'patine', 'lavande', 'corail', 'iris', 'miel', 'pistache', 'standard'
 ];
 
 interface DzShelf {
@@ -169,6 +170,7 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
   @HostBinding('class.radio-skin--iris') get skinIris(): boolean { return this.radioSkin === 'iris'; }
   @HostBinding('class.radio-skin--miel') get skinMiel(): boolean { return this.radioSkin === 'miel'; }
   @HostBinding('class.radio-skin--pistache') get skinPistache(): boolean { return this.radioSkin === 'pistache'; }
+  @HostBinding('class.radio-skin--standard') get skinStandard(): boolean { return this.radioSkin === 'standard'; }
 
   genres: DeezerGenre[] = [];
   genreId = 0;
@@ -5136,15 +5138,15 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   get sortedRadioSkins(): DzSkin[] {
-    const pinned = new Set<DzSkin>([...this.illusionSkins, ...this.sceneSkins]);
+    const pinned = new Set<DzSkin>([...this.illusionSkins, ...this.sceneSkins, 'standard']);
     const lang = this.translate.currentLang || this.translate.defaultLang || 'fr';
-    return DZ_SKINS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+    return ['standard' as DzSkin, ...DZ_SKINS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
       this.translate.instant(this.skinNameKey(a)).localeCompare(
         this.translate.instant(this.skinNameKey(b)),
         lang,
         { sensitivity: 'base' }
       )
-    );
+    )];
   }
 
   get youtubeSearchQuery(): string {
@@ -6084,12 +6086,16 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
       if (this.skinChosenThisVisit) {
         return;
       }
-      if (DeezerWatcherComponent.isDzSkin(remote)) {
-        this.radioSkin = remote;
-        this.writeLocalSkin(remote);
+      const next = mediaSkinAfterAccountLoad(remote);
+      if (next.skin && DeezerWatcherComponent.isDzSkin(next.skin)) {
+        this.radioSkin = next.skin;
+        writeMediaSkin(next.skin, false);
+        if (next.keepLocal) {
+          this.saveRemoteSkin(next.skin);
+        }
         this.cdr.markForCheck();
       } else if (local) {
-        this.writeLocalSkin(local);
+        writeMediaSkin(local, false);
         this.saveRemoteSkin(local);
       }
     });

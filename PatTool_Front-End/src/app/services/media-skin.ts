@@ -96,12 +96,16 @@ export const MEDIA_SKIN_IDS = [
   'corail',
   'iris',
   'miel',
-  'pistache'
+  'pistache',
+  'standard'
 ] as const;
 
 export type MediaSkinId = (typeof MEDIA_SKIN_IDS)[number];
 
 export const MEDIA_SKIN_STORAGE_KEY = 'pattool.media.skin';
+
+/** Set when this browser tab chooses a skin. Survives navigation, not a new tab. */
+export const MEDIA_SKIN_SESSION_KEY = 'pattool.media.skin.session';
 
 const PAGE_SKIN_KEYS = ['pattool.tv.skin', 'pattool.radio.skin', 'pattool.deezer.skin'] as const;
 
@@ -134,8 +138,21 @@ export function readMediaSkin(preferKey?: string): MediaSkinId | null {
   return null;
 }
 
-/** Writes the same skin for every media page and refreshes the radio float. */
-export function writeMediaSkin(skin: string): void {
+export function readMediaSkinSessionChoice(): MediaSkinId | null {
+  try {
+    const raw = sessionStorage.getItem(MEDIA_SKIN_SESSION_KEY);
+    return isMediaSkin(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Writes the same skin for every media page and refreshes the radio float.
+ * {@code rememberChoice} marks a pick made in this tab so the next page keeps it
+ * even if the account still returns the previous skin.
+ */
+export function writeMediaSkin(skin: string, rememberChoice = true): void {
   if (!isMediaSkin(skin)) {
     return;
   }
@@ -147,9 +164,35 @@ export function writeMediaSkin(skin: string): void {
   } catch {
     /* private mode / quota */
   }
+  if (rememberChoice) {
+    try {
+      sessionStorage.setItem(MEDIA_SKIN_SESSION_KEY, skin);
+    } catch {
+      /* private mode / quota */
+    }
+  }
   try {
     window.dispatchEvent(new CustomEvent('patradiolook'));
   } catch {
     /* ignore */
   }
+}
+
+/**
+ * After the account value arrives: a skin chosen in this tab stays in force.
+ * Otherwise the account value wins, then the local copy.
+ */
+export function mediaSkinAfterAccountLoad(remote: string | null | undefined): {
+  skin: MediaSkinId | null;
+  keepLocal: boolean;
+} {
+  const local = readMediaSkin();
+  const chosen = readMediaSkinSessionChoice();
+  if (chosen) {
+    return { skin: chosen, keepLocal: !isMediaSkin(remote) || remote !== chosen };
+  }
+  if (isMediaSkin(remote)) {
+    return { skin: remote, keepLocal: false };
+  }
+  return { skin: local, keepLocal: !!local };
 }

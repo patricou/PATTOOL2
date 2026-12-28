@@ -250,7 +250,7 @@
     <p class="mb-0">{{ emptyKey | translate }}</p>
   </div>
 
-  <div class="foncier-results-layout" [class.foncier-results-layout--split]="showResultsMap">
+  <div class="foncier-results-layout" [class.foncier-results-layout--split]="showResultsMap" foncierSplitResize>
   <div class="foncier-results-main">
   <div class="foncier-toolbar" *ngIf="selected || searched">
     <div class="foncier-toolbar-place" *ngIf="selected">
@@ -468,6 +468,20 @@
       <i class="fa fa-chevron-right" aria-hidden="true"></i>
     </button>
   </div>
+  </div>
+
+  <div
+    class="foncier-split-handle"
+    *ngIf="showResultsMap"
+    role="separator"
+    aria-orientation="vertical"
+    tabindex="0"
+    [attr.aria-label]="'FONCIER.SPLIT_RESIZE' | translate"
+    [attr.title]="'FONCIER.SPLIT_RESIZE_HINT' | translate"
+    aria-valuemin="20"
+    aria-valuemax="80"
+    aria-valuenow="46">
+    <span class="foncier-split-handle__grip" aria-hidden="true"></span>
   </div>
 
   <app-foncier-results-map

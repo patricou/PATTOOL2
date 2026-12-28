@@ -14,7 +14,7 @@ import {
   TmdbPage,
   TmdbVideo
 } from '../services/api.service';
-import { isMediaSkin, MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin } from '../services/media-skin';
+import { isMediaSkin, MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
 import {
   VideoshowModalComponent,
   VideoshowVideoSource
@@ -85,7 +85,8 @@ const YT_KEY = /^[A-Za-z0-9_-]{6,20}$/;
     '[class.radio-skin--corail]': 'radioSkin === "corail"',
     '[class.radio-skin--iris]': 'radioSkin === "iris"',
     '[class.radio-skin--miel]': 'radioSkin === "miel"',
-    '[class.radio-skin--pistache]': 'radioSkin === "pistache"'
+    '[class.radio-skin--pistache]': 'radioSkin === "pistache"',
+    '[class.radio-skin--standard]': 'radioSkin === "standard"'
   }
 })
 export class TmdbWatcherComponent implements OnInit, OnDestroy {
@@ -209,15 +210,15 @@ export class TmdbWatcherComponent implements OnInit, OnDestroy {
   }
 
   get sortedSkins(): MediaSkinId[] {
-    const pinned = new Set<string>([...TMDB_ILLUSION_SKINS, ...TMDB_SCENE_SKINS]);
+    const pinned = new Set<string>([...TMDB_ILLUSION_SKINS, ...TMDB_SCENE_SKINS, 'standard']);
     const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
-    return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+    return ['standard' as MediaSkinId, ...MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
       this.translate.instant(this.skinNameKey(a)).localeCompare(
         this.translate.instant(this.skinNameKey(b)),
         lang,
         { sensitivity: 'base' }
       )
-    );
+    )];
   }
 
   trackSkin(_index: number, skin: MediaSkinId): string {
@@ -262,16 +263,19 @@ export class TmdbWatcherComponent implements OnInit, OnDestroy {
       if (this.skinChosen) {
         return;
       }
-      if (isMediaSkin(remote)) {
-        this.radioSkin = remote;
-        writeMediaSkin(remote);
+      const next = mediaSkinAfterAccountLoad(remote);
+      if (next.skin) {
+        this.radioSkin = next.skin;
+        writeMediaSkin(next.skin, false);
+        if (next.keepLocal) {
+          this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
+        }
       } else if (local) {
-        writeMediaSkin(local);
+        writeMediaSkin(local, false);
         this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
       }
     });
   }
-
   setMode(mode: TmdbMode): void {
     if (this.mode === mode) {
       return;
@@ -681,3 +685,4 @@ export class TmdbWatcherComponent implements OnInit, OnDestroy {
     return sources;
   }
 }
+

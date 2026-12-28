@@ -1920,6 +1920,18 @@ html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-
     background-color: #e8efc8;
 }
 
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--standard),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--standard) body,
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--standard),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--standard) body {
+    background-color: #d5e1ec;
+    background-image:
+      radial-gradient(ellipse at 10% 6%, rgba(246, 243, 236, 0.78), transparent 44%),
+      radial-gradient(ellipse at 92% 94%, rgba(42, 98, 116, 0.18), transparent 42%),
+      linear-gradient(165deg, #eef3f7 0%, #d5e1ec 50%, #c3d2e0 100%);
+    background-attachment: fixed;
+}
+
 /* Horloge : le fond de page suit le cadran (pas de bande blanche au-dessus du titre ni en bas). */
 html:has(app-clock:not(.clock-embed)),
 html:has(app-clock:not(.clock-embed)) body {

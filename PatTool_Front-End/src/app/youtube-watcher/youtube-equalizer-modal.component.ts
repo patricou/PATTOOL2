@@ -66,7 +66,8 @@ export type YoutubeEqCabinet =
   | 'corail'
   | 'iris'
   | 'miel'
-  | 'pistache';
+  | 'pistache'
+  | 'standard';
 
 type SpectrumShape = 'bars' | 'curve' | 'line' | 'dots';
 type SpectrumPalette = 'skin' | 'rainbow' | 'fire' | 'ocean' | 'violet' | 'gold';

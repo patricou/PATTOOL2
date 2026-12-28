@@ -6048,6 +6048,8 @@
     "SKIN_OUCHI_DESC": "一块圆形棋盘仿佛在背景上滑动。",
     "SKIN_EHRENSTEIN": "埃伦斯坦",
     "SKIN_EHRENSTEIN_DESC": "放射线让并未画出的亮圆显现出来。",
+    "SKIN_STANDARD": "标准",
+    "SKIN_STANDARD_DESC": "PATTOOL 标准外观：蓝色标题栏、浅色页面和简洁电视。",
     "GLOBAL_FILTER_TITLE": "全局筛选（所有标签页）",
     "GLOBAL_FILTER_CLOSE": "关闭",
     "GLOBAL_FILTER_LEAD": "配置一个共用筛选。勾选“应用到所有标签页”，即可用于全部电视、收藏、ARTE 回看、Archive.org 和录制。",
@@ -6524,6 +6526,8 @@
     "SKIN_OUCHI_DESC": "一块圆形棋盘仿佛在背景上滑动。",
     "SKIN_EHRENSTEIN": "埃伦斯坦",
     "SKIN_EHRENSTEIN_DESC": "放射线让并未画出的亮圆显现出来。",
+    "SKIN_STANDARD": "标准",
+    "SKIN_STANDARD_DESC": "PATTOOL 标准外观：蓝色标题栏、浅色页面和简洁收音机。",
     "SLEEVE": "封面",
     "SLEEVE_SHOW": "显示歌曲图片",
     "SLEEVE_HIDE": "隐藏歌曲图片",
@@ -9251,7 +9255,9 @@
     "RESULTS_SHOW": "显示结果",
     "RESULTS_HIDE": "隐藏结果",
     "BUDGET": "预算",
-    "PAGE": "第 {{page}} 页"
+    "PAGE": "第 {{page}} 页",
+    "SPLIT_RESIZE": "调整地图与房源宽度",
+    "SPLIT_RESIZE_HINT": "拖动以调整地图相对房源列表的宽度。双击可恢复默认。"
   },
   "ARTISANS": {
     "TITLE": "工匠与商店",

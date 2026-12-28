@@ -30,13 +30,14 @@ import { TraceViewerModalComponent } from '../shared/trace-viewer-modal/trace-vi
 import { SheetSelectComponent, SheetSelectOption } from '../shared/sheet-select/sheet-select.component';
 import { openWhatsAppTextShare } from '../shared/share-whatsapp-image.util';
 import { FoncierMapPoint, FoncierResultsMapComponent } from '../foncier/foncier-results-map.component';
+import { FoncierSplitResizeDirective } from '../foncier/foncier-split-resize.directive';
 
 export type FoncierSuisseTab = 'search' | 'popular' | 'chances' | 'guides';
 
 @Component({
   selector: 'app-foncier-suisse',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, TraceViewerModalComponent, SheetSelectComponent, FoncierResultsMapComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, TraceViewerModalComponent, SheetSelectComponent, FoncierResultsMapComponent, FoncierSplitResizeDirective],
   templateUrl: './foncier-suisse.component.html',
   styleUrls: ['../foncier/foncier-shared.css']
 })

@@ -76,7 +76,7 @@ import {
 import { bustVirtualLiveCache, preflightVirtualLive, virtualLiveKeepAliveFromUrl } from './tv-virtual-live-keepalive';
 import { TvEpgBrowserComponent } from './tv-epg-browser.component';
 import { TvGlobalFilterModalComponent } from './tv-global-filter-modal.component';
-import { readMediaSkin, writeMediaSkin } from '../services/media-skin';
+import { readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
 import { YoutubeEqualizerService } from '../services/youtube-equalizer.service';
 import { YoutubeEqualizerModalComponent } from '../youtube-watcher/youtube-equalizer-modal.component';
 import { clipNowTickerText, NowTickerComponent, NowTickerItem } from '../shared/now-ticker.component';
@@ -127,7 +127,8 @@ export type TvSkin =
   | 'corail'
   | 'iris'
   | 'miel'
-  | 'pistache';
+  | 'pistache'
+  | 'standard';
 
 const TV_SKINS: readonly TvSkin[] = [
   'classic',
@@ -172,7 +173,8 @@ const TV_SKINS: readonly TvSkin[] = [
   'corail',
   'iris',
   'miel',
-  'pistache'
+  'pistache',
+  'standard'
 ];
 
 @Component({
@@ -483,6 +485,7 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
   @HostBinding('class.tv-skin--iris') get skinIris(): boolean { return this.tvSkin === 'iris'; }
   @HostBinding('class.tv-skin--miel') get skinMiel(): boolean { return this.tvSkin === 'miel'; }
   @HostBinding('class.tv-skin--pistache') get skinPistache(): boolean { return this.tvSkin === 'pistache'; }
+  @HostBinding('class.tv-skin--standard') get skinStandard(): boolean { return this.tvSkin === 'standard'; }
   skinMenuOpen = false;
   private skinChosenThisVisit = false;
   private skinLoadSub?: Subscription;
@@ -1835,16 +1838,17 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
   get sortedTvSkins(): TvSkin[] {
     const pinned = new Set<TvSkin>([
       ...TvWatcherComponent.ILLUSION_SKINS,
-      ...TvWatcherComponent.SCENE_SKINS
+      ...TvWatcherComponent.SCENE_SKINS,
+      'standard'
     ]);
     const lang = this.translate.currentLang || this.translate.defaultLang || 'fr';
-    return this.tvSkins.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+    return ['standard' as TvSkin, ...this.tvSkins.filter((skin) => !pinned.has(skin)).sort((a, b) =>
       this.translate.instant(this.skinNameKey(a)).localeCompare(
         this.translate.instant(this.skinNameKey(b)),
         lang,
         { sensitivity: 'base' }
       )
-    );
+    )];
   }
 
   trackTvSkin(_index: number, skin: TvSkin): string {
@@ -1916,12 +1920,16 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
       if (!this.pageAlive || this.skinChosenThisVisit) {
         return;
       }
-      if (TvWatcherComponent.isTvSkin(remote)) {
-        this.tvSkin = remote;
-        this.writeLocalSkin(remote);
+      const next = mediaSkinAfterAccountLoad(remote);
+      if (next.skin && TvWatcherComponent.isTvSkin(next.skin)) {
+        this.tvSkin = next.skin;
+        writeMediaSkin(next.skin, false);
+        if (next.keepLocal) {
+          this.saveRemoteSkin(next.skin);
+        }
         this.cdr.markForCheck();
       } else if (local) {
-        this.writeLocalSkin(local);
+        writeMediaSkin(local, false);
         this.saveRemoteSkin(local);
       }
     });

@@ -7344,6 +7344,8 @@
     "SKIN_MIEL_DESC": "Miel, noyer et crème.",
     "SKIN_PISTACHE": "Pistache",
     "SKIN_PISTACHE_DESC": "Pistache et framboise.",
+    "SKIN_STANDARD": "Standard",
+    "SKIN_STANDARD_DESC": "Look PATTOOL : barre bleue, page claire et téléviseur sobre.",
     "GLOBAL_FILTER_TITLE": "Filtre global (tous les onglets)",
     "GLOBAL_FILTER_CLOSE": "Fermer",
     "GLOBAL_FILTER_LEAD": "Configurez un filtre commun. Cochez « Appliquer à tous les onglets » pour l’utiliser sur Toutes les TV, Favoris, ARTE Replay, Archive.org et Enregistrements.",
@@ -7867,6 +7869,8 @@
     "SKIN_MIEL_DESC": "Miel, noyer et crème.",
     "SKIN_PISTACHE": "Pistache",
     "SKIN_PISTACHE_DESC": "Pistache et framboise.",
+    "SKIN_STANDARD": "Standard",
+    "SKIN_STANDARD_DESC": "Look PATTOOL : barre bleue, page claire et poste sobre.",
     "SLEEVE": "Pochette",
     "SLEEVE_SHOW": "Afficher les photos du morceau",
     "SLEEVE_HIDE": "Masquer les photos du morceau",
@@ -10303,7 +10307,9 @@
     "RESULTS_SHOW": "Afficher les résultats",
     "RESULTS_HIDE": "Masquer les résultats",
     "BUDGET": "Budget",
-    "PAGE": "Page {{page}}"
+    "PAGE": "Page {{page}}",
+    "SPLIT_RESIZE": "Redimensionner la carte et les annonces",
+    "SPLIT_RESIZE_HINT": "Glissez pour ajuster la largeur de la carte par rapport aux annonces. Double-clic pour rétablir."
   },
   "FONCIER_SUISSE": {
     "TITLE": "Foncier Suisse",

@@ -573,6 +573,10 @@
             <text x="24" y="9.6" text-anchor="middle" font-size="9" font-weight="700" font-family="system-ui, sans-serif" fill="#e10600">N</text>
           </svg>
         </div>
+        <div class="trace-viewer-compass-tilt"
+             *ngIf="relief3d"
+             [attr.title]="'EVENTELEM.TRACK_RELIEF_PITCH' | translate"
+             [attr.aria-label]="'EVENTELEM.TRACK_RELIEF_PITCH' | translate">{{ compassTiltDeg }}°</div>
 
         <ng-template #mapOrientButtons>
           <button type="button"
@@ -1091,7 +1095,7 @@
           <div class="trace-relief3d-controls" *ngIf="relief3dAvailable && relief3d">
             <label class="trace-relief-pitch" *ngIf="relief3d">
               <span aria-hidden="true">3D</span>
-              <input type="range" min="0" max="85" step="1"
+              <input type="range" min="0" max="88" step="1"
                      [value]="reliefPitchView"
                      (input)="onReliefPitchChange($any($event.target).value)"
                      [disabled]="reliefTiltFollowDriving"
@@ -1440,7 +1444,7 @@
           </label>
         <label class="trace-relief-pitch" *ngIf="relief3dAvailable && relief3d && !isFullscreen">
             <span aria-hidden="true">3D</span>
-            <input id="trace-relief-pitch" type="range" min="0" max="85" step="1"
+            <input id="trace-relief-pitch" type="range" min="0" max="88" step="1"
                    [value]="reliefPitchView"
                    (input)="onReliefPitchChange($any($event.target).value)"
                    [disabled]="reliefTiltFollowDriving"

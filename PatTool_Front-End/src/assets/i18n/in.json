@@ -6066,6 +6066,8 @@
     "SKIN_MIEL_DESC": "शहद, अखरोट और क्रीम।",
     "SKIN_PISTACHE": "पिस्ता",
     "SKIN_PISTACHE_DESC": "पिस्ता और रसभरी।",
+    "SKIN_STANDARD": "मानक",
+    "SKIN_STANDARD_DESC": "PATTOOL रूप: नीली शीर्ष पट्टी, हल्का पृष्ठ और सादा टीवी।",
     "GLOBAL_FILTER_TITLE": "वैश्विक फ़िल्टर (सभी टैब)",
     "GLOBAL_FILTER_CLOSE": "बंद करें",
     "GLOBAL_FILTER_LEAD": "एक साझा फ़िल्टर सेट करें। «सभी टैब पर लागू करें» चालू करें ताकि यह सभी टीवी, पसंदीदा, ARTE रीप्ले, Archive.org और रिकॉर्डिंग पर चले।",
@@ -6562,6 +6564,8 @@
     "SKIN_MIEL_DESC": "शहद, अखरोट और क्रीम।",
     "SKIN_PISTACHE": "पिस्ता",
     "SKIN_PISTACHE_DESC": "पिस्ता और रसभरी।",
+    "SKIN_STANDARD": "मानक",
+    "SKIN_STANDARD_DESC": "PATTOOL रूप: नीली शीर्ष पट्टी, हल्का पृष्ठ और सादा रेडियो।",
     "SLEEVE": "कवर",
     "SLEEVE_SHOW": "गाने की तस्वीरें दिखाएँ",
     "SLEEVE_HIDE": "गाने की तस्वीरें छिपाएँ",
@@ -9289,7 +9293,9 @@
     "RESULTS_SHOW": "परिणाम दिखाएँ",
     "RESULTS_HIDE": "परिणाम छिपाएँ",
     "BUDGET": "बजट",
-    "PAGE": "पृष्ठ {{page}}"
+    "PAGE": "पृष्ठ {{page}}",
+    "SPLIT_RESIZE": "मानचित्र और विज्ञापनों की चौड़ाई बदलें",
+    "SPLIT_RESIZE_HINT": "विज्ञापनों के मुकाबले मानचित्र की चौड़ाई बदलने के लिए खींचें। रीसेट के लिए डबल-क्लिक करें।"
   },
   "ARTISANS": {
     "TITLE": "कारीगर और दुकानें",

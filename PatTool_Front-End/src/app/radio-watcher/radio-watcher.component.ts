@@ -42,7 +42,7 @@ import {
   RadioFilterPreference,
   RadioGlobalFilterModalComponent
 } from './radio-global-filter-modal.component';
-import { readMediaSkin, writeMediaSkin } from '../services/media-skin';
+import { readMediaSkin, readMediaSkinSessionChoice, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
 import { YoutubeEqualizerService } from '../services/youtube-equalizer.service';
 import { YoutubeEqualizerModalComponent } from '../youtube-watcher/youtube-equalizer-modal.component';
 import { NowTickerComponent, NowTickerItem } from '../shared/now-ticker.component';
@@ -98,7 +98,8 @@ export type RadioSkin =
   | 'corail'
   | 'iris'
   | 'miel'
-  | 'pistache';
+  | 'pistache'
+  | 'standard';
 
 const RADIO_SKINS: readonly RadioSkin[] = [
   'classic',
@@ -143,7 +144,8 @@ const RADIO_SKINS: readonly RadioSkin[] = [
   'corail',
   'iris',
   'miel',
-  'pistache'
+  'pistache',
+  'standard'
 ];
 
 @Component({
@@ -305,6 +307,7 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
   @HostBinding('class.radio-skin--iris') get skinIris(): boolean { return this.radioSkin === 'iris'; }
   @HostBinding('class.radio-skin--miel') get skinMiel(): boolean { return this.radioSkin === 'miel'; }
   @HostBinding('class.radio-skin--pistache') get skinPistache(): boolean { return this.radioSkin === 'pistache'; }
+  @HostBinding('class.radio-skin--standard') get skinStandard(): boolean { return this.radioSkin === 'standard'; }
   /** Radio filling the page: menu and title hidden, not browser fullscreen. */
   @HostBinding('class.radio-focus') focusMode = false;
   /** Browser fullscreen, same idea as the TV stage. */
@@ -1168,16 +1171,17 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
   get sortedRadioSkins(): RadioSkin[] {
     const pinned = new Set<RadioSkin>([
       ...RadioWatcherComponent.ILLUSION_SKINS,
-      ...RadioWatcherComponent.SCENE_SKINS
+      ...RadioWatcherComponent.SCENE_SKINS,
+      'standard'
     ]);
     const lang = this.translate.currentLang || this.translate.defaultLang || 'fr';
-    return this.radioSkins.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+    return ['standard' as RadioSkin, ...this.radioSkins.filter((skin) => !pinned.has(skin)).sort((a, b) =>
       this.translate.instant(this.skinNameKey(a)).localeCompare(
         this.translate.instant(this.skinNameKey(b)),
         lang,
         { sensitivity: 'base' }
       )
-    );
+    )];
   }
 
   trackRadioSkin(_index: number, skin: RadioSkin): string {
@@ -1329,18 +1333,23 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
       if (!this.pageAlive || this.skinChosenThisVisit) {
         return;
       }
-      if (remote === 'sleeve') {
+      const sessionChoice = readMediaSkinSessionChoice();
+      if (!sessionChoice && remote === 'sleeve') {
         this.sleeveOpen = true;
         this.writeSleeveOpen(true);
         this.cdr.markForCheck();
         return;
       }
-      if (RadioWatcherComponent.isRadioSkin(remote)) {
-        this.radioSkin = remote;
-        this.writeLocalSkin(remote);
+      const next = mediaSkinAfterAccountLoad(remote === 'sleeve' ? null : remote);
+      if (next.skin && RadioWatcherComponent.isRadioSkin(next.skin)) {
+        this.radioSkin = next.skin;
+        writeMediaSkin(next.skin, false);
+        if (next.keepLocal) {
+          this.saveRemoteSkin(next.skin);
+        }
         this.cdr.markForCheck();
       } else if (local) {
-        this.writeLocalSkin(local);
+        writeMediaSkin(local, false);
         this.saveRemoteSkin(local);
       }
     });

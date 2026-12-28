@@ -28,13 +28,14 @@ import { TraceViewerModalComponent } from '../shared/trace-viewer-modal/trace-vi
 import { SheetSelectComponent, SheetSelectOption } from '../shared/sheet-select/sheet-select.component';
 import { openWhatsAppTextShare } from '../shared/share-whatsapp-image.util';
 import { FoncierMapPoint, FoncierResultsMapComponent } from './foncier-results-map.component';
+import { FoncierSplitResizeDirective } from './foncier-split-resize.directive';
 
 export type FoncierProvider = 'cerema' | 'stream-estate' | 'chercher-trouver' | 'fluximmo' | 'regroupe-immo';
 
 @Component({
   selector: 'app-foncier',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, TraceViewerModalComponent, SheetSelectComponent, FoncierResultsMapComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, TraceViewerModalComponent, SheetSelectComponent, FoncierResultsMapComponent, FoncierSplitResizeDirective],
   templateUrl: './foncier.component.html',
   styleUrls: ['./foncier-shared.css']
 })

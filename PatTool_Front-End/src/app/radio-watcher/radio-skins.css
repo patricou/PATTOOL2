@@ -2,6 +2,7 @@
    Radio skins — loaded after radio-watcher.component.css so equal-specificity
    rules here win. Each skin is scoped by .radio-skin--<id> on .radio-player-panel.
    "classic" has no overrides (it is the base World Receiver look).
+   "standard" is the PATTOOL look: blue title bar, misted page, sober set.
    ========================================================================= */
 
 /* ---------- Style picker (title bar) ---------- */
@@ -159,6 +160,14 @@
     radial-gradient(circle at 50% 60%, #3a2a22 0 24%, #d4a84b 25% 30%, transparent 31%),
     linear-gradient(90deg, transparent 12%, #1a262f 12% 88%, transparent 88%) 0 18% / 100% 18% no-repeat,
     linear-gradient(160deg, #2f6f6a, #123330);
+}
+
+.radio-skin-swatch--standard {
+  background:
+    linear-gradient(135deg, #2a78c4 0%, #16324f 58%, #2a6274 100%) 0 0 / 100% 28% no-repeat,
+    linear-gradient(#1b2838, #1b2838) 50% 62% / 70% 42% no-repeat,
+    linear-gradient(180deg, #f6f3ec, #d5e1ec);
+  box-shadow: inset 0 0 0 1px #b8956a;
 }
 
 .radio-skin-swatch--artdeco {
@@ -8541,4 +8550,142 @@
 :host.radio-landscape-fs.radio-skin--miel::before,
 :host.radio-landscape-fs.radio-skin--pistache::before {
   display: none;
+}
+
+/* =========================================================================
+   STANDARD — PATTOOL look, with ivory, slate and a quieter blue
+   ========================================================================= */
+
+.radio-player-panel.radio-skin--standard {
+  --radio-shell-edge: #b4c3d1;
+  --radio-brass: #b8956a;
+  --radio-brass-dark: #8d704c;
+  --radio-cream: #1b2838;
+  --radio-accent: #1b6cb5;
+  background: linear-gradient(180deg, #f6f3ec 0%, #e7eef4 58%, #d5e1ec 100%);
+  border: 1px solid #b4c3d1;
+  border-radius: 0.75rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 246, 0.9),
+    0 10px 28px rgba(22, 50, 79, 0.14);
+}
+
+.radio-player-panel.radio-skin--standard::before,
+.radio-skin--standard .radio-cabinet-handle,
+.radio-skin--standard .radio-whip-antenna {
+  display: none;
+}
+
+.radio-skin--standard .radio-player-frame {
+  background: linear-gradient(180deg, #f3efe6, #e4ebf2);
+  border: 1px solid #b4c3d1;
+  box-shadow: inset 0 0 0 1px rgba(184, 149, 106, 0.28);
+}
+
+.radio-skin--standard .radio-face {
+  background: linear-gradient(180deg, #243447, #1b2838);
+}
+
+.radio-skin--standard .radio-brand-name,
+.radio-skin--standard .radio-brand-model {
+  color: #1b2838;
+  text-shadow: none;
+  font-family: "Open Sans", sans-serif;
+  letter-spacing: 0.08em;
+}
+
+.radio-skin--standard .radio-speaker-cloth {
+  background: repeating-radial-gradient(circle at 50% 50%, #3d5166 0 2px, #243447 2px 5px);
+}
+
+.radio-skin--standard .radio-knob,
+.radio-skin--standard .radio-speaker-hub {
+  background: radial-gradient(circle at 35% 30%, #f6f3ec, #c5d4e2 46%, #1b6cb5 78%, #16324f);
+}
+
+.radio-skin--standard .radio-knob::after,
+.radio-skin--standard .radio-eq-bar {
+  background: #1b6cb5;
+}
+
+.radio-skin--standard .radio-preset {
+  color: #1b2838;
+  border: 1px solid #b4c3d1;
+  border-radius: 0.4rem;
+  background: #f6f3ec;
+  box-shadow: none;
+}
+
+.radio-skin--standard .radio-preset.is-active {
+  color: #f6f3ec;
+  background: linear-gradient(180deg, #2a78c4, #1b5a9a);
+  border-color: #16324f;
+  outline: none;
+}
+
+:host.radio-skin--standard {
+  --pat-title-accent: #b8956a;
+  --pat-title-shadow: 0 6px 18px rgba(22, 50, 79, 0.28);
+  --pat-title-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='8' cy='10' r='1.5' fill='white' opacity='0.18'/%3E%3Ccircle cx='28' cy='18' r='1.2' fill='%23b8956a' opacity='0.28'/%3E%3Ccircle cx='16' cy='32' r='1.3' fill='white' opacity='0.14'/%3E%3C/svg%3E");
+  --pat-title-bg: linear-gradient(135deg, #2a78c4 0%, #1b5a9a 38%, #16324f 72%, #2a6274 100%);
+  --pat-page-bg: #d5e1ec;
+  --title-btn-bg: #f6f3ec;
+  --title-btn-fg: #1b2838;
+  --title-btn-border: rgba(27, 40, 56, 0.2);
+  --title-btn-hover-bg: #efeae1;
+  --title-btn-active-bg: #1b6cb5;
+  --title-btn-active-fg: #f6f3ec;
+  --title-btn-shadow: none;
+  --menu-bg: #f6f3ec;
+  --menu-fg: #1b2838;
+  --menu-muted: #5b6b7c;
+  --menu-border: #b4c3d1;
+  --menu-border-width: 1px;
+  --menu-accent: #1b6cb5;
+  --menu-accent-fg: #f6f3ec;
+  --menu-toolbar: #e7eef4;
+  --menu-input-bg: #fbf9f4;
+  --menu-input-fg: #1b2838;
+  --menu-input-border: #b4c3d1;
+  --menu-hover: rgba(27, 108, 181, 0.1);
+  --menu-active: rgba(42, 98, 116, 0.16);
+  --menu-meta-bg: #e7eef4;
+  --menu-shadow: 0 12px 26px rgba(22, 50, 79, 0.14);
+  --menu-radius: 0.6rem;
+  --menu-logo-bg: #f6f3ec;
+  background-color: #d5e1ec;
+  background-image:
+    radial-gradient(ellipse at 10% 6%, rgba(246, 243, 236, 0.78), transparent 44%),
+    radial-gradient(ellipse at 92% 94%, rgba(42, 98, 116, 0.18), transparent 42%),
+    linear-gradient(165deg, #eef3f7 0%, #d5e1ec 50%, #c3d2e0 100%);
+  background-attachment: fixed;
+}
+
+:host.radio-skin--standard {
+  position: relative;
+  isolation: isolate;
+}
+
+:host.radio-skin--standard::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 18px, rgba(22, 50, 79, 0.035) 18px 19px),
+    radial-gradient(circle at 18% 78%, rgba(184, 149, 106, 0.16), transparent 18%),
+    radial-gradient(circle at 82% 22%, rgba(42, 98, 116, 0.14), transparent 16%);
+}
+
+:host.radio-landscape-fs.radio-skin--standard::before {
+  display: none;
+}
+
+:host.radio-skin--standard,
+.radio-player-panel.radio-skin--standard {
+  --radio-well: #efeae1;
+  --radio-well-ink: #1b2838;
+  --radio-well-muted: #5b6b7c;
+  --radio-well-track: #1b6cb5;
 }

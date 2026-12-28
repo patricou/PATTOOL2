@@ -34,7 +34,7 @@ public class MediaSkinService {
             "atelier", "glacier", "encre", "chaux", "abysse",
             "kanizsa", "cafewall", "penrose", "scintille", "barber",
             "ebbinghaus", "zollner", "necker", "ouchi", "ehrenstein",
-            "safran", "matcha", "grenat", "citron", "patine", "lavande", "corail", "iris", "miel", "pistache");
+            "safran", "matcha", "grenat", "citron", "patine", "lavande", "corail", "iris", "miel", "pistache", "standard");
 
     private static final String DESCRIPTION =
             "Cabinet style (skin) shared by TV, radio and Deezer, per user.";
