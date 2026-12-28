@@ -35,7 +35,7 @@ const RADIO_SKIN_IDS = [
   'kanizsa', 'cafewall',
   'penrose', 'scintille', 'barber',
   'ebbinghaus', 'zollner', 'necker', 'ouchi', 'ehrenstein',
-  'safran', 'matcha', 'grenat', 'citron', 'patine', 'lavande', 'corail', 'iris', 'miel', 'pistache', 'standard'
+  'safran', 'matcha', 'grenat', 'citron', 'patine', 'lavande', 'corail', 'iris', 'miel', 'pistache', 'standard', 'standard2'
 ] as const;
 type RadioSkinId = (typeof RADIO_SKIN_IDS)[number];
 import {

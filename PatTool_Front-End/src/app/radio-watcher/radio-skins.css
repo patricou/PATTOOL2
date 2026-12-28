@@ -170,6 +170,14 @@
   box-shadow: inset 0 0 0 1px #b8956a;
 }
 
+.radio-skin-swatch--standard2 {
+  background:
+    linear-gradient(135deg, #16324f 0%, #0f1c2b 58%, #2a6274 100%) 0 0 / 100% 28% no-repeat,
+    linear-gradient(#f6f3ec, #f6f3ec) 50% 62% / 70% 42% no-repeat,
+    linear-gradient(180deg, #243447, #1b2838);
+  box-shadow: inset 0 0 0 1px #b8956a;
+}
+
 .radio-skin-swatch--artdeco {
   background:
     radial-gradient(circle at 50% 100%, #ffe3a0 0 12%, transparent 13%),
@@ -8688,4 +8696,139 @@
   --radio-well-ink: #1b2838;
   --radio-well-muted: #5b6b7c;
   --radio-well-track: #1b6cb5;
+}
+
+/* =========================================================================
+   STANDARD 2 — dark PATTOOL look, slate page and navy title
+   ========================================================================= */
+
+.radio-player-panel.radio-skin--standard2 {
+  --radio-shell-edge: #3d5166;
+  --radio-brass: #b8956a;
+  --radio-brass-dark: #8d704c;
+  --radio-cream: #f6f3ec;
+  --radio-accent: #4d9ad6;
+  background: linear-gradient(180deg, #243447 0%, #1b2838 58%, #121c28 100%);
+  border: 1px solid #3d5166;
+  border-radius: 0.75rem;
+  box-shadow:
+    inset 0 1px 0 rgba(246, 243, 236, 0.08),
+    0 10px 28px rgba(0, 0, 0, 0.32);
+}
+
+.radio-player-panel.radio-skin--standard2::before,
+.radio-skin--standard2 .radio-cabinet-handle,
+.radio-skin--standard2 .radio-whip-antenna {
+  display: none;
+}
+
+.radio-skin--standard2 .radio-player-frame {
+  background: linear-gradient(180deg, #2c3e54, #1b2838);
+  border: 1px solid #3d5166;
+  box-shadow: inset 0 0 0 1px rgba(184, 149, 106, 0.28);
+}
+
+.radio-skin--standard2 .radio-face {
+  background: linear-gradient(180deg, #1b2838, #121c28);
+}
+
+.radio-skin--standard2 .radio-brand-name,
+.radio-skin--standard2 .radio-brand-model {
+  color: #f6f3ec;
+  text-shadow: none;
+  font-family: "Open Sans", sans-serif;
+  letter-spacing: 0.08em;
+}
+
+.radio-skin--standard2 .radio-speaker-cloth {
+  background: repeating-radial-gradient(circle at 50% 50%, #3d5166 0 2px, #1b2838 2px 5px);
+}
+
+.radio-skin--standard2 .radio-knob,
+.radio-skin--standard2 .radio-speaker-hub {
+  background: radial-gradient(circle at 35% 30%, #f6f3ec, #8aa4bc 46%, #1b6cb5 78%, #16324f);
+}
+
+.radio-skin--standard2 .radio-knob::after,
+.radio-skin--standard2 .radio-eq-bar {
+  background: #4d9ad6;
+}
+
+.radio-skin--standard2 .radio-preset {
+  color: #f6f3ec;
+  border: 1px solid #3d5166;
+  border-radius: 0.4rem;
+  background: #1b2838;
+  box-shadow: none;
+}
+
+.radio-skin--standard2 .radio-preset.is-active {
+  color: #f6f3ec;
+  background: linear-gradient(180deg, #2a78c4, #16324f);
+  border-color: #4d9ad6;
+  outline: none;
+}
+
+:host.radio-skin--standard2 {
+  --pat-title-accent: #b8956a;
+  --pat-title-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  --pat-title-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='8' cy='10' r='1.5' fill='white' opacity='0.16'/%3E%3Ccircle cx='28' cy='18' r='1.2' fill='%23b8956a' opacity='0.32'/%3E%3Ccircle cx='16' cy='32' r='1.3' fill='white' opacity='0.12'/%3E%3C/svg%3E");
+  --pat-title-bg: linear-gradient(135deg, #16324f 0%, #1b2838 48%, #0f1c2b 78%, #2a6274 100%);
+  --pat-page-bg: #1b2838;
+  --title-btn-bg: #243447;
+  --title-btn-fg: #f6f3ec;
+  --title-btn-border: rgba(246, 243, 236, 0.22);
+  --title-btn-hover-bg: #2c3e54;
+  --title-btn-active-bg: #1b6cb5;
+  --title-btn-active-fg: #f6f3ec;
+  --title-btn-shadow: none;
+  --menu-bg: #243447;
+  --menu-fg: #f6f3ec;
+  --menu-muted: #b4c3d1;
+  --menu-border: #3d5166;
+  --menu-border-width: 1px;
+  --menu-accent: #4d9ad6;
+  --menu-accent-fg: #f6f3ec;
+  --menu-toolbar: #1b2838;
+  --menu-input-bg: #1b2838;
+  --menu-input-fg: #f6f3ec;
+  --menu-input-border: #3d5166;
+  --menu-hover: rgba(77, 154, 214, 0.16);
+  --menu-active: rgba(42, 98, 116, 0.32);
+  --menu-meta-bg: #1b2838;
+  --menu-shadow: 0 12px 26px rgba(0, 0, 0, 0.28);
+  --menu-radius: 0.6rem;
+  --menu-logo-bg: #243447;
+  background-color: #1b2838;
+  background-image:
+    radial-gradient(ellipse at 12% 8%, rgba(42, 98, 116, 0.28), transparent 42%),
+    radial-gradient(ellipse at 88% 92%, rgba(184, 149, 106, 0.14), transparent 36%),
+    linear-gradient(165deg, #243447 0%, #1b2838 52%, #121c28 100%);
+  background-attachment: fixed;
+  position: relative;
+  isolation: isolate;
+}
+
+:host.radio-skin--standard2::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 18px, rgba(246, 243, 236, 0.035) 18px 19px),
+    radial-gradient(circle at 18% 78%, rgba(184, 149, 106, 0.16), transparent 18%),
+    radial-gradient(circle at 82% 22%, rgba(77, 154, 214, 0.14), transparent 16%);
+}
+
+:host.radio-landscape-fs.radio-skin--standard2::before {
+  display: none;
+}
+
+:host.radio-skin--standard2,
+.radio-player-panel.radio-skin--standard2 {
+  --radio-well: #1b2838;
+  --radio-well-ink: #f6f3ec;
+  --radio-well-muted: #b4c3d1;
+  --radio-well-track: #4d9ad6;
 }

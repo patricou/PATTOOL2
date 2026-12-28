@@ -1624,6 +1624,36 @@
   --eq-preset-text: #3d2612;
 }
 
+::ng-deep .yt-eq-modal:has([data-cabinet='standard2']) {
+  --eq-header: linear-gradient(135deg, #16324f 0%, #1b2838 48%, #0f1c2b 78%, #2a6274 100%);
+  --eq-header-text: #f6f3ec;
+  --eq-header-border: #0f1c2b;
+  --eq-radius: 0.6rem;
+  --eq-accent: #4d9ad6;
+  --eq-body: #1b2838;
+  --eq-text: #f6f3ec;
+  --eq-muted: #b4c3d1;
+  --eq-label: #f6f3ec;
+  --eq-value: #4d9ad6;
+  --eq-footer: #243447;
+  --eq-footer-border: #3d5166;
+  --eq-frame: #3d5166;
+  --eq-content-bg: #243447;
+  --eq-spectrum-bg: #0f1c2b;
+  --eq-spectrum-fill: rgba(15, 28, 43, 0.94);
+  --eq-spectrum-border: #2a6274;
+  --eq-spectrum-glow: none;
+  --eq-bar-hi: #f6f3ec;
+  --eq-bar-mid: #4d9ad6;
+  --eq-bar-lo: #16324f;
+  --eq-status-bg: #243447;
+  --eq-status-border: #3d5166;
+  --eq-status-text: #f6f3ec;
+  --eq-preset-bg: #1b2838;
+  --eq-preset-border: #3d5166;
+  --eq-preset-text: #f6f3ec;
+}
+
 ::ng-deep .yt-eq-modal:has([data-cabinet='standard']) {
   --eq-header: linear-gradient(135deg, #2a78c4 0%, #1b5a9a 38%, #16324f 72%, #2a6274 100%);
   --eq-header-text: #f6f3ec;

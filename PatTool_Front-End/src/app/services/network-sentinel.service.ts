@@ -218,6 +218,60 @@ export interface SweepRequest {
   captureSeconds?: number;
 }
 
+export interface SentinelIpReport {
+  address: string;
+  version: string;
+  scope: SentinelScope | string;
+  localHost: boolean;
+  interfaceName?: string | null;
+  reverseDns?: string | null;
+  trusted: boolean;
+  lanCidrs?: string[];
+  geo?: {
+    country?: string;
+    countryCode?: string;
+    regionName?: string;
+    city?: string;
+    zip?: string;
+    lat?: number;
+    lon?: number;
+    timezone?: string;
+    isp?: string;
+    org?: string;
+    as?: string;
+    reverse?: string;
+  } | null;
+  geoAvailable?: boolean;
+  geoSkipped?: string;
+  mapping?: {
+    deviceName?: string;
+    macAddress?: string;
+    deviceNumber?: number;
+    deviceType?: string;
+    deviceDescription?: string;
+  };
+  device?: { [k: string]: unknown };
+  baselineMac?: string;
+  liveAt?: string;
+  flows?: SentinelFlow[];
+  sweepFlows?: SentinelFlow[];
+  findings?: SentinelFinding[];
+  sweepFindings?: SentinelFinding[];
+  sessions?: SentinelLogon[];
+  sweepSessions?: SentinelLogon[];
+  logons?: SentinelLogon[];
+  sweepId?: string;
+  sweepStartedAt?: string;
+  capture?: {
+    packets?: number;
+    bytes?: number;
+    mac?: string;
+    conversations?: SentinelConversation[];
+    dnsQueries?: { client: string; name: string; count: number }[];
+    arp?: { ip: string; mac: string; count: number; reply: boolean }[];
+  };
+}
+
 /** REST + SSE client for /api/network/sentinel (admin only). */
 @Injectable({ providedIn: 'root' })
 export class NetworkSentinelService {
@@ -251,6 +305,10 @@ export class NetworkSentinelService {
 
   live(): Observable<SentinelLive> {
     return this.get<SentinelLive>('/live');
+  }
+
+  ipInfo(address: string): Observable<SentinelIpReport> {
+    return this.get<SentinelIpReport>(`/ip?address=${encodeURIComponent(address)}`);
   }
 
   getPrefs(): Observable<SentinelPrefs> {

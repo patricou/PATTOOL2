@@ -1,0 +1,403 @@
+/* Shared cabinet skin chrome for the Maison pages.
+   Classic keeps each page's own look. Other skins follow the shared menu variables.
+   Camera frames, charts and severity colours stay as they are. */
+
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+:host .pat-title {
+  overflow: visible;
+}
+
+:host .maison-skin-picker {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+}
+
+:host .ns-title .maison-skin-picker {
+  right: 8.2rem;
+}
+
+:host .radio-skin-open-btn {
+  background: var(--title-btn-bg, #fff);
+  color: var(--title-btn-fg, #0f766e);
+  border-color: var(--title-btn-border, rgba(0, 0, 0, 0.12));
+  box-shadow: var(--title-btn-shadow, none);
+}
+
+:host .radio-skin-open-btn:hover,
+:host .radio-skin-open-btn.is-open {
+  background: var(--title-btn-hover-bg, #f0fdfa);
+  border-color: var(--title-btn-border, #5eead4);
+  color: var(--title-btn-fg, #0f766e);
+}
+
+:host:not(.radio-skin--classic) .container,
+:host:not(.radio-skin--classic) .container-fluid,
+:host:not(.radio-skin--classic) .wss-root,
+:host:not(.radio-skin--classic) .ns-root {
+  background: transparent;
+  color: var(--menu-fg, inherit);
+}
+
+:host:not(.radio-skin--classic) .card,
+:host:not(.radio-skin--classic) .control-card,
+:host:not(.radio-skin--classic) .govee-device-card,
+:host:not(.radio-skin--classic) .stat-card,
+:host:not(.radio-skin--classic) .camera-card,
+:host:not(.radio-skin--classic) .portail-container,
+:host:not(.radio-skin--classic) .scan-control-section .card,
+:host:not(.radio-skin--classic) .devices-section,
+:host:not(.radio-skin--classic) .ns-caps,
+:host:not(.radio-skin--classic) .wss-root .card {
+  background: var(--menu-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #dee2e6);
+  box-shadow: var(--menu-shadow, none);
+}
+
+:host:not(.radio-skin--classic) .card-header,
+:host:not(.radio-skin--classic) .control-card .card-header,
+:host:not(.radio-skin--classic) .scan-control-section .card-header,
+:host:not(.radio-skin--classic) .camera-header,
+:host:not(.radio-skin--classic) .govee-device-header {
+  background: var(--menu-toolbar, var(--menu-meta-bg, #f8f9fa));
+  color: var(--menu-fg, #212529);
+  border-bottom-color: var(--menu-border, #dee2e6);
+}
+
+:host:not(.radio-skin--classic) .card-body,
+:host:not(.radio-skin--classic) h3,
+:host:not(.radio-skin--classic) h4,
+:host:not(.radio-skin--classic) h5,
+:host:not(.radio-skin--classic) .form-check-label,
+:host:not(.radio-skin--classic) .form-label,
+:host:not(.radio-skin--classic) .camera-name,
+:host:not(.radio-skin--classic) .portail-title,
+:host:not(.radio-skin--classic) .stat-value {
+  color: var(--menu-fg, #212529);
+}
+
+:host:not(.radio-skin--classic) .text-muted,
+:host:not(.radio-skin--classic) .text-secondary,
+:host:not(.radio-skin--classic) .control-description,
+:host:not(.radio-skin--classic) .camera-location,
+:host:not(.radio-skin--classic) .stat-label,
+:host:not(.radio-skin--classic) .wss-root .text-secondary,
+:host:not(.radio-skin--classic) .wss-root .form-text {
+  color: var(--menu-muted, #6c757d) !important;
+}
+
+:host:not(.radio-skin--classic) .form-control,
+:host:not(.radio-skin--classic) .form-select,
+:host:not(.radio-skin--classic) select.form-control,
+:host:not(.radio-skin--classic) .input-group-text,
+:host:not(.radio-skin--classic) .wss-root .form-control {
+  background-color: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-input-border, #dee2e6) !important;
+}
+
+:host:not(.radio-skin--classic) .form-control:focus,
+:host:not(.radio-skin--classic) .form-select:focus,
+:host:not(.radio-skin--classic) .wss-root .form-control:focus {
+  background-color: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-accent, #80bdff) !important;
+  box-shadow: 0 0 0 0.2rem var(--menu-hover, rgba(0, 123, 255, 0.25));
+}
+
+:host:not(.radio-skin--classic) .form-control::placeholder {
+  color: var(--menu-muted, #6c757d);
+}
+
+:host:not(.radio-skin--classic) .table,
+:host:not(.radio-skin--classic) .wss-probe-table-wrap .table {
+  --bs-table-bg: var(--menu-input-bg, #fff);
+  --bs-table-color: var(--menu-input-fg, #212529);
+  --bs-table-striped-bg: var(--menu-hover, rgba(0, 0, 0, 0.05));
+  --bs-table-striped-color: var(--menu-input-fg, #212529);
+  --bs-table-hover-bg: var(--menu-active, rgba(0, 0, 0, 0.075));
+  --bs-table-hover-color: var(--menu-input-fg, #212529);
+  --bs-table-border-color: var(--menu-border, #dee2e6);
+  color: var(--menu-input-fg, #212529);
+}
+
+:host:not(.radio-skin--classic) .table th,
+:host:not(.radio-skin--classic) .wss-probe-table-wrap .table thead th,
+:host:not(.radio-skin--classic) .iot-proxy-scope .iot-proxy-table thead th,
+:host:not(.radio-skin--classic) .iot-proxy-scope .iot-proxy-table thead th.iot-col-proxified-th {
+  background-color: var(--menu-toolbar, var(--menu-meta-bg, #f8f9fa)) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-bottom-color: var(--menu-border, #dee2e6);
+}
+
+:host:not(.radio-skin--classic) .table-responsive,
+:host:not(.radio-skin--classic) .wss-probe-table-wrap {
+  border-color: var(--menu-border, #dee2e6);
+  background: var(--menu-input-bg, #fff);
+}
+
+:host:not(.radio-skin--classic) .nav-tabs,
+:host:not(.radio-skin--classic) .wss-tabs .nav-link {
+  border-color: var(--menu-border, #dee2e6);
+}
+
+:host:not(.radio-skin--classic) .nav-tabs .nav-link,
+:host:not(.radio-skin--classic) .wss-tabs .nav-link {
+  color: var(--menu-muted, #6c757d);
+  background: var(--menu-input-bg, transparent);
+}
+
+:host:not(.radio-skin--classic) .nav-tabs .nav-link.active,
+:host:not(.radio-skin--classic) .wss-tabs .nav-link.active {
+  background: var(--menu-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-accent, #dee2e6);
+}
+
+:host:not(.radio-skin--classic) .btn-primary,
+:host:not(.radio-skin--classic) .iot-button.btn-primary,
+:host:not(.radio-skin--classic) .wss-root .btn-primary {
+  background: var(--menu-accent, #0d6efd);
+  border-color: var(--menu-accent, #0d6efd);
+  color: var(--menu-accent-fg, #fff);
+}
+
+:host:not(.radio-skin--classic) .btn-outline-secondary,
+:host:not(.radio-skin--classic) .btn-secondary,
+:host:not(.radio-skin--classic) .btn-outline-info,
+:host:not(.radio-skin--classic) .wss-root .btn-outline-secondary,
+:host:not(.radio-skin--classic) .wss-root .btn-outline-primary {
+  background: var(--menu-input-bg, #fff);
+  color: var(--menu-input-fg, #334155);
+  border-color: var(--menu-input-border, #dee2e6);
+}
+
+:host:not(.radio-skin--classic) .modal-content,
+:host:not(.radio-skin--classic) .ns-modal,
+:host:not(.radio-skin--classic) .editor-panel {
+  background: var(--menu-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #dee2e6);
+}
+
+:host:not(.radio-skin--classic) .modal-header,
+:host:not(.radio-skin--classic) .modal-footer {
+  background: var(--menu-toolbar, var(--menu-bg, #fff));
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #dee2e6);
+}
+
+:host:not(.radio-skin--classic) .cameras-toolbar,
+:host:not(.radio-skin--classic) .refresh-rate-control,
+:host:not(.radio-skin--classic) .local-network-devices-toolbar,
+:host:not(.radio-skin--classic) .iot-proxy-toolbar {
+  background: var(--menu-toolbar, transparent);
+  color: var(--menu-fg, inherit);
+  border-color: var(--menu-border, #e0e0e0);
+}
+
+:host:not(.radio-skin--classic) .refresh-rate-value {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #222) !important;
+  border-color: var(--menu-input-border, #ced4da) !important;
+}
+
+:host:not(.radio-skin--classic) .ns-chip {
+  background: var(--menu-input-bg, #f1f5f9);
+  color: var(--menu-input-fg, #334155);
+  border-color: var(--menu-border, #dee2e6);
+}
+
+:host:not(.radio-skin--classic) .wss-root .card a {
+  color: var(--menu-accent, #9bdcff);
+}
+
+:host:not(.radio-skin--classic) .card-header h3,
+:host:not(.radio-skin--classic) .scan-control-section .card-header,
+:host:not(.radio-skin--classic) .scan-control-section .card-header h3,
+:host:not(.radio-skin--classic) .govee-device-name,
+:host:not(.radio-skin--classic) .govee-device-type,
+:host:not(.radio-skin--classic) .stat-card,
+:host:not(.radio-skin--classic) .stat-label,
+:host:not(.radio-skin--classic) .sensor-label,
+:host:not(.radio-skin--classic) .sensor-value,
+:host:not(.radio-skin--classic) .refresh-rate-label,
+:host:not(.radio-skin--classic) .local-network-devices-toolbar .local-network-toolbar-title,
+:host:not(.radio-skin--classic) .device-body,
+:host:not(.radio-skin--classic) .ns-modal-body p,
+:host:not(.radio-skin--classic) .ns-hint {
+  color: var(--menu-fg, #212529);
+}
+
+:host:not(.radio-skin--classic) .sensor-item,
+:host:not(.radio-skin--classic) .device-body,
+:host:not(.radio-skin--classic) .cameras-table-wrapper,
+:host:not(.radio-skin--classic) .iot-proxy-table-shell,
+:host:not(.radio-skin--classic) .ns-controls .card-body,
+:host:not(.radio-skin--classic) .iot-message {
+  background: var(--menu-input-bg, #f8f9fa);
+  color: var(--menu-input-fg, #212529);
+  border-color: var(--menu-border, #dee2e6);
+}
+
+:host:not(.radio-skin--classic) .iot-proxy-scope .iot-proxy-table code.iot-proxy-public-slug {
+  background-color: var(--menu-bg, #243447);
+  color: var(--menu-accent, #d63384);
+  border-color: var(--menu-border, #dee2e6);
+}
+
+:host:not(.radio-skin--classic) .iot-proxy-scope .iot-proxy-actions-inner {
+  background: transparent;
+}
+
+:host:not(.radio-skin--classic) .iot-proxy-scope .iot-proxy-table tbody td.iot-col-proxified {
+  background-color: var(--menu-hover, rgba(77, 154, 214, 0.16));
+}
+
+:host:not(.radio-skin--classic) .iot-proxy-scope .iot-proxy-table .iot-col-proxified code.iot-proxy-proxied-preview,
+:host:not(.radio-skin--classic) .iot-proxy-scope .iot-proxy-table a,
+:host:not(.radio-skin--classic) .iot-proxy-scope .iot-proxy-table a code {
+  color: var(--menu-accent, #4d9ad6);
+}
+
+:host:not(.radio-skin--classic) .iot-proxy-scope .iot-proxy-table thead th.iot-sortable-th:hover {
+  background-color: var(--menu-hover, rgba(77, 154, 214, 0.16)) !important;
+  color: var(--menu-fg, #212529) !important;
+}
+
+@media (max-width: 575.98px) {
+  :host:not(.radio-skin--classic) .iot-proxy-scope .iot-proxy-table-shell,
+  :host:not(.radio-skin--classic) .iot-proxy-scope .iot-proxy-table tbody tr {
+    background: var(--menu-input-bg, #fff) !important;
+    color: var(--menu-input-fg, #212529);
+    border-color: var(--menu-border, #dee2e6);
+  }
+}
+
+:host:not(.radio-skin--classic) .device-card {
+  background: var(--menu-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #64748b);
+}
+
+:host:not(.radio-skin--classic) .sensor-value .temp-celsius,
+:host:not(.radio-skin--classic) .sensor-value.power-on {
+  color: #10b981;
+}
+
+:host:not(.radio-skin--classic) .sensor-value.power-off {
+  color: #ef4444;
+}
+
+:host:not(.radio-skin--classic) .govee-device-status.online i {
+  color: #10b981;
+}
+
+:host:not(.radio-skin--classic) .govee-device-status.offline i {
+  color: #ef4444;
+}
+
+/* Sentinelle : bandeaux, listes et fiches suivent la skin. Bordures et pastilles de gravité restent. */
+:host:not(.radio-skin--classic) .ns-controls .card-body,
+:host:not(.radio-skin--classic) .ns-caps .card-body,
+:host:not(.radio-skin--classic) .tab-content.card,
+:host:not(.radio-skin--classic) .tab-content .card-body {
+  background: var(--menu-bg, #243447) !important;
+  color: var(--menu-fg, #212529) !important;
+}
+
+:host:not(.radio-skin--classic) .ns-finding,
+:host:not(.radio-skin--classic) .ns-finding.sev-critical,
+:host:not(.radio-skin--classic) .ns-finding.sev-high,
+:host:not(.radio-skin--classic) .ns-finding.sev-medium,
+:host:not(.radio-skin--classic) .ns-finding.sev-low,
+:host:not(.radio-skin--classic) .ns-finding.sev-info {
+  background: var(--menu-input-bg, #1b2838) !important;
+  color: var(--menu-fg, #212529);
+}
+
+:host:not(.radio-skin--classic) .ns-finding-title,
+:host:not(.radio-skin--classic) .ns-finding-detail,
+:host:not(.radio-skin--classic) .ns-cat,
+:host:not(.radio-skin--classic) .ns-table th,
+:host:not(.radio-skin--classic) .ns-table code,
+:host:not(.radio-skin--classic) .ns-ev,
+:host:not(.radio-skin--classic) .ns-ev strong {
+  color: var(--menu-fg, #212529) !important;
+}
+
+:host:not(.radio-skin--classic) .ns-ev {
+  background: var(--menu-bg, #243447) !important;
+}
+
+:host:not(.radio-skin--classic) .ns-tabs .nav-link {
+  color: var(--menu-muted, #6c757d);
+}
+
+:host:not(.radio-skin--classic) .ns-tabs .nav-link.active {
+  color: var(--menu-fg, #212529);
+  border-bottom-color: var(--menu-accent, #fff);
+}
+
+:host:not(.radio-skin--classic) .ns-root .form-select,
+:host:not(.radio-skin--classic) .ns-root .form-select:focus,
+:host:not(.radio-skin--classic) .ns-root .form-select:disabled {
+  background-color: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-input-border, #dee2e6) !important;
+}
+
+:host:not(.radio-skin--classic) .ns-finding .btn-outline-success,
+:host:not(.radio-skin--classic) .ns-root .btn-outline-success {
+  background: var(--menu-input-bg, #fff);
+  color: #86efac;
+  border-color: #22c55e;
+}
+
+:host:not(.radio-skin--classic) .ns-modal-foot {
+  background: var(--menu-toolbar, var(--menu-bg, #f8fafc));
+  border-top-color: var(--menu-border, #e2e8f0);
+}
+
+:host:not(.radio-skin--classic) .ns-row-danger td {
+  background: color-mix(in srgb, var(--ns-high) 28%, var(--menu-input-bg, #1b2838)) !important;
+  color: var(--menu-fg, #212529) !important;
+}
+
+:host:not(.radio-skin--classic) .ns-row-public td {
+  background: color-mix(in srgb, var(--ns-medium) 24%, var(--menu-input-bg, #1b2838)) !important;
+  color: var(--menu-fg, #212529) !important;
+}
+
+/* Camera pictures stay on their black player frame. Skin chrome stops at the player. */
+:host .camera-stream,
+:host .stream-img,
+:host .stream-snapshot-wrapper,
+:host .mosaic-canvas,
+:host .mosaic-tile {
+  background-color: #000;
+}
+
+@media (max-width: 768px) {
+  :host .radio-skin-open-label {
+    display: none;
+  }
+
+  :host .maison-skin-picker {
+    position: static;
+    transform: none;
+    margin-top: 0.35rem;
+  }
+
+  :host .ns-title .ns-info-btn {
+    position: static;
+    transform: none;
+  }
+}

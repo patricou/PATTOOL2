@@ -128,7 +128,8 @@ export type TvSkin =
   | 'iris'
   | 'miel'
   | 'pistache'
-  | 'standard';
+  | 'standard'
+  | 'standard2';
 
 const TV_SKINS: readonly TvSkin[] = [
   'classic',
@@ -174,7 +175,8 @@ const TV_SKINS: readonly TvSkin[] = [
   'iris',
   'miel',
   'pistache',
-  'standard'
+  'standard',
+  'standard2'
 ];
 
 @Component({
@@ -486,6 +488,7 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
   @HostBinding('class.tv-skin--miel') get skinMiel(): boolean { return this.tvSkin === 'miel'; }
   @HostBinding('class.tv-skin--pistache') get skinPistache(): boolean { return this.tvSkin === 'pistache'; }
   @HostBinding('class.tv-skin--standard') get skinStandard(): boolean { return this.tvSkin === 'standard'; }
+  @HostBinding('class.tv-skin--standard2') get skinStandard2(): boolean { return this.tvSkin === 'standard2'; }
   skinMenuOpen = false;
   private skinChosenThisVisit = false;
   private skinLoadSub?: Subscription;
@@ -1834,21 +1837,23 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
   ];
 
   readonly sceneSkins = TvWatcherComponent.SCENE_SKINS;
+  readonly standardSkins: readonly TvSkin[] = ['standard', 'standard2'];
 
   get sortedTvSkins(): TvSkin[] {
     const pinned = new Set<TvSkin>([
       ...TvWatcherComponent.ILLUSION_SKINS,
       ...TvWatcherComponent.SCENE_SKINS,
-      'standard'
+      'standard',
+      'standard2'
     ]);
     const lang = this.translate.currentLang || this.translate.defaultLang || 'fr';
-    return ['standard' as TvSkin, ...this.tvSkins.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+    return this.tvSkins.filter((skin) => !pinned.has(skin)).sort((a, b) =>
       this.translate.instant(this.skinNameKey(a)).localeCompare(
         this.translate.instant(this.skinNameKey(b)),
         lang,
         { sensitivity: 'base' }
       )
-    )];
+    );
   }
 
   trackTvSkin(_index: number, skin: TvSkin): string {

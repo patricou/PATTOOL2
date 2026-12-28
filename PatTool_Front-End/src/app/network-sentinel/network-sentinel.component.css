@@ -27,16 +27,80 @@
   font-weight: 600;
 }
 
+:host.ns-modal-open {
+  position: relative;
+  z-index: 100100 !important;
+}
+
 .ns-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1080;
+  z-index: 30;
   background: rgba(15, 23, 42, 0.55);
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 4vh 1rem 2rem;
+  padding: calc(var(--navbar-offset, 64px) + 0.75rem) 1rem 1.5rem;
   overflow: auto;
+}
+
+.ns-ip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  white-space: nowrap;
+}
+.ns-ip-btn {
+  border: 0;
+  background: transparent;
+  color: #1d4ed8;
+  padding: 0 0.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.ns-ip-btn:hover,
+.ns-ip-btn:focus-visible {
+  color: #1e3a8a;
+}
+.ns-modal-ip {
+  width: min(52rem, 100%);
+}
+.ns-ip-section {
+  margin-bottom: 0.9rem;
+}
+.ns-ip-section h4 {
+  font-size: 0.92rem;
+  margin: 0 0 0.35rem;
+}
+.ns-ip-dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.25rem 0.8rem;
+  margin: 0;
+}
+.ns-ip-dl div {
+  display: flex;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+}
+.ns-ip-dl dt {
+  min-width: 6.5rem;
+  color: #475569;
+  font-weight: 600;
+}
+.ns-ip-dl dd {
+  margin: 0;
+}
+.ns-ip-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.8rem;
+}
+.ns-ip-loading {
+  padding: 0.6rem 0;
+}
+.ns-ip-trace-btn {
+  margin-top: 0.55rem;
 }
 
 .ns-modal {
@@ -448,4 +512,87 @@
   .ns-sum {
     min-width: 5.5rem;
   }
+}
+
+/* Classic garde le blanc d'origine. Les autres skins peignent la barre, les listes et les fiches. */
+:host:not(.radio-skin--classic) .card,
+:host:not(.radio-skin--classic) .ns-controls .card-body,
+:host:not(.radio-skin--classic) .ns-caps .card-body,
+:host:not(.radio-skin--classic) .tab-content.card,
+:host:not(.radio-skin--classic) .tab-content > .card-body,
+:host:not(.radio-skin--classic) .ns-modal,
+:host:not(.radio-skin--classic) .ns-modal-foot {
+  background: var(--menu-bg, #243447) !important;
+  color: var(--menu-fg, #f8fafc) !important;
+}
+
+:host:not(.radio-skin--classic) .ns-finding,
+:host:not(.radio-skin--classic) .ns-finding.sev-critical,
+:host:not(.radio-skin--classic) .ns-finding.sev-high,
+:host:not(.radio-skin--classic) .ns-finding.sev-medium,
+:host:not(.radio-skin--classic) .ns-finding.sev-low,
+:host:not(.radio-skin--classic) .ns-finding.sev-info {
+  background: var(--menu-input-bg, #1b2838) !important;
+  color: var(--menu-fg, #f8fafc) !important;
+}
+
+:host:not(.radio-skin--classic) .ns-finding-title,
+:host:not(.radio-skin--classic) .ns-finding-detail,
+:host:not(.radio-skin--classic) .ns-cat,
+:host:not(.radio-skin--classic) .ns-ev,
+:host:not(.radio-skin--classic) .ns-ev strong,
+:host:not(.radio-skin--classic) .form-check-label,
+:host:not(.radio-skin--classic) .ns-table th,
+:host:not(.radio-skin--classic) .ns-table td,
+:host:not(.radio-skin--classic) .ns-table code {
+  color: var(--menu-fg, #f8fafc) !important;
+}
+
+:host:not(.radio-skin--classic) .ns-ev {
+  background: var(--menu-bg, #243447) !important;
+}
+
+:host:not(.radio-skin--classic) .form-select,
+:host:not(.radio-skin--classic) .form-control,
+:host:not(.radio-skin--classic) .form-select:focus,
+:host:not(.radio-skin--classic) .form-control:focus,
+:host:not(.radio-skin--classic) .form-select:disabled {
+  background-color: var(--menu-input-bg, #1b2838) !important;
+  color: var(--menu-input-fg, #f8fafc) !important;
+  border-color: var(--menu-input-border, #3d5166) !important;
+}
+
+:host:not(.radio-skin--classic) .btn-outline-success {
+  background: var(--menu-input-bg, #1b2838) !important;
+  color: #86efac !important;
+  border-color: #22c55e !important;
+}
+
+:host:not(.radio-skin--classic) .btn-outline-secondary,
+:host:not(.radio-skin--classic) .btn-outline-primary {
+  background: var(--menu-input-bg, #1b2838) !important;
+  color: var(--menu-input-fg, #f8fafc) !important;
+  border-color: var(--menu-input-border, #3d5166) !important;
+}
+
+:host:not(.radio-skin--classic) .ns-row-danger td {
+  background: color-mix(in srgb, var(--ns-high) 28%, var(--menu-input-bg, #1b2838)) !important;
+  color: var(--menu-fg, #f8fafc) !important;
+}
+
+:host:not(.radio-skin--classic) .ns-row-public td {
+  background: color-mix(in srgb, var(--ns-medium) 24%, var(--menu-input-bg, #1b2838)) !important;
+  color: var(--menu-fg, #f8fafc) !important;
+}
+
+:host:not(.radio-skin--classic) .ns-ip-btn {
+  color: var(--menu-accent, #93c5fd);
+}
+:host:not(.radio-skin--classic) .ns-ip-dl dt {
+  color: var(--menu-muted, #cbd5e1);
+}
+:host:not(.radio-skin--classic) .ns-ip-section h4,
+:host:not(.radio-skin--classic) .ns-ip-dl dd,
+:host:not(.radio-skin--classic) .ns-ip-list {
+  color: var(--menu-fg, #f8fafc);
 }

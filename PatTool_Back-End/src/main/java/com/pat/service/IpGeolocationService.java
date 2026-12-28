@@ -30,6 +30,8 @@ public class IpGeolocationService {
     private final Map<String, CacheEntry> reverseGeocodeCache = new ConcurrentHashMap<>();
     /** Cache ISO 3166-1 alpha-2 (ip-api {@code countryCode}) par IP publique. */
     private final Map<String, CacheEntry> isoCountryCache = new ConcurrentHashMap<>();
+    /** Structured public lookup (country, ISP, coordinates…) keyed by IP. */
+    private final Map<String, DetailsCacheEntry> detailsCache = new ConcurrentHashMap<>();
     
     // Maximum cache size to prevent memory leak
     @Value("${app.ip.geolocation.cache.max-size:5000}")
@@ -53,6 +55,20 @@ public class IpGeolocationService {
         }
     }
     
+    private static class DetailsCacheEntry {
+        final Map<String, Object> value;
+        final long timestamp;
+
+        DetailsCacheEntry(Map<String, Object> value) {
+            this.value = value;
+            this.timestamp = System.currentTimeMillis();
+        }
+
+        boolean isExpired(long ttlMillis) {
+            return (System.currentTimeMillis() - timestamp) > ttlMillis;
+        }
+    }
+
     private static class CoordinatesCacheEntry {
         final Double latitude;
         final Double longitude;
@@ -384,6 +400,71 @@ public class IpGeolocationService {
     }
 
     /**
+     * Structured lookup for a public IP: country, region, city, ISP, organisation, AS, coordinates.
+     * Returns null for a private address or when the lookup fails. One HTTP call, then cached.
+     */
+    public Map<String, Object> lookupPublicDetails(String ipAddress) {
+        if (ipAddress == null || ipAddress.isBlank() || isPrivateOrLocalIp(ipAddress.trim())) {
+            return null;
+        }
+        String ip = ipAddress.trim();
+        DetailsCacheEntry cached = detailsCache.get(ip);
+        long ttlMillis = cacheTtlHours * 60 * 60 * 1000;
+        if (cached != null) {
+            if (!cached.isExpired(ttlMillis)) {
+                return cached.value;
+            }
+            detailsCache.remove(ip);
+        }
+        if (detailsCache.size() >= maxCacheSize) {
+            String firstKey = detailsCache.keySet().iterator().next();
+            detailsCache.remove(firstKey);
+        }
+        try {
+            java.net.URI uri = UriComponentsBuilder.fromUriString("http://ip-api.com/json/")
+                    .pathSegment(ip)
+                    .queryParam("fields", "status,message,country,countryCode,regionName,city,zip,lat,lon,timezone,isp,org,as,reverse,query")
+                    .encode()
+                    .build()
+                    .toUri();
+            @SuppressWarnings("unchecked")
+            Map<String, Object> response = restTemplate.getForObject(uri, Map.class);
+            if (response == null || !"success".equals(response.get("status"))) {
+                return null;
+            }
+            Map<String, Object> details = new java.util.LinkedHashMap<>();
+            copyDetail(details, response, "country");
+            copyDetail(details, response, "countryCode");
+            copyDetail(details, response, "regionName");
+            copyDetail(details, response, "city");
+            copyDetail(details, response, "zip");
+            copyDetail(details, response, "lat");
+            copyDetail(details, response, "lon");
+            copyDetail(details, response, "timezone");
+            copyDetail(details, response, "isp");
+            copyDetail(details, response, "org");
+            copyDetail(details, response, "as");
+            copyDetail(details, response, "reverse");
+            detailsCache.put(ip, new DetailsCacheEntry(details));
+            return details;
+        } catch (Exception e) {
+            log.warn("Error looking up IP details for {}: {}", ip, e.getMessage());
+            return null;
+        }
+    }
+
+    private static void copyDetail(Map<String, Object> target, Map<String, Object> source, String key) {
+        Object value = source.get(key);
+        if (value == null) {
+            return;
+        }
+        if (value instanceof String s && s.isBlank()) {
+            return;
+        }
+        target.put(key, value);
+    }
+
+    /**
      * Get complete IP information including location and domain name
      * @param ipAddress IP address to lookup
      * @return IPInfo object containing location and domain name
@@ -417,6 +498,7 @@ public class IpGeolocationService {
         coordinatesCache.clear();
         reverseGeocodeCache.clear();
         isoCountryCache.clear();
+        detailsCache.clear();
     }
 
     public int cacheEntryCount() {
@@ -424,7 +506,8 @@ public class IpGeolocationService {
                 + domainCache.size()
                 + coordinatesCache.size()
                 + reverseGeocodeCache.size()
-                + isoCountryCache.size();
+                + isoCountryCache.size()
+                + detailsCache.size();
     }
     
     /**
@@ -460,6 +543,7 @@ public class IpGeolocationService {
         domainCache.entrySet().removeIf(entry -> entry.getValue().isExpired(ttlMillis));
         coordinatesCache.entrySet().removeIf(entry -> entry.getValue().isExpired(ttlMillis));
         reverseGeocodeCache.entrySet().removeIf(entry -> entry.getValue().isExpired(ttlMillis));
+        detailsCache.entrySet().removeIf(entry -> entry.getValue().isExpired(ttlMillis));
     }
 
     /**

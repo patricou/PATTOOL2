@@ -64,7 +64,8 @@ type DzSkin =
   | 'kanizsa' | 'cafewall' | 'penrose' | 'scintille' | 'barber'
   | 'ebbinghaus' | 'zollner' | 'necker' | 'ouchi' | 'ehrenstein'
   | 'safran' | 'matcha' | 'grenat' | 'citron' | 'patine' | 'lavande' | 'corail' | 'iris' | 'miel' | 'pistache'
-  | 'standard';
+  | 'standard'
+  | 'standard2';
 
 const DZ_SKINS: readonly DzSkin[] = [
   'classic', 'artdeco', 'synthwave', 'spaceage', 'military', 'steampunk',
@@ -73,7 +74,7 @@ const DZ_SKINS: readonly DzSkin[] = [
   'atelier', 'glacier', 'encre', 'chaux', 'abysse',
   'kanizsa', 'cafewall', 'penrose', 'scintille', 'barber',
   'ebbinghaus', 'zollner', 'necker', 'ouchi', 'ehrenstein',
-  'safran', 'matcha', 'grenat', 'citron', 'patine', 'lavande', 'corail', 'iris', 'miel', 'pistache', 'standard'
+  'safran', 'matcha', 'grenat', 'citron', 'patine', 'lavande', 'corail', 'iris', 'miel', 'pistache', 'standard', 'standard2'
 ];
 
 interface DzShelf {
@@ -171,6 +172,7 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
   @HostBinding('class.radio-skin--miel') get skinMiel(): boolean { return this.radioSkin === 'miel'; }
   @HostBinding('class.radio-skin--pistache') get skinPistache(): boolean { return this.radioSkin === 'pistache'; }
   @HostBinding('class.radio-skin--standard') get skinStandard(): boolean { return this.radioSkin === 'standard'; }
+  @HostBinding('class.radio-skin--standard2') get skinStandard2(): boolean { return this.radioSkin === 'standard2'; }
 
   genres: DeezerGenre[] = [];
   genreId = 0;
@@ -588,6 +590,7 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
     'kanizsa', 'cafewall', 'penrose', 'scintille', 'barber',
     'ebbinghaus', 'zollner', 'necker', 'ouchi', 'ehrenstein'
   ];
+  readonly standardSkins: readonly DzSkin[] = ['standard', 'standard2'];
   readonly sceneSkins: readonly DzSkin[] = [
     'atelier', 'glacier', 'encre', 'chaux', 'abysse'
   ];
@@ -5138,15 +5141,15 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   get sortedRadioSkins(): DzSkin[] {
-    const pinned = new Set<DzSkin>([...this.illusionSkins, ...this.sceneSkins, 'standard']);
+    const pinned = new Set<DzSkin>([...this.illusionSkins, ...this.sceneSkins, 'standard', 'standard2']);
     const lang = this.translate.currentLang || this.translate.defaultLang || 'fr';
-    return ['standard' as DzSkin, ...DZ_SKINS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+    return DZ_SKINS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
       this.translate.instant(this.skinNameKey(a)).localeCompare(
         this.translate.instant(this.skinNameKey(b)),
         lang,
         { sensitivity: 'base' }
       )
-    )];
+    );
   }
 
   get youtubeSearchQuery(): string {

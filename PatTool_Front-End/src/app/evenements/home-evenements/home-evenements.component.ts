@@ -35,6 +35,18 @@ import { isOdsFile as isOdsSpreadsheetFile } from '../../shared/uploaded-file-ty
 import { OdsEditorLaunchService } from '../../ods-editor/ods-editor-launch.service';
 import { DiscussionService } from '../../services/discussion.service';
 import { DiscussionModalComponent } from '../../communications/discussion-modal/discussion-modal.component';
+import { ApiService } from '../../services/api.service';
+import { EventColorService } from '../../services/event-color.service';
+import { MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../../services/media-skin';
+
+const EVEN_LIST_ILLUSION_SKINS: readonly MediaSkinId[] = [
+	'kanizsa', 'cafewall', 'penrose', 'scintille', 'barber',
+	'ebbinghaus', 'zollner', 'necker', 'ouchi', 'ehrenstein'
+];
+
+const EVEN_LIST_SCENE_SKINS: readonly MediaSkinId[] = [
+	'atelier', 'glacier', 'encre', 'chaux', 'abysse'
+];
 
 interface EventColorUpdate {
 	eventId: string;
@@ -65,11 +77,65 @@ interface LoadingEventInfo {
 		TraceViewerModalComponent
 	],
 	templateUrl: './home-evenements.component.html',
-	styleUrls: ['./home-evenements.component.css'],
+	styleUrls: ['./home-evenements.component.css', '../../radio-watcher/radio-skins.css'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	providers: [DiscussionService]
+	providers: [DiscussionService],
+	host: {
+		'[class.radio-skin--classic]': 'radioSkin === "classic"',
+		'[class.radio-skin--artdeco]': 'radioSkin === "artdeco"',
+		'[class.radio-skin--synthwave]': 'radioSkin === "synthwave"',
+		'[class.radio-skin--spaceage]': 'radioSkin === "spaceage"',
+		'[class.radio-skin--military]': 'radioSkin === "military"',
+		'[class.radio-skin--steampunk]': 'radioSkin === "steampunk"',
+		'[class.radio-skin--aurora]': 'radioSkin === "aurora"',
+		'[class.radio-skin--noir]': 'radioSkin === "noir"',
+		'[class.radio-skin--bamboo]': 'radioSkin === "bamboo"',
+		'[class.radio-skin--porcelain]': 'radioSkin === "porcelain"',
+		'[class.radio-skin--carbon]': 'radioSkin === "carbon"',
+		'[class.radio-skin--candy]': 'radioSkin === "candy"',
+		'[class.radio-skin--espace]': 'radioSkin === "espace"',
+		'[class.radio-skin--jazz]': 'radioSkin === "jazz"',
+		'[class.radio-skin--sakura]': 'radioSkin === "sakura"',
+		'[class.radio-skin--dune]': 'radioSkin === "dune"',
+		'[class.radio-skin--lagoon]': 'radioSkin === "lagoon"',
+		'[class.radio-skin--ember]': 'radioSkin === "ember"',
+		'[class.radio-skin--atelier]': 'radioSkin === "atelier"',
+		'[class.radio-skin--glacier]': 'radioSkin === "glacier"',
+		'[class.radio-skin--encre]': 'radioSkin === "encre"',
+		'[class.radio-skin--chaux]': 'radioSkin === "chaux"',
+		'[class.radio-skin--abysse]': 'radioSkin === "abysse"',
+		'[class.radio-skin--kanizsa]': 'radioSkin === "kanizsa"',
+		'[class.radio-skin--cafewall]': 'radioSkin === "cafewall"',
+		'[class.radio-skin--penrose]': 'radioSkin === "penrose"',
+		'[class.radio-skin--scintille]': 'radioSkin === "scintille"',
+		'[class.radio-skin--barber]': 'radioSkin === "barber"',
+		'[class.radio-skin--ebbinghaus]': 'radioSkin === "ebbinghaus"',
+		'[class.radio-skin--zollner]': 'radioSkin === "zollner"',
+		'[class.radio-skin--necker]': 'radioSkin === "necker"',
+		'[class.radio-skin--ouchi]': 'radioSkin === "ouchi"',
+		'[class.radio-skin--ehrenstein]': 'radioSkin === "ehrenstein"',
+		'[class.radio-skin--safran]': 'radioSkin === "safran"',
+		'[class.radio-skin--matcha]': 'radioSkin === "matcha"',
+		'[class.radio-skin--grenat]': 'radioSkin === "grenat"',
+		'[class.radio-skin--citron]': 'radioSkin === "citron"',
+		'[class.radio-skin--patine]': 'radioSkin === "patine"',
+		'[class.radio-skin--lavande]': 'radioSkin === "lavande"',
+		'[class.radio-skin--corail]': 'radioSkin === "corail"',
+		'[class.radio-skin--iris]': 'radioSkin === "iris"',
+		'[class.radio-skin--miel]': 'radioSkin === "miel"',
+		'[class.radio-skin--pistache]': 'radioSkin === "pistache"',
+		'[class.radio-skin--standard]': 'radioSkin === "standard"',
+		'[class.radio-skin--standard2]': 'radioSkin === "standard2"'
+	}
 })
 export class HomeEvenementsComponent implements OnInit, AfterViewInit, OnDestroy {
+	radioSkin: MediaSkinId = readMediaSkin() ?? 'classic';
+	skinMenuOpen = false;
+	readonly illusionSkins = EVEN_LIST_ILLUSION_SKINS;
+	readonly sceneSkins = EVEN_LIST_SCENE_SKINS;
+	readonly standardSkins = ['standard', 'standard2'] as const;
+	private skinChosen = false;
+	private skinLoadSub?: Subscription;
 
 	public evenements: Evenement[] = []; // Events currently displayed (max 8 at a time, then +8 on scroll)
 	private allStreamedEvents: Evenement[] = []; // Buffer for all streamed events
@@ -218,7 +284,9 @@ export class HomeEvenementsComponent implements OnInit, AfterViewInit, OnDestroy
 		private _videoPreloadService: EventVideoPreloadService,
 		private _assistantLaunch: AssistantLaunchService,
 		private odsEditorLaunch: OdsEditorLaunchService,
-		private _discussionService: DiscussionService) {
+		private _discussionService: DiscussionService,
+		private api: ApiService,
+		private eventColorService: EventColorService) {
 		this.nativeWindow = winRef.getNativeWindow();
 		this.averageColor = this.defaultAverageColor;
 		this.averageTextColor = this.defaultAverageTextColor;
@@ -227,6 +295,8 @@ export class HomeEvenementsComponent implements OnInit, AfterViewInit, OnDestroy
 	}
 
 	ngOnInit() {
+		this.restoreSkin();
+		window.addEventListener('patradiolook', this.onSharedSkin);
 		this.user = this._memberService.getUser();
 		this.cardsReady = false;
 		// Demander le token tout de suite pour qu’il soit prêt au chargement du stream
@@ -1605,6 +1675,8 @@ export class HomeEvenementsComponent implements OnInit, AfterViewInit, OnDestroy
 		}
 		// Stocker les couleurs des cartes pour le debug
 		this.eventColors.set(update.eventId, update.color);
+		this.eventColorService.setEventColor(update.eventId, update.color);
+		this.cdr.markForCheck();
 		
 		// Ne plus mettre à jour la couleur moyenne - utiliser toujours les couleurs par défaut
 		// Plus besoin de débouncer car on ne calcule plus la moyenne
@@ -3359,6 +3431,8 @@ export class HomeEvenementsComponent implements OnInit, AfterViewInit, OnDestroy
 	}
 
 	ngOnDestroy() {
+		window.removeEventListener('patradiolook', this.onSharedSkin);
+		this.skinLoadSub?.unsubscribe();
 		// Clear streaming timeout
 		if (this.streamingTimeoutId) {
 			clearTimeout(this.streamingTimeoutId);
@@ -4760,5 +4834,163 @@ export class HomeEvenementsComponent implements OnInit, AfterViewInit, OnDestroy
 							 extension;
 		
 		return modifiedName;
+	}
+
+	@HostListener('document:keydown.escape')
+	onSkinEscape(): void {
+		if (this.skinMenuOpen) {
+			this.skinMenuOpen = false;
+			this.cdr.markForCheck();
+		}
+	}
+
+	@HostListener('document:click', ['$event'])
+	onSkinDocumentClick(event: MouseEvent): void {
+		const target = event.target as HTMLElement | null;
+		if (this.skinMenuOpen && !target?.closest('.radio-skin-picker')) {
+			this.skinMenuOpen = false;
+			this.cdr.markForCheck();
+		}
+	}
+
+	get sortedSkins(): MediaSkinId[] {
+		const pinned = new Set<string>([...EVEN_LIST_ILLUSION_SKINS, ...EVEN_LIST_SCENE_SKINS, 'standard', 'standard2']);
+		const lang = this.translateService.currentLang || this.translateService.getDefaultLang() || 'fr';
+		return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+			this.translateService.instant(this.skinNameKey(a)).localeCompare(
+				this.translateService.instant(this.skinNameKey(b)),
+				lang,
+				{ sensitivity: 'base' }
+			)
+		);
+	}
+
+	trackSkin(_index: number, skin: MediaSkinId): string {
+		return skin;
+	}
+
+	skinNameKey(skin: string): string {
+		return 'RADIO.SKIN_' + skin.toUpperCase();
+	}
+
+	skinDescKey(skin: string): string {
+		return 'RADIO.SKIN_' + skin.toUpperCase() + '_DESC';
+	}
+
+	toggleSkinMenu(event: Event): void {
+		event.stopPropagation();
+		this.skinMenuOpen = !this.skinMenuOpen;
+		this.cdr.markForCheck();
+	}
+
+	setSkin(skin: MediaSkinId): void {
+		this.radioSkin = skin;
+		this.skinMenuOpen = false;
+		this.skinChosen = true;
+		writeMediaSkin(skin);
+		this.skinLoadSub?.unsubscribe();
+		this.skinLoadSub = this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+		this.cdr.markForCheck();
+	}
+
+	private readonly onSharedSkin = (): void => {
+		const next = readMediaSkin();
+		if (!next || next === this.radioSkin) {
+			return;
+		}
+		this.radioSkin = next;
+		this.skinChosen = true;
+		this.cdr.markForCheck();
+	};
+
+	private restoreSkin(): void {
+		const local = readMediaSkin();
+		this.radioSkin = local ?? 'classic';
+		this.skinLoadSub = this.api.getRadioSkin().pipe(catchError(() => of(null))).subscribe((remote) => {
+			if (this.skinChosen) {
+				return;
+			}
+			const next = mediaSkinAfterAccountLoad(remote);
+			if (next.skin) {
+				this.radioSkin = next.skin;
+				writeMediaSkin(next.skin, false);
+				if (next.keepLocal) {
+					this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
+				}
+			} else if (local) {
+				writeMediaSkin(local, false);
+				this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
+			}
+			this.cdr.markForCheck();
+		});
+	}
+
+	private eventPhotoColor(evenement: Evenement): { r: number; g: number; b: number } | null {
+		const id = evenement.id || this.getEventKey(evenement);
+		if (!id) {
+			return null;
+		}
+		return this.eventColors.get(id) || this.eventColorService.getEventColor(id);
+	}
+
+	compactCardBackground(evenement: Evenement): string | null {
+		const color = this.eventPhotoColor(evenement);
+		return color ? `rgba(${color.r}, ${color.g}, ${color.b}, 0.9)` : null;
+	}
+
+	compactCardTextColor(evenement: Evenement): string | null {
+		const color = this.eventPhotoColor(evenement);
+		if (!color) {
+			return null;
+		}
+		const brightness = 0.299 * color.r + 0.587 * color.g + 0.114 * color.b;
+		return brightness > 160 ? '#1b2838' : '#f8fafc';
+	}
+
+	onCompactThumbnailLoad(event: Event, evenement: Evenement): void {
+		const img = event.target as HTMLImageElement | null;
+		const id = evenement.id || this.getEventKey(evenement);
+		if (!img || !id || !img.naturalWidth || this.eventPhotoColor(evenement)) {
+			return;
+		}
+		try {
+			const canvas = document.createElement('canvas');
+			const width = Math.min(32, img.naturalWidth);
+			const height = Math.min(32, img.naturalHeight);
+			canvas.width = width;
+			canvas.height = height;
+			const ctx = canvas.getContext('2d');
+			if (!ctx) {
+				return;
+			}
+			ctx.drawImage(img, 0, 0, width, height);
+			const pixels = ctx.getImageData(0, 0, width, height).data;
+			let r = 0;
+			let g = 0;
+			let b = 0;
+			let count = 0;
+			for (let i = 0; i < pixels.length; i += 4) {
+				if (pixels[i + 3] < 16) {
+					continue;
+				}
+				r += pixels[i];
+				g += pixels[i + 1];
+				b += pixels[i + 2];
+				count++;
+			}
+			if (!count) {
+				return;
+			}
+			const color = {
+				r: Math.floor(r / count),
+				g: Math.floor(g / count),
+				b: Math.floor(b / count)
+			};
+			this.eventColors.set(id, color);
+			this.eventColorService.setEventColor(id, color);
+			this.cdr.markForCheck();
+		} catch {
+			/* canvas inaccessible */
+		}
 	}
 }

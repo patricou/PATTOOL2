@@ -99,7 +99,8 @@ export type RadioSkin =
   | 'iris'
   | 'miel'
   | 'pistache'
-  | 'standard';
+  | 'standard'
+  | 'standard2';
 
 const RADIO_SKINS: readonly RadioSkin[] = [
   'classic',
@@ -145,7 +146,8 @@ const RADIO_SKINS: readonly RadioSkin[] = [
   'iris',
   'miel',
   'pistache',
-  'standard'
+  'standard',
+  'standard2'
 ];
 
 @Component({
@@ -308,6 +310,7 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
   @HostBinding('class.radio-skin--miel') get skinMiel(): boolean { return this.radioSkin === 'miel'; }
   @HostBinding('class.radio-skin--pistache') get skinPistache(): boolean { return this.radioSkin === 'pistache'; }
   @HostBinding('class.radio-skin--standard') get skinStandard(): boolean { return this.radioSkin === 'standard'; }
+  @HostBinding('class.radio-skin--standard2') get skinStandard2(): boolean { return this.radioSkin === 'standard2'; }
   /** Radio filling the page: menu and title hidden, not browser fullscreen. */
   @HostBinding('class.radio-focus') focusMode = false;
   /** Browser fullscreen, same idea as the TV stage. */
@@ -1167,21 +1170,23 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
   ];
 
   readonly sceneSkins = RadioWatcherComponent.SCENE_SKINS;
+  readonly standardSkins: readonly RadioSkin[] = ['standard', 'standard2'];
 
   get sortedRadioSkins(): RadioSkin[] {
     const pinned = new Set<RadioSkin>([
       ...RadioWatcherComponent.ILLUSION_SKINS,
       ...RadioWatcherComponent.SCENE_SKINS,
-      'standard'
+      'standard',
+      'standard2'
     ]);
     const lang = this.translate.currentLang || this.translate.defaultLang || 'fr';
-    return ['standard' as RadioSkin, ...this.radioSkins.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+    return this.radioSkins.filter((skin) => !pinned.has(skin)).sort((a, b) =>
       this.translate.instant(this.skinNameKey(a)).localeCompare(
         this.translate.instant(this.skinNameKey(b)),
         lang,
         { sensitivity: 'base' }
       )
-    )];
+    );
   }
 
   trackRadioSkin(_index: number, skin: RadioSkin): string {

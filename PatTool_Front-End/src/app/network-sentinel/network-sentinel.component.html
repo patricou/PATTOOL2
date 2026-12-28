@@ -1,5 +1,69 @@
-﻿<div class="pat-title ns-title">
+﻿<div class="pat-title ns-title" [class.radio-title--menu-open]="skinMenuOpen">
   <h2>{{ 'NETWORK_SENTINEL.TITLE' | translate }}</h2>
+  <span class="radio-skin-picker maison-skin-picker">
+    <button type="button" class="radio-skin-open-btn" [class.is-open]="skinMenuOpen"
+            (click)="toggleSkinMenu($event)" aria-haspopup="menu" [attr.aria-expanded]="skinMenuOpen"
+            [attr.title]="'RADIO.SKIN_TITLE' | translate" [attr.aria-label]="'RADIO.SKIN_TITLE' | translate">
+      <span class="radio-skin-swatch radio-skin-swatch--mini" [ngClass]="'radio-skin-swatch--' + radioSkin" aria-hidden="true"></span>
+      <span class="radio-skin-open-label">{{ 'RADIO.SKIN_OPEN' | translate }}</span>
+      <i class="fa fa-caret-down" aria-hidden="true"></i>
+    </button>
+    <span class="radio-skin-menu" *ngIf="skinMenuOpen" role="menu" [attr.aria-label]="'RADIO.SKIN_TITLE' | translate">
+      <span class="radio-skin-menu-title">
+        <i class="fa fa-paint-brush" aria-hidden="true"></i>
+        {{ 'RADIO.SKIN_GROUP_STANDARD' | translate }}
+      </span>
+      <button type="button" *ngFor="let skin of standardSkins; trackBy: trackSkin"
+              class="radio-skin-option" role="menuitemradio"
+              [class.active]="skin === radioSkin" [attr.aria-checked]="skin === radioSkin"
+              (click)="setSkin(skin)">
+        <span class="radio-skin-swatch" [ngClass]="'radio-skin-swatch--' + skin" aria-hidden="true"></span>
+        <span class="radio-skin-option-text">
+          <span class="radio-skin-option-name">{{ skinNameKey(skin) | translate }}</span>
+          <span class="radio-skin-option-desc">{{ skinDescKey(skin) | translate }}</span>
+        </span>
+        <i class="fa fa-check radio-skin-option-check" *ngIf="skin === radioSkin" aria-hidden="true"></i>
+      </button>
+      <span class="radio-skin-menu-title radio-skin-menu-title--next">
+        {{ 'RADIO.SKIN_GROUP_ILLUSION' | translate }}
+      </span>
+      <button type="button" *ngFor="let skin of illusionSkins; trackBy: trackSkin"
+              class="radio-skin-option" role="menuitemradio"
+              [class.active]="skin === radioSkin" [attr.aria-checked]="skin === radioSkin"
+              (click)="setSkin(skin)">
+        <span class="radio-skin-swatch" [ngClass]="'radio-skin-swatch--' + skin" aria-hidden="true"></span>
+        <span class="radio-skin-option-text">
+          <span class="radio-skin-option-name">{{ skinNameKey(skin) | translate }}</span>
+          <span class="radio-skin-option-desc">{{ skinDescKey(skin) | translate }}</span>
+        </span>
+        <i class="fa fa-check radio-skin-option-check" *ngIf="skin === radioSkin" aria-hidden="true"></i>
+      </button>
+      <span class="radio-skin-menu-title radio-skin-menu-title--next">{{ 'RADIO.SKIN_GROUP_SCENE' | translate }}</span>
+      <button type="button" *ngFor="let skin of sceneSkins; trackBy: trackSkin"
+              class="radio-skin-option" role="menuitemradio"
+              [class.active]="skin === radioSkin" [attr.aria-checked]="skin === radioSkin"
+              (click)="setSkin(skin)">
+        <span class="radio-skin-swatch" [ngClass]="'radio-skin-swatch--' + skin" aria-hidden="true"></span>
+        <span class="radio-skin-option-text">
+          <span class="radio-skin-option-name">{{ skinNameKey(skin) | translate }}</span>
+          <span class="radio-skin-option-desc">{{ skinDescKey(skin) | translate }}</span>
+        </span>
+        <i class="fa fa-check radio-skin-option-check" *ngIf="skin === radioSkin" aria-hidden="true"></i>
+      </button>
+      <span class="radio-skin-menu-title radio-skin-menu-title--next">{{ 'RADIO.SKIN_TITLE' | translate }}</span>
+      <button type="button" *ngFor="let skin of sortedSkins; trackBy: trackSkin"
+              class="radio-skin-option" role="menuitemradio"
+              [class.active]="skin === radioSkin" [attr.aria-checked]="skin === radioSkin"
+              (click)="setSkin(skin)">
+        <span class="radio-skin-swatch" [ngClass]="'radio-skin-swatch--' + skin" aria-hidden="true"></span>
+        <span class="radio-skin-option-text">
+          <span class="radio-skin-option-name">{{ skinNameKey(skin) | translate }}</span>
+          <span class="radio-skin-option-desc">{{ skinDescKey(skin) | translate }}</span>
+        </span>
+        <i class="fa fa-check radio-skin-option-check" *ngIf="skin === radioSkin" aria-hidden="true"></i>
+      </button>
+    </span>
+  </span>
   <button type="button" class="btn btn-info btn-sm ns-info-btn" *ngIf="isAuthorized" (click)="openGuide()"
           [attr.aria-label]="'NETWORK_SENTINEL.INFO' | translate">
     <i class="fa fa-info-circle" aria-hidden="true"></i>
@@ -16,7 +80,12 @@
       <span class="ns-chip ns-chip-host" [title]="c.os">
         <i class="fa fa-server"></i> {{ c.hostName }} <small class="text-muted">· {{ c.platform }}</small>
       </span>
-      <span class="ns-chip" *ngFor="let a of c.localAddresses"><i class="fa fa-map-marker"></i> {{ a }}</span>
+      <span class="ns-chip" *ngFor="let a of c.localAddresses"><i class="fa fa-map-marker"></i> {{ a }}
+        <button type="button" class="ns-ip-btn" *ngIf="normalizeIp(a)" (click)="openIpInfo(a, $event)"
+                [title]="'NETWORK_SENTINEL.IP_INFO_TIP' | translate" [attr.aria-label]="'NETWORK_SENTINEL.IP_INFO' | translate">
+          <i class="fa fa-info-circle" aria-hidden="true"></i>
+        </button>
+      </span>
       <span class="ns-chip" [class.ns-ok]="c.connectionTable" [class.ns-ko]="!c.connectionTable"
             [title]="'NETWORK_SENTINEL.CAP_CONNECTIONS_TIP' | translate">
         <i class="fa" [ngClass]="c.connectionTable ? 'fa-check' : 'fa-times'"></i>
@@ -233,10 +302,10 @@
             </button>
           </span>
         </div>
-        <div class="ns-finding-title">{{ f.title }}</div>
-        <div class="ns-finding-detail">{{ f.detail }}</div>
+        <div class="ns-finding-title"><ng-container *ngTemplateOutlet="ipRich; context: { $implicit: f.title }"></ng-container></div>
+        <div class="ns-finding-detail"><ng-container *ngTemplateOutlet="ipRich; context: { $implicit: f.detail }"></ng-container></div>
         <div class="ns-evidence" *ngIf="evidenceEntries(f).length">
-          <span class="ns-ev" *ngFor="let e of evidenceEntries(f)"><strong>{{ e.key }}</strong> {{ e.value }}</span>
+          <span class="ns-ev" *ngFor="let e of evidenceEntries(f)"><strong>{{ e.key }}</strong> <ng-container *ngTemplateOutlet="ipRich; context: { $implicit: e.value }"></ng-container></span>
         </div>
       </div>
 
@@ -250,7 +319,7 @@
             </tr></thead>
             <tbody>
               <tr *ngFor="let d of sweep?.unknownDevices">
-                <td><code>{{ d['ipAddress'] }}</code></td><td><code>{{ d['macAddress'] }}</code></td>
+                <td><ng-container *ngTemplateOutlet="ipAddr; context: { $implicit: d['ipAddress'] }"></ng-container></td><td><code>{{ d['macAddress'] }}</code></td>
                 <td>{{ d['hostname'] || '–' }}</td><td>{{ d['vendor'] || '–' }}</td><td>{{ d['openPorts'] || '–' }}</td>
               </tr>
             </tbody>
@@ -308,8 +377,8 @@
               </button>
             </span>
           </div>
-          <div class="ns-finding-title">{{ f.title }}</div>
-          <div class="ns-finding-detail">{{ f.detail }}</div>
+          <div class="ns-finding-title"><ng-container *ngTemplateOutlet="ipRich; context: { $implicit: f.title }"></ng-container></div>
+          <div class="ns-finding-detail"><ng-container *ngTemplateOutlet="ipRich; context: { $implicit: f.detail }"></ng-container></div>
         </div>
       </div>
 
@@ -335,8 +404,8 @@
                 </span>
               </td>
               <td><code>{{ f.protocol }}</code></td>
-              <td><code>{{ f.localAddress }}:{{ f.localPort }}</code></td>
-              <td><code *ngIf="f.direction !== 'LISTEN'">{{ f.remoteAddress }}:{{ f.remotePort }}</code><span *ngIf="f.direction === 'LISTEN'" class="text-muted">–</span></td>
+              <td><ng-container *ngTemplateOutlet="ipAddr; context: { $implicit: f.localAddress }"></ng-container><code>:{{ f.localPort }}</code></td>
+              <td><ng-container *ngIf="f.direction !== 'LISTEN'"><ng-container *ngTemplateOutlet="ipAddr; context: { $implicit: f.remoteAddress }"></ng-container><code>:{{ f.remotePort }}</code></ng-container><span *ngIf="f.direction === 'LISTEN'" class="text-muted">–</span></td>
               <td><span class="ns-scope" [ngClass]="'ns-scope-' + f.remoteScope.toLowerCase()" *ngIf="f.direction !== 'LISTEN'">{{ ('NETWORK_SENTINEL.SCOPES.' + f.remoteScope) | translate }}</span></td>
               <td><small>{{ f.state }}</small></td>
               <td><small>{{ f.processName || '–' }}<span class="text-muted" *ngIf="f.pid"> ({{ f.pid }})</span></small></td>
@@ -349,7 +418,7 @@
       <div class="mt-2" *ngIf="live?.sessions?.length">
         <h6><i class="fa fa-desktop"></i> {{ 'NETWORK_SENTINEL.OPEN_SESSIONS' | translate }}</h6>
         <ul class="small mb-0">
-          <li *ngFor="let s of live?.sessions"><strong>{{ s.user }}</strong> · {{ s.method }} <span *ngIf="s.sourceAddress">· {{ s.sourceAddress }} ({{ s.sourceScope }})</span></li>
+          <li *ngFor="let s of live?.sessions"><strong>{{ s.user }}</strong> · {{ s.method }} <span *ngIf="s.sourceAddress">· <ng-container *ngTemplateOutlet="ipAddr; context: { $implicit: s.sourceAddress }"></ng-container> ({{ s.sourceScope }})</span></li>
         </ul>
       </div>
       <div class="mt-2" *ngIf="live?.warnings?.length">
@@ -382,8 +451,8 @@
                 <tbody>
                   <tr *ngFor="let c of cap.conversations" [class.ns-row-danger]="c.distinctDstPorts >= 15" [class.ns-row-public]="c.synOnly">
                     <td><code>{{ c.protocol }}</code></td>
-                    <td><code>{{ c.srcAddress }}</code></td>
-                    <td><code>{{ c.dstAddress }}<span *ngIf="c.dstPort != null">:{{ c.dstPort }}</span></code></td>
+                    <td><ng-container *ngTemplateOutlet="ipAddr; context: { $implicit: c.srcAddress }"></ng-container></td>
+                    <td><ng-container *ngTemplateOutlet="ipAddr; context: { $implicit: c.dstAddress }"></ng-container><code *ngIf="c.dstPort != null">:{{ c.dstPort }}</code></td>
                     <td class="text-end">{{ c.packets }}</td>
                     <td class="text-end">{{ formatBytes(c.bytes) }}</td>
                     <td class="text-end">{{ c.distinctDstPorts }}<i class="fa fa-flag text-warning ms-1" *ngIf="c.synOnly" [title]="'NETWORK_SENTINEL.SYN_ONLY' | translate"></i></td>
@@ -397,14 +466,14 @@
             <div class="table-responsive ns-scroll-sm">
               <table class="table table-sm table-striped ns-table">
                 <thead><tr><th>{{ 'NETWORK_SENTINEL.HOST' | translate }}</th><th class="text-end">{{ 'NETWORK_SENTINEL.PACKETS' | translate }}</th><th class="text-end">{{ 'NETWORK_SENTINEL.BYTES' | translate }}</th></tr></thead>
-                <tbody><tr *ngFor="let h of cap.packetsByHost"><td><code>{{ h.address }}</code></td><td class="text-end">{{ h.packets }}</td><td class="text-end">{{ formatBytes(h.bytes) }}</td></tr></tbody>
+                <tbody><tr *ngFor="let h of cap.packetsByHost"><td><ng-container *ngTemplateOutlet="ipAddr; context: { $implicit: h.address }"></ng-container></td><td class="text-end">{{ h.packets }}</td><td class="text-end">{{ formatBytes(h.bytes) }}</td></tr></tbody>
               </table>
             </div>
             <h6 class="mt-3"><i class="fa fa-book"></i> DNS</h6>
             <div class="table-responsive ns-scroll-sm">
               <table class="table table-sm table-striped ns-table">
                 <thead><tr><th>{{ 'NETWORK_SENTINEL.CLIENT' | translate }}</th><th>{{ 'NETWORK_SENTINEL.NAME' | translate }}</th><th class="text-end">#</th></tr></thead>
-                <tbody><tr *ngFor="let q of cap.dnsQueries"><td><code>{{ q.client }}</code></td><td class="ns-ellipsis" [title]="q.name">{{ q.name }}</td><td class="text-end">{{ q.count }}</td></tr>
+                <tbody><tr *ngFor="let q of cap.dnsQueries"><td><ng-container *ngTemplateOutlet="ipAddr; context: { $implicit: q.client }"></ng-container></td><td class="ns-ellipsis" [title]="q.name">{{ q.name }}</td><td class="text-end">{{ q.count }}</td></tr>
                 <tr *ngIf="!cap.dnsQueries.length"><td colspan="3" class="text-muted">–</td></tr></tbody>
               </table>
             </div>
@@ -412,7 +481,7 @@
             <div class="table-responsive ns-scroll-sm">
               <table class="table table-sm table-striped ns-table">
                 <thead><tr><th>IP</th><th>MAC</th></tr></thead>
-                <tbody><tr *ngFor="let p of cap.ipToMac"><td><code>{{ p.ip }}</code></td><td><code>{{ p.mac }}</code></td></tr>
+                <tbody><tr *ngFor="let p of cap.ipToMac"><td><ng-container *ngTemplateOutlet="ipAddr; context: { $implicit: p.ip }"></ng-container></td><td><code>{{ p.mac }}</code></td></tr>
                 <tr *ngIf="!cap.ipToMac.length"><td colspan="2" class="text-muted">–</td></tr></tbody>
               </table>
             </div>
@@ -434,7 +503,7 @@
             <thead><tr><th>{{ 'NETWORK_SENTINEL.USER' | translate }}</th><th>{{ 'NETWORK_SENTINEL.METHOD' | translate }}</th><th>{{ 'NETWORK_SENTINEL.SOURCE' | translate }}</th><th>{{ 'NETWORK_SENTINEL.SCOPE' | translate }}</th><th>{{ 'NETWORK_SENTINEL.WHEN' | translate }}</th></tr></thead>
             <tbody>
               <tr *ngFor="let s of sweep.sessions" [class.ns-row-danger]="s.sourceScope === 'PUBLIC'">
-                <td><strong>{{ s.user }}</strong></td><td>{{ s.method || '–' }}</td><td><code>{{ s.sourceAddress || '–' }}</code></td>
+                <td><strong>{{ s.user }}</strong></td><td>{{ s.method || '–' }}</td><td><ng-container *ngIf="s.sourceAddress; else noSessionIp"><ng-container *ngTemplateOutlet="ipAddr; context: { $implicit: s.sourceAddress }"></ng-container></ng-container><ng-template #noSessionIp>–</ng-template></td>
                 <td><span class="ns-scope" *ngIf="s.sourceScope" [ngClass]="'ns-scope-' + s.sourceScope.toLowerCase()">{{ ('NETWORK_SENTINEL.SCOPES.' + s.sourceScope) | translate }}</span></td>
                 <td><small>{{ s.when || '–' }}</small></td>
               </tr>
@@ -448,7 +517,7 @@
             <thead><tr><th>{{ 'NETWORK_SENTINEL.USER' | translate }}</th><th>{{ 'NETWORK_SENTINEL.METHOD' | translate }}</th><th>{{ 'NETWORK_SENTINEL.SOURCE' | translate }}</th><th>{{ 'NETWORK_SENTINEL.SCOPE' | translate }}</th><th>{{ 'NETWORK_SENTINEL.WHEN' | translate }}</th></tr></thead>
             <tbody>
               <tr *ngFor="let l of sweep.logons" [class.ns-row-danger]="l.sourceScope === 'PUBLIC'">
-                <td><strong>{{ l.user }}</strong></td><td>{{ l.method || '–' }}</td><td><code>{{ l.sourceAddress || '–' }}</code></td>
+                <td><strong>{{ l.user }}</strong></td><td>{{ l.method || '–' }}</td><td><ng-container *ngIf="l.sourceAddress; else noLogonIp"><ng-container *ngTemplateOutlet="ipAddr; context: { $implicit: l.sourceAddress }"></ng-container></ng-container><ng-template #noLogonIp>–</ng-template></td>
                 <td><span class="ns-scope" *ngIf="l.sourceScope" [ngClass]="'ns-scope-' + l.sourceScope.toLowerCase()">{{ ('NETWORK_SENTINEL.SCOPES.' + l.sourceScope) | translate }}</span></td>
                 <td><small>{{ l.when || '–' }}</small></td>
               </tr>
@@ -561,3 +630,142 @@
     </div>
   </div>
 </div>
+
+<ng-template #ipAddr let-value>
+  <span class="ns-ip" *ngIf="normalizeIp(value) as ip; else plainIp">
+    <code>{{ value }}</code>
+    <button type="button" class="ns-ip-btn" (click)="openIpInfo(ip, $event)"
+            [title]="'NETWORK_SENTINEL.IP_INFO_TIP' | translate" [attr.aria-label]="'NETWORK_SENTINEL.IP_INFO' | translate">
+      <i class="fa fa-info-circle" aria-hidden="true"></i>
+    </button>
+  </span>
+  <ng-template #plainIp><code>{{ value || '–' }}</code></ng-template>
+</ng-template>
+
+<ng-template #ipRich let-text>
+  <ng-container *ngFor="let part of ipParts(text)">
+    <span class="ns-ip" *ngIf="part.ip; else plainPart">
+      <span>{{ part.text }}</span>
+      <button type="button" class="ns-ip-btn" (click)="openIpInfo(part.ip, $event)"
+              [title]="'NETWORK_SENTINEL.IP_INFO_TIP' | translate" [attr.aria-label]="'NETWORK_SENTINEL.IP_INFO' | translate">
+        <i class="fa fa-info-circle" aria-hidden="true"></i>
+      </button>
+    </span>
+    <ng-template #plainPart>{{ part.text }}</ng-template>
+  </ng-container>
+</ng-template>
+
+<div class="ns-modal-backdrop" *ngIf="ipModalOpen" (click)="closeIpInfo()" role="presentation">
+  <div class="ns-modal ns-modal-ip" role="dialog" aria-modal="true" aria-labelledby="nsIpTitle" (click)="$event.stopPropagation()">
+    <div class="ns-modal-head">
+      <h3 id="nsIpTitle"><i class="fa fa-info-circle" aria-hidden="true"></i> {{ 'NETWORK_SENTINEL.IP_INFO_TITLE' | translate:{ ip: ipModalAddress } }}</h3>
+      <button type="button" class="btn-close" (click)="closeIpInfo()" [attr.aria-label]="'COMMUN.CLOSE' | translate"></button>
+    </div>
+    <div class="ns-modal-body">
+      <div class="ns-ip-loading" *ngIf="ipReportLoading"><i class="fa fa-spinner fa-spin"></i> {{ 'NETWORK_SENTINEL.IP_INFO_LOADING' | translate }}</div>
+      <div class="alert alert-danger py-1 px-2 small" *ngIf="ipReportError">{{ ipReportError }}</div>
+      <ng-container *ngIf="ipReport as r">
+        <section class="ns-ip-section">
+          <h4>{{ 'NETWORK_SENTINEL.IP_INFO_IDENTITY' | translate }}</h4>
+          <dl class="ns-ip-dl">
+            <div><dt>{{ 'NETWORK_SENTINEL.IP_INFO_ADDRESS' | translate }}</dt><dd><code>{{ r.address }}</code></dd></div>
+            <div><dt>{{ 'NETWORK_SENTINEL.IP_INFO_VERSION' | translate }}</dt><dd>{{ r.version }}</dd></div>
+            <div><dt>{{ 'NETWORK_SENTINEL.SCOPE' | translate }}</dt><dd>{{ ('NETWORK_SENTINEL.SCOPES.' + r.scope) | translate }}</dd></div>
+            <div><dt>{{ 'NETWORK_SENTINEL.IP_INFO_LOCAL_HOST' | translate }}</dt><dd>{{ (r.localHost ? 'NETWORK_SENTINEL.IP_INFO_YES' : 'NETWORK_SENTINEL.IP_INFO_NO') | translate }}</dd></div>
+            <div *ngIf="r.interfaceName"><dt>{{ 'NETWORK_SENTINEL.IP_INFO_INTERFACE' | translate }}</dt><dd>{{ r.interfaceName }}</dd></div>
+            <div><dt>{{ 'NETWORK_SENTINEL.IP_INFO_REVERSE' | translate }}</dt><dd>{{ r.reverseDns || r.geo?.reverse || '–' }}</dd></div>
+            <div><dt>{{ 'NETWORK_SENTINEL.IP_INFO_TRUSTED' | translate }}</dt><dd>{{ (r.trusted ? 'NETWORK_SENTINEL.IP_INFO_YES' : 'NETWORK_SENTINEL.IP_INFO_NO') | translate }}</dd></div>
+            <div *ngIf="r.baselineMac"><dt>{{ 'NETWORK_SENTINEL.IP_INFO_BASELINE_MAC' | translate }}</dt><dd><code>{{ r.baselineMac }}</code></dd></div>
+          </dl>
+        </section>
+
+        <section class="ns-ip-section">
+          <h4>{{ 'NETWORK_SENTINEL.IP_INFO_GEO' | translate }}</h4>
+          <p class="small mb-0" *ngIf="r.geoSkipped === 'local'">{{ 'NETWORK_SENTINEL.IP_INFO_PRIVATE_GEO' | translate }}</p>
+          <p class="small mb-0" *ngIf="!r.geoSkipped && !r.geoAvailable">{{ 'NETWORK_SENTINEL.IP_INFO_GEO_FAILED' | translate }}</p>
+          <dl class="ns-ip-dl" *ngIf="r.geo as g">
+            <div *ngIf="g.country"><dt>{{ 'NETWORK_SENTINEL.IP_INFO_COUNTRY' | translate }}</dt><dd>{{ g.country }} <span *ngIf="g.countryCode">({{ g.countryCode }})</span></dd></div>
+            <div *ngIf="g.regionName"><dt>{{ 'NETWORK_SENTINEL.IP_INFO_REGION' | translate }}</dt><dd>{{ g.regionName }}</dd></div>
+            <div *ngIf="g.city"><dt>{{ 'NETWORK_SENTINEL.IP_INFO_CITY' | translate }}</dt><dd>{{ g.city }}<span *ngIf="g.zip"> {{ g.zip }}</span></dd></div>
+            <div *ngIf="g.isp"><dt>{{ 'NETWORK_SENTINEL.IP_INFO_ISP' | translate }}</dt><dd>{{ g.isp }}</dd></div>
+            <div *ngIf="g.org"><dt>{{ 'NETWORK_SENTINEL.IP_INFO_ORG' | translate }}</dt><dd>{{ g.org }}</dd></div>
+            <div *ngIf="g.as"><dt>{{ 'NETWORK_SENTINEL.IP_INFO_ASN' | translate }}</dt><dd>{{ g.as }}</dd></div>
+            <div *ngIf="g.timezone"><dt>{{ 'NETWORK_SENTINEL.IP_INFO_TIMEZONE' | translate }}</dt><dd>{{ g.timezone }}</dd></div>
+            <div *ngIf="g.lat != null && g.lon != null"><dt>{{ 'NETWORK_SENTINEL.IP_INFO_COORDS' | translate }}</dt><dd>{{ g.lat }}, {{ g.lon }}</dd></div>
+          </dl>
+          <button type="button" class="btn btn-sm btn-outline-primary ns-ip-trace-btn" *ngIf="canOpenIpTrace()" (click)="openIpTraceViewer()">
+            <i class="fa fa-map" aria-hidden="true"></i> {{ 'NETWORK_SENTINEL.IP_INFO_TRACE' | translate }}
+          </button>
+        </section>
+
+        <section class="ns-ip-section" *ngIf="r.mapping || r.device">
+          <h4>{{ 'NETWORK_SENTINEL.IP_INFO_DEVICE' | translate }}</h4>
+          <dl class="ns-ip-dl" *ngIf="r.mapping as m">
+            <div *ngIf="m.deviceName"><dt>{{ 'NETWORK_SENTINEL.IP_INFO_MAPPING' | translate }}</dt><dd>{{ m.deviceName }}</dd></div>
+            <div *ngIf="m.macAddress"><dt>MAC</dt><dd><code>{{ m.macAddress }}</code></dd></div>
+            <div *ngIf="m.deviceType"><dt>{{ 'NETWORK_SENTINEL.IP_INFO_TYPE' | translate }}</dt><dd>{{ m.deviceType }}</dd></div>
+            <div *ngIf="m.deviceDescription"><dt>{{ 'NETWORK_SENTINEL.IP_INFO_DESCRIPTION' | translate }}</dt><dd>{{ m.deviceDescription }}</dd></div>
+          </dl>
+          <dl class="ns-ip-dl" *ngIf="r.device as d">
+            <div *ngIf="d['hostname']"><dt>{{ 'NETWORK_SENTINEL.HOSTNAME' | translate }}</dt><dd>{{ d['hostname'] }}</dd></div>
+            <div *ngIf="d['macAddress']"><dt>MAC</dt><dd><code>{{ d['macAddress'] }}</code></dd></div>
+            <div *ngIf="d['vendor']"><dt>{{ 'NETWORK_SENTINEL.VENDOR' | translate }}</dt><dd>{{ d['vendor'] }}</dd></div>
+            <div *ngIf="d['openPorts']"><dt>{{ 'NETWORK_SENTINEL.OPEN_PORTS' | translate }}</dt><dd>{{ d['openPorts'] }}</dd></div>
+          </dl>
+        </section>
+
+        <section class="ns-ip-section">
+          <h4>{{ 'NETWORK_SENTINEL.IP_INFO_FLOWS' | translate }}</h4>
+          <p class="small text-muted" *ngIf="!ipReportList(r.flows).length && !ipReportList(r.sweepFlows).length">{{ 'NETWORK_SENTINEL.IP_INFO_NONE' | translate }}</p>
+          <ul class="ns-ip-list" *ngIf="ipReportList(r.flows).length">
+            <li *ngFor="let f of r.flows"><code>{{ f.protocol }}</code> {{ f.direction }} · {{ f.localAddress }}:{{ f.localPort }} → {{ f.remoteAddress }}:{{ f.remotePort }} · {{ f.state }} <span *ngIf="f.processName">· {{ f.processName }}</span></li>
+          </ul>
+          <ul class="ns-ip-list" *ngIf="ipReportList(r.sweepFlows).length">
+            <li *ngFor="let f of r.sweepFlows"><code>{{ f.protocol }}</code> {{ f.direction }} · {{ f.localAddress }}:{{ f.localPort }} → {{ f.remoteAddress }}:{{ f.remotePort }} · {{ f.state }}</li>
+          </ul>
+        </section>
+
+        <section class="ns-ip-section">
+          <h4>{{ 'NETWORK_SENTINEL.IP_INFO_FINDINGS' | translate }}</h4>
+          <p class="small text-muted" *ngIf="!ipReportList(r.findings).length && !ipReportList(r.sweepFindings).length">{{ 'NETWORK_SENTINEL.IP_INFO_NONE' | translate }}</p>
+          <ul class="ns-ip-list">
+            <li *ngFor="let f of r.findings"><strong>{{ ('NETWORK_SENTINEL.SEV.' + f.severity) | translate }}</strong> · {{ f.title }} — {{ f.detail }}</li>
+            <li *ngFor="let f of r.sweepFindings"><strong>{{ ('NETWORK_SENTINEL.SEV.' + f.severity) | translate }}</strong> · {{ f.title }} — {{ f.detail }}</li>
+          </ul>
+        </section>
+
+        <section class="ns-ip-section">
+          <h4>{{ 'NETWORK_SENTINEL.IP_INFO_ACCESS' | translate }}</h4>
+          <p class="small text-muted" *ngIf="!ipReportList(r.sessions).length && !ipReportList(r.sweepSessions).length && !ipReportList(r.logons).length">{{ 'NETWORK_SENTINEL.IP_INFO_NONE' | translate }}</p>
+          <ul class="ns-ip-list">
+            <li *ngFor="let s of r.sessions">{{ s.user }} · {{ s.method || '–' }} · {{ s.when || '–' }}</li>
+            <li *ngFor="let s of r.sweepSessions">{{ s.user }} · {{ s.method || '–' }} · {{ s.when || '–' }}</li>
+            <li *ngFor="let l of r.logons">{{ l.user }} · {{ l.method || '–' }} · {{ l.when || '–' }}</li>
+          </ul>
+        </section>
+
+        <section class="ns-ip-section" *ngIf="r.capture as cap">
+          <h4>{{ 'NETWORK_SENTINEL.IP_INFO_CAPTURE' | translate }}</h4>
+          <dl class="ns-ip-dl">
+            <div *ngIf="cap.mac"><dt>MAC</dt><dd><code>{{ cap.mac }}</code></dd></div>
+            <div *ngIf="cap.packets != null"><dt>{{ 'NETWORK_SENTINEL.PACKETS' | translate }}</dt><dd>{{ cap.packets }} · {{ formatBytes(cap.bytes) }}</dd></div>
+          </dl>
+          <ul class="ns-ip-list" *ngIf="cap.conversations?.length">
+            <li *ngFor="let c of cap.conversations"><code>{{ c.protocol }}</code> {{ c.srcAddress }} → {{ c.dstAddress }}<span *ngIf="c.dstPort != null">:{{ c.dstPort }}</span> · {{ c.packets }} pkt · {{ formatBytes(c.bytes) }}</li>
+          </ul>
+          <ul class="ns-ip-list" *ngIf="cap.dnsQueries?.length">
+            <li *ngFor="let q of cap.dnsQueries">DNS {{ q.name }} · {{ q.count }}</li>
+          </ul>
+          <ul class="ns-ip-list" *ngIf="cap.arp?.length">
+            <li *ngFor="let a of cap.arp">ARP <code>{{ a.mac }}</code> · {{ a.count }}</li>
+          </ul>
+        </section>
+      </ng-container>
+    </div>
+    <div class="ns-modal-foot">
+      <button type="button" class="btn btn-secondary btn-sm" (click)="closeIpInfo()">{{ 'COMMUN.CLOSE' | translate }}</button>
+    </div>
+  </div>
+</div>
+
+<app-trace-viewer-modal></app-trace-viewer-modal>

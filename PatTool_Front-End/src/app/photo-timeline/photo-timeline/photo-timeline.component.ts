@@ -37,6 +37,7 @@ import { parseYoutubeVideoId, resolveUrlEventTypeForLink } from '../../shared/yo
 import { YoutubePlayerService } from '../../services/youtube-player.service';
 import { offlineTraceIdForWall, OfflineTracesStore } from '../../gps-track/offline-traces.store';
 import { ApiService } from '../../services/api.service';
+import { MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../../services/media-skin';
 import { KeycloakService } from '../../keycloak/keycloak.service';
 import { DiscussionService } from '../../services/discussion.service';
 import { EventColorService } from '../../services/event-color.service';
@@ -55,6 +56,15 @@ import { NoteDetailOverlayService } from '../../notes/note-detail-overlay.servic
 import { AssistantLaunchService } from '../../services/assistant-launch.service';
 import { OdsEditorLaunchService } from '../../ods-editor/ods-editor-launch.service';
 import { isOdsFile as isOdsSpreadsheetFile } from '../../shared/uploaded-file-types';
+
+const PHOTO_WALL_ILLUSION_SKINS: readonly MediaSkinId[] = [
+    'kanizsa', 'cafewall', 'penrose', 'scintille', 'barber',
+    'ebbinghaus', 'zollner', 'necker', 'ouchi', 'ehrenstein'
+];
+
+const PHOTO_WALL_SCENE_SKINS: readonly MediaSkinId[] = [
+    'atelier', 'glacier', 'encre', 'chaux', 'abysse'
+];
 
 const BUFFER_AHEAD = 3;
 /** Smaller first API page for faster time-to-first-event. */
@@ -188,9 +198,56 @@ const WALL_VIDEO_FETCH_MAX_AUTO_RETRIES = 5;
 @Component({
     selector: 'app-photo-timeline',
     templateUrl: './photo-timeline.component.html',
-    styleUrls: ['./photo-timeline.component.css'],
+    styleUrls: ['./photo-timeline.component.css', '../../radio-watcher/radio-skins.css'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: true,
+    host: {
+        '[class.radio-skin--classic]': 'radioSkin === "classic"',
+        '[class.radio-skin--artdeco]': 'radioSkin === "artdeco"',
+        '[class.radio-skin--synthwave]': 'radioSkin === "synthwave"',
+        '[class.radio-skin--spaceage]': 'radioSkin === "spaceage"',
+        '[class.radio-skin--military]': 'radioSkin === "military"',
+        '[class.radio-skin--steampunk]': 'radioSkin === "steampunk"',
+        '[class.radio-skin--aurora]': 'radioSkin === "aurora"',
+        '[class.radio-skin--noir]': 'radioSkin === "noir"',
+        '[class.radio-skin--bamboo]': 'radioSkin === "bamboo"',
+        '[class.radio-skin--porcelain]': 'radioSkin === "porcelain"',
+        '[class.radio-skin--carbon]': 'radioSkin === "carbon"',
+        '[class.radio-skin--candy]': 'radioSkin === "candy"',
+        '[class.radio-skin--espace]': 'radioSkin === "espace"',
+        '[class.radio-skin--jazz]': 'radioSkin === "jazz"',
+        '[class.radio-skin--sakura]': 'radioSkin === "sakura"',
+        '[class.radio-skin--dune]': 'radioSkin === "dune"',
+        '[class.radio-skin--lagoon]': 'radioSkin === "lagoon"',
+        '[class.radio-skin--ember]': 'radioSkin === "ember"',
+        '[class.radio-skin--atelier]': 'radioSkin === "atelier"',
+        '[class.radio-skin--glacier]': 'radioSkin === "glacier"',
+        '[class.radio-skin--encre]': 'radioSkin === "encre"',
+        '[class.radio-skin--chaux]': 'radioSkin === "chaux"',
+        '[class.radio-skin--abysse]': 'radioSkin === "abysse"',
+        '[class.radio-skin--kanizsa]': 'radioSkin === "kanizsa"',
+        '[class.radio-skin--cafewall]': 'radioSkin === "cafewall"',
+        '[class.radio-skin--penrose]': 'radioSkin === "penrose"',
+        '[class.radio-skin--scintille]': 'radioSkin === "scintille"',
+        '[class.radio-skin--barber]': 'radioSkin === "barber"',
+        '[class.radio-skin--ebbinghaus]': 'radioSkin === "ebbinghaus"',
+        '[class.radio-skin--zollner]': 'radioSkin === "zollner"',
+        '[class.radio-skin--necker]': 'radioSkin === "necker"',
+        '[class.radio-skin--ouchi]': 'radioSkin === "ouchi"',
+        '[class.radio-skin--ehrenstein]': 'radioSkin === "ehrenstein"',
+        '[class.radio-skin--safran]': 'radioSkin === "safran"',
+        '[class.radio-skin--matcha]': 'radioSkin === "matcha"',
+        '[class.radio-skin--grenat]': 'radioSkin === "grenat"',
+        '[class.radio-skin--citron]': 'radioSkin === "citron"',
+        '[class.radio-skin--patine]': 'radioSkin === "patine"',
+        '[class.radio-skin--lavande]': 'radioSkin === "lavande"',
+        '[class.radio-skin--corail]': 'radioSkin === "corail"',
+        '[class.radio-skin--iris]': 'radioSkin === "iris"',
+        '[class.radio-skin--miel]': 'radioSkin === "miel"',
+        '[class.radio-skin--pistache]': 'radioSkin === "pistache"',
+        '[class.radio-skin--standard]': 'radioSkin === "standard"',
+        '[class.radio-skin--standard2]': 'radioSkin === "standard2"'
+    },
     imports: [
         CommonModule,
         FormsModule,
@@ -207,6 +264,13 @@ const WALL_VIDEO_FETCH_MAX_AUTO_RETRIES = 5;
     ]
 })
 export class PhotoTimelineComponent implements OnInit, OnDestroy, AfterViewInit {
+    radioSkin: MediaSkinId = readMediaSkin() ?? 'classic';
+    skinMenuOpen = false;
+    readonly illusionSkins = PHOTO_WALL_ILLUSION_SKINS;
+    readonly sceneSkins = PHOTO_WALL_SCENE_SKINS;
+    readonly standardSkins = ['standard', 'standard2'] as const;
+    private skinChosen = false;
+    private skinLoadSub?: Subscription;
 
     @ViewChild('slideshowModalComponent') slideshowModalComponent!: SlideshowModalComponent;
     @ViewChild('traceViewerModalComponent') traceViewerModalComponent!: TraceViewerModalComponent;
@@ -535,6 +599,8 @@ export class PhotoTimelineComponent implements OnInit, OnDestroy, AfterViewInit 
     }
 
     ngOnInit(): void {
+        this.restoreSkin();
+        window.addEventListener('patradiolook', this.onSharedSkin);
         this.waitForUser();
         // React to query param changes (e.g. "View all events" clears eventId) so the timeline reloads
         const paramSub = this.route.queryParamMap.pipe(
@@ -565,6 +631,8 @@ export class PhotoTimelineComponent implements OnInit, OnDestroy, AfterViewInit 
     }
 
     ngOnDestroy(): void {
+        window.removeEventListener('patradiolook', this.onSharedSkin);
+        this.skinLoadSub?.unsubscribe();
         this.destroyed = true;
         if (this.wallOfflineNoticeTimer != null) {
             clearTimeout(this.wallOfflineNoticeTimer);
@@ -5576,5 +5644,94 @@ export class PhotoTimelineComponent implements OnInit, OnDestroy, AfterViewInit 
 
     trackByFsLink(_index: number, link: FsPhotoLink): string {
         return `${link.typeUrl || ''}::${link.fieldId || ''}::${link.path}::${link.description || ''}`;
+    }
+
+    @HostListener('document:keydown.escape')
+    onSkinEscape(): void {
+        if (this.skinMenuOpen) {
+            this.skinMenuOpen = false;
+            this.cdr.markForCheck();
+        }
+    }
+
+    @HostListener('document:click', ['$event'])
+    onSkinDocumentClick(event: MouseEvent): void {
+        const target = event.target as HTMLElement | null;
+        if (this.skinMenuOpen && !target?.closest('.radio-skin-picker')) {
+            this.skinMenuOpen = false;
+            this.cdr.markForCheck();
+        }
+    }
+
+    get sortedSkins(): MediaSkinId[] {
+        const pinned = new Set<string>([...PHOTO_WALL_ILLUSION_SKINS, ...PHOTO_WALL_SCENE_SKINS, 'standard', 'standard2']);
+        const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
+        return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+            this.translate.instant(this.skinNameKey(a)).localeCompare(
+                this.translate.instant(this.skinNameKey(b)),
+                lang,
+                { sensitivity: 'base' }
+            )
+        );
+    }
+
+    trackSkin(_index: number, skin: MediaSkinId): string {
+        return skin;
+    }
+
+    skinNameKey(skin: string): string {
+        return 'RADIO.SKIN_' + skin.toUpperCase();
+    }
+
+    skinDescKey(skin: string): string {
+        return 'RADIO.SKIN_' + skin.toUpperCase() + '_DESC';
+    }
+
+    toggleSkinMenu(event: Event): void {
+        event.stopPropagation();
+        this.skinMenuOpen = !this.skinMenuOpen;
+        this.cdr.markForCheck();
+    }
+
+    setSkin(skin: MediaSkinId): void {
+        this.radioSkin = skin;
+        this.skinMenuOpen = false;
+        this.skinChosen = true;
+        writeMediaSkin(skin);
+        this.skinLoadSub?.unsubscribe();
+        this.skinLoadSub = this.apiService.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+        this.cdr.markForCheck();
+    }
+
+    private readonly onSharedSkin = (): void => {
+        const next = readMediaSkin();
+        if (!next || next === this.radioSkin) {
+            return;
+        }
+        this.radioSkin = next;
+        this.skinChosen = true;
+        this.cdr.markForCheck();
+    };
+
+    private restoreSkin(): void {
+        const local = readMediaSkin();
+        this.radioSkin = local ?? 'classic';
+        this.skinLoadSub = this.apiService.getRadioSkin().pipe(catchError(() => of(null))).subscribe((remote) => {
+            if (this.skinChosen) {
+                return;
+            }
+            const next = mediaSkinAfterAccountLoad(remote);
+            if (next.skin) {
+                this.radioSkin = next.skin;
+                writeMediaSkin(next.skin, false);
+                if (next.keepLocal) {
+                    this.apiService.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
+                }
+            } else if (local) {
+                writeMediaSkin(local, false);
+                this.apiService.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
+            }
+            this.cdr.markForCheck();
+        });
     }
 }

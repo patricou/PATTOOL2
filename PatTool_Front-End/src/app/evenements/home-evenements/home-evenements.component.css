@@ -71,7 +71,7 @@
     min-height: 100%;
     width: 100%;
     transition: none !important;
-    background: var(--even-page-bg) !important;
+    background: transparent !important;
     background-image: none !important;
     overflow: visible !important;
     /* Ensure smooth scrolling */
@@ -644,6 +644,10 @@
 /* No gap between title and filter: title bar sits directly above filter */
 .home-evenements-wrapper .pat-title.title-and-filter-block {
     margin-bottom: 0 !important;
+    position: sticky !important;
+    top: var(--navbar-offset, 60px);
+    z-index: 1025 !important;
+    min-height: 80px;
 }
 
 /* Titre centré, bouton "Mur de Photos" à droite (même style que le mur de photos) */
@@ -714,16 +718,19 @@
     box-sizing: border-box;
 }
 
-/* Filter bar: full width in flow */
+/* Filter bar: full width in flow, kept just under the page title */
 .home-evenements-wrapper .controls-bar.sticky-filters {
     width: 100%;
     max-width: 100%;
+    position: sticky;
+    top: calc(var(--navbar-offset, 60px) + 80px);
+    z-index: 1020;
 }
 
-/* When scrolled: filter bar fixed just below the menu, full viewport width */
+/* When scrolled: filter bar fixed just below the title, full viewport width */
 .home-evenements-wrapper .controls-bar.sticky-filters.filter-stuck {
     position: fixed !important;
-    top: var(--navbar-height, 60px) !important;
+    top: calc(var(--navbar-offset, 60px) + 80px) !important;
     left: 0 !important;
     right: 0 !important;
     z-index: 1020;
@@ -746,9 +753,10 @@
     }
 }
 
-/* Cards container: normal flow below title + filter */
-.home-evenements-wrapper .container-fluid:has(.cards-container) {
-    padding-top: 0 !important;
+/* Gap under the filter bar, and a tighter gap between card rows. */
+.home-evenements-wrapper .container-fluid:has(.cards-container),
+.home-evenements-wrapper .container-fluid:has(.compact-view) {
+    padding-top: 1.15rem !important;
     margin-top: 0 !important;
 }
 
@@ -759,7 +767,26 @@
 
 .home-evenements-wrapper .row.cards-container .pat-card {
     margin-top: 0;
+    margin-bottom: 0.5rem;
     padding-top: 0;
+}
+
+@media (max-width: 991.98px) {
+    .home-evenements-wrapper .row.cards-container .pat-card {
+        margin-bottom: 5px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .home-evenements-wrapper .row.cards-container .pat-card {
+        margin-bottom: 3px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .home-evenements-wrapper .row.cards-container .pat-card {
+        margin-bottom: 2px;
+    }
 }
 
 .home-evenements-wrapper .container-fluid:has(.cards-container) .row.cards-container {
@@ -5148,3 +5175,128 @@
 }
 
 /* SSE Event Notification - Center of screen */
+
+/* ---------- Cabinet skin (shared with radio / TV / Deezer) ---------- */
+:host {
+    display: block;
+    min-height: 100dvh;
+}
+
+:host .pat-title {
+    overflow: visible;
+    position: sticky !important;
+    top: var(--navbar-offset, 60px);
+    z-index: 1025 !important;
+}
+
+:host .even-list-skin-picker {
+    position: relative;
+    margin-right: 0.45rem;
+}
+
+:host .radio-skin-open-btn {
+    background: var(--title-btn-bg, #fff);
+    color: var(--title-btn-fg, #0f766e);
+    border-color: var(--title-btn-border, rgba(0, 0, 0, 0.12));
+    box-shadow: var(--title-btn-shadow, none);
+}
+
+:host .radio-skin-open-btn:hover,
+:host .radio-skin-open-btn.is-open {
+    background: var(--title-btn-hover-bg, #f0fdfa);
+    border-color: var(--title-btn-border, #5eead4);
+    color: var(--title-btn-fg, #0f766e);
+}
+
+:host .home-evenements-wrapper .controls-bar,
+:host .visibility-filter-menu,
+:host .debug-info-panel-content {
+    background: var(--menu-bg, #fff);
+    color: var(--menu-fg, #1f2937);
+    border-color: var(--menu-border, rgba(15, 23, 42, 0.06));
+    box-shadow: var(--menu-shadow, 0 2px 8px rgba(15, 23, 42, 0.06));
+}
+
+:host .home-evenements-wrapper .filter-input,
+:host .home-evenements-wrapper .filter-input-container,
+:host .home-evenements-wrapper .filter-input-container-desktop,
+:host .home-evenements-wrapper .visibility-filter-trigger,
+:host .home-evenements-wrapper .view-toggle-group-redesigned,
+:host .home-evenements-wrapper .btn-view-toggle-redesigned,
+:host .home-evenements-wrapper .mobile-photos-btn,
+:host .home-evenements-wrapper .results-section-redesigned > .btn-outline-secondary {
+    background: var(--menu-input-bg, #fff);
+    background-color: var(--menu-input-bg, #fff);
+    color: var(--menu-input-fg, #334155);
+    border-color: var(--menu-input-border, #dee2e6);
+}
+
+:host .home-evenements-wrapper .btn-photos-wall {
+    background: var(--menu-input-bg, #fff) !important;
+    color: var(--menu-input-fg, #334155) !important;
+    border-color: var(--menu-input-border, #dee2e6) !important;
+}
+
+:host .home-evenements-wrapper .filter-input::placeholder,
+:host .home-evenements-wrapper .search-icon,
+:host .home-evenements-wrapper .filter-clear-btn,
+:host .home-evenements-wrapper .visibility-filter-label,
+:host .home-evenements-wrapper .visibility-filter-chevron,
+:host .home-evenements-wrapper .visibility-filter-trigger .fa-filter,
+:host .home-evenements-wrapper .form-check-label,
+:host .events-loading-text,
+:host .text-muted {
+    color: var(--menu-muted, #64748b);
+}
+
+:host .home-evenements-wrapper .btn-view-toggle-redesigned:hover,
+:host .home-evenements-wrapper .mobile-photos-btn:hover,
+:host .home-evenements-wrapper .results-section-redesigned > .btn-outline-secondary:hover {
+    background: var(--menu-input-bg, #f8fafc);
+    background-color: var(--menu-input-bg, #f8fafc);
+    color: var(--menu-fg, #1e293b);
+    border-color: var(--menu-accent, #166534);
+}
+
+:host .home-evenements-wrapper .btn-photos-wall:hover {
+    background: var(--menu-input-bg, #f8fafc) !important;
+    color: var(--menu-fg, #1e293b) !important;
+    border-color: var(--menu-accent, #166534) !important;
+}
+
+:host .home-evenements-wrapper .btn-view-toggle-redesigned.active {
+    background: var(--menu-accent, #166534);
+    color: var(--menu-accent-fg, #fff);
+    box-shadow: none;
+}
+
+:host .visibility-filter-trigger.active,
+:host .visibility-filter-chip.active,
+:host .visibility-filter-group.active {
+    background: var(--menu-active, rgba(22, 101, 52, 0.12));
+    color: var(--menu-fg, #0f172a);
+    border-color: var(--menu-accent, #166534);
+}
+
+:host .results-counter-redesigned {
+    background: var(--menu-meta-bg, rgba(73, 80, 87, 0.12));
+    color: var(--menu-fg, #343a40);
+    border-color: var(--menu-border, rgba(52, 58, 64, 0.65));
+}
+
+:host .pat-title-actions .btn-outline-primary {
+    background: var(--title-btn-bg, #fff);
+    color: var(--title-btn-fg, #0d6efd);
+    border-color: var(--title-btn-border, #0d6efd);
+}
+
+/* Full cards keep the photo-average background from element-evenement. */
+:host .compact-card {
+    background: white;
+}
+
+@media (max-width: 768px) {
+    :host .radio-skin-open-label {
+        display: none;
+    }
+}

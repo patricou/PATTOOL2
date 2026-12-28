@@ -173,7 +173,8 @@ const LANG_FLAGS: Record<string, string> = {
     '[class.radio-skin--iris]': 'radioSkin === "iris"',
     '[class.radio-skin--miel]': 'radioSkin === "miel"',
     '[class.radio-skin--pistache]': 'radioSkin === "pistache"',
-    '[class.radio-skin--standard]': 'radioSkin === "standard"'
+    '[class.radio-skin--standard]': 'radioSkin === "standard"',
+    '[class.radio-skin--standard2]': 'radioSkin === "standard2"'
 	}
 })
 export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
@@ -188,6 +189,7 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 	readonly langs = environment.langs;
 	readonly illusionSkins = ILLUSION_SKINS;
 	readonly sceneSkins = SCENE_SKINS;
+	readonly standardSkins = ['standard', 'standard2'] as const;
 	clockFace = 'classic';
 
 	weatherState: CardState = 'loading';
@@ -531,15 +533,15 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 	}
 
 	get sortedSkins(): MediaSkinId[] {
-		const pinned = new Set<string>([...ILLUSION_SKINS, ...SCENE_SKINS, 'standard']);
+		const pinned = new Set<string>([...ILLUSION_SKINS, ...SCENE_SKINS, 'standard', 'standard2']);
 		const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
-		return ['standard' as MediaSkinId, ...MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+		return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
 			this.translate.instant(this.skinNameKey(a)).localeCompare(
 				this.translate.instant(this.skinNameKey(b)),
 				lang,
 				{ sensitivity: 'base' }
 			)
-		)];
+		);
 	}
 
 	trackSkin(_index: number, skin: MediaSkinId): string {

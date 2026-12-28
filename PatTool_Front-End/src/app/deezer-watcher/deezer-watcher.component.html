@@ -91,6 +91,19 @@
       <span class="radio-skin-menu" *ngIf="skinMenuOpen" role="menu">
         <span class="radio-skin-menu-title">
           <i class="fa fa-paint-brush" aria-hidden="true"></i>
+          {{ 'RADIO.SKIN_GROUP_STANDARD' | translate }}
+        </span>
+        <button type="button" *ngFor="let skin of standardSkins; trackBy: trackRadioSkin"
+                class="radio-skin-option" role="menuitemradio"
+                [class.active]="skin === radioSkin" [attr.aria-checked]="skin === radioSkin"
+                (click)="setRadioSkin(skin)">
+          <span class="radio-skin-swatch" [ngClass]="'radio-skin-swatch--' + skin" aria-hidden="true"></span>
+          <span class="radio-skin-option-text">
+            <span class="radio-skin-option-name">{{ skinNameKey(skin) | translate }}</span>
+            <span class="radio-skin-option-desc">{{ skinDescKey(skin) | translate }}</span>
+          </span>
+        </button>
+        <span class="radio-skin-menu-title radio-skin-menu-title--next">
           {{ 'RADIO.SKIN_GROUP_ILLUSION' | translate }}
         </span>
         <button

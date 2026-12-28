@@ -31,7 +31,9 @@
 .links-admin-wrapper .pat-title.title-with-photo-wall-btn .pat-title-actions {
   flex: 1;
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 0.35rem;
   min-width: 0;
 }
 
@@ -231,4 +233,257 @@
   margin: 0;
   color: #6c757d;
   font-size: 1rem;
+}
+
+/* ---------- Cabinet skin (shared with radio / TV / Deezer) ---------- */
+:host {
+    display: block;
+    min-height: 100dvh;
+}
+
+:host .pat-title {
+    overflow: visible;
+}
+
+:host .links-admin-skin-picker {
+    position: relative;
+    margin-right: 0.45rem;
+}
+
+:host .radio-skin-open-btn {
+    background: var(--title-btn-bg, #fff);
+    color: var(--title-btn-fg, #0f766e);
+    border-color: var(--title-btn-border, rgba(0, 0, 0, 0.12));
+    box-shadow: var(--title-btn-shadow, none);
+}
+
+:host .radio-skin-open-btn:hover,
+:host .radio-skin-open-btn.is-open {
+    background: var(--title-btn-hover-bg, #f0fdfa);
+    border-color: var(--title-btn-border, #5eead4);
+    color: var(--title-btn-fg, #0f766e);
+}
+
+:host .links-admin-back-btn {
+    background: var(--title-btn-bg, transparent);
+    color: var(--title-btn-fg, #fff);
+    border-color: var(--title-btn-border, rgba(255, 255, 255, 0.7));
+    box-shadow: var(--title-btn-shadow, none);
+}
+
+:host .links-admin-back-btn:hover,
+:host .links-admin-back-btn:focus {
+    background: var(--title-btn-hover-bg, rgba(255, 255, 255, 0.16));
+    color: var(--title-btn-fg, #fff);
+    border-color: var(--title-btn-border, #fff);
+}
+
+:host .links-admin-wrapper,
+:host .container {
+    background: transparent;
+    color: var(--menu-fg, inherit);
+}
+
+:host .nav-tabs {
+    border-bottom-color: var(--menu-border, #dee2e6);
+}
+
+:host .nav-tabs .nav-link {
+    color: var(--menu-muted, #6c757d);
+    background: transparent;
+    border-color: transparent;
+}
+
+:host .nav-tabs .nav-link:hover {
+    color: var(--menu-fg, #212529);
+    border-color: var(--menu-border, #dee2e6);
+}
+
+:host .nav-tabs .nav-link.active {
+    background-color: var(--menu-bg, #f8f9fa);
+    color: var(--menu-fg, #212529);
+    border-color: var(--menu-border, #dee2e6) var(--menu-border, #dee2e6) transparent;
+}
+
+:host .card {
+    background: var(--menu-bg, #fff);
+    color: var(--menu-fg, #212529);
+    border-color: var(--menu-border, #dee2e6);
+    border-width: var(--menu-border-width, 1px);
+    border-radius: var(--menu-radius, 8px);
+    box-shadow: var(--menu-shadow, none);
+}
+
+:host .card-header {
+    background-color: var(--menu-toolbar, var(--menu-meta-bg, #f8f9fa));
+    color: var(--menu-fg, #212529);
+    border-bottom-color: var(--menu-border, #dee2e6);
+}
+
+:host .card-body,
+:host h5,
+:host h6,
+:host .form-check-label {
+    color: var(--menu-fg, #212529);
+}
+
+:host .form-control,
+:host select.form-control,
+:host .input-group-text {
+    background: var(--menu-input-bg, #fff);
+    color: var(--menu-input-fg, #212529);
+    border-color: var(--menu-input-border, #dee2e6);
+}
+
+:host .form-control:focus {
+    background: var(--menu-input-bg, #fff);
+    color: var(--menu-input-fg, #212529);
+    border-color: var(--menu-accent, #80bdff);
+    box-shadow: 0 0 0 0.2rem var(--menu-hover, rgba(0, 123, 255, 0.25));
+}
+
+:host .form-control::placeholder {
+    color: var(--menu-muted, #6c757d);
+}
+
+:host select.form-control option {
+    color: var(--menu-input-fg, #212529);
+    background-color: var(--menu-input-bg, #fff);
+}
+
+:host .alert-info {
+    background-color: var(--menu-meta-bg, #e7f3ff);
+    border-color: var(--menu-border, #b8daff);
+    color: var(--menu-fg, #055160);
+}
+
+:host .table {
+    --bs-table-bg: var(--menu-input-bg, #fff);
+    --bs-table-color: var(--menu-input-fg, #212529);
+    --bs-table-striped-bg: var(--menu-hover, rgba(0, 0, 0, 0.05));
+    --bs-table-striped-color: var(--menu-input-fg, #212529);
+    --bs-table-hover-bg: var(--menu-active, rgba(0, 0, 0, 0.075));
+    --bs-table-hover-color: var(--menu-input-fg, #212529);
+    --bs-table-border-color: var(--menu-border, #dee2e6);
+    color: var(--menu-input-fg, #212529);
+}
+
+:host .table th {
+    background-color: var(--menu-toolbar, var(--menu-meta-bg, #f8f9fa));
+    color: var(--menu-fg, #212529);
+}
+
+:host .sortable:hover {
+    background-color: var(--menu-hover, #e9ecef) !important;
+}
+
+:host .table-responsive {
+    border: 1px solid var(--menu-border, #dee2e6);
+    background: var(--menu-input-bg, #fff);
+}
+
+:host .table-responsive::-webkit-scrollbar-track {
+    background: var(--menu-bg, #f1f1f1);
+}
+
+:host .text-muted,
+:host .links-admin-loading-text {
+    color: var(--menu-muted, #6c757d) !important;
+}
+
+:host .links-admin-loading .spinner-border {
+    color: var(--menu-accent, #0d6efd);
+}
+
+:host .btn-primary {
+    background: var(--menu-accent, #0d6efd);
+    border-color: var(--menu-accent, #0d6efd);
+    color: var(--menu-accent-fg, #fff);
+}
+
+:host .btn-secondary,
+:host .btn-outline-secondary {
+    background: var(--menu-input-bg, #6c757d);
+    color: var(--menu-input-fg, #fff);
+    border-color: var(--menu-input-border, #6c757d);
+}
+
+:host .modal-content {
+    background: var(--menu-bg, #fff);
+    color: var(--menu-fg, #212529);
+    border-color: var(--menu-border, #dee2e6);
+}
+
+:host .modal-header.bg-info {
+    background: var(--menu-accent, #0dcaf0) !important;
+    color: var(--menu-accent-fg, #fff) !important;
+}
+
+:host .modal-body pre.bg-light {
+    background: var(--menu-input-bg, #f8f9fa) !important;
+    color: var(--menu-input-fg, #212529);
+}
+
+:host .modal-footer {
+    background: var(--menu-bg, #fff);
+    border-top-color: var(--menu-border, #dee2e6);
+}
+
+@media (max-width: 768px) {
+    :host .radio-skin-open-label {
+        display: none;
+    }
+}
+
+/* Textes de la page un peu plus petits, hors titre. */
+.links-admin-wrapper .container,
+.links-admin-wrapper .nav-tabs .nav-link,
+.links-admin-wrapper .card,
+.links-admin-wrapper .form-control,
+.links-admin-wrapper .input-group-text,
+.links-admin-wrapper .form-check-label,
+.links-admin-wrapper .btn,
+.links-admin-wrapper .table,
+.links-admin-wrapper .alert {
+    font-size: 0.82rem;
+}
+
+.links-admin-wrapper h5 {
+    font-size: 0.95rem;
+}
+
+.links-admin-wrapper h6 {
+    font-size: 0.84rem;
+}
+
+.links-admin-wrapper .table th,
+.links-admin-wrapper .table td {
+    font-size: 0.78rem;
+    padding: 0.28rem 0.4rem;
+}
+
+.links-admin-wrapper .badge {
+    font-size: 0.7rem;
+    padding: 0.22em 0.45em;
+}
+
+.links-admin-wrapper .btn {
+    font-size: 0.78rem;
+}
+
+.links-admin-wrapper .btn-sm {
+    font-size: 0.74rem;
+    padding: 0.18rem 0.4rem;
+}
+
+.links-admin-wrapper small {
+    font-size: 0.74rem;
+}
+
+.modal-title {
+    font-size: 0.95rem;
+}
+
+.modal-body pre {
+    font-size: 0.75rem;
 }

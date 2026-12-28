@@ -1932,6 +1932,18 @@ html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-
     background-attachment: fixed;
 }
 
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--standard2),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--standard2) body,
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--standard2),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--standard2) body {
+    background-color: #1b2838;
+    background-image:
+      radial-gradient(ellipse at 12% 8%, rgba(42, 98, 116, 0.28), transparent 42%),
+      radial-gradient(ellipse at 88% 92%, rgba(184, 149, 106, 0.14), transparent 36%),
+      linear-gradient(165deg, #243447 0%, #1b2838 52%, #121c28 100%);
+    background-attachment: fixed;
+}
+
 /* Horloge : le fond de page suit le cadran (pas de bande blanche au-dessus du titre ni en bas). */
 html:has(app-clock:not(.clock-embed)),
 html:has(app-clock:not(.clock-embed)) body {
@@ -3051,4 +3063,83 @@ select.pat-select-sheet-target {
     flex: 1 1 auto !important;
     border-radius: 0 !important;
   }
+}
+
+/* Sentinelle : le blanc de la page ne doit pas rester sur une skin autre que Classic. */
+app-network-sentinel:not(.radio-skin--classic) .card,
+app-network-sentinel:not(.radio-skin--classic) .ns-controls .card-body,
+app-network-sentinel:not(.radio-skin--classic) .ns-caps .card-body,
+app-network-sentinel:not(.radio-skin--classic) .tab-content.card,
+app-network-sentinel:not(.radio-skin--classic) .tab-content > .card-body,
+app-network-sentinel:not(.radio-skin--classic) .ns-modal,
+app-network-sentinel:not(.radio-skin--classic) .ns-modal-foot {
+  background: var(--menu-bg, #243447) !important;
+  color: var(--menu-fg, #f8fafc) !important;
+}
+
+body.ns-sentinel-trace ngb-modal-window.trace-viewer-leaflet-modal {
+  z-index: 100220 !important;
+}
+
+body.ns-sentinel-trace ngb-modal-backdrop {
+  z-index: 100210 !important;
+}
+
+app-network-sentinel:not(.radio-skin--classic) .ns-finding,
+app-network-sentinel:not(.radio-skin--classic) .ns-finding.sev-critical,
+app-network-sentinel:not(.radio-skin--classic) .ns-finding.sev-high,
+app-network-sentinel:not(.radio-skin--classic) .ns-finding.sev-medium,
+app-network-sentinel:not(.radio-skin--classic) .ns-finding.sev-low,
+app-network-sentinel:not(.radio-skin--classic) .ns-finding.sev-info {
+  background: var(--menu-input-bg, #1b2838) !important;
+  color: var(--menu-fg, #f8fafc) !important;
+}
+
+app-network-sentinel:not(.radio-skin--classic) .ns-finding-title,
+app-network-sentinel:not(.radio-skin--classic) .ns-finding-detail,
+app-network-sentinel:not(.radio-skin--classic) .ns-cat,
+app-network-sentinel:not(.radio-skin--classic) .ns-ev,
+app-network-sentinel:not(.radio-skin--classic) .ns-ev strong,
+app-network-sentinel:not(.radio-skin--classic) .form-check-label,
+app-network-sentinel:not(.radio-skin--classic) .ns-table th,
+app-network-sentinel:not(.radio-skin--classic) .ns-table td,
+app-network-sentinel:not(.radio-skin--classic) .ns-table code {
+  color: var(--menu-fg, #f8fafc) !important;
+}
+
+app-network-sentinel:not(.radio-skin--classic) .ns-ev {
+  background: var(--menu-bg, #243447) !important;
+}
+
+app-network-sentinel:not(.radio-skin--classic) .form-select,
+app-network-sentinel:not(.radio-skin--classic) .form-control,
+app-network-sentinel:not(.radio-skin--classic) .form-select:focus,
+app-network-sentinel:not(.radio-skin--classic) .form-control:focus,
+app-network-sentinel:not(.radio-skin--classic) .form-select:disabled {
+  background-color: var(--menu-input-bg, #1b2838) !important;
+  color: var(--menu-input-fg, #f8fafc) !important;
+  border-color: var(--menu-input-border, #3d5166) !important;
+}
+
+app-network-sentinel:not(.radio-skin--classic) .btn-outline-success {
+  background: var(--menu-input-bg, #1b2838) !important;
+  color: #86efac !important;
+  border-color: #22c55e !important;
+}
+
+app-network-sentinel:not(.radio-skin--classic) .btn-outline-secondary,
+app-network-sentinel:not(.radio-skin--classic) .btn-outline-primary {
+  background: var(--menu-input-bg, #1b2838) !important;
+  color: var(--menu-input-fg, #f8fafc) !important;
+  border-color: var(--menu-input-border, #3d5166) !important;
+}
+
+app-network-sentinel:not(.radio-skin--classic) .ns-row-danger td {
+  background: color-mix(in srgb, var(--ns-high, #dc2626) 28%, var(--menu-input-bg, #1b2838)) !important;
+  color: var(--menu-fg, #f8fafc) !important;
+}
+
+app-network-sentinel:not(.radio-skin--classic) .ns-row-public td {
+  background: color-mix(in srgb, var(--ns-medium, #f59e0b) 24%, var(--menu-input-bg, #1b2838)) !important;
+  color: var(--menu-fg, #f8fafc) !important;
 }

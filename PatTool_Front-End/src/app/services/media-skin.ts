@@ -97,7 +97,8 @@ export const MEDIA_SKIN_IDS = [
   'iris',
   'miel',
   'pistache',
-  'standard'
+  'standard',
+  'standard2'
 ] as const;
 
 export type MediaSkinId = (typeof MEDIA_SKIN_IDS)[number];

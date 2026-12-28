@@ -105,7 +105,8 @@ type WebcamProviderTab = WebcamCatalogTab | 'favorites';
     '[class.radio-skin--iris]': 'radioSkin === "iris"',
     '[class.radio-skin--miel]': 'radioSkin === "miel"',
     '[class.radio-skin--pistache]': 'radioSkin === "pistache"',
-    '[class.radio-skin--standard]': 'radioSkin === "standard"'
+    '[class.radio-skin--standard]': 'radioSkin === "standard"',
+    '[class.radio-skin--standard2]': 'radioSkin === "standard2"'
   }
 })
 export class WebcamWatcherComponent implements OnInit, OnDestroy {
@@ -113,6 +114,7 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
   skinMenuOpen = false;
   readonly illusionSkins = WC_ILLUSION_SKINS;
   readonly sceneSkins = WC_SCENE_SKINS;
+  readonly standardSkins = ['standard', 'standard2'] as const;
   private skinChosen = false;
   private skinLoadSub?: Subscription;
   @ViewChild(TraceViewerModalComponent) private traceViewerModal?: TraceViewerModalComponent;
@@ -360,15 +362,15 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
   }
 
   get sortedSkins(): MediaSkinId[] {
-    const pinned = new Set<string>([...WC_ILLUSION_SKINS, ...WC_SCENE_SKINS, 'standard']);
+    const pinned = new Set<string>([...WC_ILLUSION_SKINS, ...WC_SCENE_SKINS, 'standard', 'standard2']);
     const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
-    return ['standard' as MediaSkinId, ...MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+    return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
       this.translate.instant(this.skinNameKey(a)).localeCompare(
         this.translate.instant(this.skinNameKey(b)),
         lang,
         { sensitivity: 'base' }
       )
-    )];
+    );
   }
 
   trackSkin(_index: number, skin: MediaSkinId): string {

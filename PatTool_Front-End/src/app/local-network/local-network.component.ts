@@ -1,10 +1,13 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, NgZone, TemplateRef, ViewChild } from '@angular/core';
+import { MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
+import { ApiService } from '../services/api.service';
+import { catchError } from 'rxjs/operators';
+import { Component, HostListener, OnInit, OnDestroy, ChangeDetectorRef, NgZone, TemplateRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { NgbModal, NgbModalRef, NgbModule } from '@ng-bootstrap/ng-bootstrap';
-import { Subscription } from 'rxjs';
+import { Subscription, of } from 'rxjs';
 import { NavigationButtonsModule } from '../shared/navigation-buttons/navigation-buttons.module';
 import { KeycloakService } from '../keycloak/keycloak.service';
 import { LocalNetworkService } from '../services/local-network.service';
@@ -91,11 +94,69 @@ export interface Vulnerability {
 @Component({
   selector: 'app-local-network',
   templateUrl: './local-network.component.html',
-  styleUrls: ['./local-network.component.css'],
+  styleUrls: ['./local-network.component.css', '../radio-watcher/radio-skins.css', '../shared/maison-skin.css'],
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, NavigationButtonsModule, NgbModule]
+  imports: [CommonModule, FormsModule, TranslateModule, NavigationButtonsModule, NgbModule],
+  host: {
+    '[class.radio-skin--classic]': 'radioSkin === "classic"',
+    '[class.radio-skin--artdeco]': 'radioSkin === "artdeco"',
+    '[class.radio-skin--synthwave]': 'radioSkin === "synthwave"',
+    '[class.radio-skin--spaceage]': 'radioSkin === "spaceage"',
+    '[class.radio-skin--military]': 'radioSkin === "military"',
+    '[class.radio-skin--steampunk]': 'radioSkin === "steampunk"',
+    '[class.radio-skin--aurora]': 'radioSkin === "aurora"',
+    '[class.radio-skin--noir]': 'radioSkin === "noir"',
+    '[class.radio-skin--bamboo]': 'radioSkin === "bamboo"',
+    '[class.radio-skin--porcelain]': 'radioSkin === "porcelain"',
+    '[class.radio-skin--carbon]': 'radioSkin === "carbon"',
+    '[class.radio-skin--candy]': 'radioSkin === "candy"',
+    '[class.radio-skin--espace]': 'radioSkin === "espace"',
+    '[class.radio-skin--jazz]': 'radioSkin === "jazz"',
+    '[class.radio-skin--sakura]': 'radioSkin === "sakura"',
+    '[class.radio-skin--dune]': 'radioSkin === "dune"',
+    '[class.radio-skin--lagoon]': 'radioSkin === "lagoon"',
+    '[class.radio-skin--ember]': 'radioSkin === "ember"',
+    '[class.radio-skin--atelier]': 'radioSkin === "atelier"',
+    '[class.radio-skin--glacier]': 'radioSkin === "glacier"',
+    '[class.radio-skin--encre]': 'radioSkin === "encre"',
+    '[class.radio-skin--chaux]': 'radioSkin === "chaux"',
+    '[class.radio-skin--abysse]': 'radioSkin === "abysse"',
+    '[class.radio-skin--kanizsa]': 'radioSkin === "kanizsa"',
+    '[class.radio-skin--cafewall]': 'radioSkin === "cafewall"',
+    '[class.radio-skin--penrose]': 'radioSkin === "penrose"',
+    '[class.radio-skin--scintille]': 'radioSkin === "scintille"',
+    '[class.radio-skin--barber]': 'radioSkin === "barber"',
+    '[class.radio-skin--ebbinghaus]': 'radioSkin === "ebbinghaus"',
+    '[class.radio-skin--zollner]': 'radioSkin === "zollner"',
+    '[class.radio-skin--necker]': 'radioSkin === "necker"',
+    '[class.radio-skin--ouchi]': 'radioSkin === "ouchi"',
+    '[class.radio-skin--ehrenstein]': 'radioSkin === "ehrenstein"',
+    '[class.radio-skin--safran]': 'radioSkin === "safran"',
+    '[class.radio-skin--matcha]': 'radioSkin === "matcha"',
+    '[class.radio-skin--grenat]': 'radioSkin === "grenat"',
+    '[class.radio-skin--citron]': 'radioSkin === "citron"',
+    '[class.radio-skin--patine]': 'radioSkin === "patine"',
+    '[class.radio-skin--lavande]': 'radioSkin === "lavande"',
+    '[class.radio-skin--corail]': 'radioSkin === "corail"',
+    '[class.radio-skin--iris]': 'radioSkin === "iris"',
+    '[class.radio-skin--miel]': 'radioSkin === "miel"',
+    '[class.radio-skin--pistache]': 'radioSkin === "pistache"',
+    '[class.radio-skin--standard]': 'radioSkin === "standard"',
+    '[class.radio-skin--standard2]': 'radioSkin === "standard2"'
+  }
 })
 export class LocalNetworkComponent implements OnInit, OnDestroy {
+
+  radioSkin: MediaSkinId = readMediaSkin() ?? 'classic';
+  skinMenuOpen = false;
+  readonly illusionSkins: readonly MediaSkinId[] = [
+    'kanizsa', 'cafewall', 'penrose', 'scintille', 'barber',
+    'ebbinghaus', 'zollner', 'necker', 'ouchi', 'ehrenstein'
+  ];
+  readonly sceneSkins: readonly MediaSkinId[] = ['atelier', 'glacier', 'encre', 'chaux', 'abysse'];
+  readonly standardSkins = ['standard', 'standard2'] as const;
+  private skinChosen = false;
+  private skinLoadSub?: Subscription;
 
   user: Member = this.membersService.getUser();
 
@@ -265,10 +326,13 @@ export class LocalNetworkComponent implements OnInit, OnDestroy {
     private ngZone: NgZone,
     private modalService: NgbModal,
     private translateService: TranslateService,
-    private capacitorWifiScan: CapacitorWifiScanService
+    private capacitorWifiScan: CapacitorWifiScanService,
+    private api: ApiService
   ) { }
 
   ngOnInit() {
+    this.restoreSkin();
+    window.addEventListener('patradiolook', this.onSharedSkin);
     // Check if user has admin role before allowing template to render
     if (!this.keycloakService.hasAdminRole()) {
       this.router.navigate(['/']);
@@ -376,6 +440,8 @@ export class LocalNetworkComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    window.removeEventListener('patradiolook', this.onSharedSkin);
+    this.skinLoadSub?.unsubscribe();
     this.destroyed = true;
     this.clearScanProgressTimers();
     if (this.scanSubscription) {
@@ -3334,6 +3400,94 @@ export class LocalNetworkComponent implements OnInit, OnDestroy {
           console.error(`Error removing history entries for MAC ${normalizedMac}:`, error);
         });
       }
+    });
+  }
+
+  @HostListener('document:keydown.escape')
+  onSkinEscape(): void {
+    if (this.skinMenuOpen) {
+      this.skinMenuOpen = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  onSkinDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (this.skinMenuOpen && !target?.closest('.radio-skin-picker')) {
+      this.skinMenuOpen = false;
+      this.cdr.markForCheck();
+    }
+  }
+  get sortedSkins(): MediaSkinId[] {
+    const pinned = new Set<string>([...this.illusionSkins, ...this.sceneSkins, 'standard', 'standard2']);
+    const lang = this.translateService.currentLang || this.translateService.getDefaultLang() || 'fr';
+    return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+      this.translateService.instant(this.skinNameKey(a)).localeCompare(
+        this.translateService.instant(this.skinNameKey(b)),
+        lang,
+        { sensitivity: 'base' }
+      )
+    );
+  }
+
+  trackSkin(_index: number, skin: MediaSkinId): string {
+    return skin;
+  }
+
+  skinNameKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase();
+  }
+
+  skinDescKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase() + '_DESC';
+  }
+
+  toggleSkinMenu(event: Event): void {
+    event.stopPropagation();
+    this.skinMenuOpen = !this.skinMenuOpen;
+    this.cdr.markForCheck();
+  }
+
+  setSkin(skin: MediaSkinId): void {
+    this.radioSkin = skin;
+    this.skinMenuOpen = false;
+    this.skinChosen = true;
+    writeMediaSkin(skin);
+    this.skinLoadSub?.unsubscribe();
+    this.skinLoadSub = this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+    this.cdr.markForCheck();
+  }
+
+  private readonly onSharedSkin = (): void => {
+    const next = readMediaSkin();
+    if (!next || next === this.radioSkin) {
+      return;
+    }
+    this.radioSkin = next;
+    this.skinChosen = true;
+    this.cdr.markForCheck();
+  };
+
+  private restoreSkin(): void {
+    const local = readMediaSkin();
+    this.radioSkin = local ?? 'classic';
+    this.skinLoadSub = this.api.getRadioSkin().pipe(catchError(() => of(null))).subscribe((remote) => {
+      if (this.skinChosen) {
+        return;
+      }
+      const next = mediaSkinAfterAccountLoad(remote);
+      if (next.skin) {
+        this.radioSkin = next.skin;
+        writeMediaSkin(next.skin, false);
+        if (next.keepLocal) {
+          this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
+        }
+      } else if (local) {
+        writeMediaSkin(local, false);
+        this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
+      }
+      this.cdr.markForCheck();
     });
   }
 }

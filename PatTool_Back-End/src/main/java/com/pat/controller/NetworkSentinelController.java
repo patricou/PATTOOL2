@@ -5,6 +5,7 @@ import com.pat.repo.domain.NetworkSentinelSweep;
 import com.pat.service.NetworkSentinelService;
 import com.pat.service.NetworkSentinelService.SweepOptions;
 import com.pat.service.NetworkSentinelPrefsService;
+import com.pat.service.SentinelIpReportService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -42,10 +43,13 @@ public class NetworkSentinelController {
 
     private final NetworkSentinelService sentinelService;
     private final NetworkSentinelPrefsService prefsService;
+    private final SentinelIpReportService ipReportService;
 
-    public NetworkSentinelController(NetworkSentinelService sentinelService, NetworkSentinelPrefsService prefsService) {
+    public NetworkSentinelController(NetworkSentinelService sentinelService, NetworkSentinelPrefsService prefsService,
+            SentinelIpReportService ipReportService) {
         this.sentinelService = sentinelService;
         this.prefsService = prefsService;
+        this.ipReportService = ipReportService;
     }
 
     private boolean hasAdminRole() {
@@ -95,6 +99,24 @@ public class NetworkSentinelController {
             return ResponseEntity.ok(sentinelService.status());
         } catch (Exception e) {
             return serverError("Status failed", e);
+        }
+    }
+
+    @GetMapping("/ip")
+    public ResponseEntity<?> ipInfo(@RequestParam("address") String address) {
+        if (!hasAdminRole()) {
+            return forbidden();
+        }
+        try {
+            return ResponseEntity.ok(ipReportService.report(address));
+        } catch (IllegalArgumentException e) {
+            Map<String, Object> err = new LinkedHashMap<>();
+            err.put("error", "Validation failed");
+            err.put("message", e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(err);
+        } catch (Exception e) {
+            log.debug("Sentinel IP report failed", e);
+            return serverError("IP report failed", e);
         }
     }
 

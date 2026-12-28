@@ -7360,6 +7360,49 @@
 	color: var(--menu-fg) !important;
 }
 
+/* Footer glyphs are forced white for the dark toolbar. Light skins such as Standard need the skin ink. */
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn span,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn svg,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .zoom-footer-label,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .zoom-footer-label i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .gps-switch-label i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .form-check-label i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .trace-stats i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .device-countdown {
+	color: var(--menu-input-fg, var(--menu-fg)) !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn.tv-open-gps-btn,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn.tv-open-gps-btn:hover:not(:disabled) {
+	background: #198754 !important;
+	background-color: #198754 !important;
+	border-color: #157347 !important;
+	color: #fff !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn.tv-open-gps-btn i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn.tv-open-gps-btn:hover:not(:disabled) i {
+	color: #fff !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .tv-places-list-btn.tv-places-list-btn--on,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .tv-places-list-btn.tv-places-list-btn--on:hover:not(:disabled) {
+	background: #0d6efd !important;
+	background-color: #0d6efd !important;
+	border-color: #0d6efd !important;
+	color: #fff !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .tv-places-list-btn.tv-places-list-btn--on i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .tv-places-list-btn.tv-places-list-btn--on:hover:not(:disabled) i {
+	color: #fff !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn span.tv-offline-traces-count {
+	color: #fff !important;
+}
+
 ::ng-deep .leaflet-gl-layer {
 	pointer-events: none;
 	background: transparent;
