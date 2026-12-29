@@ -1,0 +1,78 @@
+<div class="sun-day-overlay" #sunOverlay *ngIf="open" [class.sun-day-overlay--fullscreen]="fullscreen" (click)="close()">
+	<div class="sun-day-card" [class.sun-day-card--fullscreen]="fullscreen" role="dialog" aria-modal="true" [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_TITLE' | translate" (click)="$event.stopPropagation()">
+		<header class="sun-day-header">
+			<h2 class="sun-day-title">{{ 'HOME.DASHBOARD.SUN_CHART_TITLE' | translate }}</h2>
+			<div class="sun-day-actions">
+				<button type="button" class="sun-day-icon" (click)="toggleFullscreen()"
+				        [attr.aria-label]="(fullscreen ? 'HOME.DASHBOARD.SUN_CHART_EXIT_FULLSCREEN' : 'HOME.DASHBOARD.SUN_CHART_FULLSCREEN') | translate"
+				        [attr.title]="(fullscreen ? 'HOME.DASHBOARD.SUN_CHART_EXIT_FULLSCREEN' : 'HOME.DASHBOARD.SUN_CHART_FULLSCREEN') | translate">
+					<i class="fa" [class.fa-compress]="fullscreen" [class.fa-expand]="!fullscreen" aria-hidden="true"></i>
+				</button>
+				<button type="button" class="sun-day-close" (click)="close()" [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_CLOSE' | translate">
+					<i class="fa fa-times" aria-hidden="true"></i>
+				</button>
+			</div>
+		</header>
+		<p class="sun-day-hint">{{ 'HOME.DASHBOARD.SUN_CHART_HINT' | translate }}</p>
+		<div class="sun-day-status" *ngIf="loading">
+			<i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+			{{ 'HOME.DASHBOARD.LOADING' | translate }}
+		</div>
+		<div class="sun-day-status sun-day-status--error" *ngIf="!loading && error">{{ error }}</div>
+		<div class="sun-day-toolbar" *ngIf="!loading && !error">
+			<span>{{ 'HOME.DASHBOARD.SUN_CHART_ZOOM_HINT' | translate }}</span>
+			<div class="sun-day-zoom">
+				<button type="button" (click)="goToToday()" [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_TODAY' | translate" [attr.title]="'HOME.DASHBOARD.SUN_CHART_TODAY' | translate">
+					{{ 'HOME.DASHBOARD.SUN_CHART_TODAY' | translate }}
+				</button>
+				<button type="button" (click)="toggleBarLock()"
+				        [attr.aria-pressed]="barLocked"
+				        [attr.aria-label]="(barLocked ? 'HOME.DASHBOARD.SUN_CHART_UNFREEZE_BAR' : 'HOME.DASHBOARD.SUN_CHART_FREEZE_BAR') | translate"
+				        [attr.title]="(barLocked ? 'HOME.DASHBOARD.SUN_CHART_UNFREEZE_BAR' : 'HOME.DASHBOARD.SUN_CHART_FREEZE_BAR') | translate">
+					{{ (barLocked ? 'HOME.DASHBOARD.SUN_CHART_UNFREEZE_BAR' : 'HOME.DASHBOARD.SUN_CHART_FREEZE_BAR') | translate }}
+				</button>
+				<button type="button" (click)="zoomBy(1.25)" [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_ZOOM_IN' | translate" [attr.title]="'HOME.DASHBOARD.SUN_CHART_ZOOM_IN' | translate">
+					<i class="fa fa-search-plus" aria-hidden="true"></i>
+				</button>
+				<button type="button" (click)="zoomBy(0.8)" [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_ZOOM_OUT' | translate" [attr.title]="'HOME.DASHBOARD.SUN_CHART_ZOOM_OUT' | translate">
+					<i class="fa fa-search-minus" aria-hidden="true"></i>
+				</button>
+				<button type="button" (click)="resetZoom()" [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_ZOOM_RESET' | translate" [attr.title]="'HOME.DASHBOARD.SUN_CHART_ZOOM_RESET' | translate">
+					{{ 'HOME.DASHBOARD.SUN_CHART_ZOOM_RESET' | translate }}
+				</button>
+			</div>
+		</div>
+		<div class="sun-day-chart" #sunChart [class.sun-day-chart--fullscreen]="fullscreen" *ngIf="!loading && !error"
+		     (pointerdown)="onChartPointerDown($event)"
+		     (pointermove)="onChartPointerMove($event)"
+		     (pointerup)="onChartPointerUp($event)"
+		     (pointerleave)="onChartPointerLeave()"
+		     (contextmenu)="onChartContextMenu($event)"
+		     (wheel)="onChartViewChanged()">
+			<canvas baseChart [type]="'line'" [data]="chartData" [options]="chartOptions"></canvas>
+			<div class="sun-day-tip" *ngIf="tipVisible" [class.sun-day-tip--pinned]="tipPinned"
+			     [class.sun-day-tip--dragging]="tipDragging"
+			     [style.left.px]="tipLeft" [style.top.px]="tipTop"
+			     (pointerdown)="onTipPointerDown($event)"
+			     (pointermove)="onTipPointerMove($event)"
+			     (pointerup)="onTipPointerUp($event)"
+			     (pointercancel)="onTipPointerUp($event)">
+				<div class="sun-day-tip-head">
+					<strong>{{ tipDate }}</strong>
+					<button type="button" class="sun-day-tip-pin" (click)="togglePin($event)"
+					        [attr.aria-pressed]="tipPinned"
+					        [attr.aria-label]="(tipPinned ? 'HOME.DASHBOARD.SUN_CHART_UNPIN' : 'HOME.DASHBOARD.SUN_CHART_PIN') | translate"
+					        [attr.title]="(tipPinned ? 'HOME.DASHBOARD.SUN_CHART_UNPIN' : 'HOME.DASHBOARD.SUN_CHART_PIN') | translate">
+						<i class="fa fa-thumb-tack" aria-hidden="true"></i>
+					</button>
+				</div>
+				<div class="sun-day-tip-row" *ngFor="let row of tipRows" [class.sun-day-tip-row--max]="row.max"
+				     (mouseenter)="highlightCurve(row.datasetIndex)"
+				     (mouseleave)="onTipRowLeave($event)">
+					<span class="sun-day-tip-swatch" [style.background]="row.color"></span>
+					<span>{{ row.label }}: {{ row.value }}</span>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>

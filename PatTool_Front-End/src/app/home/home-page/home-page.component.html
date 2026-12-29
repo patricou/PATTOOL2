@@ -137,6 +137,10 @@
 						</svg>
 						{{ 'HOME.DASHBOARD.SUNSET' | translate:{ time: sunClock(weatherSunsetAt) } }}<span class="home-weather-sun-delta" *ngIf="sunsetDeltaSec != null" [attr.title]="sunVsYesterdayTitle()"> {{ sunDeltaText(sunsetDeltaSec) }}</span>
 					</span>
+					<span class="home-weather-sun-sep" *ngIf="dayLengthDeltaSec != null && (weatherSunriseAt || weatherSunsetAt)">·</span>
+					<span class="home-weather-sun-item home-weather-sun-day" *ngIf="dayLengthDeltaSec != null" [attr.title]="dayVsYesterdayTitle()">
+						{{ 'HOME.DASHBOARD.DAY_LENGTH' | translate:{ delta: sunDeltaText(dayLengthDeltaSec) } }}
+					</span>
 				</span>
 				<span class="home-weather-air" *ngIf="airQuality">
 					<span class="home-weather-air-title" [ngClass]="airAqiClass(airQuality.europeanAqi)" [attr.title]="'AIR_QUALITY.TIP_AQI' | translate">
@@ -162,6 +166,12 @@
 			<span class="home-weather-quiet-text" *ngIf="weatherState === 'error'">{{ 'HOME.DASHBOARD.UNAVAILABLE' | translate }}</span>
 			<span class="home-weather-quiet-text" *ngIf="weatherState === 'empty'">{{ 'HOME.DASHBOARD.WEATHER_EMPTY' | translate }}</span>
 		</div>
+		<button type="button" class="home-card-refresh home-sun-chart-btn" (click)="openSunChart()"
+		        *ngIf="weatherLat != null && weatherLon != null && (weatherSunriseAt || weatherSunsetAt)"
+		        [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_OPEN' | translate"
+		        [attr.title]="'HOME.DASHBOARD.SUN_CHART_OPEN' | translate">
+			<i class="fa fa-line-chart" aria-hidden="true"></i>
+		</button>
 		<button type="button" class="home-card-refresh" (click)="refreshWeather()" [disabled]="weatherRefreshing"
 		        [attr.aria-label]="'HOME.DASHBOARD.REFRESH' | translate"
 		        [attr.title]="'HOME.DASHBOARD.REFRESH' | translate">
@@ -460,3 +470,10 @@
 	<span class="home-scroll-grip-mark" aria-hidden="true"></span>
 </button>
 <app-trace-viewer-modal></app-trace-viewer-modal>
+<app-sun-day-chart-modal
+	[open]="sunChartOpen"
+	[latitude]="weatherLat"
+	[longitude]="weatherLon"
+	[altitudeM]="weatherAltitude"
+	(closed)="closeSunChart()">
+</app-sun-day-chart-modal>

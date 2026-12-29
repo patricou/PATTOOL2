@@ -4943,6 +4943,28 @@ export class ApiService {
     return this._http.get<AirQuality>(this.API_URL + 'external/weather/air-quality', { params });
   }
 
+  /** Daily sunrise / sunset archive, keyed by position rather than by user. */
+  recordSunDay(latitude: number, longitude: number, altitudeM: number | null, timeZone: string): Observable<SunDayRecord> {
+    return this._http.post<SunDayRecord>(this.API_URL + 'sun-days/record', {
+      latitude,
+      longitude,
+      altitudeM,
+      timeZone
+    });
+  }
+
+  /** Computed sunrise, sunset and day-length delta from −1 year to +1 year. */
+  getSunDaySeries(lat: number, lon: number, alt: number | null, tz: string): Observable<SunDaySeries> {
+    let params = new HttpParams()
+      .set('lat', String(lat))
+      .set('lon', String(lon))
+      .set('tz', tz || 'Europe/Paris');
+    if (alt != null && Number.isFinite(alt)) {
+      params = params.set('alt', String(alt));
+    }
+    return this._http.get<SunDaySeries>(this.API_URL + 'sun-days/series', { params });
+  }
+
   getDeezerArtist(id: number): Observable<DeezerArtistPage> {
     return this._http.get<DeezerArtistPage>(this.API_URL + 'external/deezer/artist/' + id);
   }
@@ -8303,6 +8325,41 @@ export interface WebcamItem {
   categories?: string[];
   /** Extra scalar upstream fields (km, angle, views, …). */
   details?: Record<string, string>;
+}
+
+export interface SunDayRecord {
+  id?: string;
+  positionKey?: string;
+  localDate?: string;
+  sunriseLocal?: string;
+  sunsetLocal?: string;
+  dayLengthSec?: number | null;
+  dayLengthDeltaSec?: number | null;
+  latitude?: number;
+  longitude?: number;
+  altitudeM?: number;
+  timeZone?: string;
+}
+
+export interface SunDayPoint {
+  date: string;
+  sunriseLocal?: string | null;
+  sunsetLocal?: string | null;
+  sunriseMinute?: number | null;
+  sunsetMinute?: number | null;
+  dayLengthSec?: number | null;
+  dayLengthDeltaSec?: number | null;
+  persisted?: boolean;
+  forecast?: boolean;
+}
+
+export interface SunDaySeries {
+  latitude?: number;
+  longitude?: number;
+  altitudeM?: number;
+  timeZone?: string;
+  today?: string;
+  points?: SunDayPoint[];
 }
 
 export interface WebcamFavorites {

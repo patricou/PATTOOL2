@@ -404,6 +404,10 @@ a.home-user-meta {
 		z-index: 1;
 	}
 
+	.home-weather > .home-sun-chart-btn {
+		right: 2.5rem;
+	}
+
 	.home-weather-main,
 	.home-user {
 		flex: none;
@@ -536,6 +540,10 @@ a.home-user-meta {
 
 .home-weather-sun-delta {
 	opacity: 0.88;
+}
+
+.home-weather-sun-day {
+	opacity: 0.92;
 }
 
 .home-weather--quiet {
@@ -1339,6 +1347,10 @@ a.home-user-meta {
 		top: 0.55rem;
 		right: 0.65rem;
 		z-index: 1;
+	}
+
+	.home-weather > .home-sun-chart-btn {
+		right: 2.5rem;
 	}
 
 	.home-weather-main {
