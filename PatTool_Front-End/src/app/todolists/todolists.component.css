@@ -1279,3 +1279,100 @@
 ::ng-deep .todolists-modal .modal-content {
     border: 4px solid #fff !important;
 }
+
+/* ---------- Cabinet skin ---------- */
+:host .pat-title h2 {
+    padding-left: 8.5rem;
+    padding-right: 8.5rem;
+}
+
+:host .todolists-toolbar,
+:host .todolists-empty,
+:host .todolists-card {
+    background: var(--menu-bg, #fff);
+    color: var(--menu-fg, #212529);
+    border-color: var(--menu-border, #eef0f4);
+    box-shadow: var(--menu-shadow, 0 4px 16px rgba(40, 60, 90, 0.08));
+}
+
+:host .todolists-toolbar {
+    padding: 0.55rem 0.7rem;
+    border: var(--menu-border-width, 1px) solid var(--menu-border, transparent);
+    border-radius: var(--menu-radius, 0.5rem);
+}
+
+:host .todolists-empty {
+    border-style: dashed;
+}
+
+:host .todolists-loading {
+    background: var(--menu-bg, transparent);
+    color: var(--menu-muted, #6c757d);
+    border-radius: var(--menu-radius, 0.5rem);
+}
+
+:host .todolists-empty,
+:host .todolists-card-desc,
+:host .todolists-card-progress-label,
+:host .todolists-card-meta,
+:host .todolists-empty-icon {
+    color: var(--menu-muted, #6c757d);
+}
+
+:host .todolists-card-title,
+:host .todolists-card-owner-name {
+    color: var(--menu-fg, #2c3e50);
+}
+
+:host .todolists-card-actions {
+    background: var(--menu-toolbar, var(--menu-meta-bg, #fbfcfe));
+    border-top-color: var(--menu-border, #f0f3f7);
+}
+
+:host .todolists-card-progress .progress {
+    background: var(--menu-meta-bg, #eef0f4);
+}
+
+:host .todolists-card-progress .progress-bar {
+    background: var(--menu-accent, #4a90e2);
+}
+
+:host .todolists-avatar {
+    background: var(--menu-accent, #5b8def);
+    color: var(--menu-accent-fg, #fff);
+}
+
+:host .todolists-card-visibility {
+    background: var(--menu-input-bg, rgba(255, 255, 255, 0.9));
+    color: var(--menu-accent, #4a90e2);
+}
+
+:host .todolists-card:hover {
+    box-shadow: var(--menu-shadow, 0 10px 24px rgba(40, 60, 90, 0.16));
+}
+
+::ng-deep .todolists-modal .modal-content.organisation-modal-skin .todolists-item {
+    background: var(--menu-input-bg, #f8fafd);
+    border-color: var(--menu-border, #e3e8ef);
+    color: var(--menu-fg, #212529);
+}
+
+::ng-deep .todolists-modal .modal-content.organisation-modal-skin .todolists-item-title,
+::ng-deep .todolists-modal .modal-content.organisation-modal-skin .todolists-details-meta,
+::ng-deep .todolists-modal .modal-content.organisation-modal-skin .todolists-share-tasks-preview-title {
+    color: var(--menu-fg, #212529);
+}
+
+::ng-deep .todolists-modal .modal-content.organisation-modal-skin .todolists-share-tasks-preview,
+::ng-deep .todolists-modal .modal-content.organisation-modal-skin .todolists-editor-visibility {
+    background: var(--menu-meta-bg, #fafbfd);
+    border-color: var(--menu-border, #e3e8ef);
+    color: var(--menu-fg, #212529);
+}
+
+@media (max-width: 768px) {
+    :host .pat-title h2 {
+        padding-left: 0;
+        padding-right: 0;
+    }
+}

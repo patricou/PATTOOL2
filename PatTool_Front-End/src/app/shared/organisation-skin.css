@@ -1,0 +1,178 @@
+/* Shared cabinet skin chrome for Agenda, to-do lists and Notes.
+   Event colours, overdue accents and post-it colours stay as they are. */
+
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+:host .pat-title {
+  overflow: visible;
+}
+
+:host .organisation-skin-picker {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+}
+
+:host .pat-title-actions .organisation-skin-picker {
+  position: relative;
+  right: auto;
+  top: auto;
+  transform: none;
+  margin-right: 0.45rem;
+}
+
+:host .radio-skin-open-btn {
+  background: var(--title-btn-bg, #fff);
+  color: var(--title-btn-fg, #0f766e);
+  border-color: var(--title-btn-border, rgba(0, 0, 0, 0.12));
+  box-shadow: var(--title-btn-shadow, none);
+}
+
+:host .radio-skin-open-btn:hover,
+:host .radio-skin-open-btn.is-open {
+  background: var(--title-btn-hover-bg, #f0fdfa);
+  border-color: var(--title-btn-border, #5eead4);
+  color: var(--title-btn-fg, #0f766e);
+}
+
+:host .pat-title-subtitle {
+  color: inherit;
+  opacity: 0.88;
+}
+
+:host .form-control,
+:host .form-select,
+:host select.form-control,
+:host textarea.form-control,
+:host .input-group-text {
+  background-color: var(--menu-input-bg, #fff);
+  color: var(--menu-input-fg, #212529);
+  border-color: var(--menu-input-border, #dee2e6);
+}
+
+:host .form-control:focus,
+:host .form-select:focus {
+  background-color: var(--menu-input-bg, #fff);
+  color: var(--menu-input-fg, #212529);
+  border-color: var(--menu-accent, #80bdff);
+  box-shadow: 0 0 0 0.2rem var(--menu-hover, rgba(13, 110, 253, 0.25));
+}
+
+:host .form-control::placeholder {
+  color: var(--menu-muted, #6c757d);
+}
+
+:host .form-label,
+:host .form-check-label {
+  color: var(--menu-fg, inherit);
+}
+
+:host .text-muted,
+:host .text-secondary {
+  color: var(--menu-muted, #6c757d) !important;
+}
+
+:host .btn-primary {
+  background: var(--menu-accent, #0d6efd);
+  border-color: var(--menu-accent, #0d6efd);
+  color: var(--menu-accent-fg, #fff);
+}
+
+:host .btn-outline-primary,
+:host .btn-outline-secondary,
+:host .btn-secondary {
+  background: var(--menu-input-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-input-border, #dee2e6);
+}
+
+:host .btn-outline-primary:hover,
+:host .btn-outline-secondary:hover,
+:host .btn-secondary:hover {
+  background: var(--menu-hover, #f8fafc);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-accent, #0d6efd);
+}
+
+:host .alert-info {
+  background: var(--menu-meta-bg, #cff4fc);
+  color: var(--menu-fg, #055160);
+  border-color: var(--menu-border, #9eeaf9);
+}
+
+::ng-deep .modal-content.organisation-modal-skin {
+  background: var(--menu-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #dee2e6);
+}
+
+::ng-deep .modal-content.organisation-modal-skin .modal-header,
+::ng-deep .modal-content.organisation-modal-skin .modal-footer {
+  background: var(--menu-toolbar, var(--menu-bg, #fff));
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #dee2e6);
+}
+
+::ng-deep .modal-content.organisation-modal-skin .modal-title,
+::ng-deep .modal-content.organisation-modal-skin .form-label,
+::ng-deep .modal-content.organisation-modal-skin .form-check-label {
+  color: var(--menu-fg, #212529);
+}
+
+::ng-deep .modal-content.organisation-modal-skin .text-muted,
+::ng-deep .modal-content.organisation-modal-skin .text-secondary {
+  color: var(--menu-muted, #6c757d) !important;
+}
+
+::ng-deep .modal-content.organisation-modal-skin .form-control,
+::ng-deep .modal-content.organisation-modal-skin .form-select,
+::ng-deep .modal-content.organisation-modal-skin textarea.form-control {
+  background-color: var(--menu-input-bg, #fff);
+  color: var(--menu-input-fg, #212529);
+  border-color: var(--menu-input-border, #dee2e6);
+}
+
+::ng-deep .modal-content.organisation-modal-skin .btn-primary {
+  background: var(--menu-accent, #0d6efd);
+  border-color: var(--menu-accent, #0d6efd);
+  color: var(--menu-accent-fg, #fff);
+}
+
+::ng-deep .modal-content.organisation-modal-skin .btn-outline-primary,
+::ng-deep .modal-content.organisation-modal-skin .btn-outline-secondary,
+::ng-deep .modal-content.organisation-modal-skin .btn-secondary {
+  background: var(--menu-input-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-input-border, #dee2e6);
+}
+
+::ng-deep .calendar-appointment-modal .modal-content.organisation-modal-skin .modal-header.bg-primary {
+  background: var(--menu-accent, #0d6efd) !important;
+  color: var(--menu-accent-fg, #fff) !important;
+}
+
+::ng-deep .calendar-appointment-modal .modal-content.organisation-modal-skin .modal-header .modal-title,
+::ng-deep .calendar-appointment-modal .modal-content.organisation-modal-skin .modal-header .btn-close {
+  color: var(--menu-accent-fg, #fff);
+}
+
+@media (max-width: 768px) {
+  :host .radio-skin-open-label {
+    display: none;
+  }
+
+  :host .organisation-skin-picker {
+    position: static;
+    transform: none;
+    margin-top: 0.35rem;
+  }
+
+  :host .pat-title-actions .organisation-skin-picker {
+    margin-top: 0;
+  }
+}

@@ -1,4 +1,8 @@
-<div class="sun-day-overlay" #sunOverlay *ngIf="open" [class.sun-day-overlay--fullscreen]="fullscreen" (click)="close()">
+<app-trace-viewer-modal *ngIf="open"
+                       (locationSelected)="onMapLocationSelected($event)"
+                       (closed)="onMapClosed()">
+</app-trace-viewer-modal>
+<div class="sun-day-overlay" #sunOverlay *ngIf="open && !mapPicking" [class.sun-day-overlay--fullscreen]="fullscreen" (click)="close()">
 	<div class="sun-day-card" [class.sun-day-card--fullscreen]="fullscreen" role="dialog" aria-modal="true" [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_TITLE' | translate" (click)="$event.stopPropagation()">
 		<header class="sun-day-header">
 			<h2 class="sun-day-title">{{ 'HOME.DASHBOARD.SUN_CHART_TITLE' | translate }}</h2>
@@ -13,13 +17,53 @@
 				</button>
 			</div>
 		</header>
-		<p class="sun-day-place" *ngIf="latitude != null && longitude != null">
-			<span>{{ (fromGps ? 'HOME.DASHBOARD.SUN_CHART_GPS' : 'HOME.DASHBOARD.SUN_CHART_NETWORK') | translate }}</span>
+		<p class="sun-day-place" *ngIf="viewLatitude != null && viewLongitude != null">
+			<span>{{ placeSourceKey | translate }}</span>
 			<span>{{ coordsLabel }}</span>
 			<span *ngIf="altitudeLabel">· {{ altitudeLabel }}</span>
-			<span class="sun-day-address" *ngIf="address">· {{ address }}</span>
+			<span class="sun-day-address" *ngIf="viewAddress">· {{ viewAddress }}</span>
 		</p>
-		<div class="sun-day-controls" *ngIf="latitude != null && longitude != null">
+		<form class="sun-day-place-form" *ngIf="viewLatitude != null && viewLongitude != null" (submit)="$event.preventDefault(); searchAddress()">
+			<input type="text" class="sun-day-place-input" name="sunDayAddress" [(ngModel)]="addressQuery"
+			       [placeholder]="'HOME.DASHBOARD.SUN_CHART_ADDRESS_PLACEHOLDER' | translate"
+			       [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_ADDRESS_PLACEHOLDER' | translate"
+			       autocomplete="off"
+			       (focus)="openRecentPlaces()"
+			       (blur)="closeRecentPlaces()" />
+			<button type="submit" [disabled]="addressSearching"
+			        [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_ADDRESS_SEARCH' | translate"
+			        [attr.title]="'HOME.DASHBOARD.SUN_CHART_ADDRESS_SEARCH' | translate">
+				<i class="fa fa-search sun-day-btn-icon" aria-hidden="true"></i>
+				<span class="sun-day-btn-label">{{ 'HOME.DASHBOARD.SUN_CHART_ADDRESS_SEARCH' | translate }}</span>
+			</button>
+			<button type="button" (click)="openMapPicker()"
+			        [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_ADDRESS_MAP' | translate"
+			        [attr.title]="'HOME.DASHBOARD.SUN_CHART_ADDRESS_MAP' | translate">
+				<i class="fa fa-map sun-day-btn-icon" aria-hidden="true"></i>
+				<span class="sun-day-btn-label">{{ 'HOME.DASHBOARD.SUN_CHART_ADDRESS_MAP' | translate }}</span>
+			</button>
+			<button type="button" *ngIf="placeChosen" (click)="resetPlace()"
+			        [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_ADDRESS_RESET' | translate"
+			        [attr.title]="'HOME.DASHBOARD.SUN_CHART_ADDRESS_RESET' | translate">
+				<i class="fa fa-crosshairs sun-day-btn-icon" aria-hidden="true"></i>
+				<span class="sun-day-btn-label">{{ 'HOME.DASHBOARD.SUN_CHART_ADDRESS_RESET' | translate }}</span>
+			</button>
+		</form>
+		<p class="sun-day-place-error" *ngIf="addressSearchError">{{ addressSearchError | translate }}</p>
+		<ul class="sun-day-place-results" *ngIf="addressResults.length">
+			<li *ngFor="let hit of addressResults">
+				<button type="button" (mousedown)="$event.preventDefault()" (click)="selectAddress(hit)">{{ hit.displayName || coordsLabel }}</button>
+			</li>
+		</ul>
+		<div class="sun-day-place-recent" *ngIf="!addressResults.length && recentOpen && recentPlaces.length">
+			<p>{{ 'HOME.DASHBOARD.SUN_CHART_RECENT_PLACES' | translate }}</p>
+			<ul class="sun-day-place-results">
+				<li *ngFor="let hit of recentPlaces">
+					<button type="button" (mousedown)="$event.preventDefault()" (click)="selectAddress(hit)">{{ hit.displayName }}</button>
+				</li>
+			</ul>
+		</div>
+		<div class="sun-day-controls" *ngIf="viewLatitude != null && viewLongitude != null">
 			<div class="sun-day-calc" role="group" [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_CALC' | translate">
 				<span>{{ 'HOME.DASHBOARD.SUN_CHART_CALC' | translate }}</span>
 				<button type="button" [class.is-active]="calcMode === 'browser'" [attr.aria-pressed]="calcMode === 'browser' ? 'true' : 'false'"
@@ -39,9 +83,19 @@
 			</div>
 			<div class="sun-day-toolbar" *ngIf="!loading && !error">
 				<div class="sun-day-zoom">
+				<button type="button" class="sun-day-day-nav" (click)="goToAdjacentDay(-1)" [disabled]="!canGoPrevDay"
+				        [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_PREV_DAY' | translate"
+				        [attr.title]="'HOME.DASHBOARD.SUN_CHART_PREV_DAY' | translate">
+					<i class="fa fa-chevron-left" aria-hidden="true"></i>
+				</button>
 				<button type="button" (click)="goToToday()" [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_TODAY' | translate" [attr.title]="'HOME.DASHBOARD.SUN_CHART_TODAY' | translate">
 					<i class="fa fa-calendar sun-day-btn-icon" aria-hidden="true"></i>
 					<span class="sun-day-btn-label">{{ 'HOME.DASHBOARD.SUN_CHART_TODAY' | translate }}</span>
+				</button>
+				<button type="button" class="sun-day-day-nav" (click)="goToAdjacentDay(1)" [disabled]="!canGoNextDay"
+				        [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_NEXT_DAY' | translate"
+				        [attr.title]="'HOME.DASHBOARD.SUN_CHART_NEXT_DAY' | translate">
+					<i class="fa fa-chevron-right" aria-hidden="true"></i>
 				</button>
 				<button type="button" (click)="toggleBarLock()"
 				        [attr.aria-pressed]="barLocked ? 'true' : 'false'"

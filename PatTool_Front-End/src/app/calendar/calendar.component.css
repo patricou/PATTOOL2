@@ -686,3 +686,139 @@
     background: rgba(255, 255, 255, 0.38);
     outline: none;
 }
+
+/* ---------- Cabinet skin ---------- */
+:host .pat-title-actions {
+    gap: 0.4rem;
+}
+
+:host .pat-cal-holidays-bar {
+    background: var(--menu-bg, transparent);
+    color: var(--menu-fg, inherit);
+    border: var(--menu-border-width, 1px) solid var(--menu-border, transparent);
+    border-radius: var(--menu-radius, 0.5rem);
+    box-shadow: var(--menu-shadow, none);
+    padding: 0.45rem 0.65rem;
+}
+
+:host .pat-cal-holidays-label,
+:host .pat-cal-holidays-bar .form-check-label {
+    color: var(--menu-fg, #212529);
+}
+
+:host .pat-cal-saint-search-list {
+    background: var(--menu-bg, #fff);
+    border-color: var(--menu-border, #dee2e6);
+    color: var(--menu-fg, #212529);
+}
+
+:host .pat-cal-saint-search-item {
+    color: var(--menu-fg, #212529);
+}
+
+:host .pat-cal-saint-search-item:hover,
+:host .pat-cal-saint-search-item:focus-visible,
+:host .pat-cal-saint-search-item.active {
+    background: var(--menu-hover, rgba(13, 110, 253, 0.1));
+    color: var(--menu-accent, #0d6efd);
+}
+
+:host .calendar-fc-wrap {
+    background: var(--menu-bg, transparent);
+    color: var(--menu-fg, inherit);
+    border: var(--menu-border-width, 1px) solid var(--menu-border, transparent);
+    border-radius: var(--menu-radius, 0.5rem);
+    box-shadow: var(--menu-shadow, none);
+    padding: 0.65rem;
+}
+
+:host {
+    --pat-cal-day-bg: color-mix(in srgb, var(--menu-accent, #1d4ed8) 12%, #ffffff);
+    --pat-cal-day-other-bg: color-mix(in srgb, var(--menu-accent, #1d4ed8) 7%, #f4f6f8);
+    --pat-cal-day-today-bg: color-mix(in srgb, var(--menu-accent, #1d4ed8) 24%, #ffffff);
+    --pat-cal-day-ink: #1f2933;
+    --pat-cal-saint-ink: #5c6770;
+}
+
+:host ::ng-deep .calendar-fc-wrap .fc {
+    --fc-border-color: var(--menu-border, #1a1a1a);
+    --fc-page-bg-color: var(--pat-cal-day-bg, #fffef5);
+    --fc-today-bg-color: var(--pat-cal-day-today-bg, #fff3b0);
+    --fc-neutral-bg-color: var(--pat-cal-day-other-bg, #fff8dc);
+    --fc-list-event-hover-bg-color: color-mix(in srgb, var(--menu-accent, #1d4ed8) 16%, #ffffff);
+    color: var(--pat-cal-day-ink, #212529);
+}
+
+:host ::ng-deep .calendar-fc-wrap .fc .fc-scrollgrid,
+:host ::ng-deep .calendar-fc-wrap .fc td,
+:host ::ng-deep .calendar-fc-wrap .fc th {
+    border-color: var(--menu-border, #1a1a1a);
+}
+
+:host ::ng-deep .calendar-fc-wrap .fc .fc-daygrid-day,
+:host ::ng-deep .calendar-fc-wrap .fc .fc-timegrid-col,
+:host ::ng-deep .calendar-fc-wrap .fc .fc-timegrid-slot,
+:host ::ng-deep .calendar-fc-wrap .fc .fc-list-event,
+:host ::ng-deep .calendar-fc-wrap .fc .fc-list-empty {
+    background-color: var(--pat-cal-day-bg, #fffef5);
+    color: var(--pat-cal-day-ink, #212529);
+}
+
+:host ::ng-deep .calendar-fc-wrap .fc .fc-day-other {
+    background-color: var(--pat-cal-day-other-bg, #f4f6f8);
+}
+
+:host ::ng-deep .calendar-fc-wrap .fc .fc-col-header-cell {
+    background: var(--menu-toolbar, var(--menu-meta-bg, #f8f9fa));
+    color: var(--menu-fg, #212529);
+}
+
+:host ::ng-deep .calendar-fc-wrap .fc .fc-col-header-cell-cushion {
+    color: var(--menu-fg, #212529);
+}
+
+:host ::ng-deep .calendar-fc-wrap .fc .fc-daygrid-day-number,
+:host ::ng-deep .calendar-fc-wrap .fc .fc-list-day-text,
+:host ::ng-deep .calendar-fc-wrap .fc .fc-list-day-side-text,
+:host ::ng-deep .calendar-fc-wrap .fc .fc-timegrid-axis,
+:host ::ng-deep .calendar-fc-wrap .fc .fc-timegrid-slot-label {
+    color: var(--pat-cal-day-ink, #212529);
+}
+
+:host ::ng-deep .calendar-fc-wrap .fc .pat-cal-saint {
+    color: var(--pat-cal-saint-ink, #6c757d);
+}
+
+:host ::ng-deep .calendar-fc-wrap .fc .fc-list-day-cushion {
+    background-color: var(--pat-cal-day-other-bg, #f4f6f8);
+    color: var(--pat-cal-day-ink, #212529);
+}
+
+:host ::ng-deep .calendar-fc-wrap .fc .fc-daygrid-day.fc-day-today,
+:host ::ng-deep .calendar-fc-wrap .fc .fc-timegrid-col.fc-day-today {
+    background-color: var(--pat-cal-day-today-bg, #fff3b0);
+}
+
+:host ::ng-deep .calendar-fc-wrap .fc .fc-toolbar-title {
+    background-color: var(--menu-meta-bg, rgba(44, 62, 80, 0.1));
+    color: var(--menu-fg, #2c3e50);
+}
+
+:host ::ng-deep .calendar-fc-wrap .fc .fc-button {
+    background: var(--menu-input-bg, #fff);
+    color: var(--menu-fg, #212529);
+    border-color: var(--menu-input-border, #dee2e6);
+}
+
+:host ::ng-deep .calendar-fc-wrap .fc .fc-button:hover,
+:host ::ng-deep .calendar-fc-wrap .fc .fc-button-primary:not(:disabled).fc-button-active {
+    background: var(--menu-accent, #1d4ed8);
+    color: var(--menu-accent-fg, #fff);
+    border-color: var(--menu-accent, #1d4ed8);
+}
+
+:host .pat-cal-mobile-entry-detail-text {
+    background: var(--menu-input-bg, #f8f9fa);
+    border-color: var(--menu-border, #e9ecef);
+    color: var(--menu-fg, #212529);
+}

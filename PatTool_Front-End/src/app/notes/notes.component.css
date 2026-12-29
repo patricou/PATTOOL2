@@ -607,3 +607,72 @@
         padding-right: 0.45rem;
     }
 }
+
+/* ---------- Cabinet skin. Post-it colours stay on each note. ---------- */
+:host .pat-title h2 {
+    padding-left: 8.5rem;
+    padding-right: 8.5rem;
+}
+
+:host .notes-toolbar,
+:host .notes-empty {
+    background: var(--menu-bg, transparent);
+    color: var(--menu-fg, inherit);
+    border: var(--menu-border-width, 1px) solid var(--menu-border, transparent);
+    border-radius: var(--menu-radius, 0.5rem);
+    box-shadow: var(--menu-shadow, none);
+    padding: 0.55rem 0.7rem;
+}
+
+:host .notes-loading {
+    background: var(--menu-bg, transparent);
+    border-radius: var(--menu-radius, 0.5rem);
+}
+
+:host .notes-loading,
+:host .notes-empty {
+    color: var(--menu-muted, #5a5a5a);
+}
+
+:host .notes-empty-icon {
+    color: var(--menu-accent, #e0b000);
+}
+
+:host .notes-show-on-home,
+:host .notes-editor-group-chips,
+:host .notes-editor-links,
+:host .notes-recipients-panel {
+    background: var(--menu-meta-bg, #f3f7fc);
+    border-color: var(--menu-border, #d5e2f2);
+    color: var(--menu-fg, #16345c);
+}
+
+:host .notes-show-on-home-title,
+:host .notes-field-label {
+    color: var(--menu-fg, #16345c);
+}
+
+:host .notes-show-on-home-hint {
+    color: var(--menu-muted, #5c6d80);
+}
+
+::ng-deep .notes-modal .modal-content.organisation-modal-skin .notes-modal-body {
+    background: var(--menu-bg, #fff);
+    color: var(--menu-fg, #212529);
+}
+
+::ng-deep .notes-modal .modal-content.organisation-modal-skin .notes-show-on-home,
+::ng-deep .notes-modal .modal-content.organisation-modal-skin .notes-editor-group-chips,
+::ng-deep .notes-modal .modal-content.organisation-modal-skin .notes-editor-links,
+::ng-deep .notes-modal .modal-content.organisation-modal-skin .notes-recipients-panel {
+    background: var(--menu-meta-bg, #f3f7fc);
+    border-color: var(--menu-border, #d5e2f2);
+    color: var(--menu-fg, #16345c);
+}
+
+@media (max-width: 768px) {
+    :host .pat-title h2 {
+        padding-left: 0;
+        padding-right: 0;
+    }
+}

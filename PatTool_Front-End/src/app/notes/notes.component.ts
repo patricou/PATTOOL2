@@ -2,6 +2,7 @@ import {
     ChangeDetectionStrategy,
     ChangeDetectorRef,
     Component,
+    HostListener,
     OnDestroy,
     OnInit,
     TemplateRef,
@@ -36,6 +37,14 @@ import { FriendGroup } from '../model/friend';
 import { NoteContentHtmlPipe } from './note-content-html.pipe';
 import { NoteContentEditorComponent } from './note-content-editor.component';
 import { storedNoteContent } from './note-content-html';
+import { ApiService } from '../services/api.service';
+import { MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
+import {
+    ORGANISATION_ILLUSION_SKINS,
+    ORGANISATION_SCENE_SKINS,
+    ORGANISATION_SKIN_HOST,
+    paintOrganisationModal
+} from '../shared/organisation-skin-host';
 
 /** Curated post-it palette — warm sticky-note colours. */
 export const NOTE_COLORS: string[] = [
@@ -73,10 +82,19 @@ interface NoteLinkOption {
     standalone: true,
     imports: [CommonModule, FormsModule, TranslateModule, NgbModalModule, NoteContentHtmlPipe, NoteContentEditorComponent],
     templateUrl: './notes.component.html',
-    styleUrls: ['./notes.component.css'],
-    changeDetection: ChangeDetectionStrategy.OnPush
+    styleUrls: ['./notes.component.css', '../radio-watcher/radio-skins.css', '../shared/organisation-skin.css'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: ORGANISATION_SKIN_HOST
 })
 export class NotesComponent implements OnInit, OnDestroy {
+
+    radioSkin: MediaSkinId = readMediaSkin() ?? 'classic';
+    skinMenuOpen = false;
+    readonly illusionSkins = ORGANISATION_ILLUSION_SKINS;
+    readonly sceneSkins = ORGANISATION_SCENE_SKINS;
+    readonly standardSkins = ['standard', 'standard2'] as const;
+    private skinChosen = false;
+    private skinLoadSub?: Subscription;
 
     @ViewChild('editModal') editModal!: TemplateRef<unknown>;
     @ViewChild('photoModal') photoModal!: TemplateRef<unknown>;
@@ -96,6 +114,7 @@ export class NotesComponent implements OnInit, OnDestroy {
     private translate = inject(TranslateService);
     private modal = inject(NgbModal);
     private cdr = inject(ChangeDetectorRef);
+    private api = inject(ApiService);
 
     readonly colorPalette = NOTE_COLORS;
     readonly visibilityPresets = VISIBILITY_PRESETS;
@@ -149,6 +168,8 @@ export class NotesComponent implements OnInit, OnDestroy {
     private subs: Subscription[] = [];
 
     ngOnInit(): void {
+        this.restoreSkin();
+        window.addEventListener('patradiolook', this.onSharedSkin);
         this.subs.push(this.route.queryParamMap.subscribe(params => {
             this.linkFilterEventId = (params.get('eventId') || '').trim() || null;
             this.linkFilterAppointmentId = (params.get('appointmentId') || '').trim() || null;
@@ -173,6 +194,8 @@ export class NotesComponent implements OnInit, OnDestroy {
 
     ngOnDestroy(): void {
         this.subs.forEach(s => s.unsubscribe());
+        window.removeEventListener('patradiolook', this.onSharedSkin);
+        this.skinLoadSub?.unsubscribe();
         this.photoModalRef?.dismiss();
         this.modalRef?.dismiss();
     }
@@ -241,6 +264,7 @@ export class NotesComponent implements OnInit, OnDestroy {
             backdrop: 'static',
             windowClass: 'notes-modal'
         });
+        paintOrganisationModal('.notes-modal');
         this.positionService.getGpsPosition().pipe(take(1)).subscribe(coords => {
             this.capturingGps = false;
             if (coords) {
@@ -287,6 +311,7 @@ export class NotesComponent implements OnInit, OnDestroy {
             backdrop: 'static',
             windowClass: 'notes-modal'
         });
+        paintOrganisationModal('.notes-modal');
     }
 
     closeModal(): void {
@@ -1097,5 +1122,94 @@ export class NotesComponent implements OnInit, OnDestroy {
             return full;
         }
         return m.userName || m.addressEmail || '';
+    }
+
+    @HostListener('document:keydown.escape')
+    onSkinEscape(): void {
+        if (this.skinMenuOpen) {
+            this.skinMenuOpen = false;
+            this.cdr.markForCheck();
+        }
+    }
+
+    @HostListener('document:click', ['$event'])
+    onSkinDocumentClick(event: MouseEvent): void {
+        const target = event.target as HTMLElement | null;
+        if (this.skinMenuOpen && !target?.closest('.radio-skin-picker')) {
+            this.skinMenuOpen = false;
+            this.cdr.markForCheck();
+        }
+    }
+
+    get sortedSkins(): MediaSkinId[] {
+        const pinned = new Set<string>([...this.illusionSkins, ...this.sceneSkins, 'standard', 'standard2']);
+        const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
+        return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+            this.translate.instant(this.skinNameKey(a)).localeCompare(
+                this.translate.instant(this.skinNameKey(b)),
+                lang,
+                { sensitivity: 'base' }
+            )
+        );
+    }
+
+    trackSkin(_index: number, skin: MediaSkinId): string {
+        return skin;
+    }
+
+    skinNameKey(skin: string): string {
+        return 'RADIO.SKIN_' + skin.toUpperCase();
+    }
+
+    skinDescKey(skin: string): string {
+        return 'RADIO.SKIN_' + skin.toUpperCase() + '_DESC';
+    }
+
+    toggleSkinMenu(event: Event): void {
+        event.stopPropagation();
+        this.skinMenuOpen = !this.skinMenuOpen;
+        this.cdr.markForCheck();
+    }
+
+    setSkin(skin: MediaSkinId): void {
+        this.radioSkin = skin;
+        this.skinMenuOpen = false;
+        this.skinChosen = true;
+        writeMediaSkin(skin);
+        this.skinLoadSub?.unsubscribe();
+        this.skinLoadSub = this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+        this.cdr.markForCheck();
+    }
+
+    private readonly onSharedSkin = (): void => {
+        const next = readMediaSkin();
+        if (!next || next === this.radioSkin) {
+            return;
+        }
+        this.radioSkin = next;
+        this.skinChosen = true;
+        this.cdr.markForCheck();
+    };
+
+    private restoreSkin(): void {
+        const local = readMediaSkin();
+        this.radioSkin = local ?? 'classic';
+        this.skinLoadSub = this.api.getRadioSkin().pipe(catchError(() => of(null))).subscribe((remote) => {
+            if (this.skinChosen) {
+                return;
+            }
+            const next = mediaSkinAfterAccountLoad(remote);
+            if (next.skin) {
+                this.radioSkin = next.skin;
+                writeMediaSkin(next.skin, false);
+                if (next.keepLocal) {
+                    this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
+                }
+            } else if (local) {
+                writeMediaSkin(local, false);
+                this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
+            }
+            this.cdr.markForCheck();
+        });
     }
 }

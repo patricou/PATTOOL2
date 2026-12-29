@@ -66,6 +66,14 @@ import { OpenAgendaEvent, OpenAgendaService } from './open-agenda.service';
 import { SaintCalendarId, SaintDayOption, SaintOfDayService, SAINT_CALENDAR_STORAGE } from './saint-of-day.service';
 import { TodoList, TodoListService } from '../todolists/todolist.service';
 import { buildPhotosShareLink } from '../shared/share-deep-link.util';
+import { ApiService } from '../services/api.service';
+import { MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
+import {
+    ORGANISATION_ILLUSION_SKINS,
+    ORGANISATION_SCENE_SKINS,
+    ORGANISATION_SKIN_HOST,
+    paintOrganisationModal
+} from '../shared/organisation-skin-host';
 
 const HOLIDAY_COUNTRY_STORAGE = 'pat-tool-calendar-holiday-country';
 const HOLIDAY_NAMES_MODE_STORAGE = 'pat-tool-calendar-holiday-names-mode';
@@ -100,11 +108,20 @@ interface MobileCalendarEntryDetail {
     standalone: true,
     imports: [CommonModule, FormsModule, RouterModule, TranslateModule, NgbModalModule, FullCalendarModule],
     templateUrl: './calendar.component.html',
-    styleUrls: ['./calendar.component.css'],
+    styleUrls: ['./calendar.component.css', '../radio-watcher/radio-skins.css', '../shared/organisation-skin.css'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    providers: [EvenementsService]
+    providers: [EvenementsService],
+    host: ORGANISATION_SKIN_HOST
 })
 export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
+
+    radioSkin: MediaSkinId = readMediaSkin() ?? 'classic';
+    skinMenuOpen = false;
+    readonly illusionSkins = ORGANISATION_ILLUSION_SKINS;
+    readonly sceneSkins = ORGANISATION_SCENE_SKINS;
+    readonly standardSkins = ['standard', 'standard2'] as const;
+    private skinChosen = false;
+    private skinLoadSub?: Subscription;
 
     @ViewChild('appointmentModal') appointmentModal!: TemplateRef<unknown>;
     @ViewChild('calendarHelpModal') calendarHelpModal!: TemplateRef<unknown>;
@@ -148,6 +165,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
     private todoListOverlay = inject(TodoListDetailOverlayService);
     private noteOverlay = inject(NoteDetailOverlayService);
     private saintOfDayService = inject(SaintOfDayService);
+    private api = inject(ApiService);
 
     private thumbnailBlobUrls = new Map<string, string>();
     private thumbnailLoadsInFlight = new Set<string>();
@@ -257,6 +275,8 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
     private mobileEntryClickArg: EventClickArg | null = null;
 
     ngOnInit(): void {
+        this.restoreSkin();
+        window.addEventListener('patradiolook', this.onSharedSkin);
         try {
             const mode = localStorage.getItem(HOLIDAY_NAMES_MODE_STORAGE)?.trim().toLowerCase();
             if (mode === 'country') {
@@ -425,6 +445,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
             container: 'body',
             windowClass: 'calendar-help-modal pat-cal-agenda-modal-buttons'
         });
+        paintOrganisationModal('.calendar-help-modal');
     }
 
     /**
@@ -504,9 +525,21 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
         }, 150);
     }
 
+    @HostListener('document:keydown.escape')
+    onSkinEscape(): void {
+        if (this.skinMenuOpen) {
+            this.skinMenuOpen = false;
+            this.cdr.markForCheck();
+        }
+    }
+
     @HostListener('document:click', ['$event'])
     onSaintSearchDocumentClick(event: MouseEvent): void {
         const target = event.target;
+        if (this.skinMenuOpen && !(target instanceof Element && target.closest('.radio-skin-picker'))) {
+            this.skinMenuOpen = false;
+            this.cdr.markForCheck();
+        }
         if (!(target instanceof Element) || target.closest('.pat-cal-saint-search')) {
             return;
         }
@@ -666,6 +699,8 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
         this.focusDateQuerySub = undefined;
         this.appointmentEventsStreamSub?.unsubscribe();
         this.appointmentEventsStreamSub = undefined;
+        window.removeEventListener('patradiolook', this.onSharedSkin);
+        this.skinLoadSub?.unsubscribe();
         this.revokeThumbnailBlobs();
     }
 
@@ -1462,6 +1497,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
             centered: true,
             container: 'body'
         });
+        paintOrganisationModal('.calendar-appointment-modal');
         this.loadAppointmentTodoListsForModal();
     }
 
@@ -1474,6 +1510,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
             centered: true,
             container: 'body'
         });
+        paintOrganisationModal('.calendar-appointment-modal');
         this.loadAppointmentTodoListsForModal();
     }
 
@@ -1630,6 +1667,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
             container: 'body',
             windowClass: 'calendar-mobile-entry-detail-modal pat-cal-agenda-modal-buttons'
         });
+        paintOrganisationModal('.calendar-mobile-entry-detail-modal');
         ref.result
             .then(
                 () => undefined,
@@ -2816,5 +2854,77 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
     private toDatetimeLocal(d: Date): string {
         const pad = (n: number) => (n < 10 ? '0' + n : '' + n);
         return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    get sortedSkins(): MediaSkinId[] {
+        const pinned = new Set<string>([...this.illusionSkins, ...this.sceneSkins, 'standard', 'standard2']);
+        const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
+        return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+            this.translate.instant(this.skinNameKey(a)).localeCompare(
+                this.translate.instant(this.skinNameKey(b)),
+                lang,
+                { sensitivity: 'base' }
+            )
+        );
+    }
+
+    trackSkin(_index: number, skin: MediaSkinId): string {
+        return skin;
+    }
+
+    skinNameKey(skin: string): string {
+        return 'RADIO.SKIN_' + skin.toUpperCase();
+    }
+
+    skinDescKey(skin: string): string {
+        return 'RADIO.SKIN_' + skin.toUpperCase() + '_DESC';
+    }
+
+    toggleSkinMenu(event: Event): void {
+        event.stopPropagation();
+        this.skinMenuOpen = !this.skinMenuOpen;
+        this.cdr.markForCheck();
+    }
+
+    setSkin(skin: MediaSkinId): void {
+        this.radioSkin = skin;
+        this.skinMenuOpen = false;
+        this.skinChosen = true;
+        writeMediaSkin(skin);
+        this.skinLoadSub?.unsubscribe();
+        this.skinLoadSub = this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+        this.cdr.markForCheck();
+    }
+
+    private readonly onSharedSkin = (): void => {
+        const next = readMediaSkin();
+        if (!next || next === this.radioSkin) {
+            return;
+        }
+        this.radioSkin = next;
+        this.skinChosen = true;
+        this.cdr.markForCheck();
+    };
+
+    private restoreSkin(): void {
+        const local = readMediaSkin();
+        this.radioSkin = local ?? 'classic';
+        this.skinLoadSub = this.api.getRadioSkin().pipe(catchError(() => of(null))).subscribe((remote) => {
+            if (this.skinChosen) {
+                return;
+            }
+            const next = mediaSkinAfterAccountLoad(remote);
+            if (next.skin) {
+                this.radioSkin = next.skin;
+                writeMediaSkin(next.skin, false);
+                if (next.keepLocal) {
+                    this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
+                }
+            } else if (local) {
+                writeMediaSkin(local, false);
+                this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
+            }
+            this.cdr.markForCheck();
+        });
     }
 }

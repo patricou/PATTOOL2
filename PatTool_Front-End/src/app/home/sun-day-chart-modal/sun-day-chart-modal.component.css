@@ -88,6 +88,96 @@
 	line-height: 1.35;
 }
 
+.sun-day-place-form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.sun-day-place-input {
+	flex: 1 1 12rem;
+	min-width: 0;
+	height: 1.8rem;
+	padding: 0 0.65rem;
+	border: 1px solid var(--menu-input-border, var(--menu-border, #d7d0c2));
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--menu-fg, #1c1915) 8%, transparent);
+	color: var(--menu-fg, #1c1915);
+	font: inherit;
+	font-size: 0.78rem;
+}
+
+.sun-day-place-input::placeholder {
+	color: var(--menu-muted, var(--menu-fg, #1c1915));
+	opacity: 0.8;
+}
+
+.sun-day-place-form button,
+.sun-day-place-results button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 1.8rem;
+	height: 1.8rem;
+	padding: 0 0.55rem;
+	border: 1px solid color-mix(in srgb, var(--menu-fg, #1c1915) 42%, transparent);
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--menu-fg, #1c1915) 10%, transparent);
+	color: var(--menu-fg, #1c1915);
+	cursor: pointer;
+	font: inherit;
+	font-size: 0.78rem;
+	line-height: 1;
+	white-space: nowrap;
+	appearance: none;
+}
+
+.sun-day-place-form button:hover,
+.sun-day-place-results button:hover {
+	background: var(--menu-hover, rgba(139, 69, 19, 0.1));
+}
+
+.sun-day-place-form button:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
+.sun-day-place-error {
+	margin: 0;
+	color: #b42318;
+	font-size: 0.78rem;
+}
+
+.sun-day-place-results {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	max-height: 7.5rem;
+	overflow: auto;
+}
+
+.sun-day-place-results button {
+	width: 100%;
+	height: auto;
+	min-height: 1.8rem;
+	justify-content: flex-start;
+	padding: 0.35rem 0.65rem;
+	border-radius: 8px;
+	white-space: normal;
+	text-align: left;
+}
+
+.sun-day-place-recent p {
+	margin: 0 0 0.25rem;
+	color: var(--menu-muted, var(--menu-fg, #1c1915));
+	font-size: 0.75rem;
+}
+
 .sun-day-icon,
 .sun-day-close,
 .sun-day-zoom button,
@@ -99,15 +189,16 @@
 	min-width: 1.8rem;
 	height: 1.8rem;
 	padding: 0 0.55rem;
-	border: 1px solid var(--menu-input-border, var(--menu-border, #d7d0c2));
+	border: 1px solid color-mix(in srgb, var(--menu-fg, #1c1915) 42%, transparent);
 	border-radius: 999px;
-	background: var(--menu-input-bg, transparent);
-	color: var(--menu-input-fg, var(--menu-fg, #1c1915));
+	background: color-mix(in srgb, var(--menu-fg, #1c1915) 10%, transparent);
+	color: var(--menu-fg, #1c1915);
 	cursor: pointer;
 	font: inherit;
 	font-size: 0.78rem;
 	line-height: 1;
 	white-space: nowrap;
+	appearance: none;
 }
 
 .sun-day-icon:hover,
@@ -115,6 +206,21 @@
 .sun-day-zoom button:hover,
 .sun-day-calc button:hover {
 	background: var(--menu-hover, rgba(139, 69, 19, 0.1));
+}
+
+.sun-day-zoom button.sun-day-day-nav {
+	width: 1.8rem;
+	min-width: 1.8rem;
+	padding: 0;
+}
+
+.sun-day-zoom button:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
+.sun-day-zoom button:disabled:hover {
+	background: color-mix(in srgb, var(--menu-fg, #1c1915) 10%, transparent);
 }
 
 .sun-day-btn-icon,
@@ -241,11 +347,12 @@
 	width: 1.45rem;
 	height: 1.45rem;
 	padding: 0;
-	border: 1px solid var(--menu-input-border, var(--menu-border, #d7d0c2));
+	border: 1px solid color-mix(in srgb, var(--menu-fg, #1c1915) 42%, transparent);
 	border-radius: 999px;
-	background: var(--menu-input-bg, transparent);
-	color: var(--menu-input-fg, var(--menu-fg, #1c1915));
+	background: color-mix(in srgb, var(--menu-fg, #1c1915) 10%, transparent);
+	color: var(--menu-fg, #1c1915);
 	cursor: pointer;
+	appearance: none;
 }
 
 .sun-day-tip-pin:hover,
@@ -358,10 +465,15 @@
 	}
 
 	.sun-day-calc button,
-	.sun-day-zoom button {
+	.sun-day-zoom button,
+	.sun-day-place-form button {
 		width: 1.8rem;
 		min-width: 1.8rem;
 		padding: 0;
+	}
+
+	.sun-day-place-form {
+		flex-wrap: nowrap;
 	}
 
 	.sun-day-chart {

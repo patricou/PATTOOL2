@@ -2,6 +2,7 @@ import {
     ChangeDetectionStrategy,
     ChangeDetectorRef,
     Component,
+    HostListener,
     OnDestroy,
     OnInit,
     TemplateRef,
@@ -39,6 +40,14 @@ import { environment } from '../../environments/environment';
 import { CalendarEntry, CalendarService } from '../calendar/calendar.service';
 import { buildTodolistShareLink } from '../shared/share-deep-link.util';
 import { NoteDetailOverlayService } from '../notes/note-detail-overlay.service';
+import { ApiService } from '../services/api.service';
+import { MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
+import {
+    ORGANISATION_ILLUSION_SKINS,
+    ORGANISATION_SCENE_SKINS,
+    ORGANISATION_SKIN_HOST,
+    paintOrganisationModal
+} from '../shared/organisation-skin-host';
 
 interface OwnerLabel {
     id: string;
@@ -86,10 +95,19 @@ type TodolistSortKey =
     standalone: true,
     imports: [CommonModule, FormsModule, TranslateModule, NgbModalModule, QuillModule],
     templateUrl: './todolists.component.html',
-    styleUrls: ['./todolists.component.css'],
-    changeDetection: ChangeDetectionStrategy.OnPush
+    styleUrls: ['./todolists.component.css', '../radio-watcher/radio-skins.css', '../shared/organisation-skin.css'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    host: ORGANISATION_SKIN_HOST
 })
 export class TodolistsComponent implements OnInit, OnDestroy {
+
+    radioSkin: MediaSkinId = readMediaSkin() ?? 'classic';
+    skinMenuOpen = false;
+    readonly illusionSkins = ORGANISATION_ILLUSION_SKINS;
+    readonly sceneSkins = ORGANISATION_SCENE_SKINS;
+    readonly standardSkins = ['standard', 'standard2'] as const;
+    private skinChosen = false;
+    private skinLoadSub?: Subscription;
 
     @ViewChild('editModal') editModal!: TemplateRef<unknown>;
     @ViewChild('detailsModal') detailsModal!: TemplateRef<unknown>;
@@ -108,6 +126,7 @@ export class TodolistsComponent implements OnInit, OnDestroy {
     private router = inject(Router);
     private noteOverlay = inject(NoteDetailOverlayService);
     private calendarService = inject(CalendarService);
+    private api = inject(ApiService);
 
     /** Same toolbar as the commentary editor used by events: full font / colour / size / etc. */
     readonly quillModules: Record<string, unknown> = {
@@ -225,6 +244,8 @@ export class TodolistsComponent implements OnInit, OnDestroy {
     private subs: Subscription[] = [];
 
     ngOnInit(): void {
+        this.restoreSkin();
+        window.addEventListener('patradiolook', this.onSharedSkin);
         this.subs.push(this.membersService.getUserId({ skipGeolocation: true }).subscribe({
             next: m => {
                 this.currentUserId = m.id || '';
@@ -304,6 +325,8 @@ export class TodolistsComponent implements OnInit, OnDestroy {
 
     ngOnDestroy(): void {
         this.subs.forEach(s => s.unsubscribe());
+        window.removeEventListener('patradiolook', this.onSharedSkin);
+        this.skinLoadSub?.unsubscribe();
     }
 
     // ---------- Loading -----------------------------------------------------
@@ -541,6 +564,7 @@ export class TodolistsComponent implements OnInit, OnDestroy {
             windowClass: 'todolists-modal',
             modalDialogClass: 'todolists-editor-dialog'
         });
+        paintOrganisationModal('.todolists-modal');
         this.refreshEditorRecipients();
         this.loadLinkPickerOptions();
     }
@@ -561,6 +585,7 @@ export class TodolistsComponent implements OnInit, OnDestroy {
             windowClass: 'todolists-modal',
             modalDialogClass: 'todolists-editor-dialog'
         });
+        paintOrganisationModal('.todolists-modal');
         this.refreshEditorRecipients();
         this.loadLinkPickerOptions();
     }
@@ -767,6 +792,7 @@ export class TodolistsComponent implements OnInit, OnDestroy {
             scrollable: true,
             windowClass: 'todolists-modal'
         });
+        paintOrganisationModal('.todolists-modal');
         if (this.focusItemId) {
             setTimeout(() => this.scrollToFocusedItem(), 50);
         }
@@ -908,6 +934,7 @@ export class TodolistsComponent implements OnInit, OnDestroy {
             scrollable: true,
             windowClass: 'todolists-modal'
         });
+        paintOrganisationModal('.todolists-modal');
         if (!list.id) {
             return;
         }
@@ -1786,5 +1813,94 @@ export class TodolistsComponent implements OnInit, OnDestroy {
 
     trackByIndex(index: number): number {
         return index;
+    }
+
+    @HostListener('document:keydown.escape')
+    onSkinEscape(): void {
+        if (this.skinMenuOpen) {
+            this.skinMenuOpen = false;
+            this.cdr.markForCheck();
+        }
+    }
+
+    @HostListener('document:click', ['$event'])
+    onSkinDocumentClick(event: MouseEvent): void {
+        const target = event.target as HTMLElement | null;
+        if (this.skinMenuOpen && !target?.closest('.radio-skin-picker')) {
+            this.skinMenuOpen = false;
+            this.cdr.markForCheck();
+        }
+    }
+
+    get sortedSkins(): MediaSkinId[] {
+        const pinned = new Set<string>([...this.illusionSkins, ...this.sceneSkins, 'standard', 'standard2']);
+        const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
+        return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+            this.translate.instant(this.skinNameKey(a)).localeCompare(
+                this.translate.instant(this.skinNameKey(b)),
+                lang,
+                { sensitivity: 'base' }
+            )
+        );
+    }
+
+    trackSkin(_index: number, skin: MediaSkinId): string {
+        return skin;
+    }
+
+    skinNameKey(skin: string): string {
+        return 'RADIO.SKIN_' + skin.toUpperCase();
+    }
+
+    skinDescKey(skin: string): string {
+        return 'RADIO.SKIN_' + skin.toUpperCase() + '_DESC';
+    }
+
+    toggleSkinMenu(event: Event): void {
+        event.stopPropagation();
+        this.skinMenuOpen = !this.skinMenuOpen;
+        this.cdr.markForCheck();
+    }
+
+    setSkin(skin: MediaSkinId): void {
+        this.radioSkin = skin;
+        this.skinMenuOpen = false;
+        this.skinChosen = true;
+        writeMediaSkin(skin);
+        this.skinLoadSub?.unsubscribe();
+        this.skinLoadSub = this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+        this.cdr.markForCheck();
+    }
+
+    private readonly onSharedSkin = (): void => {
+        const next = readMediaSkin();
+        if (!next || next === this.radioSkin) {
+            return;
+        }
+        this.radioSkin = next;
+        this.skinChosen = true;
+        this.cdr.markForCheck();
+    };
+
+    private restoreSkin(): void {
+        const local = readMediaSkin();
+        this.radioSkin = local ?? 'classic';
+        this.skinLoadSub = this.api.getRadioSkin().pipe(catchError(() => of(null))).subscribe((remote) => {
+            if (this.skinChosen) {
+                return;
+            }
+            const next = mediaSkinAfterAccountLoad(remote);
+            if (next.skin) {
+                this.radioSkin = next.skin;
+                writeMediaSkin(next.skin, false);
+                if (next.keepLocal) {
+                    this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
+                }
+            } else if (local) {
+                writeMediaSkin(local, false);
+                this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
+            }
+            this.cdr.markForCheck();
+        });
     }
 }

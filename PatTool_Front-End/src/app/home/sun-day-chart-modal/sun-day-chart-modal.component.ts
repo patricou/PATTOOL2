@@ -1,12 +1,16 @@
 import { CommonModule } from '@angular/common';
 import { AfterViewChecked, ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { BaseChartDirective } from 'ng2-charts';
 import { Chart, ChartConfiguration, ChartOptions, Plugin, registerables } from 'chart.js';
 import zoomPlugin from 'chartjs-plugin-zoom';
+import { Subscription, forkJoin, of } from 'rxjs';
+import { catchError, take } from 'rxjs/operators';
 import { withMeteoChartZoom } from '../../meteo-france/meteo-france-chart.util';
 import { Body, Observer, SearchRiseSet } from 'astronomy-engine';
 import { ApiService, SunDayPoint, SunDaySeries } from '../../services/api.service';
+import { TraceViewerModalComponent } from '../../shared/trace-viewer-modal/trace-viewer-modal.component';
 
 Chart.register(...registerables);
 Chart.register(zoomPlugin);
@@ -19,6 +23,29 @@ interface SunDayTipRow {
 	datasetIndex: number;
 }
 
+interface SunDayPlaceOverride {
+	lat: number;
+	lon: number;
+	alt: number | null;
+	address: string;
+}
+
+interface SunDayAddressHit {
+	lat: number;
+	lon: number;
+	displayName: string;
+}
+
+interface SunDayReloadSelection {
+	date: string;
+	dataset: number | null;
+	locked: boolean;
+	pinned: boolean;
+	tipClosed: boolean;
+	zoomMin: number | null;
+	zoomMax: number | null;
+}
+
 interface SunDayDatasetStyle {
 	color: string;
 	width: number;
@@ -28,6 +55,8 @@ type SunDaySeriesKey = 'sunrise' | 'sunset' | 'sunriseDelta' | 'sunsetDelta' | '
 type SunDayCalcMode = 'browser' | 'noaa';
 
 const SUN_CALC_KEY = 'pattool.sunChartCalc';
+const SUN_PLACES_KEY = 'pattool.sunChartPlaces';
+const SUN_PLACES_MAX = 8;
 const SUN_SKIN_VARS = [
 	'--menu-bg',
 	'--menu-fg',
@@ -49,7 +78,7 @@ const SUN_SKIN_VARS = [
 @Component({
 	selector: 'app-sun-day-chart-modal',
 	standalone: true,
-	imports: [CommonModule, TranslateModule, BaseChartDirective],
+	imports: [CommonModule, FormsModule, TranslateModule, BaseChartDirective, TraceViewerModalComponent],
 	templateUrl: './sun-day-chart-modal.component.html',
 	styleUrls: ['./sun-day-chart-modal.component.css']
 })
@@ -66,6 +95,7 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 	@ViewChild('sunChart') chartBox?: ElementRef<HTMLElement>;
 	@ViewChild('sunTip') tipBox?: ElementRef<HTMLElement>;
 	@ViewChild(BaseChartDirective) chartDir?: BaseChartDirective;
+	@ViewChild(TraceViewerModalComponent) mapViewer?: TraceViewerModalComponent;
 
 	loading = false;
 	error = '';
@@ -83,7 +113,20 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 	tipLeft = 0;
 	tipTop = 0;
 	tipDragging = false;
+	addressQuery = '';
+	addressResults: SunDayAddressHit[] = [];
+	recentPlaces: SunDayAddressHit[] = this.readRecentPlaces();
+	recentOpen = false;
+	addressSearchError = '';
+	addressSearching = false;
+	mapPicking = false;
 
+	private placeOverride: SunDayPlaceOverride | null = null;
+	private addressSearchSub?: Subscription;
+	private placeDetailsSub?: Subscription;
+	private reloadSelection: SunDayReloadSelection | null = null;
+	private preserveSelectionOnLoad = false;
+	private restoreAttempts = 0;
 	private tipIndex: number | null = null;
 	private lastTipIndex: number | null = null;
 	private pinnedIndex: number | null = null;
@@ -138,12 +181,27 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 	}
 
 	ngOnChanges(changes: SimpleChanges): void {
+		if (changes['open'] && this.open) {
+			this.resetPlaceChoice();
+			this.recentPlaces = this.readRecentPlaces();
+			this.recentOpen = false;
+			this.reloadSelection = null;
+			this.preserveSelectionOnLoad = false;
+		}
 		if (changes['open'] && !this.open) {
 			this.clearTip(false);
 			this.detachOverlay();
 			void this.exitFullscreen();
+			this.mapPicking = false;
+			this.reloadSelection = null;
+			this.preserveSelectionOnLoad = false;
 		}
-		if (this.open && (changes['open'] || changes['latitude'] || changes['longitude'] || changes['altitudeM'])) {
+		const placeChanged = !this.placeOverride && (changes['latitude'] || changes['longitude'] || changes['altitudeM']);
+		if (this.open && placeChanged && !changes['open']) {
+			this.captureSelection();
+			this.preserveSelectionOnLoad = true;
+		}
+		if (this.open && (changes['open'] || placeChanged)) {
 			this.loading = true;
 			this.error = '';
 			setTimeout(() => {
@@ -158,19 +216,48 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 	}
 
 	ngAfterViewChecked(): void {
-		if (this.open) {
+		if (this.open && !this.mapPicking) {
 			this.attachOverlay();
 		}
 	}
 
 	ngOnDestroy(): void {
+		this.addressSearchSub?.unsubscribe();
+		this.placeDetailsSub?.unsubscribe();
 		this.detachOverlay();
 		Chart.unregister(this.pinLinePlugin);
 		void this.exitFullscreen();
 	}
 
+	get viewLatitude(): number | null {
+		return this.placeOverride?.lat ?? this.latitude;
+	}
+
+	get viewLongitude(): number | null {
+		return this.placeOverride?.lon ?? this.longitude;
+	}
+
+	get viewAltitudeM(): number | null {
+		return this.placeOverride ? this.placeOverride.alt : this.altitudeM;
+	}
+
+	get viewAddress(): string {
+		return this.placeOverride ? this.placeOverride.address : this.address;
+	}
+
+	get placeChosen(): boolean {
+		return this.placeOverride != null;
+	}
+
+	get placeSourceKey(): string {
+		if (this.placeOverride) {
+			return 'HOME.DASHBOARD.SUN_CHART_CUSTOM';
+		}
+		return this.fromGps ? 'HOME.DASHBOARD.SUN_CHART_GPS' : 'HOME.DASHBOARD.SUN_CHART_NETWORK';
+	}
+
 	get coordsLabel(): string {
-		if (this.latitude == null || this.longitude == null) {
+		if (this.viewLatitude == null || this.viewLongitude == null) {
 			return '';
 		}
 		const lang = this.translate.currentLang || 'fr';
@@ -178,22 +265,146 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 			minimumFractionDigits: 5,
 			maximumFractionDigits: 5
 		});
-		return `${fmt(this.latitude)}°, ${fmt(this.longitude)}°`;
+		return `${fmt(this.viewLatitude)}°, ${fmt(this.viewLongitude)}°`;
 	}
 
 	get altitudeLabel(): string {
-		if (this.altitudeM == null || !Number.isFinite(this.altitudeM)) {
+		if (this.viewAltitudeM == null || !Number.isFinite(this.viewAltitudeM)) {
 			return '';
 		}
 		const lang = this.translate.currentLang || 'fr';
-		return `${Math.round(this.altitudeM).toLocaleString(lang)} m`;
+		return `${Math.round(this.viewAltitudeM).toLocaleString(lang)} m`;
 	}
 
 	close(): void {
 		this.clearTip(false);
 		this.detachOverlay();
 		void this.exitFullscreen();
+		this.mapPicking = false;
+		this.reloadSelection = null;
+		this.preserveSelectionOnLoad = false;
 		this.closed.emit();
+	}
+
+	searchAddress(): void {
+		const query = this.addressQuery.trim();
+		if (!query) {
+			this.addressSearchError = 'HOME.DASHBOARD.SUN_CHART_ADDRESS_REQUIRED';
+			this.addressResults = [];
+			return;
+		}
+		this.addressSearchError = '';
+		this.addressSearching = true;
+		this.addressResults = [];
+		this.addressSearchSub?.unsubscribe();
+		this.addressSearchSub = this.api.geocodeSearch(query).pipe(take(1)).subscribe({
+			next: (data) => {
+				this.addressResults = (data || []).map((item: any) => ({
+					lat: typeof item.lat === 'number' ? item.lat : parseFloat(item.lat),
+					lon: typeof item.lon === 'number' ? item.lon : parseFloat(item.lon),
+					displayName: String(item.displayName || item.display_name || '').trim()
+				})).filter((hit) => Number.isFinite(hit.lat) && Number.isFinite(hit.lon)
+					&& hit.lat >= -90 && hit.lat <= 90 && hit.lon >= -180 && hit.lon <= 180);
+				this.addressSearching = false;
+				if (this.addressResults.length === 0) {
+					this.addressSearchError = 'HOME.DASHBOARD.SUN_CHART_ADDRESS_NO_RESULTS';
+				} else if (this.addressResults.length === 1) {
+					this.selectAddress(this.addressResults[0]);
+				}
+				this.cdr.markForCheck();
+			},
+			error: () => {
+				this.addressResults = [];
+				this.addressSearching = false;
+				this.addressSearchError = 'HOME.DASHBOARD.SUN_CHART_ADDRESS_ERROR';
+				this.cdr.markForCheck();
+			}
+		});
+	}
+
+	selectAddress(hit: SunDayAddressHit): void {
+		this.addressQuery = hit.displayName || this.addressQuery;
+		this.addressResults = [];
+		this.recentOpen = false;
+		this.addressSearchError = '';
+		this.rememberPlace(hit);
+		this.applyPlace(hit.lat, hit.lon, hit.displayName, null);
+	}
+
+	openRecentPlaces(): void {
+		this.recentPlaces = this.readRecentPlaces();
+		this.recentOpen = this.recentPlaces.length > 0;
+	}
+
+	closeRecentPlaces(): void {
+		setTimeout(() => {
+			this.recentOpen = false;
+			this.cdr.markForCheck();
+		}, 150);
+	}
+
+	openMapPicker(): void {
+		const lat = this.viewLatitude;
+		const lon = this.viewLongitude;
+		if (lat == null || lon == null || !this.mapViewer) {
+			return;
+		}
+		void this.exitFullscreen();
+		this.captureSelection();
+		this.mapPicking = true;
+		this.detachOverlay();
+		this.cdr.detectChanges();
+		const label = this.viewAddress || `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+		setTimeout(() => {
+			this.mapViewer?.openAtLocation(lat, lon, label, undefined, true, true);
+			const home = this.host.nativeElement.closest('app-home-page');
+			if (home instanceof HTMLElement) {
+				this.mapViewer?.applyHostSkin(home);
+			}
+		}, 0);
+	}
+
+	onMapLocationSelected(location: { lat: number; lng: number; alt?: number | null }): void {
+		if (!Number.isFinite(location?.lat) || !Number.isFinite(location?.lng)) {
+			return;
+		}
+		const same = this.viewLatitude != null && this.viewLongitude != null
+			&& Math.abs(this.viewLatitude - location.lat) < 1e-6
+			&& Math.abs(this.viewLongitude - location.lng) < 1e-6;
+		if (same) {
+			return;
+		}
+		const alt = location.alt != null && Number.isFinite(location.alt) ? location.alt : null;
+		this.applyPlace(location.lat, location.lng, '', alt);
+	}
+
+	onMapClosed(): void {
+		if (!this.mapPicking) {
+			return;
+		}
+		this.mapPicking = false;
+		this.cdr.markForCheck();
+		setTimeout(() => {
+			this.chart()?.resize();
+			if (this.reloadSelection) {
+				this.restoreSelection();
+				return;
+			}
+			const index = this.currentDayIndex();
+			if (index != null) {
+				this.goToDay(index);
+			}
+		}, 40);
+	}
+
+	resetPlace(): void {
+		if (!this.placeOverride) {
+			return;
+		}
+		this.captureSelection();
+		this.preserveSelectionOnLoad = true;
+		this.resetPlaceChoice();
+		this.load();
 	}
 
 	setCalcMode(mode: SunDayCalcMode): void {
@@ -244,11 +455,26 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 		if (index == null) {
 			return;
 		}
-		this.revealIndex(index);
-		if (this.pinnedIndex != null) {
-			this.pinnedIndex = index;
+		this.goToDay(index);
+	}
+
+	goToAdjacentDay(delta: number): void {
+		const current = this.currentDayIndex();
+		if (current == null) {
+			return;
 		}
-		this.lockBar(index);
+		this.goToDay(current + delta);
+	}
+
+	get canGoPrevDay(): boolean {
+		const current = this.currentDayIndex();
+		return current != null && current > 0;
+	}
+
+	get canGoNextDay(): boolean {
+		const current = this.currentDayIndex();
+		const last = (this.chartData.labels?.length || 0) - 1;
+		return current != null && current < last;
 	}
 
 	toggleBarLock(): void {
@@ -316,7 +542,7 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 	}
 
 	get chartDateLabel(): string {
-		const index = this.lockedBarIndex ?? this.tipIndex ?? this.pinnedIndex ?? this.lastTipIndex ?? this.todayIndex();
+		const index = this.currentDayIndex();
 		const label = index == null ? '' : this.chartData.labels?.[index];
 		return typeof label === 'string' ? label : '';
 	}
@@ -339,7 +565,7 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 		if (this.highlightedDataset == null) {
 			return '';
 		}
-		const index = this.lockedBarIndex ?? this.tipIndex ?? this.pinnedIndex ?? this.lastTipIndex ?? this.todayIndex();
+		const index = this.currentDayIndex();
 		const dataset = this.chartData.datasets?.[this.highlightedDataset];
 		const raw = index == null ? null : dataset?.data?.[index];
 		if (typeof raw !== 'number' || !Number.isFinite(raw)) {
@@ -525,7 +751,7 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 
 	@HostListener('document:keydown.escape', ['$event'])
 	onEscape(event: Event): void {
-		if (!this.open) {
+		if (!this.open || this.mapPicking) {
 			return;
 		}
 		if (this.fullscreen || document.fullscreenElement) {
@@ -565,15 +791,23 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 	}
 
 	private load(): void {
+		if (this.preserveSelectionOnLoad) {
+			if (!this.reloadSelection) {
+				this.captureSelection();
+			}
+			this.preserveSelectionOnLoad = false;
+		} else if (!this.reloadSelection) {
+			this.reloadSelection = null;
+		}
 		this.clearTip(false);
 		this.tipClosed = true;
-		if (this.latitude == null || this.longitude == null) {
+		if (this.viewLatitude == null || this.viewLongitude == null) {
 			this.error = this.translate.instant('HOME.DASHBOARD.SUN_CHART_ERROR');
 			return;
 		}
-		const lat = this.latitude;
-		const lon = this.longitude;
-		const alt = this.altitudeM != null && Number.isFinite(this.altitudeM) ? this.altitudeM : 0;
+		const lat = this.viewLatitude;
+		const lon = this.viewLongitude;
+		const alt = this.viewAltitudeM != null && Number.isFinite(this.viewAltitudeM) ? this.viewAltitudeM : 0;
 		const key = `${lat.toFixed(5)}|${lon.toFixed(5)}|${Math.round(alt)}|${this.localToday()}`;
 		if (key !== this.seriesKey) {
 			this.seriesKey = key;
@@ -603,7 +837,7 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 			return;
 		}
 		const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris';
-		this.api.getSunDaySeries(lat, lon, this.altitudeM, timeZone).subscribe({
+		this.api.getSunDaySeries(lat, lon, this.viewAltitudeM, timeZone).subscribe({
 			next: (series) => {
 				if (seq !== this.loadSeq) {
 					return;
@@ -629,7 +863,132 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 		this.barLocked = this.todayIndex() != null;
 		this.loading = false;
 		this.cdr.markForCheck();
-		setTimeout(() => this.goToToday(), 40);
+		const keepPoint = this.reloadSelection != null;
+		setTimeout(() => {
+			if (keepPoint) {
+				this.restoreSelection();
+				return;
+			}
+			this.goToToday();
+		}, 40);
+	}
+
+	private resetPlaceChoice(): void {
+		this.placeOverride = null;
+		this.addressQuery = '';
+		this.addressResults = [];
+		this.addressSearchError = '';
+		this.addressSearching = false;
+		this.addressSearchSub?.unsubscribe();
+		this.placeDetailsSub?.unsubscribe();
+	}
+
+	private applyPlace(lat: number, lon: number, address: string, alt: number | null): void {
+		if (!this.reloadSelection) {
+			this.captureSelection();
+		}
+		this.preserveSelectionOnLoad = true;
+		this.placeOverride = {
+			lat,
+			lon,
+			alt: alt != null && Number.isFinite(alt) ? alt : null,
+			address: address.trim()
+		};
+		this.loading = true;
+		this.error = '';
+		this.cdr.markForCheck();
+		const lang = (this.translate.currentLang || 'fr').split('-')[0];
+		const needAddress = !this.placeOverride.address;
+		const needAlt = this.placeOverride.alt == null;
+		if (!needAddress && !needAlt) {
+			this.rememberPlace({
+				lat,
+				lon,
+				displayName: address.trim() || `${lat.toFixed(5)}, ${lon.toFixed(5)}`
+			});
+			this.load();
+			return;
+		}
+		this.placeDetailsSub?.unsubscribe();
+		this.placeDetailsSub = forkJoin({
+			place: needAddress
+				? this.api.geocodeReverse(lat, lon, lang).pipe(catchError(() => of(null)))
+				: of(null),
+			elevation: needAlt
+				? this.api.lookupElevationsBatch([{ lat, lon }]).pipe(catchError(() => of(null)))
+				: of(null)
+		}).pipe(take(1)).subscribe(({ place, elevation }) => {
+			if (!this.placeOverride || this.placeOverride.lat !== lat || this.placeOverride.lon !== lon) {
+				return;
+			}
+			if (needAddress) {
+				this.placeOverride = {
+					...this.placeOverride,
+					address: this.placeLabel(place)
+				};
+			}
+			if (needAlt) {
+				const raw = Array.isArray(elevation?.altitudesM) ? Number(elevation.altitudesM[0]) : NaN;
+				this.placeOverride = {
+					...this.placeOverride,
+					alt: Number.isFinite(raw) ? raw : null
+				};
+			}
+			if (this.placeOverride) {
+				this.rememberPlace({
+					lat,
+					lon,
+					displayName: this.placeOverride.address || `${lat.toFixed(5)}, ${lon.toFixed(5)}`
+				});
+			}
+			this.load();
+		});
+	}
+
+	private rememberPlace(hit: SunDayAddressHit): void {
+		if (!Number.isFinite(hit.lat) || !Number.isFinite(hit.lon)) {
+			return;
+		}
+		const displayName = (hit.displayName || '').trim() || `${hit.lat.toFixed(5)}, ${hit.lon.toFixed(5)}`;
+		const next = [
+			{ lat: hit.lat, lon: hit.lon, displayName },
+			...this.readRecentPlaces().filter((item) =>
+				Math.abs(item.lat - hit.lat) > 1e-5 || Math.abs(item.lon - hit.lon) > 1e-5
+			)
+		].slice(0, SUN_PLACES_MAX);
+		this.recentPlaces = next;
+		try {
+			localStorage.setItem(SUN_PLACES_KEY, JSON.stringify(next));
+		} catch {
+			// The list still stays available for this opening.
+		}
+	}
+
+	private readRecentPlaces(): SunDayAddressHit[] {
+		try {
+			const raw = localStorage.getItem(SUN_PLACES_KEY);
+			const parsed = raw ? JSON.parse(raw) : [];
+			if (!Array.isArray(parsed)) {
+				return [];
+			}
+			return parsed.map((item: any) => ({
+				lat: Number(item?.lat),
+				lon: Number(item?.lon),
+				displayName: String(item?.displayName || '').trim()
+			})).filter((item) => Number.isFinite(item.lat) && Number.isFinite(item.lon)
+				&& item.lat >= -90 && item.lat <= 90 && item.lon >= -180 && item.lon <= 180
+				&& item.displayName.length > 0).slice(0, SUN_PLACES_MAX);
+		} catch {
+			return [];
+		}
+	}
+
+	private placeLabel(body: any): string {
+		const display = String(body?.displayName || body?.display_name || '').trim();
+		if (display) {
+			return display;
+		}
+		return '';
 	}
 
 	private readCalcMode(): SunDayCalcMode {
@@ -1168,6 +1527,89 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 		const today = this.today || this.localToday();
 		const index = labels.findIndex((label) => label === today);
 		return index >= 0 ? index : null;
+	}
+
+	private currentDayIndex(): number | null {
+		return this.lockedBarIndex ?? this.tipIndex ?? this.pinnedIndex ?? this.lastTipIndex ?? this.todayIndex();
+	}
+
+	private captureSelection(): void {
+		const labels = this.chartData.labels || [];
+		const index = this.lockedBarIndex ?? this.tipIndex ?? this.pinnedIndex ?? this.lastTipIndex ?? this.todayIndex();
+		const date = index != null && typeof labels[index] === 'string' ? String(labels[index]) : '';
+		if (!date) {
+			return;
+		}
+		const scale = this.chart()?.scales['x'];
+		const zoomMin = scale != null && Number.isFinite(Number(scale.min)) ? Number(scale.min) : null;
+		const zoomMax = scale != null && Number.isFinite(Number(scale.max)) ? Number(scale.max) : null;
+		this.reloadSelection = {
+			date,
+			dataset: this.selectedDataset,
+			locked: this.lockedBarIndex != null,
+			pinned: this.pinnedIndex != null,
+			tipClosed: this.tipClosed,
+			zoomMin,
+			zoomMax
+		};
+	}
+
+	private restoreSelection(): void {
+		const snap = this.reloadSelection;
+		if (!snap || this.loading || this.mapPicking) {
+			return;
+		}
+		const chart = this.chart() as (Chart & {
+			zoomScale?: (scaleId: string, range: { min: number; max: number }, transition?: string) => void;
+		}) | undefined;
+		if (!chart) {
+			if (this.restoreAttempts < 6) {
+				this.restoreAttempts += 1;
+				setTimeout(() => this.restoreSelection(), 40);
+			}
+			return;
+		}
+		this.restoreAttempts = 0;
+		const labels = this.chartData.labels || [];
+		const index = labels.findIndex((label) => label === snap.date);
+		if (index < 0) {
+			this.reloadSelection = null;
+			this.restoreAttempts = 0;
+			this.goToToday();
+			return;
+		}
+		if (snap.zoomMin != null && snap.zoomMax != null && chart.zoomScale) {
+			chart.zoomScale('x', { min: snap.zoomMin, max: snap.zoomMax }, 'none');
+		} else {
+			this.revealIndex(index);
+		}
+		if (snap.dataset != null) {
+			this.selectCurve(snap.dataset);
+		}
+		this.tipClosed = snap.tipClosed;
+		this.lastTipIndex = index;
+		if (snap.locked) {
+			this.lockBar(index);
+		} else if (snap.pinned) {
+			this.pin(index);
+		} else if (!snap.tipClosed) {
+			this.showTip(index);
+			this.chart()?.update('none');
+		}
+		this.reloadSelection = null;
+		this.cdr.markForCheck();
+	}
+
+	private goToDay(index: number): void {
+		const last = (this.chartData.labels?.length || 0) - 1;
+		if (index < 0 || index > last) {
+			return;
+		}
+		this.revealIndex(index);
+		if (this.pinnedIndex != null) {
+			this.pinnedIndex = index;
+		}
+		this.lockBar(index);
 	}
 
 	private localToday(): string {
