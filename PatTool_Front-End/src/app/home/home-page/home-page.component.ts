@@ -223,7 +223,6 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 	/** Seconds longer (+) or shorter (−) than yesterday's daylight. */
 	dayLengthDeltaSec: number | null = null;
 	sunChartOpen = false;
-	private sunRecordKey = '';
 	private sunAltitudeReady = false;
 	private sunKey = '';
 	userLabel = '';
@@ -231,7 +230,7 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 	userSeen = '';
 	/** Street address from the device GPS, or the postal place when only the network location is known. */
 	userAddress = '';
-	private weatherFromGps = false;
+	weatherFromGps = false;
 	private weatherFix = 0;
 
 	agendaState: CardState = 'loading';
@@ -325,6 +324,17 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 			maximumFractionDigits: 5
 		});
 		return `${fmt(this.weatherLat)}°, ${fmt(this.weatherLon)}°`;
+	}
+
+	/** Street and place shown with the sun curves, for the same position as the weather. */
+	get sunChartAddress(): string {
+		const street = (this.userAddress || '').trim();
+		const place = (this.weatherPlace || '').trim();
+		if (street && place && street.toLowerCase() !== place.toLowerCase()
+			&& !street.toLowerCase().includes(place.toLowerCase())) {
+			return `${street}, ${place}`;
+		}
+		return street || place;
 	}
 
 	formatAir(value: number | null | undefined, digits = 0): string {
@@ -422,7 +432,8 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 		}
 		const hours = date.getHours().toString().padStart(2, '0');
 		const minutes = date.getMinutes().toString().padStart(2, '0');
-		return `${hours}:${minutes}`;
+		const seconds = date.getSeconds().toString().padStart(2, '0');
+		return `${hours}:${minutes}:${seconds}`;
 	}
 
 	/** Signed delta versus yesterday, for example +0 mn 17 s or −1 mn 04 s. */
@@ -435,6 +446,21 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 		const minutes = Math.floor(abs / 60);
 		const seconds = (abs % 60).toString().padStart(2, '0');
 		return this.translate.instant('HOME.DASHBOARD.SUN_DELTA', { sign, minutes, seconds });
+	}
+
+	/** Shorter delta for the narrow weather card, for example +11 s or +1 mn 04 s. */
+	sunDeltaShort(deltaSec: number | null): string {
+		if (deltaSec == null || !Number.isFinite(deltaSec)) {
+			return '';
+		}
+		const sign = deltaSec < 0 ? '−' : '+';
+		const abs = Math.abs(Math.trunc(deltaSec));
+		const minutes = Math.floor(abs / 60);
+		const seconds = abs % 60;
+		if (minutes === 0) {
+			return `${sign}${seconds} s`;
+		}
+		return `${sign}${minutes} mn ${seconds.toString().padStart(2, '0')} s`;
 	}
 
 	sunVsYesterdayTitle(): string {
@@ -2126,7 +2152,6 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 				yesterdaySunrise,
 				yesterdaySunset
 			);
-			this.persistSunDay();
 		} catch {
 			this.weatherSunriseAt = null;
 			this.weatherSunsetAt = null;
@@ -2176,26 +2201,6 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 			return null;
 		}
 		return Math.round((todayLen - yesterdayLen) / 1000);
-	}
-
-	/** Persist today's sunrise, sunset and day-length delta for this position, once per day. */
-	private persistSunDay(): void {
-		const lat = this.weatherLat;
-		const lon = this.weatherLon;
-		if (lat == null || lon == null || !this.sunAltitudeReady || !this.weatherSunriseAt || !this.weatherSunsetAt) {
-			return;
-		}
-		const alt = this.weatherAltitude != null && Number.isFinite(this.weatherAltitude) ? this.weatherAltitude : 0;
-		const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris';
-		const key = `${lat.toFixed(4)}|${lon.toFixed(4)}|${Math.round(alt)}|${new Date().toDateString()}`;
-		if (key === this.sunRecordKey) {
-			return;
-		}
-		this.sunRecordKey = key;
-		this.subs.add(this.api.recordSunDay(lat, lon, alt, timeZone).pipe(
-			take(1),
-			catchError(() => of(null))
-		).subscribe());
 	}
 
 	/** Approximate local solar midnight at the observer longitude. */
@@ -2334,6 +2339,7 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 		this.weatherLat = snap.weatherLat ?? null;
 		this.weatherLon = snap.weatherLon ?? null;
 		this.weatherAltitude = snap.weatherAltitude ?? null;
+		this.weatherFromGps = snap.weatherFromGps === true;
 		this.sunAltitudeReady = this.weatherAltitude != null;
 		this.weatherRegion = snap.weatherRegion === 'switzerland'
 			? 'switzerland'
@@ -2428,6 +2434,7 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 			weatherLat: weatherReady ? this.weatherLat : (prev?.weatherLat ?? null),
 			weatherLon: weatherReady ? this.weatherLon : (prev?.weatherLon ?? null),
 			weatherAltitude: weatherReady ? this.weatherAltitude : (prev?.weatherAltitude ?? null),
+			weatherFromGps: weatherReady ? this.weatherFromGps : (prev?.weatherFromGps ?? false),
 			weatherRegion: weatherReady ? this.weatherRegion : (prev?.weatherRegion ?? 'france'),
 			weatherClim: weatherReady ? this.weatherClim : (prev?.weatherClim ?? false),
 			weatherSource: weatherReady ? this.weatherSource : (prev?.weatherSource ?? 'open-meteo'),

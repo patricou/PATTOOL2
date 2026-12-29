@@ -59,6 +59,7 @@ export interface HomeDashboardSnapshot {
 	weatherLat: number | null;
 	weatherLon: number | null;
 	weatherAltitude: number | null;
+	weatherFromGps?: boolean;
 	weatherRegion: 'france' | 'switzerland' | 'other';
 	weatherClim: boolean;
 	weatherSource: 'meteofrance' | 'meteoswiss' | 'open-meteo';

@@ -1,21 +1,10 @@
 package com.pat.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pat.controller.dto.SunDayObserverRequest;
 import com.pat.controller.dto.SunDayPointDto;
 import com.pat.controller.dto.SunDaySeriesDto;
-import com.pat.repo.SunDayRecordRepository;
-import com.pat.repo.domain.SunDayRecord;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.index.Index;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
-import jakarta.annotation.PostConstruct;
 
 import java.time.DateTimeException;
 import java.time.Instant;
@@ -24,102 +13,22 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 
 /**
- * Daily sunrise / sunset archive and ±1 year series.
- * Persistence is per position and civil day, not per user.
+ * Sunrise / sunset series for one observer, from one year back to one year ahead.
+ * Values are computed on demand and are not stored.
  */
 @Service
 public class SunDayService {
 
-    private static final Logger log = LoggerFactory.getLogger(SunDayService.class);
-    static final String OBSERVERS_KEY = "sun.observers";
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss");
-    private static final TypeReference<List<Observer>> OBSERVER_LIST = new TypeReference<>() {
-    };
 
-    private final SunDayRecordRepository repository;
-    private final AppParameterService appParameterService;
-    private final ObjectMapper objectMapper;
-    private final MongoTemplate mongoTemplate;
-
-    public SunDayService(
-            SunDayRecordRepository repository,
-            AppParameterService appParameterService,
-            ObjectMapper objectMapper,
-            MongoTemplate mongoTemplate) {
-        this.repository = repository;
-        this.appParameterService = appParameterService;
-        this.objectMapper = objectMapper;
-        this.mongoTemplate = mongoTemplate;
-    }
-
-    @PostConstruct
-    public void ensureIndexes() {
-        try {
-            mongoTemplate.indexOps(SunDayRecord.class).ensureIndex(
-                    new Index()
-                            .on("positionKey", Sort.Direction.ASC)
-                            .on("localDate", Sort.Direction.ASC)
-                            .unique()
-                            .named("position_date")
-            );
-        } catch (Exception ex) {
-            log.warn("Could not ensure sun_day_records index: {}", ex.getMessage());
-        }
-    }
-
-    public static class Observer {
-        public double latitude;
-        public double longitude;
-        public double altitudeM;
-        public String timeZone;
-
-        public Observer() {
-        }
-
-        public Observer(double latitude, double longitude, double altitudeM, String timeZone) {
-            this.latitude = latitude;
-            this.longitude = longitude;
-            this.altitudeM = altitudeM;
-            this.timeZone = timeZone;
-        }
-
-        ZoneId zone() {
-            return ZoneId.of(timeZone);
-        }
-
-        String positionKey() {
-            return SunDayService.positionKey(latitude, longitude, altitudeM);
-        }
-    }
-
-    public SunDayRecord rememberObserverAndRecordToday(SunDayObserverRequest request) {
+    /** Today's sunrise and sunset, computed with the same NOAA method as the chart. */
+    public SunDayPointDto today(SunDayObserverRequest request) {
         Observer observer = parseObserver(request);
-        rememberObserver(observer);
-        return recordToday(observer);
-    }
-
-    public void recordTodayForKnownPositions() {
-        for (Observer observer : loadObservers()) {
-            try {
-                recordToday(observer);
-            } catch (Exception ex) {
-                log.warn("Sun day record failed for {}: {}", observer.positionKey(), ex.getMessage());
-            }
-        }
-    }
-
-    public List<SunDayRecord> history(SunDayObserverRequest request) {
-        Observer observer = parseObserver(request);
-        return repository.findByPositionKeyOrderByLocalDateAsc(observer.positionKey());
+        LocalDate today = LocalDate.now(observer.zone());
+        return pointFor(today, observer, today);
     }
 
     public SunDaySeriesDto series(SunDayObserverRequest request) {
@@ -128,15 +37,9 @@ public class SunDayService {
         LocalDate today = LocalDate.now(zone);
         LocalDate from = today.minusYears(1);
         LocalDate to = today.plusYears(1);
-        Set<String> persistedDates = new HashSet<>();
-        for (SunDayRecord record : repository.findByPositionKeyOrderByLocalDateAsc(observer.positionKey())) {
-            if (record.getLocalDate() != null) {
-                persistedDates.add(record.getLocalDate());
-            }
-        }
         List<SunDayPointDto> points = new ArrayList<>();
         for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
-            points.add(pointFor(date, observer, today, persistedDates.contains(date.toString())));
+            points.add(pointFor(date, observer, today));
         }
         return new SunDaySeriesDto(
                 observer.latitude,
@@ -148,53 +51,7 @@ public class SunDayService {
         );
     }
 
-    static String positionKey(double latitude, double longitude, double altitudeM) {
-        return String.format(Locale.US, "%.4f|%.4f|%d", latitude, longitude, Math.round(altitudeM));
-    }
-
-    private SunDayRecord recordToday(Observer observer) {
-        ZoneId zone = observer.zone();
-        LocalDate today = LocalDate.now(zone);
-        String key = observer.positionKey();
-        Optional<SunDayRecord> existing = repository.findByPositionKeyAndLocalDate(key, today.toString());
-        if (existing.isPresent()) {
-            return existing.get();
-        }
-        SunDayRecord record = new SunDayRecord();
-        fill(record, today, observer);
-        SunDayRecord saved = repository.save(record);
-        log.info("Sun day {} @ {} saved: rise={} set={} delta={}s",
-                saved.getLocalDate(), saved.getPositionKey(),
-                saved.getSunriseLocal(), saved.getSunsetLocal(), saved.getDayLengthDeltaSec());
-        return saved;
-    }
-
-    private void fill(SunDayRecord record, LocalDate date, Observer observer) {
-        ZoneId zone = observer.zone();
-        SolarTimesCalculator.SunDayTimes today = SolarTimesCalculator.forDate(
-                date, observer.latitude, observer.longitude, observer.altitudeM, zone);
-        SolarTimesCalculator.SunDayTimes yesterday = SolarTimesCalculator.forDate(
-                date.minusDays(1), observer.latitude, observer.longitude, observer.altitudeM, zone);
-        record.setPositionKey(observer.positionKey());
-        record.setLocalDate(date.toString());
-        record.setSunriseAt(today.sunrise());
-        record.setSunsetAt(today.sunset());
-        record.setSunriseLocal(clock(today.sunrise(), zone));
-        record.setSunsetLocal(clock(today.sunset(), zone));
-        record.setSunriseMinute(minuteOfDay(today.sunrise(), zone));
-        record.setSunsetMinute(minuteOfDay(today.sunset(), zone));
-        record.setDayLengthSec(today.dayLengthSec());
-        Integer todayLen = today.dayLengthSec();
-        Integer yesterdayLen = yesterday.dayLengthSec();
-        record.setDayLengthDeltaSec(todayLen != null && yesterdayLen != null ? todayLen - yesterdayLen : null);
-        record.setLatitude(observer.latitude);
-        record.setLongitude(observer.longitude);
-        record.setAltitudeM(observer.altitudeM);
-        record.setTimeZone(observer.timeZone);
-        record.setRecordedAt(Instant.now());
-    }
-
-    private SunDayPointDto pointFor(LocalDate date, Observer observer, LocalDate today, boolean persisted) {
+    private SunDayPointDto pointFor(LocalDate date, Observer observer, LocalDate today) {
         ZoneId zone = observer.zone();
         SolarTimesCalculator.SunDayTimes day = SolarTimesCalculator.forDate(
                 date, observer.latitude, observer.longitude, observer.altitudeM, zone);
@@ -202,15 +59,20 @@ public class SunDayService {
                 date.minusDays(1), observer.latitude, observer.longitude, observer.altitudeM, zone);
         Integer dayLen = day.dayLengthSec();
         Integer prevLen = previous.dayLengthSec();
+        Double riseMin = minuteOfDay(day.sunrise(), zone);
+        Double setMin = minuteOfDay(day.sunset(), zone);
+        Double prevRiseMin = minuteOfDay(previous.sunrise(), zone);
+        Double prevSetMin = minuteOfDay(previous.sunset(), zone);
         return new SunDayPointDto(
                 date.toString(),
                 clock(day.sunrise(), zone),
                 clock(day.sunset(), zone),
-                minuteOfDay(day.sunrise(), zone),
-                minuteOfDay(day.sunset(), zone),
+                riseMin,
+                setMin,
+                clockDeltaSec(riseMin, prevRiseMin),
+                clockDeltaSec(setMin, prevSetMin),
                 dayLen,
                 dayLen != null && prevLen != null ? dayLen - prevLen : null,
-                persisted,
                 date.isAfter(today)
         );
     }
@@ -234,44 +96,6 @@ public class SunDayService {
         return new Observer(lat, lon, alt, zone);
     }
 
-    private void rememberObserver(Observer observer) {
-        try {
-            Map<String, Observer> byKey = new LinkedHashMap<>();
-            for (Observer known : loadObservers()) {
-                byKey.put(known.positionKey(), known);
-            }
-            byKey.put(observer.positionKey(), observer);
-            String json = objectMapper.writeValueAsString(new ArrayList<>(byKey.values()));
-            appParameterService.setJson(OBSERVERS_KEY, json, "Known sun observers, one entry per position.");
-        } catch (Exception ex) {
-            log.warn("Could not store sun observer: {}", ex.getMessage());
-        }
-    }
-
-    private List<Observer> loadObservers() {
-        String json = appParameterService.getString(OBSERVERS_KEY, null);
-        if (!StringUtils.hasText(json)) {
-            return List.of();
-        }
-        try {
-            List<Observer> observers = objectMapper.readValue(json, OBSERVER_LIST);
-            if (observers == null) {
-                return List.of();
-            }
-            List<Observer> valid = new ArrayList<>();
-            for (Observer observer : observers) {
-                if (observer != null && StringUtils.hasText(observer.timeZone)) {
-                    ZoneId.of(observer.timeZone);
-                    valid.add(observer);
-                }
-            }
-            return valid;
-        } catch (Exception ex) {
-            log.warn("Stored sun observers are unreadable: {}", ex.getMessage());
-            return List.of();
-        }
-    }
-
     private static String clock(Instant instant, ZoneId zone) {
         if (instant == null) {
             return null;
@@ -285,5 +109,19 @@ public class SunDayService {
         }
         ZonedDateTime local = instant.atZone(zone);
         return local.getHour() * 60d + local.getMinute() + local.getSecond() / 60d;
+    }
+
+    /** Clock-time shift versus the previous civil day, in seconds. Positive means later. */
+    private static Integer clockDeltaSec(Double todayMinute, Double previousMinute) {
+        if (todayMinute == null || previousMinute == null) {
+            return null;
+        }
+        return (int) Math.round((todayMinute - previousMinute) * 60d);
+    }
+
+    private record Observer(double latitude, double longitude, double altitudeM, String timeZone) {
+        ZoneId zone() {
+            return ZoneId.of(timeZone);
+        }
     }
 }

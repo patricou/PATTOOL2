@@ -1,10 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { AfterViewChecked, ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { BaseChartDirective } from 'ng2-charts';
 import { Chart, ChartConfiguration, ChartOptions, Plugin, registerables } from 'chart.js';
 import zoomPlugin from 'chartjs-plugin-zoom';
 import { withMeteoChartZoom } from '../../meteo-france/meteo-france-chart.util';
+import { Body, Observer, SearchRiseSet } from 'astronomy-engine';
 import { ApiService, SunDayPoint, SunDaySeries } from '../../services/api.service';
 
 Chart.register(...registerables);
@@ -23,7 +24,27 @@ interface SunDayDatasetStyle {
 	width: number;
 }
 
-type SunDaySeriesKey = 'sunrise' | 'sunset' | 'day' | 'night' | 'delta';
+type SunDaySeriesKey = 'sunrise' | 'sunset' | 'sunriseDelta' | 'sunsetDelta' | 'day' | 'night' | 'delta';
+type SunDayCalcMode = 'browser' | 'noaa';
+
+const SUN_CALC_KEY = 'pattool.sunChartCalc';
+const SUN_SKIN_VARS = [
+	'--menu-bg',
+	'--menu-fg',
+	'--menu-muted',
+	'--menu-border',
+	'--menu-border-width',
+	'--menu-radius',
+	'--menu-shadow',
+	'--menu-toolbar',
+	'--menu-accent',
+	'--menu-accent-fg',
+	'--menu-input-border',
+	'--menu-input-bg',
+	'--menu-input-fg',
+	'--menu-hover',
+	'--menu-active'
+];
 
 @Component({
 	selector: 'app-sun-day-chart-modal',
@@ -32,24 +53,30 @@ type SunDaySeriesKey = 'sunrise' | 'sunset' | 'day' | 'night' | 'delta';
 	templateUrl: './sun-day-chart-modal.component.html',
 	styleUrls: ['./sun-day-chart-modal.component.css']
 })
-export class SunDayChartModalComponent implements OnChanges, OnDestroy {
+export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, OnDestroy {
 	@Input() open = false;
 	@Input() latitude: number | null = null;
 	@Input() longitude: number | null = null;
 	@Input() altitudeM: number | null = null;
+	@Input() address = '';
+	@Input() fromGps = false;
 	@Output() closed = new EventEmitter<void>();
 
 	@ViewChild('sunOverlay') overlay?: ElementRef<HTMLElement>;
 	@ViewChild('sunChart') chartBox?: ElementRef<HTMLElement>;
+	@ViewChild('sunTip') tipBox?: ElementRef<HTMLElement>;
 	@ViewChild(BaseChartDirective) chartDir?: BaseChartDirective;
 
 	loading = false;
 	error = '';
 	fullscreen = false;
+	calcMode: SunDayCalcMode = this.readCalcMode();
 	chartData: ChartConfiguration<'line'>['data'] = { labels: [], datasets: [] };
 	chartOptions: ChartOptions<'line'> = this.buildOptions();
+	private compactLayout = this.isCompact();
 	tipVisible = false;
 	tipPinned = false;
+	tipClosed = false;
 	barLocked = false;
 	tipDate = '';
 	tipRows: SunDayTipRow[] = [];
@@ -58,24 +85,41 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 	tipDragging = false;
 
 	private tipIndex: number | null = null;
+	private lastTipIndex: number | null = null;
 	private pinnedIndex: number | null = null;
 	private lockedBarIndex: number | null = null;
 	private today = '';
-	private highlightedDataset: number | null = null;
+	private loadSeq = 0;
+	private seriesKey = '';
+	private browserSeries: SunDaySeries | null = null;
+	private noaaSeries: SunDaySeries | null = null;
+	highlightedDataset: number | null = null;
+	private selectedDataset: number | null = null;
 	private datasetStyles: SunDayDatasetStyle[] = [];
 	private seriesMax: Record<SunDaySeriesKey, number | null> = {
 		sunrise: null,
 		sunset: null,
+		sunriseDelta: null,
+		sunsetDelta: null,
 		day: null,
 		night: null,
 		delta: null
 	};
 	private readonly datasetSeries: SunDaySeriesKey[] = [
-		'sunrise', 'sunrise', 'sunset', 'sunset', 'day', 'day', 'night', 'night', 'delta', 'delta'
+		'sunrise', 'sunrise', 'sunriseDelta', 'sunriseDelta',
+		'sunset', 'sunset', 'sunsetDelta', 'sunsetDelta',
+		'day', 'day', 'night', 'night', 'delta', 'delta'
 	];
+	private chartInk = '#3d2614';
+	private chartMuted = '#7a5a38';
+	private chartAccent = '#8b4513';
+	private chartGrid = 'rgba(61, 38, 20, 0.12)';
+	private chartBorder = 'rgba(61, 38, 20, 0.28)';
+	private chartLabelInk = '#fff8ee';
 	private pointerStart: { x: number; y: number } | null = null;
 	private tipMoved = false;
 	private tipDrag: { dx: number; dy: number } | null = null;
+	private tipPress: { datasetIndex: number | null; x: number; y: number } | null = null;
 	private readonly pinLinePlugin: Plugin<'line'> = {
 		id: 'sunDayPinLine',
 		afterDraw: (chart) => {
@@ -87,30 +131,84 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 	constructor(
 		private readonly api: ApiService,
 		private readonly translate: TranslateService,
-		private readonly cdr: ChangeDetectorRef
+		private readonly cdr: ChangeDetectorRef,
+		private readonly host: ElementRef<HTMLElement>
 	) {
 		Chart.register(this.pinLinePlugin);
 	}
 
 	ngOnChanges(changes: SimpleChanges): void {
 		if (changes['open'] && !this.open) {
-			this.clearTip();
+			this.clearTip(false);
+			this.detachOverlay();
 			void this.exitFullscreen();
 		}
 		if (this.open && (changes['open'] || changes['latitude'] || changes['longitude'] || changes['altitudeM'])) {
-			this.load();
+			this.loading = true;
+			this.error = '';
+			setTimeout(() => {
+				if (!this.open) {
+					return;
+				}
+				this.refreshSkinColors();
+				this.syncCompactLayout();
+				this.load();
+			}, 0);
+		}
+	}
+
+	ngAfterViewChecked(): void {
+		if (this.open) {
+			this.attachOverlay();
 		}
 	}
 
 	ngOnDestroy(): void {
+		this.detachOverlay();
 		Chart.unregister(this.pinLinePlugin);
 		void this.exitFullscreen();
 	}
 
+	get coordsLabel(): string {
+		if (this.latitude == null || this.longitude == null) {
+			return '';
+		}
+		const lang = this.translate.currentLang || 'fr';
+		const fmt = (value: number) => value.toLocaleString(lang, {
+			minimumFractionDigits: 5,
+			maximumFractionDigits: 5
+		});
+		return `${fmt(this.latitude)}°, ${fmt(this.longitude)}°`;
+	}
+
+	get altitudeLabel(): string {
+		if (this.altitudeM == null || !Number.isFinite(this.altitudeM)) {
+			return '';
+		}
+		const lang = this.translate.currentLang || 'fr';
+		return `${Math.round(this.altitudeM).toLocaleString(lang)} m`;
+	}
+
 	close(): void {
-		this.clearTip();
+		this.clearTip(false);
+		this.detachOverlay();
 		void this.exitFullscreen();
 		this.closed.emit();
+	}
+
+	setCalcMode(mode: SunDayCalcMode): void {
+		if (this.calcMode === mode) {
+			return;
+		}
+		this.calcMode = mode;
+		try {
+			localStorage.setItem(SUN_CALC_KEY, mode);
+		} catch {
+			// The choice still applies for this opening.
+		}
+		if (this.open) {
+			this.load();
+		}
 	}
 
 	toggleFullscreen(): void {
@@ -175,6 +273,25 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 		}
 	}
 
+	closeTip(event?: Event): void {
+		event?.stopPropagation();
+		this.lastTipIndex = this.tipIndex ?? this.pinnedIndex ?? this.lockedBarIndex ?? this.lastTipIndex;
+		this.tipClosed = true;
+		this.pinnedIndex = null;
+		this.tipPinned = false;
+		this.hideHoverTip();
+		this.chart()?.update('none');
+	}
+
+	openTip(): void {
+		this.tipClosed = false;
+		const index = this.lastTipIndex ?? this.lockedBarIndex ?? this.todayIndex();
+		if (index == null) {
+			return;
+		}
+		this.pin(index);
+	}
+
 	onChartPointerDown(event: PointerEvent): void {
 		if (event.button !== 0) {
 			return;
@@ -198,16 +315,55 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 		this.lockBar(index);
 	}
 
+	get chartDateLabel(): string {
+		const index = this.lockedBarIndex ?? this.tipIndex ?? this.pinnedIndex ?? this.lastTipIndex ?? this.todayIndex();
+		const label = index == null ? '' : this.chartData.labels?.[index];
+		return typeof label === 'string' ? label : '';
+	}
+
+	get selectedCurveLabel(): string {
+		if (this.highlightedDataset == null) {
+			return '';
+		}
+		return String(this.chartData.datasets?.[this.highlightedDataset]?.label || '');
+	}
+
+	get selectedCurveColor(): string {
+		if (this.highlightedDataset == null) {
+			return '';
+		}
+		return this.datasetStyles[this.highlightedDataset]?.color || '';
+	}
+
+	get selectedCurveValue(): string {
+		if (this.highlightedDataset == null) {
+			return '';
+		}
+		const index = this.lockedBarIndex ?? this.tipIndex ?? this.pinnedIndex ?? this.lastTipIndex ?? this.todayIndex();
+		const dataset = this.chartData.datasets?.[this.highlightedDataset];
+		const raw = index == null ? null : dataset?.data?.[index];
+		if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+			return '';
+		}
+		return this.formatDatasetValue(dataset?.yAxisID, raw);
+	}
+
 	highlightCurve(datasetIndex: number | null): void {
 		this.highlightedDataset = datasetIndex;
 		this.applyHighlight();
+		this.cdr.markForCheck();
+	}
+
+	selectCurve(datasetIndex: number | null): void {
+		this.selectedDataset = datasetIndex;
+		this.highlightCurve(datasetIndex);
 	}
 
 	onTipPointerDown(event: PointerEvent): void {
 		if (event.button !== 0) {
 			return;
 		}
-		if (event.target instanceof Element && event.target.closest('.sun-day-tip-pin')) {
+		if (event.target instanceof Element && event.target.closest('.sun-day-tip-pin, .sun-day-tip-close')) {
 			return;
 		}
 		const box = this.chartBox?.nativeElement;
@@ -218,19 +374,29 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 		event.preventDefault();
 		event.stopPropagation();
 		tip.setPointerCapture(event.pointerId);
+		const row = event.target instanceof Element ? event.target.closest('.sun-day-tip-row') : null;
+		const rowIndex = row instanceof HTMLElement ? Number(row.dataset['datasetIndex']) : NaN;
+		this.tipPress = {
+			datasetIndex: Number.isInteger(rowIndex) ? rowIndex : null,
+			x: event.clientX,
+			y: event.clientY
+		};
 		const rect = box.getBoundingClientRect();
 		this.tipDrag = {
 			dx: event.clientX - rect.left - this.tipLeft,
 			dy: event.clientY - rect.top - this.tipTop
 		};
-		this.tipDragging = true;
 	}
 
 	onTipPointerMove(event: PointerEvent): void {
-		if (!this.tipDrag) {
+		if (!this.tipDrag || !this.tipPress) {
 			return;
 		}
 		event.stopPropagation();
+		if (!this.tipDragging && Math.hypot(event.clientX - this.tipPress.x, event.clientY - this.tipPress.y) <= 6) {
+			return;
+		}
+		this.tipDragging = true;
 		this.moveTip(event);
 	}
 
@@ -239,8 +405,14 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 			return;
 		}
 		event.stopPropagation();
+		const press = this.tipPress;
+		const dragged = this.tipDragging;
 		this.tipDrag = null;
+		this.tipPress = null;
 		this.tipDragging = false;
+		if (!dragged && press?.datasetIndex != null) {
+			this.selectCurve(press.datasetIndex);
+		}
 		this.cdr.detectChanges();
 	}
 
@@ -249,11 +421,11 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 		if (next instanceof Element && next.closest('.sun-day-tip-row')) {
 			return;
 		}
-		this.highlightCurve(null);
+		this.highlightCurve(this.selectedDataset);
 	}
 
 	onChartPointerMove(event: PointerEvent): void {
-		if (this.fromTip(event) || this.lockedBarIndex != null) {
+		if (this.tipClosed || this.fromTip(event) || this.lockedBarIndex != null) {
 			return;
 		}
 		const index = this.indexFromPointer(event);
@@ -292,7 +464,13 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 		if (index == null) {
 			return;
 		}
-		if (this.lockedBarIndex != null) {
+		const curve = this.datasetFromPointer(event);
+		this.selectCurve(curve);
+		if (curve != null) {
+			this.lockBar(index);
+			return;
+		}
+		if (this.lockedBarIndex != null || this.tipClosed) {
 			return;
 		}
 		if (this.pinnedIndex != null) {
@@ -315,6 +493,25 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 
 	onChartViewChanged(): void {
 		this.refreshPinnedTip();
+	}
+
+	@HostListener('window:resize')
+	onWindowResize(): void {
+		if (!this.open) {
+			return;
+		}
+		this.syncCompactLayout();
+	}
+
+	@HostListener('window:patradiolook')
+	onSkinChanged(): void {
+		if (!this.open) {
+			return;
+		}
+		this.refreshSkinColors();
+		this.chartOptions = this.buildOptions();
+		this.chart()?.update();
+		this.cdr.markForCheck();
 	}
 
 	@HostListener('document:fullscreenchange')
@@ -368,27 +565,187 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 	}
 
 	private load(): void {
-		this.clearTip();
+		this.clearTip(false);
+		this.tipClosed = true;
 		if (this.latitude == null || this.longitude == null) {
 			this.error = this.translate.instant('HOME.DASHBOARD.SUN_CHART_ERROR');
 			return;
 		}
+		const lat = this.latitude;
+		const lon = this.longitude;
+		const alt = this.altitudeM != null && Number.isFinite(this.altitudeM) ? this.altitudeM : 0;
+		const key = `${lat.toFixed(5)}|${lon.toFixed(5)}|${Math.round(alt)}|${this.localToday()}`;
+		if (key !== this.seriesKey) {
+			this.seriesKey = key;
+			this.browserSeries = null;
+			this.noaaSeries = null;
+		}
+		const seq = ++this.loadSeq;
 		this.loading = true;
 		this.error = '';
+		if (this.calcMode === 'browser') {
+			setTimeout(() => {
+				if (seq !== this.loadSeq) {
+					return;
+				}
+				try {
+					this.browserSeries ??= this.browserSeriesFor(lat, lon, alt);
+					this.applySeries(this.browserSeries);
+				} catch {
+					this.error = this.translate.instant('HOME.DASHBOARD.SUN_CHART_ERROR');
+					this.loading = false;
+				}
+			}, 0);
+			return;
+		}
+		if (this.noaaSeries) {
+			this.applySeries(this.noaaSeries);
+			return;
+		}
 		const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris';
-		this.api.getSunDaySeries(this.latitude, this.longitude, this.altitudeM, timeZone).subscribe({
+		this.api.getSunDaySeries(lat, lon, this.altitudeM, timeZone).subscribe({
 			next: (series) => {
-				this.today = series?.today || '';
-				this.chartData = this.toChart(series);
-				this.chartOptions = this.buildOptions();
-				this.loading = false;
-				setTimeout(() => this.goToToday(), 40);
+				if (seq !== this.loadSeq) {
+					return;
+				}
+				this.noaaSeries = series;
+				this.applySeries(series);
 			},
 			error: () => {
+				if (seq !== this.loadSeq) {
+					return;
+				}
 				this.error = this.translate.instant('HOME.DASHBOARD.SUN_CHART_ERROR');
 				this.loading = false;
 			}
 		});
+	}
+
+	private applySeries(series: SunDaySeries): void {
+		this.today = series?.today || '';
+		this.refreshSkinColors();
+		this.chartData = this.toChart(series);
+		this.chartOptions = this.buildOptions();
+		this.barLocked = this.todayIndex() != null;
+		this.loading = false;
+		this.cdr.markForCheck();
+		setTimeout(() => this.goToToday(), 40);
+	}
+
+	private readCalcMode(): SunDayCalcMode {
+		try {
+			return localStorage.getItem(SUN_CALC_KEY) === 'noaa' ? 'noaa' : 'browser';
+		} catch {
+			return 'browser';
+		}
+	}
+
+	/** Same astronomy-engine rise and set as the home-page Navigateur line, for every chart day. */
+	private browserSeriesFor(lat: number, lon: number, alt: number): SunDaySeries {
+		const today = this.localToday();
+		const from = this.shiftDate(today, -1, 'year');
+		const to = this.shiftDate(today, 1, 'year');
+		const observer = new Observer(lat, lon, alt);
+		const points: SunDayPoint[] = [];
+		let previousRise: Date | null = null;
+		let previousSet: Date | null = null;
+		let previousLen: number | null = null;
+		for (let date = this.shiftDate(from, -1, 'day'); date <= to; date = this.shiftDate(date, 1, 'day')) {
+			const noon = this.localNoon(date);
+			const dayStart = this.solarMidnight(noon, lon);
+			const sunrise = SearchRiseSet(Body.Sun, observer, +1, dayStart, 1.5)?.date ?? null;
+			const sunset = SearchRiseSet(Body.Sun, observer, -1, dayStart, 1.5)?.date ?? null;
+			const dayLengthSec = this.dayLengthSec(sunrise, sunset);
+			if (date >= from) {
+				points.push({
+					date,
+					sunriseLocal: this.clock(sunrise),
+					sunsetLocal: this.clock(sunset),
+					sunriseMinute: this.minuteOfDay(sunrise),
+					sunsetMinute: this.minuteOfDay(sunset),
+					sunriseDeltaSec: this.clockDeltaSec(sunrise, previousRise),
+					sunsetDeltaSec: this.clockDeltaSec(sunset, previousSet),
+					dayLengthSec,
+					dayLengthDeltaSec: dayLengthSec != null && previousLen != null ? dayLengthSec - previousLen : null,
+					forecast: date > today
+				});
+			}
+			previousRise = sunrise;
+			previousSet = sunset;
+			previousLen = dayLengthSec;
+		}
+		return { latitude: lat, longitude: lon, altitudeM: alt, today, points };
+	}
+
+	private localNoon(date: string): Date {
+		const [year, month, day] = date.split('-').map((part) => Number(part));
+		return new Date(year, month - 1, day, 12, 0, 0, 0);
+	}
+
+	private shiftDate(date: string, amount: number, unit: 'day' | 'year'): string {
+		const noon = this.localNoon(date);
+		if (unit === 'year') {
+			noon.setFullYear(noon.getFullYear() + amount);
+		} else {
+			noon.setDate(noon.getDate() + amount);
+		}
+		const month = String(noon.getMonth() + 1).padStart(2, '0');
+		const day = String(noon.getDate()).padStart(2, '0');
+		return `${noon.getFullYear()}-${month}-${day}`;
+	}
+
+	private solarMidnight(date: Date, lon: number): Date {
+		const lonMs = (lon / 15) * 3_600_000;
+		const solar = new Date(date.getTime() + lonMs);
+		const startUtc = Date.UTC(solar.getUTCFullYear(), solar.getUTCMonth(), solar.getUTCDate());
+		return new Date(startUtc - lonMs);
+	}
+
+	private clock(date: Date | null): string | null {
+		if (!date || Number.isNaN(date.getTime())) {
+			return null;
+		}
+		const hours = date.getHours().toString().padStart(2, '0');
+		const minutes = date.getMinutes().toString().padStart(2, '0');
+		const seconds = date.getSeconds().toString().padStart(2, '0');
+		return `${hours}:${minutes}:${seconds}`;
+	}
+
+	private minuteOfDay(date: Date | null): number | null {
+		if (!date || Number.isNaN(date.getTime())) {
+			return null;
+		}
+		return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
+	}
+
+	private dayLengthSec(sunrise: Date | null, sunset: Date | null): number | null {
+		if (!sunrise || !sunset || Number.isNaN(sunrise.getTime()) || Number.isNaN(sunset.getTime())) {
+			return null;
+		}
+		const length = sunset.getTime() - sunrise.getTime();
+		if (length <= 0 || length > 24 * 3_600_000) {
+			return null;
+		}
+		return Math.round(length / 1000);
+	}
+
+	private clockDeltaSec(today: Date | null, yesterday: Date | null): number | null {
+		if (!today || !yesterday || Number.isNaN(today.getTime()) || Number.isNaN(yesterday.getTime())) {
+			return null;
+		}
+		const gapHours = (today.getTime() - yesterday.getTime()) / 3_600_000;
+		if (gapHours < 12 || gapHours > 36) {
+			return null;
+		}
+		const todaySec = today.getHours() * 3600 + today.getMinutes() * 60 + today.getSeconds();
+		const yesterdaySec = yesterday.getHours() * 3600 + yesterday.getMinutes() * 60 + yesterday.getSeconds();
+		let delta = todaySec - yesterdaySec;
+		if (delta > 12 * 3600) {
+			delta -= 24 * 3600;
+		} else if (delta < -12 * 3600) {
+			delta += 24 * 3600;
+		}
+		return delta;
 	}
 
 	private toChart(series: SunDaySeries): ChartConfiguration<'line'>['data'] {
@@ -399,6 +756,10 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 		const riseFuture = points.map((point, index) => this.futureValue(points, index, today, point.sunriseMinute ?? null));
 		const setPast = points.map((point) => (point.forecast ? null : point.sunsetMinute ?? null));
 		const setFuture = points.map((point, index) => this.futureValue(points, index, today, point.sunsetMinute ?? null));
+		const riseDeltaPast = points.map((point, index) => (point.forecast ? null : this.clockDeltaMinutes(points, index, 'sunrise')));
+		const riseDeltaFuture = points.map((point, index) => this.futureValue(points, index, today, this.clockDeltaMinutes(points, index, 'sunrise')));
+		const setDeltaPast = points.map((point, index) => (point.forecast ? null : this.clockDeltaMinutes(points, index, 'sunset')));
+		const setDeltaFuture = points.map((point, index) => this.futureValue(points, index, today, this.clockDeltaMinutes(points, index, 'sunset')));
 		const deltaPast = points.map((point) => (point.forecast ? null : this.deltaMinutes(point)));
 		const deltaFuture = points.map((point, index) => this.futureValue(points, index, today, this.deltaMinutes(point)));
 		const dayPast = points.map((point) => (point.forecast ? null : this.lengthMinutes(point, 'day')));
@@ -408,6 +769,8 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 		this.seriesMax = {
 			sunrise: this.maxOf(points.map((point) => point.sunriseMinute ?? null)),
 			sunset: this.maxOf(points.map((point) => point.sunsetMinute ?? null)),
+			sunriseDelta: this.maxOf(points.map((point, index) => this.clockDeltaMinutes(points, index, 'sunrise'))),
+			sunsetDelta: this.maxOf(points.map((point, index) => this.clockDeltaMinutes(points, index, 'sunset'))),
 			day: this.maxOf(points.map((point) => this.lengthMinutes(point, 'day'))),
 			night: this.maxOf(points.map((point) => this.lengthMinutes(point, 'night'))),
 			delta: this.maxOf(points.map((point) => this.deltaMinutes(point)))
@@ -415,8 +778,12 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 		const datasets = [
 			this.line(this.translate.instant('HOME.DASHBOARD.SUN_CHART_SUNRISE'), risePast, '#ffd45a', 'clock', false, 'sunrise'),
 			this.line(this.translate.instant('HOME.DASHBOARD.SUN_CHART_SUNRISE_FORECAST'), riseFuture, '#ffd45a', 'clock', true, 'sunrise'),
+			this.line(this.translate.instant('HOME.DASHBOARD.SUN_CHART_SUNRISE_DELTA'), riseDeltaPast, '#f0c14a', 'delta', false, 'sunriseDelta'),
+			this.line(this.translate.instant('HOME.DASHBOARD.SUN_CHART_SUNRISE_DELTA_FORECAST'), riseDeltaFuture, '#f0c14a', 'delta', true, 'sunriseDelta'),
 			this.line(this.translate.instant('HOME.DASHBOARD.SUN_CHART_SUNSET'), setPast, '#ff8a3d', 'clock', false, 'sunset'),
 			this.line(this.translate.instant('HOME.DASHBOARD.SUN_CHART_SUNSET_FORECAST'), setFuture, '#ff8a3d', 'clock', true, 'sunset'),
+			this.line(this.translate.instant('HOME.DASHBOARD.SUN_CHART_SUNSET_DELTA'), setDeltaPast, '#ffb07a', 'delta', false, 'sunsetDelta'),
+			this.line(this.translate.instant('HOME.DASHBOARD.SUN_CHART_SUNSET_DELTA_FORECAST'), setDeltaFuture, '#ffb07a', 'delta', true, 'sunsetDelta'),
 			this.line(this.translate.instant('HOME.DASHBOARD.SUN_CHART_DAY_MINUTES'), dayPast, '#b6e36a', 'length', false, 'day'),
 			this.line(this.translate.instant('HOME.DASHBOARD.SUN_CHART_DAY_MINUTES_FORECAST'), dayFuture, '#b6e36a', 'length', true, 'day'),
 			this.line(this.translate.instant('HOME.DASHBOARD.SUN_CHART_NIGHT_MINUTES'), nightPast, '#8ea4ff', 'length', false, 'night'),
@@ -429,6 +796,7 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 			width: typeof dataset.borderWidth === 'number' ? dataset.borderWidth : 2
 		}));
 		this.highlightedDataset = null;
+		this.selectedDataset = null;
 		return { labels, datasets };
 	}
 
@@ -458,6 +826,28 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 
 	private deltaMinutes(point: SunDayPoint): number | null {
 		return point.dayLengthDeltaSec == null ? null : point.dayLengthDeltaSec / 60;
+	}
+
+	/** Sunrise or sunset clock shift versus the previous day, in minutes. */
+	private clockDeltaMinutes(points: SunDayPoint[], index: number, kind: 'sunrise' | 'sunset'): number | null {
+		const point = points[index];
+		if (!point) {
+			return null;
+		}
+		const stored = kind === 'sunrise' ? point.sunriseDeltaSec : point.sunsetDeltaSec;
+		if (stored != null && Number.isFinite(stored)) {
+			return stored / 60;
+		}
+		if (index <= 0) {
+			return null;
+		}
+		const current = kind === 'sunrise' ? point.sunriseMinute : point.sunsetMinute;
+		const previousPoint = points[index - 1];
+		const previous = kind === 'sunrise' ? previousPoint?.sunriseMinute : previousPoint?.sunsetMinute;
+		if (current == null || previous == null || !Number.isFinite(current) || !Number.isFinite(previous)) {
+			return null;
+		}
+		return current - previous;
 	}
 
 	/** Daylight or night length, in minutes. Night is the complement of a 24-hour day. */
@@ -493,14 +883,32 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 		} as ChartConfiguration<'line'>['data']['datasets'][number];
 	}
 
+	private isCompact(): boolean {
+		return typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches;
+	}
+
+	private syncCompactLayout(): void {
+		const compact = this.isCompact();
+		if (compact === this.compactLayout) {
+			return;
+		}
+		this.compactLayout = compact;
+		this.refreshSkinColors();
+		this.chartOptions = this.buildOptions();
+		this.chart()?.update();
+		this.cdr.markForCheck();
+	}
+
 	private buildOptions(): ChartOptions<'line'> {
+		const compact = this.isCompact();
+		this.compactLayout = compact;
 		return withMeteoChartZoom<'line'>({
 			responsive: true,
 			maintainAspectRatio: false,
 			interaction: { mode: 'index', intersect: false },
 			plugins: {
 				legend: {
-					labels: { color: '#f4f1ea', boxWidth: 12 }
+					display: false
 				},
 				tooltip: {
 					enabled: false
@@ -509,39 +917,42 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 			scales: {
 				x: {
 					ticks: {
-						color: '#d8d2c8',
-						maxTicksLimit: 8,
+						color: this.chartMuted,
+						maxTicksLimit: compact ? 5 : 8,
+						maxRotation: compact ? 0 : 50,
 						callback: (_value, index) => {
 							const label = this.chartData.labels?.[index];
 							return typeof label === 'string' ? label.slice(5) : '';
 						}
 					},
-					grid: { color: 'rgba(244, 241, 234, 0.08)' }
+					grid: { color: this.chartGrid }
 				},
 				clock: {
 					type: 'linear',
 					position: 'left',
 					title: {
-						display: true,
+						display: !compact,
 						text: this.translate.instant('HOME.DASHBOARD.SUN_CHART_CLOCK'),
-						color: '#d8d2c8'
+						color: this.chartMuted
 					},
 					ticks: {
-						color: '#d8d2c8',
+						color: this.chartMuted,
+						maxTicksLimit: compact ? 6 : 11,
 						callback: (value) => this.minuteClock(Number(value))
 					},
-					grid: { color: 'rgba(244, 241, 234, 0.08)' }
+					grid: { color: this.chartGrid }
 				},
 				length: {
 					type: 'linear',
 					position: 'right',
+					display: !compact,
 					title: {
-						display: true,
+						display: !compact,
 						text: this.translate.instant('HOME.DASHBOARD.SUN_CHART_LENGTH'),
-						color: '#d8d2c8'
+						color: this.chartMuted
 					},
 					ticks: {
-						color: '#d8d2c8',
+						color: this.chartMuted,
 						callback: (value) => this.lengthAxisTick(Number(value))
 					},
 					grid: { drawOnChartArea: false }
@@ -549,13 +960,14 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 				delta: {
 					type: 'linear',
 					position: 'right',
+					display: !compact,
 					title: {
-						display: true,
-						text: this.translate.instant('HOME.DASHBOARD.SUN_CHART_DAY_DELTA'),
-						color: '#d8d2c8'
+						display: !compact,
+						text: this.translate.instant('HOME.DASHBOARD.SUN_CHART_DELTA_AXIS'),
+						color: this.chartMuted
 					},
 					ticks: {
-						color: '#d8d2c8',
+						color: this.chartMuted,
 						callback: (value) => this.deltaTick(Number(value))
 					},
 					grid: { drawOnChartArea: false }
@@ -581,37 +993,45 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 	private lockBar(index: number): void {
 		this.lockedBarIndex = index;
 		this.barLocked = true;
+		this.lastTipIndex = index;
 		this.showTip(index);
 		this.chart()?.update('none');
+		this.cdr.markForCheck();
 	}
 
 	private unlockBar(): void {
 		this.lockedBarIndex = null;
 		this.barLocked = false;
 		this.chart()?.update('none');
-		this.cdr.detectChanges();
+		this.cdr.markForCheck();
 	}
 
-	private clearTip(): void {
+	private clearTip(refresh = true): void {
 		this.pinnedIndex = null;
 		this.lockedBarIndex = null;
 		this.barLocked = false;
 		this.tipPinned = false;
+		this.tipClosed = false;
 		this.tipMoved = false;
 		this.tipDrag = null;
 		this.tipDragging = false;
-		this.hideHoverTip();
+		this.hideHoverTip(refresh);
 	}
 
-	private hideHoverTip(): void {
+	private hideHoverTip(refresh = true): void {
 		this.tipVisible = false;
 		this.tipIndex = null;
 		this.tipRows = [];
 		this.highlightCurve(null);
-		this.cdr.detectChanges();
+		if (refresh) {
+			this.cdr.markForCheck();
+		}
 	}
 
 	private showTip(index: number, event?: PointerEvent): void {
+		if (this.tipClosed) {
+			return;
+		}
 		const rows = this.rowsFor(index);
 		const label = this.chartData.labels?.[index];
 		if (!rows.length || typeof label !== 'string') {
@@ -622,14 +1042,27 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 		}
 		const keepPlace = this.tipMoved || (this.tipPinned && this.tipVisible);
 		this.tipIndex = index;
+		this.lastTipIndex = index;
 		this.tipDate = label;
 		this.tipRows = rows;
 		this.tipVisible = true;
 		if (!keepPlace) {
 			this.placeTip(index, event);
 		}
-		this.cdr.detectChanges();
-		this.applyHighlight();
+		if (this.highlightedDataset == null && this.selectedDataset != null) {
+			this.highlightedDataset = this.selectedDataset;
+		}
+		this.cdr.markForCheck();
+		queueMicrotask(() => {
+			if (!this.tipVisible) {
+				return;
+			}
+			if (!keepPlace) {
+				this.placeTip(index, event);
+			}
+			this.applyHighlight();
+			this.cdr.detectChanges();
+		});
 	}
 
 	private rowsFor(index: number): SunDayTipRow[] {
@@ -671,9 +1104,17 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 			return this.deltaTick(value);
 		}
 		if (axis === 'length') {
-			return this.lengthTick(value);
+			return this.lengthTickSeconds(value);
 		}
-		return this.minuteClock(value);
+		return this.minuteClockSeconds(value);
+	}
+
+	private tipSize(): { width: number; height: number } {
+		const tip = this.tipBox?.nativeElement;
+		if (tip) {
+			return { width: tip.offsetWidth, height: tip.offsetHeight };
+		}
+		return { width: 280, height: 28 + this.tipRows.length * 18 };
 	}
 
 	private placeTip(index: number, event?: PointerEvent): void {
@@ -684,8 +1125,8 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 		}
 		const width = box.clientWidth;
 		const height = box.clientHeight;
-		const tipWidth = 248;
-		const tipHeight = Math.min(height - 12, 28 + this.tipRows.length * 18);
+		const tipWidth = this.tipSize().width;
+		const tipHeight = this.tipSize().height;
 		let left = 12;
 		let top = 12;
 		const pixel = chart.scales['x']?.getPixelForValue(index);
@@ -712,8 +1153,8 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 			return;
 		}
 		const rect = box.getBoundingClientRect();
-		const tipWidth = 248;
-		const tipHeight = Math.min(box.clientHeight - 12, 28 + this.tipRows.length * 18);
+		const tipWidth = this.tipSize().width;
+		const tipHeight = this.tipSize().height;
 		const left = event.clientX - rect.left - this.tipDrag.dx;
 		const top = event.clientY - rect.top - this.tipDrag.dy;
 		this.tipLeft = Math.max(8, Math.min(left, box.clientWidth - tipWidth - 8));
@@ -782,6 +1223,54 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 		return this.indexFromMouse(event);
 	}
 
+	private datasetFromPointer(event: PointerEvent): number | null {
+		const chart = this.chart();
+		const index = this.indexFromMouse(event);
+		if (!chart?.chartArea || !chart.scales['x'] || index == null) {
+			return null;
+		}
+		const rect = chart.canvas.getBoundingClientRect();
+		const x = event.clientX - rect.left;
+		const y = event.clientY - rect.top;
+		let best: number | null = null;
+		let bestDist = 12;
+		(this.chartData.datasets || []).forEach((dataset, datasetIndex) => {
+			const axis = dataset.yAxisID;
+			const scale = axis ? chart.scales[axis] : undefined;
+			if (!scale) {
+				return;
+			}
+			for (let day = index - 1; day <= index; day++) {
+				const start = dataset.data?.[day];
+				const end = dataset.data?.[day + 1];
+				if (typeof start !== 'number' || !Number.isFinite(start)) {
+					continue;
+				}
+				const x1 = chart.scales['x'].getPixelForValue(day);
+				const y1 = scale.getPixelForValue(start);
+				const dist = typeof end === 'number' && Number.isFinite(end)
+					? this.distanceToSegment(x, y, x1, y1, chart.scales['x'].getPixelForValue(day + 1), scale.getPixelForValue(end))
+					: Math.hypot(x - x1, y - y1);
+				if (dist < bestDist) {
+					bestDist = dist;
+					best = datasetIndex;
+				}
+			}
+		});
+		return best;
+	}
+
+	private distanceToSegment(x: number, y: number, x1: number, y1: number, x2: number, y2: number): number {
+		const dx = x2 - x1;
+		const dy = y2 - y1;
+		const length = dx * dx + dy * dy;
+		if (length === 0) {
+			return Math.hypot(x - x1, y - y1);
+		}
+		const t = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / length));
+		return Math.hypot(x - (x1 + t * dx), y - (y1 + t * dy));
+	}
+
 	private indexFromMouse(event: MouseEvent): number | null {
 		const chart = this.chart();
 		if (!chart?.chartArea || !chart.scales['x']) {
@@ -831,7 +1320,7 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 			: this.axisForDataset(this.highlightedDataset);
 		const color = this.highlightedDataset == null
 			? null
-			: this.datasetStyles[this.highlightedDataset]?.color || '#ffd45a';
+			: this.datasetStyles[this.highlightedDataset]?.color || this.chartAccent;
 		for (const id of ['clock', 'length', 'delta'] as const) {
 			const scale = chart.options.scales?.[id] as {
 				ticks?: { color?: string };
@@ -844,16 +1333,16 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 			}
 			const highlighted = axis != null && id === axis;
 			const dimmed = axis != null && id !== axis;
-			const tone = highlighted ? (color || '#ffd45a') : (dimmed ? 'rgba(216, 210, 200, 0.28)' : '#d8d2c8');
+			const tone = highlighted ? (color || this.chartAccent) : (dimmed ? this.fade(this.chartMuted, 0.28) : this.chartMuted);
 			scale.ticks = { ...(scale.ticks || {}), color: tone };
 			if (scale.title) {
 				scale.title.color = tone;
 			}
-			scale.border = { ...(scale.border || {}), color: highlighted ? tone : 'rgba(244, 241, 234, 0.22)' };
+			scale.border = { ...(scale.border || {}), color: highlighted ? tone : this.chartBorder };
 			if (id === 'clock') {
 				scale.grid = {
 					...(scale.grid || {}),
-					color: highlighted ? this.fade(tone, 0.28) : 'rgba(244, 241, 234, 0.08)'
+					color: highlighted ? this.fade(tone, 0.28) : this.chartGrid
 				};
 			}
 		}
@@ -865,14 +1354,89 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 	}
 
 	private fade(color: string, alpha: number): string {
-		const hex = color.replace('#', '');
-		if (hex.length !== 6) {
+		const rgb = this.rgbOf(color);
+		if (!rgb) {
 			return color;
 		}
-		const red = Number.parseInt(hex.slice(0, 2), 16);
-		const green = Number.parseInt(hex.slice(2, 4), 16);
-		const blue = Number.parseInt(hex.slice(4, 6), 16);
-		return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+		return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+	}
+
+	private attachOverlay(): void {
+		const overlay = this.overlay?.nativeElement;
+		if (!overlay) {
+			return;
+		}
+		this.copySkinVars(overlay);
+		if (overlay.parentElement !== document.body) {
+			document.body.appendChild(overlay);
+			this.chart()?.resize();
+		}
+	}
+
+	private detachOverlay(): void {
+		const overlay = this.overlay?.nativeElement;
+		if (overlay?.parentElement === document.body) {
+			this.host.nativeElement.appendChild(overlay);
+		}
+	}
+
+	private copySkinVars(overlay: HTMLElement): void {
+		const home = this.host.nativeElement.closest('app-home-page');
+		if (!(home instanceof HTMLElement)) {
+			return;
+		}
+		const style = getComputedStyle(home);
+		for (const name of SUN_SKIN_VARS) {
+			const value = style.getPropertyValue(name).trim();
+			if (value) {
+				overlay.style.setProperty(name, value);
+			}
+		}
+	}
+
+	private refreshSkinColors(): void {
+		const source = this.overlay?.nativeElement ?? this.chartBox?.nativeElement;
+		if (!source) {
+			return;
+		}
+		const style = getComputedStyle(source);
+		this.chartInk = this.cssColor(style, '--menu-fg', '#3d2614');
+		this.chartMuted = this.cssColor(style, '--menu-muted', this.chartInk);
+		this.chartAccent = this.cssColor(style, '--menu-accent', '#8b4513');
+		this.chartLabelInk = this.cssColor(style, '--menu-accent-fg', '#fff8ee');
+		this.chartGrid = this.fade(this.chartInk, 0.12);
+		this.chartBorder = this.fade(this.chartInk, 0.28);
+	}
+
+	private cssColor(style: CSSStyleDeclaration, name: string, fallback: string): string {
+		const value = style.getPropertyValue(name).trim();
+		return value || fallback;
+	}
+
+	private rgbOf(color: string): { r: number; g: number; b: number } | null {
+		const value = color.trim();
+		const hex = value.match(/^#([0-9a-f]{6})$/i);
+		if (hex) {
+			return {
+				r: Number.parseInt(hex[1].slice(0, 2), 16),
+				g: Number.parseInt(hex[1].slice(2, 4), 16),
+				b: Number.parseInt(hex[1].slice(4, 6), 16)
+			};
+		}
+		const rgb = value.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i);
+		if (!rgb) {
+			return null;
+		}
+		return { r: Number(rgb[1]), g: Number(rgb[2]), b: Number(rgb[3]) };
+	}
+
+	private contrastInk(color: string): string {
+		const rgb = this.rgbOf(color);
+		if (!rgb) {
+			return this.chartLabelInk;
+		}
+		const luma = (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255;
+		return luma > 0.62 ? this.chartInk : this.chartLabelInk;
 	}
 
 	private drawPinLine(chart: Chart<'line'>): void {
@@ -892,7 +1456,7 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 		ctx.moveTo(x, top);
 		ctx.lineTo(x, bottom);
 		ctx.lineWidth = locked ? 2 : 1;
-		ctx.strokeStyle = locked ? 'rgba(255, 212, 90, 0.95)' : 'rgba(244, 241, 234, 0.55)';
+		ctx.strokeStyle = locked ? this.chartAccent : this.fade(this.chartInk, 0.55);
 		if (!locked) {
 			ctx.setLineDash([4, 3]);
 		}
@@ -919,7 +1483,7 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 		if (!Number.isFinite(x) || !Number.isFinite(y)) {
 			return;
 		}
-		const color = this.datasetStyles[this.highlightedDataset]?.color || '#ffd45a';
+		const color = this.datasetStyles[this.highlightedDataset]?.color || this.chartAccent;
 		const text = this.formatDatasetValue(axisId === 'clock' ? 'clock' : axisId, value);
 		const onLeft = axisId === 'clock';
 		const axisX = onLeft ? chart.chartArea.left : chart.chartArea.right;
@@ -946,7 +1510,7 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 		const boxY = Math.max(chart.chartArea.top, Math.min(y - boxHeight / 2, chart.chartArea.bottom - boxHeight));
 		ctx.fillStyle = color;
 		ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
-		ctx.fillStyle = '#1c1612';
+		ctx.fillStyle = this.contrastInk(color);
 		ctx.textAlign = 'left';
 		ctx.textBaseline = 'middle';
 		ctx.fillText(text, boxX + padX, boxY + boxHeight / 2);
@@ -963,6 +1527,17 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 		return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 	}
 
+	private minuteClockSeconds(minute: number): string {
+		if (!Number.isFinite(minute)) {
+			return '';
+		}
+		const total = Math.round(minute * 60);
+		const hours = Math.floor(total / 3600);
+		const minutes = Math.floor((total % 3600) / 60);
+		const seconds = Math.abs(total % 60);
+		return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+	}
+
 	private lengthAxisTick(minutes: number): string {
 		return this.lengthTick(minutes);
 	}
@@ -975,6 +1550,17 @@ export class SunDayChartModalComponent implements OnChanges, OnDestroy {
 		const hours = Math.floor(total / 60);
 		const rest = Math.abs(total % 60);
 		return `${hours} h ${String(rest).padStart(2, '0')}`;
+	}
+
+	private lengthTickSeconds(minutes: number): string {
+		if (!Number.isFinite(minutes)) {
+			return '';
+		}
+		const total = Math.round(minutes * 60);
+		const hours = Math.floor(total / 3600);
+		const rest = Math.floor((total % 3600) / 60);
+		const seconds = Math.abs(total % 60);
+		return `${hours} h ${String(rest).padStart(2, '0')} mn ${String(seconds).padStart(2, '0')} s`;
 	}
 
 	private deltaTick(minutes: number): string {

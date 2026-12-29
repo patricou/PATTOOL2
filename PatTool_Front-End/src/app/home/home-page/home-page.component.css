@@ -229,7 +229,7 @@
 	height: auto;
 	min-height: 0;
 	max-height: none;
-	overflow: hidden;
+	overflow: visible;
 }
 
 .home-clock {
@@ -443,6 +443,59 @@ a.home-user-meta {
 		display: block;
 		-webkit-line-clamp: unset;
 	}
+
+	.home-weather-copy {
+		gap: 0.08rem;
+	}
+
+	.home-weather-place {
+		font-size: 1rem;
+	}
+
+	.home-weather-station,
+	.home-weather-desc,
+	.home-weather-meta,
+	.home-weather-sun,
+	.home-weather-air {
+		font-size: 0.75rem;
+		line-height: 1.22;
+	}
+
+	.home-weather-sun-block {
+		gap: 0.06rem;
+	}
+
+	.home-weather-sun {
+		gap: 0.06rem 0.32rem;
+	}
+
+	.home-weather-sun-icon {
+		width: 1rem;
+		height: 1rem;
+	}
+
+	.home-weather-sun-word,
+	.home-weather-sun-sep,
+	.home-weather-sun-delta--full {
+		display: none;
+	}
+
+	.home-weather-sun-delta--short {
+		display: inline;
+	}
+
+	.home-weather-sun-day .home-weather-sun-word,
+	.home-weather-sun-day .home-weather-sun-delta--full {
+		display: inline;
+	}
+
+	.home-weather-sun-day .home-weather-sun-delta--short {
+		display: none;
+	}
+
+	.home-weather-air-values {
+		gap: 0.12rem 0.5rem;
+	}
 }
 
 .home-user-meta {
@@ -506,12 +559,57 @@ a.home-user-meta {
 	font-size: 0.75rem;
 }
 
+.home-weather-sun-block {
+	display: flex;
+	flex-direction: column;
+	gap: 0.12rem;
+	position: relative;
+	z-index: 3;
+}
+
 .home-weather-sun {
-	display: inline-flex;
+	display: flex;
+	width: 100%;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.12rem 0.38rem;
 	font-variant-numeric: tabular-nums;
+}
+
+.home-weather-sun-calc {
+	position: relative;
+	min-width: 8.4rem;
+	color: #ffd45a;
+	font-weight: 700;
+	cursor: help;
+	border-bottom: 1px dotted rgba(255, 212, 90, 0.7);
+}
+
+.home-weather-sun-tip {
+	display: none;
+	position: absolute;
+	left: 0;
+	bottom: calc(100% + 0.4rem);
+	z-index: 8;
+	width: max-content;
+	max-width: min(22rem, 72vw);
+	padding: 0.45rem 0.55rem;
+	border: 1px solid rgba(255, 212, 90, 0.45);
+	border-radius: 4px;
+	background: #1c1612;
+	color: #f4f1ea;
+	font-size: 0.72rem;
+	font-weight: 500;
+	line-height: 1.35;
+	white-space: normal;
+	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+	pointer-events: none;
+}
+
+.home-weather-sun-calc:hover .home-weather-sun-tip,
+.home-weather-sun-calc:focus .home-weather-sun-tip,
+.home-weather-sun-calc.is-open .home-weather-sun-tip {
+	display: block;
 }
 
 .home-weather-sun-item {
@@ -542,8 +640,17 @@ a.home-user-meta {
 	opacity: 0.88;
 }
 
+.home-weather-sun-delta--short {
+	display: none;
+}
+
 .home-weather-sun-day {
+	flex-basis: 100%;
 	opacity: 0.92;
+}
+
+.home-weather-sun-sep:has(+ .home-weather-sun-day) {
+	display: none;
 }
 
 .home-weather--quiet {
@@ -1357,6 +1464,59 @@ a.home-user-meta {
 		flex: none;
 		width: 100%;
 		padding-right: 2.15rem;
+	}
+
+	.home-weather-copy {
+		gap: 0.08rem;
+	}
+
+	.home-weather-place {
+		font-size: 1rem;
+	}
+
+	.home-weather-station,
+	.home-weather-desc,
+	.home-weather-meta,
+	.home-weather-sun,
+	.home-weather-air {
+		font-size: 0.75rem;
+		line-height: 1.22;
+	}
+
+	.home-weather-sun-block {
+		gap: 0.06rem;
+	}
+
+	.home-weather-sun {
+		gap: 0.06rem 0.32rem;
+	}
+
+	.home-weather-sun-icon {
+		width: 1rem;
+		height: 1rem;
+	}
+
+	.home-weather-sun-word,
+	.home-weather-sun-sep,
+	.home-weather-sun-delta--full {
+		display: none;
+	}
+
+	.home-weather-sun-delta--short {
+		display: inline;
+	}
+
+	.home-weather-sun-day .home-weather-sun-word,
+	.home-weather-sun-day .home-weather-sun-delta--full {
+		display: inline;
+	}
+
+	.home-weather-sun-day .home-weather-sun-delta--short {
+		display: none;
+	}
+
+	.home-weather-air-values {
+		gap: 0.12rem 0.5rem;
 	}
 
 	.home-weather-copy {

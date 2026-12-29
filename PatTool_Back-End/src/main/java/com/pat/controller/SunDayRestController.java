@@ -1,23 +1,19 @@
 package com.pat.controller;
 
 import com.pat.controller.dto.SunDayObserverRequest;
+import com.pat.controller.dto.SunDayPointDto;
 import com.pat.controller.dto.SunDaySeriesDto;
-import com.pat.repo.domain.SunDayRecord;
 import com.pat.service.CurrentMemberService;
 import com.pat.service.SunDayService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
 /**
- * Sunrise / sunset archive. Rows are keyed by position and day, not by user.
+ * Computed sunrise / sunset series. Nothing is stored.
  */
 @RestController
 @RequestMapping("/api/sun-days")
@@ -31,20 +27,8 @@ public class SunDayRestController {
         this.currentMemberService = currentMemberService;
     }
 
-    @PostMapping("/record")
-    public ResponseEntity<SunDayRecord> record(@RequestBody SunDayObserverRequest request) {
-        if (currentMemberService.currentMember() == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-        try {
-            return ResponseEntity.ok(sunDayService.rememberObserverAndRecordToday(request));
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().build();
-        }
-    }
-
-    @GetMapping
-    public ResponseEntity<List<SunDayRecord>> history(
+    @GetMapping("/day")
+    public ResponseEntity<SunDayPointDto> day(
             @RequestParam("lat") Double lat,
             @RequestParam("lon") Double lon,
             @RequestParam(value = "alt", required = false) Double alt,
@@ -53,7 +37,7 @@ public class SunDayRestController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         try {
-            return ResponseEntity.ok(sunDayService.history(new SunDayObserverRequest(lat, lon, alt, tz)));
+            return ResponseEntity.ok(sunDayService.today(new SunDayObserverRequest(lat, lon, alt, tz)));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().build();
         }

@@ -13,23 +13,48 @@
 				</button>
 			</div>
 		</header>
-		<p class="sun-day-hint">{{ 'HOME.DASHBOARD.SUN_CHART_HINT' | translate }}</p>
-		<div class="sun-day-status" *ngIf="loading">
-			<i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
-			{{ 'HOME.DASHBOARD.LOADING' | translate }}
-		</div>
-		<div class="sun-day-status sun-day-status--error" *ngIf="!loading && error">{{ error }}</div>
-		<div class="sun-day-toolbar" *ngIf="!loading && !error">
-			<span>{{ 'HOME.DASHBOARD.SUN_CHART_ZOOM_HINT' | translate }}</span>
-			<div class="sun-day-zoom">
+		<p class="sun-day-place" *ngIf="latitude != null && longitude != null">
+			<span>{{ (fromGps ? 'HOME.DASHBOARD.SUN_CHART_GPS' : 'HOME.DASHBOARD.SUN_CHART_NETWORK') | translate }}</span>
+			<span>{{ coordsLabel }}</span>
+			<span *ngIf="altitudeLabel">· {{ altitudeLabel }}</span>
+			<span class="sun-day-address" *ngIf="address">· {{ address }}</span>
+		</p>
+		<div class="sun-day-controls" *ngIf="latitude != null && longitude != null">
+			<div class="sun-day-calc" role="group" [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_CALC' | translate">
+				<span>{{ 'HOME.DASHBOARD.SUN_CHART_CALC' | translate }}</span>
+				<button type="button" [class.is-active]="calcMode === 'browser'" [attr.aria-pressed]="calcMode === 'browser' ? 'true' : 'false'"
+				        [attr.aria-label]="'HOME.DASHBOARD.SUN_CALC_BROWSER' | translate"
+				        [attr.title]="'HOME.DASHBOARD.SUN_CALC_BROWSER_TIP' | translate"
+				        (click)="setCalcMode('browser')">
+					<i class="fa fa-sun-o sun-day-calc-icon" aria-hidden="true"></i>
+					<span class="sun-day-calc-label">{{ 'HOME.DASHBOARD.SUN_CALC_BROWSER' | translate }}</span>
+				</button>
+				<button type="button" [class.is-active]="calcMode === 'noaa'" [attr.aria-pressed]="calcMode === 'noaa' ? 'true' : 'false'"
+				        [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_CALC_NOAA' | translate"
+				        [attr.title]="'HOME.DASHBOARD.SUN_CALC_CHART_TIP' | translate"
+				        (click)="setCalcMode('noaa')">
+					<i class="fa fa-bar-chart sun-day-calc-icon" aria-hidden="true"></i>
+					<span class="sun-day-calc-label">{{ 'HOME.DASHBOARD.SUN_CHART_CALC_NOAA' | translate }}</span>
+				</button>
+			</div>
+			<div class="sun-day-toolbar" *ngIf="!loading && !error">
+				<div class="sun-day-zoom">
 				<button type="button" (click)="goToToday()" [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_TODAY' | translate" [attr.title]="'HOME.DASHBOARD.SUN_CHART_TODAY' | translate">
-					{{ 'HOME.DASHBOARD.SUN_CHART_TODAY' | translate }}
+					<i class="fa fa-calendar sun-day-btn-icon" aria-hidden="true"></i>
+					<span class="sun-day-btn-label">{{ 'HOME.DASHBOARD.SUN_CHART_TODAY' | translate }}</span>
 				</button>
 				<button type="button" (click)="toggleBarLock()"
-				        [attr.aria-pressed]="barLocked"
+				        [attr.aria-pressed]="barLocked ? 'true' : 'false'"
 				        [attr.aria-label]="(barLocked ? 'HOME.DASHBOARD.SUN_CHART_UNFREEZE_BAR' : 'HOME.DASHBOARD.SUN_CHART_FREEZE_BAR') | translate"
 				        [attr.title]="(barLocked ? 'HOME.DASHBOARD.SUN_CHART_UNFREEZE_BAR' : 'HOME.DASHBOARD.SUN_CHART_FREEZE_BAR') | translate">
-					{{ (barLocked ? 'HOME.DASHBOARD.SUN_CHART_UNFREEZE_BAR' : 'HOME.DASHBOARD.SUN_CHART_FREEZE_BAR') | translate }}
+					<i class="fa sun-day-btn-icon" [class.fa-unlock]="barLocked" [class.fa-lock]="!barLocked" aria-hidden="true"></i>
+					<span class="sun-day-btn-label">{{ (barLocked ? 'HOME.DASHBOARD.SUN_CHART_UNFREEZE_BAR' : 'HOME.DASHBOARD.SUN_CHART_FREEZE_BAR') | translate }}</span>
+				</button>
+				<button type="button" *ngIf="tipClosed" (click)="openTip()"
+				        [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_OPEN_TIP' | translate"
+				        [attr.title]="'HOME.DASHBOARD.SUN_CHART_OPEN_TIP' | translate">
+					<i class="fa fa-comment sun-day-btn-icon" aria-hidden="true"></i>
+					<span class="sun-day-btn-label">{{ 'HOME.DASHBOARD.SUN_CHART_OPEN_TIP' | translate }}</span>
 				</button>
 				<button type="button" (click)="zoomBy(1.25)" [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_ZOOM_IN' | translate" [attr.title]="'HOME.DASHBOARD.SUN_CHART_ZOOM_IN' | translate">
 					<i class="fa fa-search-plus" aria-hidden="true"></i>
@@ -38,10 +63,24 @@
 					<i class="fa fa-search-minus" aria-hidden="true"></i>
 				</button>
 				<button type="button" (click)="resetZoom()" [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_ZOOM_RESET' | translate" [attr.title]="'HOME.DASHBOARD.SUN_CHART_ZOOM_RESET' | translate">
-					{{ 'HOME.DASHBOARD.SUN_CHART_ZOOM_RESET' | translate }}
+					<i class="fa fa-undo sun-day-btn-icon" aria-hidden="true"></i>
+					<span class="sun-day-btn-label">{{ 'HOME.DASHBOARD.SUN_CHART_ZOOM_RESET' | translate }}</span>
 				</button>
+				</div>
 			</div>
 		</div>
+		<p class="sun-day-curve" *ngIf="!loading && !error && (chartDateLabel || selectedCurveLabel)">
+			<span *ngIf="chartDateLabel">{{ chartDateLabel }}</span>
+			<span *ngIf="chartDateLabel && selectedCurveLabel">·</span>
+			<span class="sun-day-tip-swatch" *ngIf="selectedCurveLabel" [style.background]="selectedCurveColor"></span>
+			<span *ngIf="selectedCurveLabel">{{ selectedCurveLabel }}</span>
+			<span *ngIf="selectedCurveValue">· {{ selectedCurveValue }}</span>
+		</p>
+		<div class="sun-day-status" *ngIf="loading">
+			<i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+			{{ 'HOME.DASHBOARD.LOADING' | translate }}
+		</div>
+		<div class="sun-day-status sun-day-status--error" *ngIf="!loading && error">{{ error }}</div>
 		<div class="sun-day-chart" #sunChart [class.sun-day-chart--fullscreen]="fullscreen" *ngIf="!loading && !error"
 		     (pointerdown)="onChartPointerDown($event)"
 		     (pointermove)="onChartPointerMove($event)"
@@ -50,7 +89,7 @@
 		     (contextmenu)="onChartContextMenu($event)"
 		     (wheel)="onChartViewChanged()">
 			<canvas baseChart [type]="'line'" [data]="chartData" [options]="chartOptions"></canvas>
-			<div class="sun-day-tip" *ngIf="tipVisible" [class.sun-day-tip--pinned]="tipPinned"
+			<div class="sun-day-tip" #sunTip *ngIf="tipVisible" [class.sun-day-tip--pinned]="tipPinned"
 			     [class.sun-day-tip--dragging]="tipDragging"
 			     [style.left.px]="tipLeft" [style.top.px]="tipTop"
 			     (pointerdown)="onTipPointerDown($event)"
@@ -59,16 +98,26 @@
 			     (pointercancel)="onTipPointerUp($event)">
 				<div class="sun-day-tip-head">
 					<strong>{{ tipDate }}</strong>
-					<button type="button" class="sun-day-tip-pin" (click)="togglePin($event)"
-					        [attr.aria-pressed]="tipPinned"
-					        [attr.aria-label]="(tipPinned ? 'HOME.DASHBOARD.SUN_CHART_UNPIN' : 'HOME.DASHBOARD.SUN_CHART_PIN') | translate"
-					        [attr.title]="(tipPinned ? 'HOME.DASHBOARD.SUN_CHART_UNPIN' : 'HOME.DASHBOARD.SUN_CHART_PIN') | translate">
-						<i class="fa fa-thumb-tack" aria-hidden="true"></i>
-					</button>
+					<div class="sun-day-tip-actions">
+						<button type="button" class="sun-day-tip-pin" (click)="togglePin($event)"
+						        [attr.aria-pressed]="tipPinned ? 'true' : 'false'"
+						        [attr.aria-label]="(tipPinned ? 'HOME.DASHBOARD.SUN_CHART_UNPIN' : 'HOME.DASHBOARD.SUN_CHART_PIN') | translate"
+						        [attr.title]="(tipPinned ? 'HOME.DASHBOARD.SUN_CHART_UNPIN' : 'HOME.DASHBOARD.SUN_CHART_PIN') | translate">
+							<i class="fa fa-thumb-tack" aria-hidden="true"></i>
+						</button>
+						<button type="button" class="sun-day-tip-close" (click)="closeTip($event)"
+						        [attr.aria-label]="'HOME.DASHBOARD.SUN_CHART_CLOSE_TIP' | translate"
+						        [attr.title]="'HOME.DASHBOARD.SUN_CHART_CLOSE_TIP' | translate">
+							<i class="fa fa-times" aria-hidden="true"></i>
+						</button>
+					</div>
 				</div>
 				<div class="sun-day-tip-row" *ngFor="let row of tipRows" [class.sun-day-tip-row--max]="row.max"
+				     [class.sun-day-tip-row--selected]="highlightedDataset === row.datasetIndex"
+				     [attr.data-dataset-index]="row.datasetIndex"
 				     (mouseenter)="highlightCurve(row.datasetIndex)"
-				     (mouseleave)="onTipRowLeave($event)">
+				     (mouseleave)="onTipRowLeave($event)"
+				     (click)="selectCurve(row.datasetIndex)">
 					<span class="sun-day-tip-swatch" [style.background]="row.color"></span>
 					<span>{{ row.label }}: {{ row.value }}</span>
 				</div>

@@ -6,9 +6,10 @@ public record SunDayPointDto(
         String sunsetLocal,
         Double sunriseMinute,
         Double sunsetMinute,
+        Integer sunriseDeltaSec,
+        Integer sunsetDeltaSec,
         Integer dayLengthSec,
         Integer dayLengthDeltaSec,
-        boolean persisted,
         boolean forecast
 ) {
 }
