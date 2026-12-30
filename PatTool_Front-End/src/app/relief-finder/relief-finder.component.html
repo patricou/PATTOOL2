@@ -1,8 +1,10 @@
-<div class="pat-title rf-title" *ngIf="!landscapeImmersive">
+<div class="pat-title rf-title" *ngIf="!landscapeImmersive" [class.radio-title--menu-open]="skin.skinMenuOpen">
   <h2>
     <i class="fa fa-area-chart me-2" aria-hidden="true"></i>
     {{ 'RELIEF_FINDER.TITLE' | translate }}
   </h2>
+
+  <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
 </div>
 
 <div class="rf-page">

@@ -38,6 +38,8 @@ import {
 } from '../shared/slideshow-modal/slideshow-modal.component';
 import { drawIssTopViewIcon } from '../shared/globe-iss-icon.util';
 import earcut from 'earcut';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
 
 /** Réponse proxifiée ISS (/api/external/globe/iss/now). */
 interface GlobeOpenNotifyIssResponse {
@@ -381,14 +383,64 @@ function globePixelRatioCap(): number {
 @Component({
   selector: 'app-world-globe',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, NgbModule, TraceViewerModalComponent, SlideshowModalComponent],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule, NgbModule, TraceViewerModalComponent, SlideshowModalComponent],
   templateUrl: './world-globe.component.html',
   styleUrls: ['./world-globe.component.css'],
   host: {
+    class: 'pat-skin-host pat-family-monde',
+    '[class.radio-skin--artdeco]': 'skin.radioSkin === "artdeco"',
+    '[class.radio-skin--synthwave]': 'skin.radioSkin === "synthwave"',
+    '[class.radio-skin--spaceage]': 'skin.radioSkin === "spaceage"',
+    '[class.radio-skin--military]': 'skin.radioSkin === "military"',
+    '[class.radio-skin--steampunk]': 'skin.radioSkin === "steampunk"',
+    '[class.radio-skin--aurora]': 'skin.radioSkin === "aurora"',
+    '[class.radio-skin--aurorose]': 'skin.radioSkin === "aurorose"',
+    '[class.radio-skin--aurazur]': 'skin.radioSkin === "aurazur"',
+    '[class.radio-skin--auraube]': 'skin.radioSkin === "auraube"',
+    '[class.radio-skin--noir]': 'skin.radioSkin === "noir"',
+    '[class.radio-skin--bamboo]': 'skin.radioSkin === "bamboo"',
+    '[class.radio-skin--porcelain]': 'skin.radioSkin === "porcelain"',
+    '[class.radio-skin--carbon]': 'skin.radioSkin === "carbon"',
+    '[class.radio-skin--candy]': 'skin.radioSkin === "candy"',
+    '[class.radio-skin--espace]': 'skin.radioSkin === "espace"',
+    '[class.radio-skin--jazz]': 'skin.radioSkin === "jazz"',
+    '[class.radio-skin--sakura]': 'skin.radioSkin === "sakura"',
+    '[class.radio-skin--dune]': 'skin.radioSkin === "dune"',
+    '[class.radio-skin--lagoon]': 'skin.radioSkin === "lagoon"',
+    '[class.radio-skin--ember]': 'skin.radioSkin === "ember"',
+    '[class.radio-skin--atelier]': 'skin.radioSkin === "atelier"',
+    '[class.radio-skin--glacier]': 'skin.radioSkin === "glacier"',
+    '[class.radio-skin--encre]': 'skin.radioSkin === "encre"',
+    '[class.radio-skin--chaux]': 'skin.radioSkin === "chaux"',
+    '[class.radio-skin--abysse]': 'skin.radioSkin === "abysse"',
+    '[class.radio-skin--kanizsa]': 'skin.radioSkin === "kanizsa"',
+    '[class.radio-skin--cafewall]': 'skin.radioSkin === "cafewall"',
+    '[class.radio-skin--penrose]': 'skin.radioSkin === "penrose"',
+    '[class.radio-skin--scintille]': 'skin.radioSkin === "scintille"',
+    '[class.radio-skin--barber]': 'skin.radioSkin === "barber"',
+    '[class.radio-skin--ebbinghaus]': 'skin.radioSkin === "ebbinghaus"',
+    '[class.radio-skin--zollner]': 'skin.radioSkin === "zollner"',
+    '[class.radio-skin--necker]': 'skin.radioSkin === "necker"',
+    '[class.radio-skin--ouchi]': 'skin.radioSkin === "ouchi"',
+    '[class.radio-skin--ehrenstein]': 'skin.radioSkin === "ehrenstein"',
+    '[class.radio-skin--safran]': 'skin.radioSkin === "safran"',
+    '[class.radio-skin--matcha]': 'skin.radioSkin === "matcha"',
+    '[class.radio-skin--grenat]': 'skin.radioSkin === "grenat"',
+    '[class.radio-skin--citron]': 'skin.radioSkin === "citron"',
+    '[class.radio-skin--patine]': 'skin.radioSkin === "patine"',
+    '[class.radio-skin--lavande]': 'skin.radioSkin === "lavande"',
+    '[class.radio-skin--corail]': 'skin.radioSkin === "corail"',
+    '[class.radio-skin--iris]': 'skin.radioSkin === "iris"',
+    '[class.radio-skin--miel]': 'skin.radioSkin === "miel"',
+    '[class.radio-skin--pistache]': 'skin.radioSkin === "pistache"',
+    '[class.radio-skin--standard]': 'skin.radioSkin === "standard"',
+    '[class.radio-skin--standard2]': 'skin.radioSkin === "standard2"',
     '[class.wg-sat-slideshow-open]': 'satelliteInfoSlideshowOpen'
   }
 })
 export class WorldGlobeComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
   private readonly apiService = inject(ApiService);
   private readonly keycloakService = inject(KeycloakService);
   private readonly issNowService = inject(GlobeIssNowService);
@@ -1250,6 +1302,7 @@ export class WorldGlobeComponent implements OnInit, AfterViewInit, OnDestroy {
   };
 
   ngOnInit(): void {
+    this.skin.start();
     this.lastAstroViseurSatId = this.readLastAstroViseurSatId();
     this.refreshGlobeSatelliteOptionsSort();
     this.syncGlobeSatelliteOverlayMaster();
@@ -1306,6 +1359,7 @@ export class WorldGlobeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.apiService.getIssGlobalPrefs().subscribe({
       next: (prefs) => {
         this.applyIssGlobalPrefs(prefs);
+        this.loadUserGlobeTickerPreference();
         this.issGlobalPrefsLoaded = true;
         this.applyPendingSatelliteDeepLink();
         this.bootstrapIssUiAfterGlobalPrefs();
@@ -1313,6 +1367,7 @@ export class WorldGlobeComponent implements OnInit, AfterViewInit, OnDestroy {
         this.cdr.markForCheck();
       },
       error: () => {
+        this.loadUserGlobeTickerPreference();
         this.issGlobalPrefsLoaded = true;
         this.applyPendingSatelliteDeepLink();
         this.bootstrapIssUiAfterGlobalPrefs();
@@ -1400,6 +1455,7 @@ export class WorldGlobeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     if (this.issGlobalPrefsSaveTimer != null) {
       clearTimeout(this.issGlobalPrefsSaveTimer);
       this.issGlobalPrefsSaveTimer = null;
@@ -2868,7 +2924,29 @@ export class WorldGlobeComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.pushTickerUiSnapshot();
     this.cdr.markForCheck();
-    this.schedulePersistIssGlobalPrefs();
+    this.apiService.setUserTicker('globe', this.issTickerEnabled).subscribe({
+      error: () => {
+        /* hors connexion : le réglage commun du globe reste le repli */
+      }
+    });
+  }
+
+  private loadUserGlobeTickerPreference(): void {
+    this.apiService.getUserTicker('globe').subscribe((dto) => {
+      if (!dto || typeof dto.enabled !== 'boolean' || dto.enabled === this.issTickerEnabled) {
+        return;
+      }
+      this.issTickerEnabled = dto.enabled;
+      if (this.issTickerEnabled) {
+        this.startIssPolling();
+        void this.refreshIssNow();
+      } else if (!this.issOverlayEnabled) {
+        this.stopIssPolling();
+        this.clearIssPositionFeedState();
+      }
+      this.pushTickerUiSnapshot();
+      this.cdr.markForCheck();
+    });
   }
 
   /**

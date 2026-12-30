@@ -29,6 +29,9 @@ import { GpsOfflinePackMeta, GpsOfflineTilesStore } from '../gps-track/gps-offli
 import { viewWindowFromMap } from '../gps-track/gps-offline-tiles.util';
 import { createOfflineBasemapLayer } from '../shared/leaflet-cached-tile.layer';
 import { isBrowserOffline } from '../shared/browser-offline.util';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 /**
  * Monde — Trace GPX: upload a GPX file and display full track analytics + map + elevation profile.
@@ -36,11 +39,14 @@ import { isBrowserOffline } from '../shared/browser-offline.util';
 @Component({
   selector: 'app-gpx-trace',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule],
   templateUrl: './gpx-trace.component.html',
-  styleUrls: ['./gpx-trace.component.css']
+  styleUrls: ['./gpx-trace.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' }
 })
 export class GpxTraceComponent implements AfterViewInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
 
   @ViewChild('mapHost') mapHost?: ElementRef<HTMLDivElement>;
   @ViewChild('mapShell') mapShell?: ElementRef<HTMLElement>;
@@ -88,6 +94,7 @@ export class GpxTraceComponent implements AfterViewInit, OnDestroy {
   ) {}
 
   ngAfterViewInit(): void {
+    this.skin.start();
     this.basemap.loadOptionalLayers(this.api);
     this.bindOfflineMap();
     this.ensureMap();
@@ -99,6 +106,7 @@ export class GpxTraceComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     window.removeEventListener('offline', this.onOffline);
     window.removeEventListener('online', this.onOnline);
     this.offlineSub?.unsubscribe();

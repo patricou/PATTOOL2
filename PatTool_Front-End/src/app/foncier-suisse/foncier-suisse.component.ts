@@ -1,4 +1,4 @@
-import { Component, HostBinding, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, HostBinding, HostListener, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -31,6 +31,12 @@ import { SheetSelectComponent, SheetSelectOption } from '../shared/sheet-select/
 import { openWhatsAppTextShare } from '../shared/share-whatsapp-image.util';
 import { FoncierMapPoint, FoncierResultsMapComponent } from '../foncier/foncier-results-map.component';
 import { FoncierSplitResizeDirective } from '../foncier/foncier-split-resize.directive';
+import { MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
+import {
+  BUSINESS_ILLUSION_SKINS,
+  BUSINESS_SCENE_SKINS,
+  BUSINESS_SKIN_HOST
+} from '../shared/business-skin-host';
 
 export type FoncierSuisseTab = 'search' | 'popular' | 'chances' | 'guides';
 
@@ -39,9 +45,18 @@ export type FoncierSuisseTab = 'search' | 'popular' | 'chances' | 'guides';
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule, TraceViewerModalComponent, SheetSelectComponent, FoncierResultsMapComponent, FoncierSplitResizeDirective],
   templateUrl: './foncier-suisse.component.html',
-  styleUrls: ['../foncier/foncier-shared.css']
+  styleUrls: ['../foncier/foncier-shared.css'],
+  host: { ...BUSINESS_SKIN_HOST, class: 'pat-skin-host pat-family-business' }
 })
 export class FoncierSuisseComponent implements OnInit, OnDestroy {
+
+  radioSkin: MediaSkinId = readMediaSkin() ?? 'classic';
+  skinMenuOpen = false;
+  readonly illusionSkins = BUSINESS_ILLUSION_SKINS;
+  readonly sceneSkins = BUSINESS_SCENE_SKINS;
+  readonly standardSkins = ['standard', 'standard2'] as const;
+  private skinChosen = false;
+  private skinLoadSub?: Subscription;
 
   readonly tabs: Array<{ id: FoncierSuisseTab; labelKey: string; icon: string }> = [
     { id: 'search', labelKey: 'FONCIER_SUISSE.TAB_SEARCH', icon: 'fa fa-search' },
@@ -248,6 +263,8 @@ export class FoncierSuisseComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.restoreSkin();
+    window.addEventListener('patradiolook', this.onSharedSkin);
     const params = this.route.snapshot.queryParamMap;
     const dataTab = this.route.snapshot.data['tab'] as string | undefined;
     this.tab = this.parseTab(params.get('tab') || dataTab);
@@ -287,6 +304,8 @@ export class FoncierSuisseComponent implements OnInit, OnDestroy {
     this.resultSub?.unsubscribe();
     this.positionSub?.unsubscribe();
     this.subs.forEach((s) => s.unsubscribe());
+    window.removeEventListener('patradiolook', this.onSharedSkin);
+    this.skinLoadSub?.unsubscribe();
   }
 
   setTab(next: FoncierSuisseTab): void {
@@ -1157,6 +1176,89 @@ export class FoncierSuisseComponent implements OnInit, OnDestroy {
       relativeTo: this.route,
       queryParams: next,
       replaceUrl: true
+    });
+  }
+
+  @HostListener('document:keydown.escape')
+  onSkinEscape(): void {
+    if (this.skinMenuOpen) {
+      this.skinMenuOpen = false;
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  onSkinDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (this.skinMenuOpen && !target?.closest('.radio-skin-picker')) {
+      this.skinMenuOpen = false;
+    }
+  }
+
+  get sortedSkins(): MediaSkinId[] {
+    const pinned = new Set<string>([...this.illusionSkins, ...this.sceneSkins, 'standard', 'standard2']);
+    const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
+    return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+      this.translate.instant(this.skinNameKey(a)).localeCompare(
+        this.translate.instant(this.skinNameKey(b)),
+        lang,
+        { sensitivity: 'base' }
+      )
+    );
+  }
+
+  trackSkin(_index: number, skin: MediaSkinId): string {
+    return skin;
+  }
+
+  skinNameKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase();
+  }
+
+  skinDescKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase() + '_DESC';
+  }
+
+  toggleSkinMenu(event: Event): void {
+    event.stopPropagation();
+    this.skinMenuOpen = !this.skinMenuOpen;
+  }
+
+  setSkin(skin: MediaSkinId): void {
+    this.radioSkin = skin;
+    this.skinMenuOpen = false;
+    this.skinChosen = true;
+    writeMediaSkin(skin);
+    this.skinLoadSub?.unsubscribe();
+    this.skinLoadSub = this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+  }
+
+  private readonly onSharedSkin = (): void => {
+    const next = readMediaSkin();
+    if (!next || next === this.radioSkin) {
+      return;
+    }
+    this.radioSkin = next;
+    this.skinChosen = true;
+  };
+
+  private restoreSkin(): void {
+    const local = readMediaSkin();
+    this.radioSkin = local ?? 'classic';
+    this.skinLoadSub = this.api.getRadioSkin().pipe(catchError(() => of(null))).subscribe((remote) => {
+      if (this.skinChosen) {
+        return;
+      }
+      const next = mediaSkinAfterAccountLoad(remote);
+      if (next.skin) {
+        this.radioSkin = next.skin;
+        writeMediaSkin(next.skin, false);
+        if (next.keepLocal) {
+          this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
+        }
+      } else if (local) {
+        writeMediaSkin(local, false);
+        this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
+      }
     });
   }
 }

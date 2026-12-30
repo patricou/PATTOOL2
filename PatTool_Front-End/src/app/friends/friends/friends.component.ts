@@ -1,4 +1,7 @@
-import { Component, OnInit, ChangeDetectorRef, ViewChild, TemplateRef, NgZone } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, ViewChild, TemplateRef, NgZone } from '@angular/core';
+import { MondeSkinPickerComponent } from '../../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../../shared/monde-skin-host';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NgbModule, NgbDropdown, NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
@@ -27,12 +30,15 @@ import { TraceViewerModalComponent } from '../../shared/trace-viewer-modal/trace
     TranslateModule,
     DiscussionModalComponent,
     NavigationButtonsModule,
-    TraceViewerModalComponent
+    TraceViewerModalComponent,
+    MondeSkinPickerComponent
   ],
   templateUrl: './friends.component.html',
-  styleUrls: ['./friends.component.css']
+  styleUrls: ['./friends.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-page' }
 })
-export class FriendsComponent implements OnInit {
+export class FriendsComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
 
   public allUsers: Member[] = [];
   public friends: Friend[] = [];
@@ -271,6 +277,7 @@ export class FriendsComponent implements OnInit {
   ) { }
 
   ngOnInit() {
+    this.skin.start();
     this.currentUser = this._memberService.getUser();
     
     // Wait for user ID to be set
@@ -281,6 +288,10 @@ export class FriendsComponent implements OnInit {
         void this.router.navigate([], { relativeTo: this.route, replaceUrl: true, queryParams: {} });
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    this.skin.stop();
   }
 
   /** Deep-link from login prompt: /friends?tab=requests (or demandes). */

@@ -1,0 +1,168 @@
+/* Cabinet skin chrome for the global Assistant PatTool drawer.
+   Classic keeps the original white panel. Other skins follow the shared menu variables. */
+
+:host:not(.radio-skin--classic) .pat-assistant-drawer {
+  background: var(--menu-bg, #fff);
+  color: var(--menu-fg, #111827);
+  box-shadow: var(--menu-shadow, -6px 0 28px rgba(15, 23, 42, 0.08));
+}
+
+:host:not(.radio-skin--classic) .pat-assistant-drawer::before,
+:host:not(.radio-skin--classic) .pat-assistant-drawer.pat-assistant-drawer--fullscreen::after {
+  background: var(--pat-title-bg, var(--menu-accent, #2563eb));
+}
+
+:host:not(.radio-skin--classic) .pat-assistant-drawer-header {
+  background: var(--pat-title-bg, var(--asst-title-grad));
+  border-bottom-color: var(--menu-border, rgba(255, 255, 255, 0.22));
+}
+
+:host:not(.radio-skin--classic) .pat-assistant-routing-select,
+:host:not(.radio-skin--classic) .pat-assistant-routing-input {
+  background-color: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #1f2937) !important;
+  border-color: var(--menu-input-border, rgba(255, 255, 255, 0.65)) !important;
+  color-scheme: inherit;
+}
+
+:host:not(.radio-skin--classic) .pat-assistant-thread,
+:host:not(.radio-skin--classic) .pat-assistant-compose {
+  background: var(--menu-bg, #fff);
+  color: var(--menu-fg, #111827);
+  border-color: var(--menu-border, #e5e7eb);
+}
+
+:host:not(.radio-skin--classic) .pat-assistant-empty,
+:host:not(.radio-skin--classic) .pat-assistant-tool-flags,
+:host:not(.radio-skin--classic) .pat-assistant-tool-flags-label,
+:host:not(.radio-skin--classic) .form-check-label {
+  color: var(--menu-muted, #6b7280) !important;
+}
+
+:host:not(.radio-skin--classic) .pat-assistant-bubble--assistant {
+  background: var(--menu-input-bg, #fff);
+  border-color: var(--menu-border, #e5e7eb);
+  color: var(--menu-input-fg, #111827);
+}
+
+:host:not(.radio-skin--classic) .pat-assistant-bubble--user {
+  background:
+    linear-gradient(var(--menu-active, #eff6ff), var(--menu-active, #eff6ff)),
+    var(--menu-input-bg, #eff6ff);
+  border-color: var(--menu-accent, #93c5fd);
+  color: var(--menu-fg, #1e3a8a);
+}
+
+:host:not(.radio-skin--classic) .pat-assistant-thread-jump-btn,
+:host:not(.radio-skin--classic) .pat-assistant-new-thread-btn,
+:host:not(.radio-skin--classic) .pat-assistant-clear-draft-btn,
+:host:not(.radio-skin--classic) .pat-assistant-expand-draft-btn,
+:host:not(.radio-skin--classic) .pat-assistant-copy-draft-btn,
+:host:not(.radio-skin--classic) .pat-assistant-attach-btn {
+  background: var(--menu-input-bg, #f9fafb) !important;
+  color: var(--menu-fg, #6b7280) !important;
+  border-color: var(--menu-input-border, #e5e7eb) !important;
+}
+
+:host:not(.radio-skin--classic) .pat-assistant-thread-jump-btn:hover,
+:host:not(.radio-skin--classic) .pat-assistant-new-thread-btn:hover:not(:disabled),
+:host:not(.radio-skin--classic) .pat-assistant-clear-draft-btn:hover:not(:disabled),
+:host:not(.radio-skin--classic) .pat-assistant-expand-draft-btn:hover:not(:disabled),
+:host:not(.radio-skin--classic) .pat-assistant-copy-draft-btn:hover:not(:disabled),
+:host:not(.radio-skin--classic) .pat-assistant-attach-btn:hover {
+  background:
+    linear-gradient(var(--menu-hover, #eff6ff), var(--menu-hover, #eff6ff)),
+    var(--menu-input-bg, #f9fafb) !important;
+  color: var(--menu-fg, #1e40af) !important;
+  border-color: var(--menu-accent, #93c5fd) !important;
+}
+
+:host:not(.radio-skin--classic) .pat-assistant-input {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #111827) !important;
+  border-color: var(--menu-input-border, #e5e7eb) !important;
+  color-scheme: inherit;
+}
+
+:host:not(.radio-skin--classic) .pat-assistant-input:focus {
+  border-color: var(--menu-accent, #2563eb) !important;
+  box-shadow: 0 0 0 3px var(--menu-hover, rgba(37, 99, 235, 0.18));
+}
+
+:host:not(.radio-skin--classic) .pat-assistant-input::placeholder {
+  color: var(--menu-muted, #9ca3af);
+}
+
+:host:not(.radio-skin--classic) .form-check-input {
+  background-color: var(--menu-input-bg, #fff);
+  border-color: var(--menu-input-border, #dee2e6);
+}
+
+:host:not(.radio-skin--classic) .form-check-input:checked {
+  background-color: var(--menu-accent, #0d6efd);
+  border-color: var(--menu-accent, #0d6efd);
+}
+
+:host:not(.radio-skin--classic) .pat-assistant-pdf-export-overlay {
+  background: color-mix(in srgb, var(--menu-bg, #fff) 78%, transparent);
+}
+
+:host:not(.radio-skin--classic) .pat-assistant-pdf-export-overlay-inner {
+  background: var(--menu-input-bg, #fff);
+  color: var(--menu-fg, #111827);
+  border-color: var(--menu-border, rgba(148, 163, 184, 0.28));
+}
+
+:host:not(.radio-skin--classic) .pat-assistant-pdf-export-label {
+  color: var(--menu-fg, #111827);
+}
+
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md,
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md h1,
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md h2,
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md h3,
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md h4,
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md h5,
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md h6,
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md strong,
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md td strong {
+  color: var(--menu-fg, #1e293b);
+}
+
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md em,
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md del,
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md s {
+  color: var(--menu-muted, #475569);
+}
+
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md a,
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md-a {
+  color: var(--menu-accent, #2563eb);
+}
+
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md blockquote {
+  background: var(--menu-hover, rgba(239, 246, 255, 0.95));
+  border-left-color: var(--menu-accent, #60a5fa);
+  color: var(--menu-fg, #1e40af);
+}
+
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md :not(pre) > code {
+  background: var(--menu-input-bg, #f5f3ff);
+  color: var(--menu-accent, #5b21b6);
+  border-color: var(--menu-border, rgba(167, 139, 250, 0.35));
+}
+
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md th,
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md td {
+  border-color: var(--menu-border, #e2e8f0);
+}
+
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md tbody tr:nth-child(even) td,
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md tbody tr:hover td {
+  background: var(--menu-hover, #f8fafc);
+}
+
+:host:not(.radio-skin--classic) ::ng-deep .pat-assistant-md thead tr {
+  background: var(--menu-toolbar, #2563eb);
+  color: var(--menu-fg, #fff);
+}

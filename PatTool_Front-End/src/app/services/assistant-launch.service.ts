@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Observable, Subject } from 'rxjs';
+import { Observable, ReplaySubject } from 'rxjs';
 import { AssistantProviderSlug } from './assistant.service';
 
 export interface AssistantLaunchToolFlags {
@@ -74,7 +74,8 @@ export interface AssistantLaunchPayload {
  */
 @Injectable({ providedIn: 'root' })
 export class AssistantLaunchService {
-  private readonly launches = new Subject<AssistantLaunchPayload>();
+  /** Replays the last launch so a drawer loaded on first open still receives it. */
+  private readonly launches = new ReplaySubject<AssistantLaunchPayload>(1);
 
   readonly launches$: Observable<AssistantLaunchPayload> = this.launches.asObservable();
 

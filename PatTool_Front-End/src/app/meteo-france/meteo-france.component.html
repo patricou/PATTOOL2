@@ -1,4 +1,4 @@
-<div class="pat-title meteo-france-page-title">
+<div class="pat-title meteo-france-page-title" [class.radio-title--menu-open]="skin.skinMenuOpen">
 
   <div class="mf-page-header">
 
@@ -31,6 +31,8 @@
 
   </div>
 
+
+  <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
 </div>
 
 

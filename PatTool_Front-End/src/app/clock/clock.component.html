@@ -34,11 +34,12 @@
     <rect width="100%" height="100%" fill="url(#stageMotif)" />
     <rect width="100%" height="100%" fill="url(#stageGlint)" />
   </svg>
-  <div class="pat-title">
+  <div class="pat-title" [class.radio-title--menu-open]="skin.skinMenuOpen">
     <h2>
       <img src="assets/images/menu-clock.svg" alt="" class="clock-title-logo" width="22" height="22" />
       {{ 'CLOCK.TITLE' | translate }}
     </h2>
+    <app-monde-skin-picker *ngIf="!embedFace" [skin]="skin"></app-monde-skin-picker>
   </div>
 
   <div class="clock-body">

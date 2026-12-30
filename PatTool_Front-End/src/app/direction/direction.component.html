@@ -1,8 +1,10 @@
-<div class="pat-title">
+<div class="pat-title" [class.radio-title--menu-open]="skin.skinMenuOpen">
   <h2>
     <i class="fa fa-crosshairs me-2" aria-hidden="true"></i>
     {{ 'DIRECTION.TITLE' | translate }}
   </h2>
+
+  <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
 </div>
 
 <div class="dir-page">

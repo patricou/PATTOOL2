@@ -11,17 +11,23 @@ import { Body, Equator, Horizon, Observer } from 'astronomy-engine';
 import { ApiService, SkyMapPreview, StellariumConfig, StellariumSkySource } from '../services/api.service';
 import { NavigationButtonsModule } from '../shared/navigation-buttons/navigation-buttons.module';
 import { isAndroidUserAgent, skyMapAndroidSearchIntent, openSkyMapAndroidApp } from '../shared/sky-map-app.util';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 type SkyPeriod = 'day' | 'night' | 'twilight';
 
 @Component({
   selector: 'app-ciel',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, NgbModule, NavigationButtonsModule],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule, NgbModule, NavigationButtonsModule],
   templateUrl: './ciel.component.html',
-  styleUrls: ['./ciel.component.css']
+  styleUrls: ['./ciel.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' }
 })
 export class CielComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
 
   @HostBinding('class.ciel-sky--day') get hostSkyDay(): boolean {
     return this.skyPeriod === 'day';
@@ -65,6 +71,7 @@ export class CielComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.skin.start();
     this.subscriptions.add(
       this.searchInput$.pipe(debounceTime(350), distinctUntilChanged()).subscribe(q => this.runSearch(q))
     );
@@ -74,6 +81,7 @@ export class CielComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     if (this.skyTickTimer) {
       clearInterval(this.skyTickTimer);
       this.skyTickTimer = null;

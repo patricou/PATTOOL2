@@ -1,5 +1,6 @@
 <!-- Même disposition que la liste d'événements + Mur de photos : titre centré, bouton outline-primary à droite -->
 <div class="pat-title title-with-photo-wall-btn" [class.radio-title--menu-open]="skinMenuOpen">
+  <div class="pat-cal-title-row">
   <span class="pat-title-spacer pat-title-saint-slot" aria-hidden="false">
     <div class="pat-cal-saint-search position-relative">
       <label class="visually-hidden" for="pat-cal-saint-search">{{ 'CALENDAR.SAINT_SEARCH_LABEL' | translate }}</label>
@@ -116,6 +117,20 @@
       <i class="fa fa-info-circle me-0 me-md-1" aria-hidden="true"></i><span class="d-none d-md-inline">{{ 'CALENDAR.HELP_BUTTON' | translate }}</span>
     </button>
   </span>
+  </div>
+</div>
+
+<div class="pat-cal-today-banner">
+  <app-now-ticker
+    [label]="'CALENDAR.TODAY_BANNER_LABEL' | translate"
+    [shortLabel]="'CALENDAR.TODAY_BANNER_LABEL_SHORT' | translate"
+    icon="fa-calendar-check-o"
+    [idle]="todayBannerIdle"
+    [ariaLabel]="'CALENDAR.TODAY_BANNER_ARIA' | translate"
+    [items]="todayTickerItems"
+    [pace]="1.85"
+    (itemClick)="onTodayTickerItemClick($event)">
+  </app-now-ticker>
 </div>
 
 <div class="calendar-page container-fluid mt-0 px-2 px-md-3 py-3">

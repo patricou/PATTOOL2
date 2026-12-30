@@ -19,25 +19,20 @@ import { CurrencyTickerComponent } from './currency-converter/currency-ticker/cu
 import { CurrencyTickerService } from './services/currency-ticker.service';
 import { StockTickerComponent } from './stock-exchange/stock-ticker/stock-ticker.component';
 import { StockTickerService } from './services/stock-ticker.service';
-import { AssistantDrawerComponent } from './shared/assistant-drawer/assistant-drawer.component';
-import { TvFloatingPlayerComponent } from './tv-watcher/tv-floating-player.component';
-import { RadioFloatingPlayerComponent } from './radio-watcher/radio-floating-player.component';
-import { ArchiveFloatingPlayerComponent } from './archive-watcher/archive-floating-player.component';
-import { YoutubeFloatingPlayerComponent } from './youtube-watcher/youtube-floating-player.component';
-import { DeezerFloatingPlayerComponent } from './deezer-watcher/deezer-floating-player.component';
+import { ShellDeferredHostsComponent } from './shared/shell-deferred-hosts.component';
 import { GlobeIssNowService } from './services/globe-iss-now.service';
 import { MongoHealthService, MongoHealthStatus } from './services/mongodb-health.service';
 import { LastRouteService } from './services/last-route.service';
 import { isBrowserOffline } from './shared/browser-offline.util';
 import { BackgroundPlaybackService } from './services/background-playback.service';
 import { GpsRecordingService } from './services/gps-recording.service';
-import { TraceViewerModalComponent } from './shared/trace-viewer-modal/trace-viewer-modal.component';
 import { GpsOfflinePackComponent } from './shared/gps-offline-pack.component';
 import { ApiService, AstroGroundPosition, UserAppParameter } from './services/api.service';
 import { collapseMediaSkinParameters } from './services/media-skin';
 import { buildIssTopViewIconDataUrl } from './shared/globe-iss-icon.util';
 import { NativeSelectSheetService } from './shared/native-select-sheet.service';
 import { UserInfoModalService } from './services/user-info-modal.service';
+import { paintOpenViewerFromPage } from './shared/host-skin';
 import { CalculatorModalService } from './services/calculator-modal.service';
 import { HomeDashboardCacheService } from './home/home-dashboard-cache.service';
 import { PositionService } from './services/position.service';
@@ -114,6 +109,12 @@ const USER_PARAM_LABEL_KEYS: Record<string, string> = {
     'globe.astro.max-magnitude': 'USERINFO.PARAM_LABELS.GLOBE_ASTRO_MAX_MAGNITUDE',
     'globe.astro.align-cue': 'USERINFO.PARAM_LABELS.GLOBE_ASTRO_ALIGN_CUE',
     'globe.astro.ticker': 'USERINFO.PARAM_LABELS.GLOBE_ASTRO_TICKER',
+    'globe.iss.ticker': 'USERINFO.PARAM_LABELS.GLOBE_ISS_TICKER',
+    'radio.ticker': 'USERINFO.PARAM_LABELS.RADIO_TICKER',
+    'tv.ticker': 'USERINFO.PARAM_LABELS.TV_TICKER',
+    'youtube.ticker': 'USERINFO.PARAM_LABELS.YOUTUBE_TICKER',
+    'currency.ticker': 'USERINFO.PARAM_LABELS.CURRENCY_TICKER',
+    'stock.ticker': 'USERINFO.PARAM_LABELS.STOCK_TICKER',
     'globe.satellite.overlays': 'USERINFO.PARAM_LABELS.GLOBE_SATELLITE_OVERLAYS',
     'globe.iss.compass.heading-mode': 'USERINFO.PARAM_LABELS.GLOBE_ISS_HEADING_MODE',
     'gps.follow-user': 'USERINFO.PARAM_LABELS.GPS_FOLLOW_USER',
@@ -175,14 +176,14 @@ function parseCssColor(value: string): [number, number, number] | null {
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.css'],
     standalone: true,
-    imports: [CommonModule, RouterModule, FormsModule, TranslateModule, NgbModule, CurrencyTickerComponent, StockTickerComponent, AssistantDrawerComponent, TvFloatingPlayerComponent, RadioFloatingPlayerComponent, ArchiveFloatingPlayerComponent, YoutubeFloatingPlayerComponent, DeezerFloatingPlayerComponent, TraceViewerModalComponent, GpsOfflinePackComponent]
+    imports: [CommonModule, RouterModule, FormsModule, TranslateModule, NgbModule, CurrencyTickerComponent, StockTickerComponent, ShellDeferredHostsComponent, GpsOfflinePackComponent]
 })
 export class AppComponent implements OnInit, AfterViewInit {
 
     @ViewChild('usercontent') usercontent!: TemplateRef<any>;
     @ViewChild('doccontent') doccontent!: TemplateRef<any>;
     @ViewChild('calculatorcontent') calculatorcontent!: TemplateRef<any>;
-    @ViewChild(TraceViewerModalComponent) mapTraceViewer?: TraceViewerModalComponent;
+    @ViewChild(ShellDeferredHostsComponent) shellHosts?: ShellDeferredHostsComponent;
 
     public user: Member = new Member("", "", "", "", "", [], "");
     public userRoles: string[] = []; // User roles from Keycloak
@@ -710,14 +711,13 @@ export class AppComponent implements OnInit, AfterViewInit {
         html.classList.toggle('pat-page-no-wash', skip);
         const accent = cs.getPropertyValue('--pat-title-accent').trim();
         const pageBg = cs.getPropertyValue('--pat-page-bg').trim();
-        const titleBg = cs.getPropertyValue('--pat-title-bg').trim();
         if (pageBg) {
             html.style.setProperty('--pat-page-bg', pageBg);
         } else {
             html.style.removeProperty('--pat-page-bg');
         }
         const radio = host.tagName === 'APP-RADIO-WATCHER';
-        const fabBg = (radio ? cs.getPropertyValue('--title-btn-active-bg').trim() : '') || titleBg;
+        const fabBg = radio ? cs.getPropertyValue('--title-btn-active-bg').trim() : '';
         const fabFg = radio ? cs.getPropertyValue('--title-btn-active-fg').trim() : '';
         const fabBorder = radio ? cs.getPropertyValue('--title-btn-border').trim() : '';
         if (accent) {
@@ -1220,6 +1220,7 @@ export class AppComponent implements OnInit, AfterViewInit {
         }, (reason) => {
             this.closeResult = `Dismissed ${this.getDismissReason(reason)}`;
         });
+        paintOpenViewerFromPage('.modal-content.pat-upload-modal', 'pat-upload-modal-skin');
     }
 
     get userInfoTabs(): UserInfoTabDef[] {
@@ -2813,8 +2814,10 @@ export class AppComponent implements OnInit, AfterViewInit {
             lat = shownLat;
             lng = shownLon;
         }
-        this.mapTraceViewer?.openAtLocation(lat, lng, label, undefined, false, false, view);
-        this.mapTraceViewer?.scheduleRecenterOnUser();
+        void this.shellHosts?.ensureTraceViewer().then((viewer) => {
+            viewer.openAtLocation(lat, lng, label, undefined, false, false, view);
+            viewer.scheduleRecenterOnUser();
+        });
     }
 
     closeMenuOnly(): void {

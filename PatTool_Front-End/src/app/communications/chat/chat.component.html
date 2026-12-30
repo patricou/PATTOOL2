@@ -1,8 +1,9 @@
 <!-- Chat Component - Displays all available discussions -->
 <div class="chat-container">
     <!-- Header Section -->
-    <div class="pat-title">
+    <div class="pat-title" [class.radio-title--menu-open]="skin.skinMenuOpen">
         <h2>{{ "RESULTS.TITLE" | translate }}</h2>
+        <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
     </div>
 
     <!-- Main Content -->

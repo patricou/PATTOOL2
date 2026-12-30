@@ -86,6 +86,9 @@ import {
   loadActiveCibleId,
   saveActiveCibleId
 } from './direction-cible-store';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 type SensorStatus = 'off' | 'live' | 'missing' | 'denied';
 type HeadingSource = 'rotation-vector' | 'mag-accel' | 'deviceorientation' | 'gyro-lock';
@@ -212,12 +215,15 @@ const VISEUR_BEZEL_TICKS = (() => {
 @Component({
   selector: 'app-direction',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, CompassRoseComponent, TraceViewerModalComponent],
+  imports: [MondeSkinPickerComponent, CommonModule, RouterModule, TranslateModule, CompassRoseComponent, TraceViewerModalComponent],
   templateUrl: './direction.component.html',
   styleUrls: ['./direction.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' },
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DirectionComponent implements AfterViewInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
   @ViewChild('cam') camEl?: ElementRef<HTMLVideoElement>;
   @ViewChild('camStage') camStage?: ElementRef<HTMLElement>;
   @ViewChild('cibleEditMap') cibleEditMapEl?: ElementRef<HTMLDivElement>;
@@ -453,6 +459,7 @@ export class DirectionComponent implements AfterViewInit, OnDestroy {
   ) {}
 
   ngAfterViewInit(): void {
+    this.skin.start();
     this.tabQuerySub = this.route.queryParamMap.subscribe((params) => {
       this.applyTabFromQuery(params.get('tab'));
     });
@@ -570,6 +577,7 @@ export class DirectionComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     this.tabQuerySub?.unsubscribe();
     this.tabQuerySub = null;
     this.markAddressSub?.unsubscribe();

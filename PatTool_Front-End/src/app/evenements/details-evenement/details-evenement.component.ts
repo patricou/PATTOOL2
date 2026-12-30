@@ -14,6 +14,9 @@ import { TraceViewerModalComponent, mainActivityPhoto, slideshowPhotoMarker } fr
 import { DiscussionModalComponent } from '../../communications/discussion-modal/discussion-modal.component';
 import { ElementEvenementComponent } from '../element-evenement/element-evenement.component';
 import { NavigationButtonsModule } from '../../shared/navigation-buttons/navigation-buttons.module';
+import { MondeSkinPickerComponent } from '../../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../../shared/monde-skin-host';
 
 import { Evenement, PdfConverterDocumentLink } from '../../model/evenement';
 import { Member } from '../../model/member';
@@ -56,8 +59,10 @@ import { OdsEditorLaunchService } from '../../ods-editor/ods-editor-launch.servi
   selector: 'app-details-evenement',
   templateUrl: './details-evenement.component.html',
   styleUrls: ['./details-evenement.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-page' },
   standalone: true,
   imports: [
+    MondeSkinPickerComponent,
     CommonModule,
     FormsModule,
     RouterModule,
@@ -73,6 +78,7 @@ import { OdsEditorLaunchService } from '../../ods-editor/ods-editor-launch.servi
   ]
 })
 export class DetailsEvenementComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly skin = new MondeSkinController();
 
   public evenement: Evenement | null = null;
   /** Fiche événement (overlay comme sur le mur de photos) */
@@ -395,6 +401,7 @@ export class DetailsEvenementComponent implements OnInit, AfterViewInit, OnDestr
   }
 
   ngOnInit(): void {
+    this.skin.start();
     const eventId = this.route.snapshot.paramMap.get('id');
     
     // Reset scroll position to top for non-mobile mode
@@ -858,6 +865,7 @@ export class DetailsEvenementComponent implements OnInit, AfterViewInit, OnDestr
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     // ============================================
     // COMPREHENSIVE MEMORY CLEANUP
     // ============================================

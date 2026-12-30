@@ -6,6 +6,9 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { environment } from '../../environments/environment';
 import { CLOCK_MOTIFS, MotifEl, NO_MOTIF } from './clock-motifs';
 import { KeycloakService } from '../keycloak/keycloak.service';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 type ClockMode = 'clock' | 'chrono' | 'alarm' | 'timer';
 type AlarmChannel = 'ring' | 'email';
@@ -341,15 +344,18 @@ function defaultLook(): ClockLook {
 @Component({
   selector: 'app-clock',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule],
   templateUrl: './clock.component.html',
   styleUrls: ['./clock.component.css'],
   host: {
+    ...MONDE_SKIN_HOST,
+    class: 'pat-skin-host pat-family-page',
     '[attr.data-face]': 'faceId',
     '[class.clock-embed]': '!!embedFace'
   }
 })
 export class ClockComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {
+  readonly skin = new MondeSkinController();
   /** When set, only the face is shown and the saved preference is left untouched. */
   @Input() embedFace: string | null = null;
 
@@ -442,6 +448,7 @@ export class ClockComponent implements OnInit, OnChanges, AfterViewInit, OnDestr
   private chronoStartedAt = 0;
   private tickTimer: ReturnType<typeof setInterval> | null = null;
   private frame = 0;
+  private embedTimer: ReturnType<typeof setInterval> | null = null;
   private alive = true;
   private dateKey = '';
   private dateLang = '';
@@ -471,16 +478,24 @@ export class ClockComponent implements OnInit, OnChanges, AfterViewInit, OnDestr
     if (typeof next === 'string' && FACE_IDS.has(next) && next !== this.faceId) {
       this.faceId = next;
       this.refreshNumerals();
+      if (this.embedFace) {
+        this.startEmbedPaint();
+      }
     }
   }
 
   ngOnInit(): void {
+    if (this.embedFace) {
+      this.skin.radioSkin = 'classic';
+    } else {
+      this.skin.start();
+    }
     this.browserZone = this.readBrowserZone();
     if (this.embedFace && FACE_IDS.has(this.embedFace)) {
       this.faceId = this.embedFace;
       this.refreshNumerals();
       this.tick();
-      this.zone.runOutsideAngular(() => this.paint());
+      this.startEmbedPaint();
       return;
     }
     this.zones = this.loadZones();
@@ -506,9 +521,14 @@ export class ClockComponent implements OnInit, OnChanges, AfterViewInit, OnDestr
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     this.alive = false;
     if (this.frame) {
       cancelAnimationFrame(this.frame);
+    }
+    if (this.embedTimer != null) {
+      clearInterval(this.embedTimer);
+      this.embedTimer = null;
     }
     document.body.classList.remove('clock-fill');
     document.documentElement.style.removeProperty('--clock-html-bg');
@@ -1266,6 +1286,31 @@ export class ClockComponent implements OnInit, OnChanges, AfterViewInit, OnDestr
     this.pollEvents();
     const now = new Date();
     this.refreshDisplay(now, this.zonedParts(now, this.effectiveZone));
+  }
+
+  /** Analog hands need a frame loop. LCD and Nixie faces only change once a second. */
+  private embedNeedsSmoothPaint(): boolean {
+    return !this.isLcd && !this.isNixie;
+  }
+
+  private startEmbedPaint(): void {
+    if (this.frame) {
+      cancelAnimationFrame(this.frame);
+      this.frame = 0;
+    }
+    if (this.embedTimer != null) {
+      clearInterval(this.embedTimer);
+      this.embedTimer = null;
+    }
+    if (this.embedNeedsSmoothPaint()) {
+      this.zone.runOutsideAngular(() => this.paint());
+      return;
+    }
+    this.embedTimer = setInterval(() => {
+      const now = new Date();
+      this.refreshDisplay(now, this.zonedParts(now, this.effectiveZone));
+      this.cdr.detectChanges();
+    }, 1000);
   }
 
   private paint(): void {

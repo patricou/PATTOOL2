@@ -21,7 +21,8 @@
 
 .ns-info-btn {
   position: absolute;
-  right: 0.75rem;
+  /* Same inset as .pat-title padding, so Info stays off the right edge. */
+  right: 30px;
   top: 50%;
   transform: translateY(-50%);
   font-weight: 600;

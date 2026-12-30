@@ -20,6 +20,9 @@ import {
   requestMotionPermissionIfNeeded
 } from '../shared/device-motion-permission.util';
 import { magneticDeclinationDeg } from './magnetic-declination';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 const PAINT_MIN_MS = 50;
 const MAG_HZ = 50;
@@ -68,12 +71,15 @@ const HARDWARE_TILE_IDS = [
 @Component({
   selector: 'app-nord',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, CompassRoseComponent],
+  imports: [MondeSkinPickerComponent, CommonModule, RouterModule, TranslateModule, CompassRoseComponent],
   templateUrl: './nord.component.html',
   styleUrls: ['./nord.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' },
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class NordComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
   sensorsEnabled = false;
   permissionDenied = false;
   permissionNeeded = false;
@@ -218,6 +224,7 @@ export class NordComponent implements OnInit, AfterViewInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.skin.start();
     this.loadPersisted();
     this.probeUnsupported();
     void this.startAll(false);
@@ -228,6 +235,7 @@ export class NordComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     if (this.hideTitleTimer != null) {
       clearTimeout(this.hideTitleTimer);
       this.hideTitleTimer = null;

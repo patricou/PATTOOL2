@@ -16,17 +16,23 @@ import {
   NasaNeoFeed
 } from '../services/api.service';
 import { SlideshowImageSource, SlideshowModalComponent } from '../shared/slideshow-modal/slideshow-modal.component';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 type NasaTab = 'apod' | 'epic' | 'mars' | 'neo';
 
 @Component({
   selector: 'app-nasa',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, SlideshowModalComponent],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule, SlideshowModalComponent],
   templateUrl: './nasa.component.html',
-  styleUrls: ['./nasa.component.css']
+  styleUrls: ['./nasa.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' }
 })
 export class NasaComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
 
   activeTab: NasaTab = 'apod';
 
@@ -82,6 +88,7 @@ export class NasaComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.skin.start();
     const today = this.todayIso();
     this.apodDate = today;
     this.epicDate = '';
@@ -91,6 +98,7 @@ export class NasaComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     this.apodSub?.unsubscribe();
     this.epicSub?.unsubscribe();
     this.marsSub?.unsubscribe();

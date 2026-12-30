@@ -50,7 +50,7 @@
   position: fixed;
   top: calc(var(--navbar-offset, 60px) + var(--logs-refresh-inset));
   right: 0.95rem;
-  z-index: 2;
+  z-index: 7;
   background-color: rgba(15, 23, 42, 0.92);
   border-color: rgba(248, 250, 252, 0.8);
   color: #f8fafc;
@@ -102,9 +102,9 @@
   margin: 0 auto 1rem;
   padding: 0.7rem 1.25rem;
   border-radius: 0.85rem;
-  color: #0f172a;
-  background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
-  border: 1px solid #c7d2fe;
+  color: var(--menu-fg, #0f172a);
+  background: var(--menu-bg, linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%));
+  border: 1px solid var(--menu-border, #c7d2fe);
   box-shadow: 0 4px 14px rgba(30, 58, 138, 0.1);
 }
 
@@ -126,14 +126,14 @@
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: #64748b;
+  color: var(--menu-muted, #64748b);
 }
 
 .server-logs-meta-value {
   font-size: 0.95rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
-  color: #1e3a8a;
+  color: var(--menu-fg, #1e3a8a);
 }
 
 @media (max-width: 576px) {
@@ -152,12 +152,12 @@
 
 .server-logs-page {
   padding: 0 1.25rem 2rem;
-  color: #1f2937;
+  color: var(--menu-fg, #1f2937);
 }
 
 .server-logs-dir {
   margin: 0 0 0.75rem;
-  color: #475569;
+  color: var(--menu-muted, #475569);
   font-size: 0.9rem;
 }
 
@@ -174,10 +174,13 @@
 
 .server-logs-tabs .nav-link {
   border: 0;
-  border-radius: 0.6rem 0.6rem 0 0;
-  color: #334155;
-  background: #e8eef6;
+  border-radius: 0.45rem 0.45rem 0 0;
+  color: var(--menu-fg, #334155);
+  background: var(--menu-input-bg, #e8eef6);
   font-weight: 600;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  padding: 0.22rem 0.65rem;
 }
 
 .server-logs-tabs .nav-link.active[data-log="startup"] { background: #1e3a8a; color: #f8fafc; }

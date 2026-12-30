@@ -198,10 +198,11 @@ const WALL_VIDEO_FETCH_MAX_AUTO_RETRIES = 5;
 @Component({
     selector: 'app-photo-timeline',
     templateUrl: './photo-timeline.component.html',
-    styleUrls: ['./photo-timeline.component.css', '../../radio-watcher/radio-skins.css'],
+    styleUrls: ['./photo-timeline.component.css'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: true,
     host: {
+    class: 'pat-skin-host',
         '[class.radio-skin--classic]': 'radioSkin === "classic"',
         '[class.radio-skin--artdeco]': 'radioSkin === "artdeco"',
         '[class.radio-skin--synthwave]': 'radioSkin === "synthwave"',
@@ -209,6 +210,9 @@ const WALL_VIDEO_FETCH_MAX_AUTO_RETRIES = 5;
         '[class.radio-skin--military]': 'radioSkin === "military"',
         '[class.radio-skin--steampunk]': 'radioSkin === "steampunk"',
         '[class.radio-skin--aurora]': 'radioSkin === "aurora"',
+    '[class.radio-skin--aurorose]': 'radioSkin === "aurorose"',
+    '[class.radio-skin--aurazur]': 'radioSkin === "aurazur"',
+    '[class.radio-skin--auraube]': 'radioSkin === "auraube"',
         '[class.radio-skin--noir]': 'radioSkin === "noir"',
         '[class.radio-skin--bamboo]': 'radioSkin === "bamboo"',
         '[class.radio-skin--porcelain]': 'radioSkin === "porcelain"',

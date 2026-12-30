@@ -159,6 +159,7 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 	private chartGrid = 'rgba(61, 38, 20, 0.12)';
 	private chartBorder = 'rgba(61, 38, 20, 0.28)';
 	private chartLabelInk = '#fff8ee';
+	private sunClock: Array<{ rise: number | null; set: number | null }> = [];
 	private pointerStart: { x: number; y: number } | null = null;
 	private tipMoved = false;
 	private tipDrag: { dx: number; dy: number } | null = null;
@@ -170,6 +171,15 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 			this.drawAxisValue(chart);
 		}
 	};
+	private readonly sunBackdropPlugin: Plugin<'line'> = {
+		id: 'sunDayBackdrop',
+		beforeDatasetsDraw: (chart) => {
+			if (this.chartDir?.chart && chart !== this.chartDir.chart) {
+				return;
+			}
+			this.drawSunBackdrop(chart);
+		}
+	};
 
 	constructor(
 		private readonly api: ApiService,
@@ -177,6 +187,7 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 		private readonly cdr: ChangeDetectorRef,
 		private readonly host: ElementRef<HTMLElement>
 	) {
+		Chart.register(this.sunBackdropPlugin);
 		Chart.register(this.pinLinePlugin);
 	}
 
@@ -225,6 +236,7 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 		this.addressSearchSub?.unsubscribe();
 		this.placeDetailsSub?.unsubscribe();
 		this.detachOverlay();
+		Chart.unregister(this.sunBackdropPlugin);
 		Chart.unregister(this.pinLinePlugin);
 		void this.exitFullscreen();
 	}
@@ -668,6 +680,11 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 			}
 			return;
 		}
+		if (this.tipIndex !== index) {
+			this.showTip(index, event);
+			this.chart()?.update('none');
+			return;
+		}
 		this.showTip(index, event);
 	}
 
@@ -712,9 +729,7 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 		if (this.pinnedIndex == null && this.lockedBarIndex == null) {
 			this.hideHoverTip();
 		}
-		if (this.lockedBarIndex != null) {
-			this.chart()?.update('none');
-		}
+		this.chart()?.update('none');
 	}
 
 	onChartViewChanged(): void {
@@ -1111,6 +1126,10 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 		const points = series?.points || [];
 		const labels = points.map((point) => point.date);
 		const today = series?.today || '';
+		this.sunClock = points.map((point) => ({
+			rise: point.sunriseMinute ?? null,
+			set: point.sunsetMinute ?? null
+		}));
 		const risePast = points.map((point) => (point.forecast ? null : point.sunriseMinute ?? null));
 		const riseFuture = points.map((point, index) => this.futureValue(points, index, today, point.sunriseMinute ?? null));
 		const setPast = points.map((point) => (point.forecast ? null : point.sunsetMinute ?? null));
@@ -1879,6 +1898,132 @@ export class SunDayChartModalComponent implements OnChanges, AfterViewChecked, O
 		}
 		const luma = (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255;
 		return luma > 0.62 ? this.chartInk : this.chartLabelInk;
+	}
+
+	private drawSunBackdrop(chart: Chart<'line'>): void {
+		const area = chart.chartArea;
+		const xScale = chart.scales['x'];
+		const clock = chart.scales['clock'];
+		if (!area || !xScale || !clock || this.sunClock.length === 0) {
+			return;
+		}
+		const ctx = chart.ctx;
+		ctx.save();
+		ctx.beginPath();
+		ctx.rect(area.left, area.top, area.right - area.left, area.bottom - area.top);
+		ctx.clip();
+		this.drawBackdropSun(ctx, area, xScale, clock);
+		ctx.restore();
+	}
+
+	private drawBackdropSun(
+		ctx: CanvasRenderingContext2D,
+		area: { left: number; right: number; top: number; bottom: number },
+		xScale: { getPixelForValue: (value: number) => number },
+		clock: { getPixelForValue: (value: number) => number }
+	): void {
+		const index = this.currentDayIndex();
+		const point = index == null ? null : this.sunClock[index];
+		if (index == null || !point || point.rise == null || point.set == null || point.set <= point.rise) {
+			return;
+		}
+		const x = xScale.getPixelForValue(index);
+		const riseY = clock.getPixelForValue(point.rise);
+		const setY = clock.getPixelForValue(point.set);
+		const noonY = clock.getPixelForValue((point.rise + point.set) / 2);
+		if (![x, riseY, setY, noonY].every((value) => Number.isFinite(value))) {
+			return;
+		}
+		if (x < area.left - 8 || x > area.right + 8) {
+			return;
+		}
+		const band = Math.abs(riseY - setY);
+		const radius = Math.max(16, Math.min(46, band * 0.24, (area.bottom - area.top) * 0.12));
+		this.paintGradientSun(ctx, x, noonY, radius);
+	}
+
+	private paintGradientSun(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number): void {
+		const corona = ctx.createRadialGradient(x, y, radius * 0.2, x, y, radius * 3.4);
+		corona.addColorStop(0, 'rgba(255, 252, 230, 0.42)');
+		corona.addColorStop(0.18, 'rgba(255, 226, 140, 0.28)');
+		corona.addColorStop(0.38, 'rgba(255, 176, 64, 0.16)');
+		corona.addColorStop(0.62, 'rgba(255, 132, 36, 0.08)');
+		corona.addColorStop(0.82, 'rgba(255, 108, 24, 0.03)');
+		corona.addColorStop(1, 'rgba(255, 96, 16, 0)');
+		ctx.fillStyle = corona;
+		ctx.beginPath();
+		ctx.arc(x, y, radius * 3.4, 0, Math.PI * 2);
+		ctx.fill();
+
+		ctx.save();
+		ctx.translate(x, y);
+		for (let ray = 0; ray < 18; ray++) {
+			const longRay = ray % 2 === 0;
+			const angle = (Math.PI * 2 * ray) / 18;
+			const inner = radius * 0.92;
+			const outer = radius * (longRay ? 2.55 : 1.95);
+			const half = radius * (longRay ? 0.11 : 0.07);
+			ctx.save();
+			ctx.rotate(angle);
+			const beam = ctx.createLinearGradient(0, -inner, 0, -outer);
+			beam.addColorStop(0, 'rgba(255, 244, 196, 0.0)');
+			beam.addColorStop(0.12, longRay ? 'rgba(255, 220, 120, 0.55)' : 'rgba(255, 196, 84, 0.38)');
+			beam.addColorStop(0.55, longRay ? 'rgba(255, 168, 52, 0.22)' : 'rgba(255, 150, 46, 0.14)');
+			beam.addColorStop(1, 'rgba(255, 140, 36, 0)');
+			ctx.fillStyle = beam;
+			ctx.beginPath();
+			ctx.moveTo(-half, -inner);
+			ctx.lineTo(half, -inner);
+			ctx.lineTo(half * 0.18, -outer);
+			ctx.lineTo(-half * 0.18, -outer);
+			ctx.closePath();
+			ctx.fill();
+			ctx.restore();
+		}
+		ctx.restore();
+
+		const halo = ctx.createRadialGradient(x, y, radius * 0.72, x, y, radius * 1.28);
+		halo.addColorStop(0, 'rgba(255, 214, 96, 0)');
+		halo.addColorStop(0.55, 'rgba(255, 186, 64, 0.28)');
+		halo.addColorStop(0.82, 'rgba(255, 140, 36, 0.16)');
+		halo.addColorStop(1, 'rgba(255, 120, 24, 0)');
+		ctx.fillStyle = halo;
+		ctx.beginPath();
+		ctx.arc(x, y, radius * 1.28, 0, Math.PI * 2);
+		ctx.fill();
+
+		const disc = ctx.createRadialGradient(x - radius * 0.22, y - radius * 0.26, radius * 0.04, x, y, radius);
+		disc.addColorStop(0, '#fffef6');
+		disc.addColorStop(0.12, '#fff4c4');
+		disc.addColorStop(0.28, '#ffe28a');
+		disc.addColorStop(0.46, '#ffc84a');
+		disc.addColorStop(0.64, '#ffae2a');
+		disc.addColorStop(0.8, '#f48416');
+		disc.addColorStop(0.92, '#e25c0c');
+		disc.addColorStop(1, '#c43a08');
+		ctx.fillStyle = disc;
+		ctx.beginPath();
+		ctx.arc(x, y, radius, 0, Math.PI * 2);
+		ctx.fill();
+
+		const core = ctx.createRadialGradient(x - radius * 0.18, y - radius * 0.22, 0, x - radius * 0.08, y - radius * 0.1, radius * 0.62);
+		core.addColorStop(0, 'rgba(255, 255, 250, 0.88)');
+		core.addColorStop(0.35, 'rgba(255, 244, 190, 0.42)');
+		core.addColorStop(0.7, 'rgba(255, 214, 110, 0.12)');
+		core.addColorStop(1, 'rgba(255, 196, 80, 0)');
+		ctx.fillStyle = core;
+		ctx.beginPath();
+		ctx.arc(x, y, radius * 0.92, 0, Math.PI * 2);
+		ctx.fill();
+
+		const limb = ctx.createRadialGradient(x, y, radius * 0.72, x, y, radius);
+		limb.addColorStop(0, 'rgba(196, 58, 8, 0)');
+		limb.addColorStop(0.7, 'rgba(180, 48, 6, 0.08)');
+		limb.addColorStop(1, 'rgba(140, 32, 4, 0.28)');
+		ctx.fillStyle = limb;
+		ctx.beginPath();
+		ctx.arc(x, y, radius, 0, Math.PI * 2);
+		ctx.fill();
 	}
 
 	private drawPinLine(chart: Chart<'line'>): void {

@@ -1151,6 +1151,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		private readonly eventCards: EventCardOverlayService,
 		@Inject(DOCUMENT) private readonly document: Document
 	) {
+		window.addEventListener('patradiolook', this.onTraceViewerSkin);
 		this.poiPhotoBox = this.readPoiPhotoBox();
 		this.configureLeafletIcons();
 		this.bindOfflineMapPack();
@@ -1542,6 +1543,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	ngOnDestroy(): void {
+		window.removeEventListener('patradiolook', this.onTraceViewerSkin);
 		this.releasePoiPhotoFrameDrag();
 		this.poiPhotoBoxObserver?.disconnect();
 		this.poiPhotoBoxObserver = null;
@@ -3196,9 +3198,6 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	public toggleMeasure(): void {
-		if (this.selectionMode) {
-			return;
-		}
 		if (this.measureActive) {
 			this.stopMeasure();
 			return;
@@ -3254,7 +3253,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			return;
 		}
 		this.measureClickHandler = (e: L.LeafletMouseEvent) => {
-			if (!this.measureActive || this.relief3d || this.selectionMode) {
+			if (!this.measureActive || this.relief3d) {
 				return;
 			}
 			L.DomEvent.stop(e);
@@ -3334,7 +3333,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	private placeMeasurePoint(lat: number, lng: number): void {
-		if (!this.measureActive || this.selectionMode || !isValidGeoCoordinate(lat, lng)) {
+		if (!this.measureActive || !isValidGeoCoordinate(lat, lng)) {
 			return;
 		}
 		if (this.measureFinished) {
@@ -3375,7 +3374,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 	/** Double-clic : pose le dernier point s’il manque, puis fige la polyligne. */
 	private completeMeasureAt(lat: number, lng: number): void {
-		if (!this.measureActive || this.measureFinished || this.selectionMode || !isValidGeoCoordinate(lat, lng)) {
+		if (!this.measureActive || this.measureFinished || !isValidGeoCoordinate(lat, lng)) {
 			return;
 		}
 		const last = this.measurePoints.length ? this.measurePoints[this.measurePoints.length - 1] : null;
@@ -4199,10 +4198,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.eventCards.raiseLatestModalAboveCard(
 			TraceViewerModalComponent.TRACE_VIEWER_MODAL_WINDOW_CLASS
 		);
-		const pageSkin = findSkinnedPageHost();
-		if (pageSkin) {
-			this.applyHostSkin(pageSkin);
-		}
+		this.repaintTraceViewerSkin();
 		this.hasEmittedClosed = false;
 		this.registerMobileViewportListener();
 		// Scrollbar from the opened modal can change innerWidth. Apply that on the next tick
@@ -7605,12 +7601,12 @@ export class TraceViewerModalComponent implements OnDestroy {
 				this.ngZone.run(() => this.onReliefMapDoubleClick(lat, lng));
 			},
 			onMapClick: (lat, lng) => {
-				if (this.selectionMode) {
-					this.ngZone.run(() => this.placeMapSelection(lat, lng));
-					return true;
-				}
 				if (this.measureActive) {
 					this.ngZone.run(() => this.placeMeasurePoint(lat, lng));
+					return true;
+				}
+				if (this.selectionMode) {
+					this.ngZone.run(() => this.placeMapSelection(lat, lng));
 					return true;
 				}
 				if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
@@ -13562,7 +13558,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 		// Clic pour placer le repère. Le glisser de la carte ne déclenche pas ce clic.
 		this.locationSelectionClickHandler = (e: L.LeafletMouseEvent) => {
-			if (this.mapPanJustEnded()) {
+			if (this.mapPanJustEnded() || this.measureActive) {
 				return;
 			}
 			this.ngZone.run(() => {
@@ -13572,6 +13568,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 		};
 		// Double-clic : le repère reste. Les photos du point suivent l’interrupteur Photos.
 		this.locationSelectionDblClickHandler = (e: L.LeafletMouseEvent) => {
+			if (this.measureActive) {
+				return;
+			}
 			this.ngZone.run(() => {
 				L.DomEvent.stop(e);
 				this.placeMapSelection(e.latlng.lat, e.latlng.lng);
@@ -13587,7 +13586,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 	/** Place the red selection pin. The relief canvas covers Leaflet, so the pin is copied onto it. */
 	private placeMapSelection(lat: number, lng: number): void {
-		if (!this.selectionMode || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+		if (!this.selectionMode || this.measureActive || !Number.isFinite(lat) || !Number.isFinite(lng)) {
 			return;
 		}
 		this.createSelectionMarker(lat, lng);
@@ -13976,6 +13975,42 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (!this.hasEmittedClosed) {
 			this.hasEmittedClosed = true;
 			this.closed.emit();
+		}
+	}
+
+	private readonly onTraceViewerSkin = (): void => {
+		window.setTimeout(() => this.repaintTraceViewerSkin(), 0);
+	};
+
+	/** Follow the current page skin, or restore the original map chrome for Classic. */
+	private repaintTraceViewerSkin(): void {
+		const pageSkin = findSkinnedPageHost();
+		if (pageSkin) {
+			this.applyHostSkin(pageSkin);
+			return;
+		}
+		this.clearHostSkin();
+	}
+
+	private clearHostSkin(): void {
+		const modal = this.findTraceViewerModalContent();
+		if (!modal) {
+			return;
+		}
+		modal.classList.remove('trace-viewer-skin');
+		for (const name of [
+			'--menu-bg', '--menu-fg', '--menu-muted', '--menu-border', '--menu-border-width',
+			'--menu-accent', '--menu-accent-fg', '--menu-toolbar', '--menu-input-bg',
+			'--menu-input-fg', '--menu-input-border', '--menu-hover', '--menu-active',
+			'--menu-radius', '--menu-shadow',
+			'--slideshow-header-solid', '--slideshow-header-image', '--slideshow-header-bg',
+			'--slideshow-header-text', '--slideshow-button-text', '--slideshow-footer-button-text',
+			'--videoshow-ink', '--slideshow-footer-bg', '--tv-modal-body-bg',
+			'--slideshow-border', '--slideshow-footer-border', '--slideshow-button-border',
+			'--slideshow-footer-button-border', '--slideshow-footer-button-bg',
+			'--slideshow-button-hover-bg', '--slideshow-footer-button-hover-bg'
+		]) {
+			modal.style.removeProperty(name);
 		}
 	}
 

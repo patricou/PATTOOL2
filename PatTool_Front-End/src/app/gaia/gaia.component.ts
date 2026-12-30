@@ -11,6 +11,9 @@ import {
   GaiaJob,
   GaiaTable
 } from '../services/api.service';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 type GaiaTab = 'maps' | 'cone' | 'source' | 'adql' | 'catalog' | 'datalink' | 'service';
 
@@ -52,11 +55,14 @@ interface CatalogTable {
 @Component({
   selector: 'app-gaia',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule],
   templateUrl: './gaia.component.html',
-  styleUrls: ['./gaia.component.css']
+  styleUrls: ['./gaia.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' }
 })
 export class GaiaComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
 
   readonly releases = [
     { id: 'gaiadr4', label: 'DR4' },
@@ -161,10 +167,12 @@ export class GaiaComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.skin.start();
     this.refreshAvailability();
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     this.stopPoll();
     Object.values(this.subs).forEach(sub => sub?.unsubscribe());
   }

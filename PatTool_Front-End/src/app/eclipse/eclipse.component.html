@@ -1,8 +1,10 @@
-<div class="pat-title">
+<div class="pat-title" [class.radio-title--menu-open]="skin.skinMenuOpen">
   <h2>
     <i class="fa fa-moon-o me-2"></i>
     {{ 'ECLIPSE.TITLE' | translate }}
   </h2>
+
+  <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
 </div>
 
 <div class="eclipse-page">

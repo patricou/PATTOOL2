@@ -17,6 +17,9 @@ import { DiscussionModalComponent } from '../discussion-modal/discussion-modal.c
 import { DiscussionStatisticsModalComponent } from '../discussion-statistics-modal/discussion-statistics-modal.component';
 import { NavigationButtonsModule } from '../../shared/navigation-buttons/navigation-buttons.module';
 import { KeycloakService } from '../../keycloak/keycloak.service';
+import { MondeSkinPickerComponent } from '../../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../../shared/monde-skin-host';
 import { Router } from '@angular/router';
 
 export interface DiscussionItem {
@@ -33,7 +36,6 @@ export interface DiscussionItem {
 @Component({
   selector: 'app-chat',
   templateUrl: './chat.component.html',
-  styleUrls: ['./chat.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
@@ -43,10 +45,14 @@ export interface DiscussionItem {
     NgbModule,
     NavigationButtonsModule,
     DiscussionModalComponent,
-    DiscussionStatisticsModalComponent
-  ]
+    DiscussionStatisticsModalComponent,
+    MondeSkinPickerComponent
+  ],
+  styleUrls: ['./chat.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-page' }
 })
 export class ChatComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
 
   public messages: DiscussionMessage[] = [];
   public msgVal: string = '';
@@ -108,6 +114,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   ) {}
 
   async ngOnInit() {
+    this.skin.start();
     try {
       this.user = this._memberService.getUser();
       
@@ -133,6 +140,7 @@ export class ChatComponent implements OnInit, OnDestroy {
 
 
   ngOnDestroy() {
+    this.skin.stop();
     // Clean up blob URLs to prevent memory leaks
     this.imageUrlCache.forEach((blobUrl) => {
       if (blobUrl && blobUrl.startsWith('blob:')) {

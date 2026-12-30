@@ -63,6 +63,9 @@ export type RadioSkin =
   | 'military'
   | 'steampunk'
   | 'aurora'
+  | 'aurorose'
+  | 'aurazur'
+  | 'auraube'
   | 'noir'
   | 'bamboo'
   | 'porcelain'
@@ -110,6 +113,9 @@ const RADIO_SKINS: readonly RadioSkin[] = [
   'military',
   'steampunk',
   'aurora',
+  'aurorose',
+  'aurazur',
+  'auraube',
   'noir',
   'bamboo',
   'porcelain',
@@ -155,7 +161,8 @@ const RADIO_SKINS: readonly RadioSkin[] = [
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, TranslateModule, DragDropModule, RadioGlobalFilterModalComponent, YoutubeEqualizerModalComponent, NowTickerComponent, RadioDeezerFavoriteButtonComponent, DeezerAlbumInfoModalComponent],
   templateUrl: './radio-watcher.component.html',
-  styleUrls: ['./radio-watcher.component.css', './radio-skins.css']
+  styleUrls: ['./radio-watcher.component.css'],
+  host: { class: 'pat-skin-host' }
 })
 export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly onLiveVolume = (): void => this.onMediaVolumeChange();
@@ -189,6 +196,7 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
   sidebarCollapsed = false;
   selectedStation: RadioStation | null = null;
   tickerEnabled = false;
+  private tickerPrefTouched = false;
   private static readonly TICKER_KEY = 'pattool.radio.ticker-enabled';
   nowPlayingLabel = '';
   /** Photos of the current track, inside the cabinet, on any skin. */
@@ -273,6 +281,9 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
   @HostBinding('class.radio-skin--military') get skinMilitary(): boolean { return this.radioSkin === 'military'; }
   @HostBinding('class.radio-skin--steampunk') get skinSteampunk(): boolean { return this.radioSkin === 'steampunk'; }
   @HostBinding('class.radio-skin--aurora') get skinAurora(): boolean { return this.radioSkin === 'aurora'; }
+  @HostBinding('class.radio-skin--aurorose') get skinAurorose(): boolean { return this.radioSkin === 'aurorose'; }
+  @HostBinding('class.radio-skin--aurazur') get skinAurazur(): boolean { return this.radioSkin === 'aurazur'; }
+  @HostBinding('class.radio-skin--auraube') get skinAuraube(): boolean { return this.radioSkin === 'auraube'; }
   @HostBinding('class.radio-skin--noir') get skinNoir(): boolean { return this.radioSkin === 'noir'; }
   @HostBinding('class.radio-skin--bamboo') get skinBamboo(): boolean { return this.radioSkin === 'bamboo'; }
   @HostBinding('class.radio-skin--porcelain') get skinPorcelain(): boolean { return this.radioSkin === 'porcelain'; }
@@ -786,6 +797,7 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
     window.addEventListener('patradiotransport', this.onBluetoothTune);
     window.addEventListener('patmediavolumeui', this.onDeviceVolumeUi);
     this.tickerEnabled = this.readTickerEnabled();
+    this.loadTickerPreference();
     this.keepAliveOnNavigate = this.readKeepAlivePreference();
     this.continueOnNavigate = this.readContinuePreference();
     this.sleeveOpen = this.readSleeveOpen();
@@ -2148,12 +2160,18 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   setTickerEnabled(enabled: boolean): void {
+    this.tickerPrefTouched = true;
     this.tickerEnabled = !!enabled;
     try {
       localStorage.setItem(RadioWatcherComponent.TICKER_KEY, this.tickerEnabled ? '1' : '0');
     } catch {
       /* ignore quota / private mode */
     }
+    this.api.setUserTicker('radio', this.tickerEnabled).subscribe({
+      error: () => {
+        /* hors connexion : le localStorage suffit */
+      }
+    });
   }
 
   get tickerItems(): NowTickerItem[] {
@@ -2190,6 +2208,40 @@ export class RadioWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
     } catch {
       return false;
     }
+  }
+
+  private loadTickerPreference(): void {
+    const local = this.readStoredTickerChoice();
+    this.api.getUserTicker('radio').subscribe((dto) => {
+      if (this.tickerPrefTouched) {
+        return;
+      }
+      if (dto && typeof dto.enabled === 'boolean') {
+        this.tickerEnabled = dto.enabled;
+        try {
+          localStorage.setItem(RadioWatcherComponent.TICKER_KEY, dto.enabled ? '1' : '0');
+        } catch {
+          /* ignore */
+        }
+      } else if (local !== null) {
+        this.api.setUserTicker('radio', local).subscribe({ error: () => undefined });
+      }
+    });
+  }
+
+  private readStoredTickerChoice(): boolean | null {
+    try {
+      const raw = localStorage.getItem(RadioWatcherComponent.TICKER_KEY);
+      if (raw === '1') {
+        return true;
+      }
+      if (raw === '0') {
+        return false;
+      }
+    } catch {
+      /* ignore */
+    }
+    return null;
   }
 
   onTagChange(): void {

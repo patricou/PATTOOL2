@@ -112,13 +112,13 @@
 }
 
 .friends-tab-shell .invite-section {
-  background: color-mix(in srgb, var(--pat-title-accent, #ec4899) 6%, #ffffff) !important;
+  background: var(--friends-surface) !important;
 }
 
 .friends-tab-shell .requests-container,
 .friends-tab-shell .friends-grid-section,
 .friends-tab-shell .friendship-origin-card {
-  background: color-mix(in srgb, var(--pat-title-accent, #ec4899) 6%, #ffffff);
+  background: var(--friends-surface);
 }
 
 @media (max-width: 767.98px) {
@@ -1931,8 +1931,8 @@
 }
 
 .friendship-origin-card {
-  background: #f8f9fa;
-  border: 1px solid #dee2e6;
+  background: var(--friends-surface);
+  border: 1px solid var(--friends-border);
   border-radius: 8px;
   padding: 15px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);

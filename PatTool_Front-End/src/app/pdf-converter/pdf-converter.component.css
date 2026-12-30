@@ -23,32 +23,32 @@
   background: #fff;
 }
 
-.pdf-converter-quill {
+:host ::ng-deep .pdf-converter-quill {
   display: block;
 }
 
-.pdf-converter-quill .ql-toolbar.ql-snow,
-.pdf-converter-quill .ql-container.ql-snow {
+:host ::ng-deep .pdf-converter-quill .ql-toolbar.ql-snow,
+:host ::ng-deep .pdf-converter-quill .ql-container.ql-snow {
   border: none;
 }
 
-.pdf-converter-quill .ql-toolbar {
+:host ::ng-deep .pdf-converter-quill .ql-toolbar {
   border-bottom: 1px solid rgba(0, 0, 0, 0.1);
   background: #f8f9fa;
 }
 
-.pdf-converter-quill .ql-container {
+:host ::ng-deep .pdf-converter-quill .ql-container {
   font-family: inherit;
   font-size: 0.95rem;
   line-height: 1.5;
   overflow: visible;
 }
 
-.pdf-converter-quill .ql-editor {
+:host ::ng-deep .pdf-converter-quill .ql-editor {
   min-height: 320px;
 }
 
-.pdf-converter-quill .ql-editor img {
+:host ::ng-deep .pdf-converter-quill .ql-editor img {
   max-width: 100%;
   height: auto;
   display: inline-block;
@@ -57,13 +57,13 @@
   cursor: grab;
 }
 
-.pdf-converter-quill .ql-editor .ql-align-center img {
+:host ::ng-deep .pdf-converter-quill .ql-editor .ql-align-center img {
   display: block;
   margin-left: auto;
   margin-right: auto;
 }
 
-.pdf-converter-quill .ql-editor .ql-align-right img {
+:host ::ng-deep .pdf-converter-quill .ql-editor .ql-align-right img {
   display: block;
   margin-left: auto;
   margin-right: 0;
@@ -153,18 +153,18 @@
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
 }
 
-.pdf-converter-quill .ql-editor img.pdf-converter-img-drag-source {
+:host ::ng-deep .pdf-converter-quill .ql-editor img.pdf-converter-img-drag-source {
   opacity: 0.35;
   cursor: grabbing;
 }
 
-.pdf-converter-quill .ql-editor img.pdf-converter-img-selected {
+:host ::ng-deep .pdf-converter-quill .ql-editor img.pdf-converter-img-selected {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
 
-.pdf-converter-quill .ql-picker-options,
-.pdf-converter-quill .ql-tooltip {
+:host ::ng-deep .pdf-converter-quill .ql-picker-options,
+:host ::ng-deep .pdf-converter-quill .ql-tooltip {
   z-index: 20;
 }
 

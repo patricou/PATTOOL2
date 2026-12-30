@@ -7,6 +7,59 @@
     justify-content: space-between;
 }
 
+:host .pat-title {
+    overflow: visible;
+    margin-bottom: 0;
+}
+
+.pat-cal-title-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    position: relative;
+    z-index: 2;
+}
+
+/* Le titre défile ; le bandeau reste sous le menu. */
+.pat-cal-today-banner {
+    position: sticky;
+    top: var(--navbar-offset, 60px);
+    z-index: 5;
+    width: 100%;
+    background-image: var(--pat-title-pattern), var(--pat-title-bg);
+    background-repeat: repeat, no-repeat;
+    box-shadow: var(--pat-title-shadow, 0 4px 15px rgba(29, 78, 216, 0.4));
+}
+
+:host-context(body.pat-has-currency-ticker) .pat-cal-today-banner {
+    top: calc(var(--navbar-offset, 60px) + var(--currency-ticker-height, 40px));
+}
+
+:host-context(body.pat-has-stock-ticker) .pat-cal-today-banner {
+    top: calc(var(--navbar-offset, 60px) + var(--stock-ticker-height, 40px));
+}
+
+:host-context(body.pat-has-currency-ticker.pat-has-stock-ticker) .pat-cal-today-banner {
+    top: calc(var(--navbar-offset, 60px) + var(--currency-ticker-height, 40px) + var(--stock-ticker-height, 40px));
+}
+
+.pat-cal-today-banner app-now-ticker {
+    display: block;
+    width: 100%;
+    margin: 0;
+}
+
+@media (max-width: 991.98px) {
+    .pat-cal-today-banner app-now-ticker {
+        width: 100%;
+        margin-left: 0;
+        margin-right: 0;
+    }
+}
+
 .pat-title.title-with-photo-wall-btn .pat-title-spacer {
     flex: 1;
     min-width: 0;
@@ -149,8 +202,9 @@
     font-family: inherit;
     margin: 0;
     padding: 0.65rem 0.75rem;
-    background: #f8f9fa;
-    border: 1px solid #e9ecef;
+    background: var(--menu-input-bg, #f8f9fa);
+    color: var(--menu-input-fg, var(--menu-fg, #212529));
+    border: 1px solid var(--menu-input-border, var(--menu-border, #e9ecef));
     border-radius: 0.35rem;
     max-height: min(55vh, 22rem);
     overflow-y: auto;
@@ -210,7 +264,6 @@
     margin-left: auto;
     margin-right: auto;
     position: relative;
-    z-index: 2;
 }
 
 .pat-cal-holidays-label {
@@ -769,7 +822,10 @@
 }
 
 :host ::ng-deep .calendar-fc-wrap .fc .fc-col-header-cell {
-    background: var(--menu-toolbar, var(--menu-meta-bg, #f8f9fa));
+    /* --menu-toolbar is often a translucent wash. On the light day grid it
+       leaves a pale header, while --menu-fg can be a light ink. --menu-bg
+       is the opaque surface those inks are drawn for. */
+    background: var(--menu-bg, var(--menu-toolbar, #f8f9fa));
     color: var(--menu-fg, #212529);
 }
 
@@ -817,8 +873,9 @@
     border-color: var(--menu-accent, #1d4ed8);
 }
 
-:host .pat-cal-mobile-entry-detail-text {
+/* La modale est attachée au body : les variables de skin y sont recopiées par paintOrganisationModal. */
+::ng-deep .calendar-mobile-entry-detail-modal .pat-cal-mobile-entry-detail-text {
     background: var(--menu-input-bg, #f8f9fa);
-    border-color: var(--menu-border, #e9ecef);
-    color: var(--menu-fg, #212529);
+    color: var(--menu-input-fg, var(--menu-fg, #212529));
+    border-color: var(--menu-input-border, var(--menu-border, #e9ecef));
 }

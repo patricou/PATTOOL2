@@ -8,6 +8,9 @@ import { KeycloakService } from '../keycloak/keycloak.service';
 import { environment } from '../../environments/environment';
 import { APP_VERSION } from '../../environments/app-version';
 import { PattoolAsciiComponent } from '../shared/pattool-ascii/pattool-ascii.component';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 interface ServerLogFile {
   id: string;
@@ -29,11 +32,13 @@ interface ServerLogsResponse {
 @Component({
   selector: 'app-server-logs',
   standalone: true,
-  imports: [CommonModule, TranslateModule, PattoolAsciiComponent],
+  imports: [MondeSkinPickerComponent, CommonModule, TranslateModule, PattoolAsciiComponent],
   templateUrl: './server-logs.component.html',
-  styleUrls: ['./server-logs.component.css']
+  styleUrls: ['./server-logs.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-page' }
 })
 export class ServerLogsComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
   readonly appVersion = APP_VERSION;
   readonly logOrder = ['startup', 'restart', 'spring'];
 
@@ -58,12 +63,14 @@ export class ServerLogsComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.skin.start();
     this.load();
     this.refreshSub = timer(10000, 10000).subscribe(() => this.load(false));
     this.langSub = this.translate.onLangChange.subscribe(() => this.paintRestart());
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     this.refreshSub?.unsubscribe();
     this.langSub?.unsubscribe();
   }

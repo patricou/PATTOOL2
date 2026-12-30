@@ -1,7 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
+import { MondeSkinPickerComponent } from '../../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../../shared/monde-skin-host';
 import { APP_VERSION } from '../../../environments/app-version';
 import { environment } from '../../../environments/environment';
 import { KeycloakService } from '../../keycloak/keycloak.service';
@@ -35,11 +38,13 @@ export interface AboutExternalLink {
 @Component({
   selector: 'app-home-maps',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule],
+  imports: [MondeSkinPickerComponent, CommonModule, RouterModule, TranslateModule],
   templateUrl: './about.component.html',
-  styleUrls: ['./about.component.css']
+  styleUrls: ['./about.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-page' }
 })
-export class AboutComponent {
+export class AboutComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
   activeTab: AboutTab = 'overview';
 
   readonly isProduction = environment.production;
@@ -48,6 +53,14 @@ export class AboutComponent {
   readonly authorName = 'Patrick Deschamps';
   readonly authorSite = 'https://www.patrickdeschamps.com/#/';
   readonly authorCardUrl = 'https://patrickdeschamps.com:8001/';
+
+  ngOnInit(): void {
+    this.skin.start();
+  }
+
+  ngOnDestroy(): void {
+    this.skin.stop();
+  }
   readonly githubFront = 'https://github.com/patricou/PATTOOL2/tree/main/PatTool_Front-End';
   readonly githubBack = 'https://github.com/patricou/PATTOOL2/tree/main/PatTool_Back-End';
   readonly mongoAtlasUrl = 'https://www.mongodb.com/cloud/atlas';

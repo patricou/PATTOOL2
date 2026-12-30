@@ -1,15 +1,21 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 import { BaseChartDirective } from 'ng2-charts';
 import { Chart, ChartConfiguration, ChartOptions, registerables } from 'chart.js';
-import { Subject, Subscription } from 'rxjs';
-import { debounceTime } from 'rxjs/operators';
+import { Subject, Subscription, of } from 'rxjs';
+import { catchError, debounceTime } from 'rxjs/operators';
 
 import { ApiService, FrankfurterRates, FrankfurterTimeseries } from '../services/api.service';
 import { CurrencyTickerService } from '../services/currency-ticker.service';
+import { MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
+import {
+  BUSINESS_ILLUSION_SKINS,
+  BUSINESS_SCENE_SKINS,
+  BUSINESS_SKIN_HOST
+} from '../shared/business-skin-host';
 
 Chart.register(...registerables);
 
@@ -35,9 +41,18 @@ Chart.register(...registerables);
   templateUrl: './currency-converter.component.html',
   styleUrls: ['./currency-converter.component.css'],
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, NgbModule, BaseChartDirective]
+  imports: [CommonModule, FormsModule, TranslateModule, NgbModule, BaseChartDirective],
+  host: { ...BUSINESS_SKIN_HOST, class: 'pat-skin-host pat-family-business' }
 })
 export class CurrencyConverterComponent implements OnInit, OnDestroy {
+
+  radioSkin: MediaSkinId = readMediaSkin() ?? 'classic';
+  skinMenuOpen = false;
+  readonly illusionSkins = BUSINESS_ILLUSION_SKINS;
+  readonly sceneSkins = BUSINESS_SCENE_SKINS;
+  readonly standardSkins = ['standard', 'standard2'] as const;
+  private skinChosen = false;
+  private skinLoadSub?: Subscription;
 
   @ViewChild(BaseChartDirective) chart?: BaseChartDirective;
 
@@ -90,10 +105,13 @@ export class CurrencyConverterComponent implements OnInit, OnDestroy {
   constructor(
     private api: ApiService,
     private ticker: CurrencyTickerService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private translate: TranslateService
   ) {}
 
   ngOnInit(): void {
+    this.restoreSkin();
+    window.addEventListener('patradiolook', this.onSharedSkin);
     this.loadCurrencies();
     this.refresh();
 
@@ -108,6 +126,8 @@ export class CurrencyConverterComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subs.forEach((s) => s.unsubscribe());
+    window.removeEventListener('patradiolook', this.onSharedSkin);
+    this.skinLoadSub?.unsubscribe();
   }
 
   // ----- Public actions (bound to the template) -----
@@ -289,5 +309,94 @@ export class CurrencyConverterComponent implements OnInit, OnDestroy {
       { code: 'SEK', name: 'Swedish Krona' },
       { code: 'NOK', name: 'Norwegian Krone' }
     ];
+  }
+
+  @HostListener('document:keydown.escape')
+  onSkinEscape(): void {
+    if (this.skinMenuOpen) {
+      this.skinMenuOpen = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  onSkinDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (this.skinMenuOpen && !target?.closest('.radio-skin-picker')) {
+      this.skinMenuOpen = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  get sortedSkins(): MediaSkinId[] {
+    const pinned = new Set<string>([...this.illusionSkins, ...this.sceneSkins, 'standard', 'standard2']);
+    const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
+    return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+      this.translate.instant(this.skinNameKey(a)).localeCompare(
+        this.translate.instant(this.skinNameKey(b)),
+        lang,
+        { sensitivity: 'base' }
+      )
+    );
+  }
+
+  trackSkin(_index: number, skin: MediaSkinId): string {
+    return skin;
+  }
+
+  skinNameKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase();
+  }
+
+  skinDescKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase() + '_DESC';
+  }
+
+  toggleSkinMenu(event: Event): void {
+    event.stopPropagation();
+    this.skinMenuOpen = !this.skinMenuOpen;
+    this.cdr.markForCheck();
+  }
+
+  setSkin(skin: MediaSkinId): void {
+    this.radioSkin = skin;
+    this.skinMenuOpen = false;
+    this.skinChosen = true;
+    writeMediaSkin(skin);
+    this.skinLoadSub?.unsubscribe();
+    this.skinLoadSub = this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+    this.cdr.markForCheck();
+  }
+
+  private readonly onSharedSkin = (): void => {
+    const next = readMediaSkin();
+    if (!next || next === this.radioSkin) {
+      return;
+    }
+    this.radioSkin = next;
+    this.skinChosen = true;
+    this.cdr.markForCheck();
+  };
+
+  private restoreSkin(): void {
+    const local = readMediaSkin();
+    this.radioSkin = local ?? 'classic';
+    this.skinLoadSub = this.api.getRadioSkin().pipe(catchError(() => of(null))).subscribe((remote) => {
+      if (this.skinChosen) {
+        return;
+      }
+      const next = mediaSkinAfterAccountLoad(remote);
+      if (next.skin) {
+        this.radioSkin = next.skin;
+        writeMediaSkin(next.skin, false);
+        if (next.keepLocal) {
+          this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
+        }
+      } else if (local) {
+        writeMediaSkin(local, false);
+        this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
+      }
+      this.cdr.markForCheck();
+    });
   }
 }

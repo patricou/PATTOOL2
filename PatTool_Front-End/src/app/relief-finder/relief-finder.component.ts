@@ -33,6 +33,9 @@ import {
   type ReliefHorizon,
   type ReliefPeak
 } from './relief-horizon';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 const CAM_HEIGHT_KEY = 'pat.relief-finder.cam-height-px';
 const RADIUS_KEY = 'pat.relief-finder.radius-km';
@@ -46,12 +49,15 @@ const LANDSCAPE_FS_BODY_CLASS = 'rf-landscape-fs';
 @Component({
   selector: 'app-relief-finder',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule],
+  imports: [MondeSkinPickerComponent, CommonModule, RouterModule, TranslateModule],
   templateUrl: './relief-finder.component.html',
   styleUrls: ['./relief-finder.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' },
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ReliefFinderComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
   @ViewChild('camStage') camStage?: ElementRef<HTMLElement>;
   private camEl?: ElementRef<HTMLVideoElement>;
   @HostBinding('class.rf--landscape') landscapeImmersive = false;
@@ -115,6 +121,7 @@ export class ReliefFinderComponent implements OnInit, AfterViewInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.skin.start();
     this.lookTracker = new CameraLookTracker(this.zone, () => this.onLookUpdate());
     this.camHeightPx = loadCamHeightPx(CAM_HEIGHT_KEY);
     this.camImageOn = loadCamImageOn();
@@ -142,6 +149,7 @@ export class ReliefFinderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     if (this.paintTimer) {
       clearInterval(this.paintTimer);
     }

@@ -1,10 +1,11 @@
-<div class="pat-title">
+<div class="pat-title" [class.radio-title--menu-open]="skin.skinMenuOpen">
   <h2>
     <span class="apk-android-logo apk-android-logo--title" aria-hidden="true">
       <ng-container *ngTemplateOutlet="androidLogo"></ng-container>
     </span>
     {{ 'APK_DOWNLOAD.TITLE' | translate }}
   </h2>
+  <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
 </div>
 
 <div class="apk-page">

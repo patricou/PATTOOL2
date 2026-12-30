@@ -16,6 +16,9 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import * as L from 'leaflet';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 import { Member } from '../model/member';
 import { Friend } from '../model/friend';
@@ -41,12 +44,14 @@ type SosChannel = 'whatsapp' | 'sms';
 @Component({
   selector: 'app-sos',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TranslateModule],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, RouterModule, TranslateModule],
   templateUrl: './sos.component.html',
   styleUrls: ['./sos.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-page' },
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SosComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly skin = new MondeSkinController();
   @ViewChild('mapHost') mapHost?: ElementRef<HTMLDivElement>;
 
   latitude: number | null = null;
@@ -101,6 +106,7 @@ export class SosComponent implements OnInit, AfterViewInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.skin.start();
     this.fixLeafletIcons();
     this.applyDefaultMessage(this.translate.instant('SOS.DEFAULT_MESSAGE'));
     this.restoreMessage();
@@ -119,6 +125,7 @@ export class SosComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     this.langSub?.unsubscribe();
     this.posSub?.unsubscribe();
     this.friendsSub?.unsubscribe();

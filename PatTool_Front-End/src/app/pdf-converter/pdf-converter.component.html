@@ -1,5 +1,6 @@
-<div class="pat-title">
+<div class="pat-title" [class.radio-title--menu-open]="skin.skinMenuOpen">
   <h2>{{ 'PDF_CONVERTER.TITLE' | translate }}</h2>
+  <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
 </div>
 
 <div class="container py-3 pdf-converter-page">

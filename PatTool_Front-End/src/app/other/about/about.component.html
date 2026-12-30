@@ -3,6 +3,7 @@
     <div class="about-title-row">
       <h2>{{ 'ABOUT.TITLE' | translate }}</h2>
       <div class="about-title-meta">
+        <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
         <span class="about-env-badge" [class.prod]="isProduction" [class.dev]="!isProduction">
           {{ (isProduction ? 'ABOUT.ENV_PROD' : 'ABOUT.ENV_DEV') | translate }}
         </span>

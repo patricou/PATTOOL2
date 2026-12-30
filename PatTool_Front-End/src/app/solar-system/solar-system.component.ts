@@ -33,6 +33,9 @@ import { normalizeWheelDeltaPixels, wheelScaleFactor } from '../shared/wheel-zoo
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { ApiService } from '../services/api.service';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 interface PlanetStyle {
   readonly body: Body;
@@ -77,11 +80,14 @@ type SkyPeriod = 'day' | 'night' | 'twilight';
 @Component({
   selector: 'app-solar-system',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule],
   templateUrl: './solar-system.component.html',
-  styleUrls: ['./solar-system.component.css']
+  styleUrls: ['./solar-system.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' }
 })
 export class SolarSystemComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
   private readonly translate = inject(TranslateService);
   private readonly api = inject(ApiService);
   private readonly ngZone = inject(NgZone);
@@ -220,6 +226,7 @@ export class SolarSystemComponent implements OnInit, AfterViewInit, OnDestroy {
   private locationSub: Subscription | null = null;
 
   ngOnInit(): void {
+    this.skin.start();
     this.translate.onLangChange.subscribe(() => queueMicrotask(() => this.redraw()));
     const hour = new Date().getHours();
     this.skyPeriod = hour >= 6 && hour < 20 ? 'day' : 'night';
@@ -237,6 +244,7 @@ export class SolarSystemComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     if (this.skyTickTimer) {
       clearInterval(this.skyTickTimer);
       this.skyTickTimer = null;

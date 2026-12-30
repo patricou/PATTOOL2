@@ -5217,24 +5217,36 @@
     box-shadow: var(--menu-shadow, 0 2px 8px rgba(15, 23, 42, 0.06));
 }
 
-:host .home-evenements-wrapper .filter-input,
+/* Toolbar buttons and selectors follow the title-bar skin, not the pale input fill. */
 :host .home-evenements-wrapper .filter-input-container,
 :host .home-evenements-wrapper .filter-input-container-desktop,
 :host .home-evenements-wrapper .visibility-filter-trigger,
 :host .home-evenements-wrapper .view-toggle-group-redesigned,
 :host .home-evenements-wrapper .btn-view-toggle-redesigned,
 :host .home-evenements-wrapper .mobile-photos-btn,
-:host .home-evenements-wrapper .results-section-redesigned > .btn-outline-secondary {
-    background: var(--menu-input-bg, #fff);
-    background-color: var(--menu-input-bg, #fff);
-    color: var(--menu-input-fg, #334155);
-    border-color: var(--menu-input-border, #dee2e6);
+:host .home-evenements-wrapper .results-section-redesigned > .btn-outline-secondary,
+:host .results-counter-redesigned,
+:host .visibility-filter-chip,
+:host .visibility-filter-group {
+    background: var(--title-btn-bg, #fff);
+    color: var(--title-btn-fg, #334155);
+    border-color: var(--title-btn-border, #dee2e6);
+    box-shadow: var(--title-btn-shadow, none);
+}
+
+:host .home-evenements-wrapper .filter-input,
+:host .home-evenements-wrapper input#message.filter-input {
+    background: transparent !important;
+    background-color: transparent !important;
+    color: var(--title-btn-fg, #334155);
+    border-color: transparent;
 }
 
 :host .home-evenements-wrapper .btn-photos-wall {
-    background: var(--menu-input-bg, #fff) !important;
-    color: var(--menu-input-fg, #334155) !important;
-    border-color: var(--menu-input-border, #dee2e6) !important;
+    background: var(--title-btn-bg, #fff) !important;
+    color: var(--title-btn-fg, #334155) !important;
+    border-color: var(--title-btn-border, #dee2e6) !important;
+    box-shadow: var(--title-btn-shadow, none);
 }
 
 :host .home-evenements-wrapper .filter-input::placeholder,
@@ -5244,44 +5256,66 @@
 :host .home-evenements-wrapper .visibility-filter-chevron,
 :host .home-evenements-wrapper .visibility-filter-trigger .fa-filter,
 :host .home-evenements-wrapper .form-check-label,
+:host .visibility-filter-section-title,
+:host .visibility-filter-chip .fa,
+:host .visibility-filter-group .fa-users,
 :host .events-loading-text,
 :host .text-muted {
-    color: var(--menu-muted, #64748b);
+    color: var(--title-btn-fg, var(--menu-muted, #64748b));
+}
+
+:host .home-evenements-wrapper .filter-clear-btn {
+    background: transparent;
+    border-left-color: var(--title-btn-border, #dee2e6);
 }
 
 :host .home-evenements-wrapper .btn-view-toggle-redesigned:hover,
 :host .home-evenements-wrapper .mobile-photos-btn:hover,
-:host .home-evenements-wrapper .results-section-redesigned > .btn-outline-secondary:hover {
-    background: var(--menu-input-bg, #f8fafc);
-    background-color: var(--menu-input-bg, #f8fafc);
-    color: var(--menu-fg, #1e293b);
-    border-color: var(--menu-accent, #166534);
+:host .home-evenements-wrapper .results-section-redesigned > .btn-outline-secondary:hover,
+:host .home-evenements-wrapper .visibility-filter-trigger:hover,
+:host .home-evenements-wrapper .filter-input-container:hover,
+:host .home-evenements-wrapper .filter-input-container-desktop:hover,
+:host .visibility-filter-chip:hover,
+:host .visibility-filter-group:hover {
+    background: var(--title-btn-hover-bg, var(--title-btn-bg, #f8fafc));
+    color: var(--title-btn-fg, #1e293b);
+    border-color: var(--title-btn-border, #166534);
 }
 
 :host .home-evenements-wrapper .btn-photos-wall:hover {
-    background: var(--menu-input-bg, #f8fafc) !important;
-    color: var(--menu-fg, #1e293b) !important;
-    border-color: var(--menu-accent, #166534) !important;
+    background: var(--title-btn-hover-bg, var(--title-btn-bg, #f8fafc)) !important;
+    color: var(--title-btn-fg, #1e293b) !important;
+    border-color: var(--title-btn-border, #166534) !important;
 }
 
-:host .home-evenements-wrapper .btn-view-toggle-redesigned.active {
-    background: var(--menu-accent, #166534);
-    color: var(--menu-accent-fg, #fff);
+:host .home-evenements-wrapper .btn-view-toggle-redesigned.active,
+:host .visibility-filter-trigger.active,
+:host .visibility-filter-chip.selected,
+:host .visibility-filter-group.selected {
+    background: var(--title-btn-active-bg, var(--menu-accent, #166534));
+    color: var(--title-btn-active-fg, var(--menu-accent-fg, #fff));
+    border-color: var(--title-btn-border, var(--menu-accent, #166534));
     box-shadow: none;
 }
 
-:host .visibility-filter-trigger.active,
-:host .visibility-filter-chip.active,
-:host .visibility-filter-group.active {
-    background: var(--menu-active, rgba(22, 101, 52, 0.12));
-    color: var(--menu-fg, #0f172a);
-    border-color: var(--menu-accent, #166534);
+:host .visibility-filter-chip.selected .fa,
+:host .visibility-filter-group.selected .fa-users,
+:host .visibility-filter-group.selected .fa-check {
+    color: var(--title-btn-active-fg, var(--menu-accent-fg, #fff));
 }
 
-:host .results-counter-redesigned {
-    background: var(--menu-meta-bg, rgba(73, 80, 87, 0.12));
-    color: var(--menu-fg, #343a40);
-    border-color: var(--menu-border, rgba(52, 58, 64, 0.65));
+:host .home-evenements-wrapper .form-check-input {
+    background-color: color-mix(in srgb, var(--title-btn-fg, #334155) 28%, transparent);
+    border-color: var(--title-btn-border, #dee2e6);
+}
+
+:host .home-evenements-wrapper .form-check-input:checked {
+    background-color: var(--title-btn-active-bg, var(--menu-accent, #166534));
+    border-color: var(--title-btn-border, var(--menu-accent, #166534));
+}
+
+:host .visibility-filter-groups {
+    border-top-color: var(--menu-border, #e2e8f0);
 }
 
 :host .pat-title-actions .btn-outline-primary {

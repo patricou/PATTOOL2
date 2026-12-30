@@ -28,6 +28,9 @@ import {
   ElectricityOverview,
   ElectricityUnavailability
 } from '../services/api.service';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 Chart.register(...registerables);
 
@@ -42,7 +45,7 @@ interface UnavailTypeLegendEntry {
 @Component({
   selector: 'app-electricite',
   standalone: true,
-  imports: [
+  imports: [MondeSkinPickerComponent, 
     CommonModule,
     FormsModule,
     TranslateModule,
@@ -50,9 +53,12 @@ interface UnavailTypeLegendEntry {
     BaseChartDirective
   ],
   templateUrl: './electricite.component.html',
-  styleUrls: ['./electricite.component.css']
+  styleUrls: ['./electricite.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' }
 })
 export class ElectriciteComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
 
   @ViewChild('mapShell') mapShell?: ElementRef<HTMLElement>;
   @ViewChild('mapHost') mapHost?: ElementRef<HTMLDivElement>;
@@ -104,6 +110,7 @@ export class ElectriciteComponent implements OnInit, AfterViewInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.skin.start();
     this.applyChartOptions();
     this.loadAll();
     this.refreshSub = interval(this.refreshMs).subscribe(() => this.loadAll(true));
@@ -122,6 +129,7 @@ export class ElectriciteComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     this.refreshSub?.unsubscribe();
     this.langSub?.unsubscribe();
     this.exitMapFullscreenIfActive();

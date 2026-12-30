@@ -1,9 +1,10 @@
-<div class="pat-title">
+<div class="pat-title" [class.radio-title--menu-open]="skin.skinMenuOpen">
   <h2>
     <i class="fa fa-sliders pp-title-icon" aria-hidden="true"></i>
     {{ 'PATTOOL_PARAMS.TITLE' | translate }}
   </h2>
   <p class="pat-title-subtitle">{{ scopeSubtitleKey | translate }}</p>
+  <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
 </div>
 
 <div class="pp-page">

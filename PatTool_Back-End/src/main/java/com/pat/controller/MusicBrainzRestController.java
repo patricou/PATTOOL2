@@ -36,8 +36,13 @@ public class MusicBrainzRestController {
         }
         try {
             MusicBrainzDossierDto body = musicBrainzCatalogService.dossier(artist, album);
+            boolean albumAsked = album != null && !album.isBlank();
+            boolean complete = body.artist() != null && (!albumAsked || body.release() != null);
+            CacheControl cache = complete
+                    ? CacheControl.maxAge(Duration.ofHours(1)).cachePublic()
+                    : CacheControl.maxAge(Duration.ofSeconds(15)).cachePublic();
             return ResponseEntity.ok()
-                    .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePublic())
+                    .cacheControl(cache)
                     .body(body);
         } catch (MusicBrainzCatalogService.UpstreamException e) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", "MusicBrainz indisponible"));

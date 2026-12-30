@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ComponentRef, ElementRef, HostListener, NgZone, OnDestroy, OnInit, ViewChild, ViewContainerRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -32,8 +32,8 @@ import { UserInfoModalService } from '../../services/user-info-modal.service';
 import { PattoolAsciiComponent } from '../../shared/pattool-ascii/pattool-ascii.component';
 import { SunDayChartModalComponent } from '../sun-day-chart-modal/sun-day-chart-modal.component';
 import { WeatherPointTimelineComponent } from '../../shared/weather-point-timeline/weather-point-timeline.component';
-import { TraceViewerModalComponent } from '../../shared/trace-viewer-modal/trace-viewer-modal.component';
 import { resolveWeatherStationProvider } from '../../shared/weather-station-map.util';
+import type { TraceViewerModalComponent } from '../../shared/trace-viewer-modal/trace-viewer-modal.component';
 
 type CardState = 'loading' | 'ready' | 'empty' | 'error';
 type HomeWeatherSource = 'meteofrance' | 'meteoswiss' | 'open-meteo';
@@ -127,10 +127,11 @@ const LANG_FLAGS: Record<string, string> = {
 @Component({
 	selector: 'app-home-page',
 	standalone: true,
-	imports: [CommonModule, TranslateModule, RouterLink, ClockComponent, WeatherPointTimelineComponent, TraceViewerModalComponent, NoteContentHtmlPipe, PattoolAsciiComponent, SunDayChartModalComponent],
+	imports: [CommonModule, TranslateModule, RouterLink, ClockComponent, WeatherPointTimelineComponent, NoteContentHtmlPipe, PattoolAsciiComponent, SunDayChartModalComponent],
 	templateUrl: './home-page.component.html',
-	styleUrls: ['../../radio-watcher/radio-skins.css', './home-page.component.css'],
+	styleUrls: ['./home-page.component.css'],
 	host: {
+    class: 'pat-skin-host',
 		'[class.radio-skin--classic]': 'radioSkin === "classic"',
 		'[class.radio-skin--artdeco]': 'radioSkin === "artdeco"',
 		'[class.radio-skin--synthwave]': 'radioSkin === "synthwave"',
@@ -138,6 +139,9 @@ const LANG_FLAGS: Record<string, string> = {
 		'[class.radio-skin--military]': 'radioSkin === "military"',
 		'[class.radio-skin--steampunk]': 'radioSkin === "steampunk"',
 		'[class.radio-skin--aurora]': 'radioSkin === "aurora"',
+    '[class.radio-skin--aurorose]': 'radioSkin === "aurorose"',
+    '[class.radio-skin--aurazur]': 'radioSkin === "aurazur"',
+    '[class.radio-skin--auraube]': 'radioSkin === "auraube"',
 		'[class.radio-skin--noir]': 'radioSkin === "noir"',
 		'[class.radio-skin--bamboo]': 'radioSkin === "bamboo"',
 		'[class.radio-skin--porcelain]': 'radioSkin === "porcelain"',
@@ -182,7 +186,9 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 
 	@ViewChild('dashNow') dashNow?: ElementRef<HTMLElement>;
 	@ViewChild('dashRefresh') dashRefresh?: ElementRef<HTMLButtonElement>;
-	@ViewChild(TraceViewerModalComponent) mapViewer?: TraceViewerModalComponent;
+	@ViewChild('mapViewerHost', { read: ViewContainerRef }) mapViewerHost?: ViewContainerRef;
+	private mapViewerRef?: ComponentRef<TraceViewerModalComponent>;
+	private mapViewerLoading?: Promise<TraceViewerModalComponent>;
 
 	langOpen = false;
 	skinMenuOpen = false;
@@ -483,14 +489,33 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 	openUserMap(): void {
 		const lat = this.weatherLat;
 		const lon = this.weatherLon;
-		if (lat == null || lon == null || !this.mapViewer) {
+		if (lat == null || lon == null) {
 			return;
 		}
 		const label = this.userAddress || this.weatherPlace;
-		// Same path as the green menu map: no blue pin, then the red GPS dot on the relief.
-		this.mapViewer.openAtLocation(lat, lon, label, undefined, false, false, { zoom: 14, hidePin: true });
-		this.mapViewer.applyHostSkin(this.hostEl.nativeElement);
-		this.mapViewer.scheduleRecenterOnUser();
+		void this.ensureMapViewer().then((viewer) => {
+			// Same path as the green menu map: no blue pin, then the red GPS dot on the relief.
+			viewer.openAtLocation(lat, lon, label, undefined, false, false, { zoom: 14, hidePin: true });
+			viewer.applyHostSkin(this.hostEl.nativeElement);
+			viewer.scheduleRecenterOnUser();
+		});
+	}
+
+	private ensureMapViewer(): Promise<TraceViewerModalComponent> {
+		if (this.mapViewerRef) {
+			return Promise.resolve(this.mapViewerRef.instance);
+		}
+		if (!this.mapViewerLoading) {
+			this.mapViewerLoading = import('../../shared/trace-viewer-modal/trace-viewer-modal.component').then((m) => {
+				const host = this.mapViewerHost;
+				if (!host) {
+					throw new Error('map viewer host missing');
+				}
+				this.mapViewerRef = host.createComponent(m.TraceViewerModalComponent);
+				return this.mapViewerRef.instance;
+			});
+		}
+		return this.mapViewerLoading;
 	}
 
 	/** Same dialog as the surname in the navbar. */
@@ -651,6 +676,14 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 
 	/** Scrolls the home page. The phone ignores window scrolling while a finger is down. */
 	private scrollFromGrip(dy: number): void {
+		const dash = this.hostEl.nativeElement.querySelector('.home-dash') as HTMLElement | null;
+		if (dash) {
+			const dashBefore = dash.scrollTop;
+			dash.scrollTop = dashBefore + dy;
+			if (dash.scrollTop !== dashBefore) {
+				return;
+			}
+		}
 		const host = this.hostEl.nativeElement;
 		const before = host.scrollTop;
 		host.scrollTop = before + dy;

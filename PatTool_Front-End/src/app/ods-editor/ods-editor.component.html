@@ -1,5 +1,6 @@
-<div class="pat-title">
+<div class="pat-title" [class.radio-title--menu-open]="skin.skinMenuOpen">
   <h2>{{ 'ODS_EDITOR.TITLE' | translate }}</h2>
+  <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
 </div>
 
 <div class="container-fluid py-3 ods-editor-page">

@@ -194,6 +194,46 @@
     outline-offset: 2px;
 }
 
+/* Same cabinet hue as the Map badge. */
+:host-context(html.pat-map-skinned) .nav-back-badge {
+    background: linear-gradient(
+        165deg,
+        color-mix(in srgb, var(--pat-map-accent, #2563eb) 58%, #fff) 0%,
+        var(--pat-map-accent, #2563eb) 46%,
+        color-mix(in srgb, var(--pat-map-accent, #2563eb) 64%, #000) 100%
+    );
+    color: var(--pat-map-fg, #fff);
+    border-color: color-mix(in srgb, var(--pat-map-accent, #2563eb) 38%, #fff);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, #fff 42%, transparent),
+        0 0 0 1px color-mix(in srgb, var(--pat-map-accent, #2563eb) 42%, #000);
+}
+
+:host-context(html.pat-map-skinned) .nav-back-link:hover:not(:disabled) .nav-back-badge,
+:host-context(html.pat-map-skinned) .nav-back-link:focus-visible .nav-back-badge {
+    background: linear-gradient(
+        165deg,
+        color-mix(in srgb, var(--pat-map-accent, #2563eb) 74%, #fff) 0%,
+        color-mix(in srgb, var(--pat-map-accent, #2563eb) 86%, #fff) 42%,
+        var(--pat-map-accent, #2563eb) 100%
+    );
+    color: var(--pat-map-fg, #fff);
+}
+
+:host-context(html.pat-map-skinned) .nav-back-link:disabled .nav-back-badge {
+    background: linear-gradient(
+        165deg,
+        color-mix(in srgb, var(--pat-map-accent, #2563eb) 58%, #fff) 0%,
+        var(--pat-map-accent, #2563eb) 46%,
+        color-mix(in srgb, var(--pat-map-accent, #2563eb) 64%, #000) 100%
+    );
+    color: var(--pat-map-fg, #fff);
+}
+
+:host-context(html.pat-map-skinned) .nav-back-link:focus-visible {
+    outline-color: color-mix(in srgb, var(--pat-map-accent, #2563eb) 50%, #fff);
+}
+
 .nav-calc-slot {
     display: flex;
     align-items: center;

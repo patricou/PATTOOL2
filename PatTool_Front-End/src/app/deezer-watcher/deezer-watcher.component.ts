@@ -58,7 +58,10 @@ interface DeezerListenSpot {
 type DzListSortId = 'tracks' | 'concert' | 'playlists' | 'albums' | 'artistAlbums' | 'artists' | 'deezerPlaylists';
 type DzSkin =
   | 'classic' | 'artdeco' | 'synthwave' | 'spaceage' | 'military' | 'steampunk'
-  | 'aurora' | 'noir' | 'bamboo' | 'porcelain' | 'carbon' | 'candy' | 'espace'
+  | 'aurora'
+  | 'aurorose'
+  | 'aurazur'
+  | 'auraube' | 'noir' | 'bamboo' | 'porcelain' | 'carbon' | 'candy' | 'espace'
   | 'jazz' | 'sakura' | 'dune' | 'lagoon' | 'ember'
   | 'atelier' | 'glacier' | 'encre' | 'chaux' | 'abysse'
   | 'kanizsa' | 'cafewall' | 'penrose' | 'scintille' | 'barber'
@@ -69,7 +72,10 @@ type DzSkin =
 
 const DZ_SKINS: readonly DzSkin[] = [
   'classic', 'artdeco', 'synthwave', 'spaceage', 'military', 'steampunk',
-  'aurora', 'noir', 'bamboo', 'porcelain', 'carbon', 'candy', 'espace',
+  'aurora',
+  'aurorose',
+  'aurazur',
+  'auraube', 'noir', 'bamboo', 'porcelain', 'carbon', 'candy', 'espace',
   'jazz', 'sakura', 'dune', 'lagoon', 'ember',
   'atelier', 'glacier', 'encre', 'chaux', 'abysse',
   'kanizsa', 'cafewall', 'penrose', 'scintille', 'barber',
@@ -97,9 +103,9 @@ type DzFav = DeezerFavorite;
   templateUrl: './deezer-watcher.component.html',
   styleUrls: [
     '../radio-watcher/radio-watcher.component.css',
-    '../radio-watcher/radio-skins.css',
     './deezer-watcher.component.css'
-  ]
+  ],
+  host: { class: 'pat-skin-host' }
 })
 export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy {
   private static readonly VOLUME_KEY = 'pattool.deezer.volume';
@@ -135,6 +141,9 @@ export class DeezerWatcherComponent implements OnInit, AfterViewInit, OnDestroy 
   @HostBinding('class.radio-skin--military') get skinMilitary(): boolean { return this.radioSkin === 'military'; }
   @HostBinding('class.radio-skin--steampunk') get skinSteampunk(): boolean { return this.radioSkin === 'steampunk'; }
   @HostBinding('class.radio-skin--aurora') get skinAurora(): boolean { return this.radioSkin === 'aurora'; }
+  @HostBinding('class.radio-skin--aurorose') get skinAurorose(): boolean { return this.radioSkin === 'aurorose'; }
+  @HostBinding('class.radio-skin--aurazur') get skinAurazur(): boolean { return this.radioSkin === 'aurazur'; }
+  @HostBinding('class.radio-skin--auraube') get skinAuraube(): boolean { return this.radioSkin === 'auraube'; }
   @HostBinding('class.radio-skin--noir') get skinNoir(): boolean { return this.radioSkin === 'noir'; }
   @HostBinding('class.radio-skin--bamboo') get skinBamboo(): boolean { return this.radioSkin === 'bamboo'; }
   @HostBinding('class.radio-skin--porcelain') get skinPorcelain(): boolean { return this.radioSkin === 'porcelain'; }

@@ -92,6 +92,9 @@ export type TvSkin =
   | 'military'
   | 'steampunk'
   | 'aurora'
+  | 'aurorose'
+  | 'aurazur'
+  | 'auraube'
   | 'noir'
   | 'bamboo'
   | 'porcelain'
@@ -139,6 +142,9 @@ const TV_SKINS: readonly TvSkin[] = [
   'military',
   'steampunk',
   'aurora',
+  'aurorose',
+  'aurazur',
+  'auraube',
   'noir',
   'bamboo',
   'porcelain',
@@ -259,6 +265,7 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
   programQuery = '';
   selectedChannel: TvChannel | null = null;
   tickerEnabled = false;
+  private tickerPrefTouched = false;
   private static readonly TICKER_KEY = 'pattool.tv.ticker-enabled';
   /** Playback of a finished recording (mutually exclusive with live channel stream). */
   playingRecording: TvRecording | null = null;
@@ -451,6 +458,9 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
   @HostBinding('class.tv-skin--military') get skinMilitary(): boolean { return this.tvSkin === 'military'; }
   @HostBinding('class.tv-skin--steampunk') get skinSteampunk(): boolean { return this.tvSkin === 'steampunk'; }
   @HostBinding('class.tv-skin--aurora') get skinAurora(): boolean { return this.tvSkin === 'aurora'; }
+  @HostBinding('class.tv-skin--aurorose') get skinAurorose(): boolean { return this.tvSkin === 'aurorose'; }
+  @HostBinding('class.tv-skin--aurazur') get skinAurazur(): boolean { return this.tvSkin === 'aurazur'; }
+  @HostBinding('class.tv-skin--auraube') get skinAuraube(): boolean { return this.tvSkin === 'auraube'; }
   @HostBinding('class.tv-skin--noir') get skinNoir(): boolean { return this.tvSkin === 'noir'; }
   @HostBinding('class.tv-skin--bamboo') get skinBamboo(): boolean { return this.tvSkin === 'bamboo'; }
   @HostBinding('class.tv-skin--porcelain') get skinPorcelain(): boolean { return this.tvSkin === 'porcelain'; }
@@ -1032,6 +1042,7 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     document.addEventListener('pointerdown', this.unlockSoundFromGesture, true);
     this.tickerEnabled = this.readTickerEnabled();
+    this.loadTickerPreference();
     this.keepAliveOnNavigate = this.readKeepAlivePreference();
     this.continueOnNavigate = this.readContinuePreference();
     this.navLeaveSub = this.router.events
@@ -4055,12 +4066,18 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
   }
 
   setTickerEnabled(enabled: boolean): void {
+    this.tickerPrefTouched = true;
     this.tickerEnabled = !!enabled;
     try {
       localStorage.setItem(TvWatcherComponent.TICKER_KEY, this.tickerEnabled ? '1' : '0');
     } catch {
       /* ignore quota / private mode */
     }
+    this.api.setUserTicker('tv', this.tickerEnabled).subscribe({
+      error: () => {
+        /* hors connexion : le localStorage suffit */
+      }
+    });
   }
 
   get tickerItems(): NowTickerItem[] {
@@ -4125,6 +4142,40 @@ export class TvWatcherComponent implements OnInit, OnDestroy {
     } catch {
       return false;
     }
+  }
+
+  private loadTickerPreference(): void {
+    const local = this.readStoredTickerChoice();
+    this.api.getUserTicker('tv').subscribe((dto) => {
+      if (this.tickerPrefTouched) {
+        return;
+      }
+      if (dto && typeof dto.enabled === 'boolean') {
+        this.tickerEnabled = dto.enabled;
+        try {
+          localStorage.setItem(TvWatcherComponent.TICKER_KEY, dto.enabled ? '1' : '0');
+        } catch {
+          /* ignore */
+        }
+      } else if (local !== null) {
+        this.api.setUserTicker('tv', local).subscribe({ error: () => undefined });
+      }
+    });
+  }
+
+  private readStoredTickerChoice(): boolean | null {
+    try {
+      const raw = localStorage.getItem(TvWatcherComponent.TICKER_KEY);
+      if (raw === '1') {
+        return true;
+      }
+      if (raw === '0') {
+        return false;
+      }
+    } catch {
+      /* ignore */
+    }
+    return null;
   }
 
   private formatTickerClock(sec: number | null | undefined): string {

@@ -69,6 +69,9 @@ import {
   trackHeadingAt,
   trackSlopeAt
 } from './gps-geo.util';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 interface GpsPlaceView {
   lat: number;
@@ -97,11 +100,14 @@ interface GpsTrackSaveStats {
 @Component({
   selector: 'app-gps-track',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, NgbModule, GpsNav3dComponent, TraceViewerModalComponent, GpsBasemapPickerComponent],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule, NgbModule, GpsNav3dComponent, TraceViewerModalComponent, GpsBasemapPickerComponent],
   templateUrl: './gps-track.component.html',
-  styleUrls: ['./gps-track.component.css']
+  styleUrls: ['./gps-track.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' }
 })
 export class GpsTrackComponent implements AfterViewInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
   @ViewChild('mapHost') mapHost?: ElementRef<HTMLDivElement>;
   @ViewChild('mapShell') mapShell?: ElementRef<HTMLElement>;
   @ViewChild('slopeFsRoot') slopeFsRoot?: ElementRef<HTMLElement>;
@@ -329,6 +335,7 @@ export class GpsTrackComponent implements AfterViewInit, OnDestroy {
   ) {}
 
   ngAfterViewInit(): void {
+    this.skin.start();
     this.loadOfflineMapSource();
     if (isBrowserOffline()) {
       this.offlineFallback = true;
@@ -410,6 +417,7 @@ export class GpsTrackComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     this.pageAlive = false;
     this.cancelHideTitleWork();
     this.clearSlopeCoefSaveTimer();

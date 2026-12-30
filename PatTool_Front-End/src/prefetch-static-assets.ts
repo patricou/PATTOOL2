@@ -1,7 +1,12 @@
-import { environment } from './environments/environment';
+function activeLang(): string {
+  // Same choice as CommonvaluesService: the language the app will actually load.
+  const supported = ['ar', 'cn', 'de', 'el', 'en', 'es', 'fr', 'he', 'it', 'jp', 'ru'];
+  const browser = typeof navigator !== 'undefined' ? (navigator.language || '').slice(0, 2).toLowerCase() : '';
+  return supported.includes(browser) ? browser : 'en';
+}
 
 function i18nJsonUrls(): string[] {
-  return environment.langs.map((lang) => `assets/i18n/${lang}.json`);
+  return [`assets/i18n/${activeLang()}.json`];
 }
 
 /**

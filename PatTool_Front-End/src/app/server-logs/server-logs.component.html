@@ -4,6 +4,7 @@
       <span class="visually-hidden">{{ 'LOGS.TITLE' | translate }}</span>
       <app-pattool-ascii size="lg"></app-pattool-ascii>
     </h2>
+    <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
     <button type="button" class="btn btn-sm btn-outline-light server-logs-refresh" (click)="load()" [disabled]="loading">
       <i class="fa fa-refresh" [class.fa-spin]="loading" aria-hidden="true"></i>
       {{ 'LOGS.REFRESH' | translate }}

@@ -1,8 +1,8 @@
 import { Component, EventEmitter, OnDestroy, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { Observable, of, Subject, Subscription } from 'rxjs';
-import { catchError, finalize, map, shareReplay, switchMap, takeUntil, tap } from 'rxjs/operators';
+import { Observable, of, Subject, Subscription, timer } from 'rxjs';
+import { catchError, finalize, map, retry, shareReplay, switchMap, takeUntil, tap, timeout } from 'rxjs/operators';
 
 import {
   ApiService,
@@ -107,6 +107,23 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
     const seq = ++this.seq;
     this.open = true;
     this.error = '';
+    this.audioForKey = '';
+    this.musicForKey = '';
+    this.wikiForKey = '';
+    this.audioDb = null;
+    this.audioDbError = '';
+    this.audioDbLoading = false;
+    this.musicBrainz = null;
+    this.musicBrainzError = '';
+    this.musicBrainzLoading = false;
+    this.albumWiki = null;
+    this.albumWikiAbout = '';
+    this.albumWikiLoading = false;
+    this.lookupSub?.unsubscribe();
+    this.albumSub?.unsubscribe();
+    this.audioSub?.unsubscribe();
+    this.musicSub?.unsubscribe();
+    this.wikiSub?.unsubscribe();
     this.request = {
       albumId: request.albumId || 0,
       artistId: request.artistId || 0,
@@ -146,6 +163,9 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
     this.seq += 1;
     this.lookupSub?.unsubscribe();
     this.albumSub?.unsubscribe();
+    this.audioSub?.unsubscribe();
+    this.musicSub?.unsubscribe();
+    this.wikiSub?.unsubscribe();
     this.closed.emit();
   }
 
@@ -362,6 +382,9 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
     }
     this.audioDbError = '';
     const key = `${this.wikipediaLang()}|${artist}|${album}`;
+    if (this.audioForKey === key && this.audioDbLoading) {
+      return;
+    }
     this.audioForKey = key;
     const cached = this.audioCache.get(key);
     if (cached) {
@@ -402,6 +425,9 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
     }
     this.musicBrainzError = '';
     const key = `${artist}|${album}`;
+    if (this.musicForKey === key && this.musicBrainzLoading) {
+      return;
+    }
     this.musicForKey = key;
     const cached = this.musicCache.get(key);
     if (cached) {
@@ -441,6 +467,9 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
       return;
     }
     const key = `${this.wikipediaLang()}|${artist}|${album}`;
+    if (this.wikiForKey === key && this.albumWikiLoading) {
+      return;
+    }
     this.wikiForKey = key;
     const cached = this.wikiCache.get(key);
     if (cached) {
@@ -612,6 +641,7 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
       return pending;
     }
     const request = this.api.getAudioDbDossier(artist, album, this.wikipediaLang()).pipe(
+      timeout(20000),
       tap((dossier) => this.audioCache.set(key, dossier || { artist: null, album: null })),
       finalize(() => this.audioRequests.delete(key)),
       shareReplay(1),
@@ -632,7 +662,22 @@ export class DeezerAlbumInfoModalComponent implements OnDestroy {
       return pending;
     }
     const request = this.api.getMusicBrainzDossier(artist, album).pipe(
-      tap((dossier) => this.musicCache.set(key, dossier || { artist: null, release: null })),
+      timeout(40000),
+      retry({
+        count: 1,
+        delay: (err) => {
+          if (err?.name === 'TimeoutError') {
+            throw err;
+          }
+          return timer(1500);
+        }
+      }),
+      tap((dossier) => {
+        const complete = !!dossier?.artist && (!album || !!dossier?.release);
+        if (complete) {
+          this.musicCache.set(key, dossier);
+        }
+      }),
       finalize(() => this.musicRequests.delete(key)),
       shareReplay(1),
       takeUntil(this.destroy$)

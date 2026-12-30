@@ -32,6 +32,10 @@ export function paintModalFromHost(modal: HTMLElement, source: HTMLElement, mark
 			modal.style.setProperty(name, value);
 		}
 	}
+	const titleBg = style.getPropertyValue('--pat-title-bg').trim();
+	if (titleBg) {
+		modal.style.setProperty('--pat-title-bg', titleBg);
+	}
 	const toolbar = style.getPropertyValue('--menu-toolbar').trim();
 	const bg = style.getPropertyValue('--menu-bg').trim();
 	const fg = style.getPropertyValue('--menu-fg').trim();

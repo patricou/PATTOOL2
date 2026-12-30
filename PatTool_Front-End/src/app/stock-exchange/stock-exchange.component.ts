@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 import { BaseChartDirective } from 'ng2-charts';
 import { Chart, ChartConfiguration, ChartOptions, registerables } from 'chart.js';
@@ -10,6 +10,12 @@ import { catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs/
 
 import { ApiService, StockQuote, StockSymbol, StockSymbolSearchResult, StockTimeSeries } from '../services/api.service';
 import { StockTickerService } from '../services/stock-ticker.service';
+import { MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
+import {
+  BUSINESS_ILLUSION_SKINS,
+  BUSINESS_SCENE_SKINS,
+  BUSINESS_SKIN_HOST
+} from '../shared/business-skin-host';
 
 Chart.register(...registerables);
 
@@ -39,9 +45,18 @@ Chart.register(...registerables);
   templateUrl: './stock-exchange.component.html',
   styleUrls: ['./stock-exchange.component.css'],
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, NgbModule, BaseChartDirective]
+  imports: [CommonModule, FormsModule, TranslateModule, NgbModule, BaseChartDirective],
+  host: { ...BUSINESS_SKIN_HOST, class: 'pat-skin-host pat-family-business' }
 })
 export class StockExchangeComponent implements OnInit, OnDestroy {
+
+  radioSkin: MediaSkinId = readMediaSkin() ?? 'classic';
+  skinMenuOpen = false;
+  readonly illusionSkins = BUSINESS_ILLUSION_SKINS;
+  readonly sceneSkins = BUSINESS_SCENE_SKINS;
+  readonly standardSkins = ['standard', 'standard2'] as const;
+  private skinChosen = false;
+  private skinLoadSub?: Subscription;
 
   @ViewChild(BaseChartDirective) chart?: BaseChartDirective;
   @ViewChild('searchBox') searchBoxRef?: ElementRef<HTMLElement>;
@@ -121,10 +136,13 @@ export class StockExchangeComponent implements OnInit, OnDestroy {
   constructor(
     private api: ApiService,
     private ticker: StockTickerService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private translate: TranslateService
   ) {}
 
   ngOnInit(): void {
+    this.restoreSkin();
+    window.addEventListener('patradiolook', this.onSharedSkin);
     // Pre-fill the search box with a friendly label for the default symbol.
     const def = this.defaultSymbols.find((s) => s.symbol === this.symbol);
     if (def?.name) this.searchQuery = `${def.symbol} - ${def.name}`;
@@ -167,6 +185,8 @@ export class StockExchangeComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subs.forEach((s) => s.unsubscribe());
+    window.removeEventListener('patradiolook', this.onSharedSkin);
+    this.skinLoadSub?.unsubscribe();
   }
 
   // ----- Public actions (bound to the template) -----
@@ -278,8 +298,21 @@ export class StockExchangeComponent implements OnInit, OnDestroy {
   }
 
   /** Close the dropdown when the user clicks anywhere outside the search box. */
+  @HostListener('document:keydown.escape')
+  onSkinEscape(): void {
+    if (this.skinMenuOpen) {
+      this.skinMenuOpen = false;
+      this.cdr.markForCheck();
+    }
+  }
+
   @HostListener('document:click', ['$event'])
   onDocumentClick(ev: MouseEvent): void {
+    const target = ev.target;
+    if (this.skinMenuOpen && !(target instanceof Element && target.closest('.radio-skin-picker'))) {
+      this.skinMenuOpen = false;
+      this.cdr.markForCheck();
+    }
     const host = this.searchBoxRef?.nativeElement;
     if (!host) return;
     if (!host.contains(ev.target as Node)) {
@@ -592,5 +625,77 @@ export class StockExchangeComponent implements OnInit, OnDestroy {
       { symbol: 'KO',    name: 'Coca-Cola',          exchange: 'NYSE',   currency: 'USD' },
       { symbol: 'DIS',   name: 'Disney',             exchange: 'NYSE',   currency: 'USD' }
     ];
+  }
+
+  get sortedSkins(): MediaSkinId[] {
+    const pinned = new Set<string>([...this.illusionSkins, ...this.sceneSkins, 'standard', 'standard2']);
+    const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
+    return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+      this.translate.instant(this.skinNameKey(a)).localeCompare(
+        this.translate.instant(this.skinNameKey(b)),
+        lang,
+        { sensitivity: 'base' }
+      )
+    );
+  }
+
+  trackSkin(_index: number, skin: MediaSkinId): string {
+    return skin;
+  }
+
+  skinNameKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase();
+  }
+
+  skinDescKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase() + '_DESC';
+  }
+
+  toggleSkinMenu(event: Event): void {
+    event.stopPropagation();
+    this.skinMenuOpen = !this.skinMenuOpen;
+    this.cdr.markForCheck();
+  }
+
+  setSkin(skin: MediaSkinId): void {
+    this.radioSkin = skin;
+    this.skinMenuOpen = false;
+    this.skinChosen = true;
+    writeMediaSkin(skin);
+    this.skinLoadSub?.unsubscribe();
+    this.skinLoadSub = this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+    this.cdr.markForCheck();
+  }
+
+  private readonly onSharedSkin = (): void => {
+    const next = readMediaSkin();
+    if (!next || next === this.radioSkin) {
+      return;
+    }
+    this.radioSkin = next;
+    this.skinChosen = true;
+    this.cdr.markForCheck();
+  };
+
+  private restoreSkin(): void {
+    const local = readMediaSkin();
+    this.radioSkin = local ?? 'classic';
+    this.skinLoadSub = this.api.getRadioSkin().pipe(catchError(() => of(null))).subscribe((remote) => {
+      if (this.skinChosen) {
+        return;
+      }
+      const next = mediaSkinAfterAccountLoad(remote);
+      if (next.skin) {
+        this.radioSkin = next.skin;
+        writeMediaSkin(next.skin, false);
+        if (next.keepLocal) {
+          this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
+        }
+      } else if (local) {
+        writeMediaSkin(local, false);
+        this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
+      }
+      this.cdr.markForCheck();
+    });
   }
 }

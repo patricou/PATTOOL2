@@ -29,6 +29,9 @@ import { attachRadioPlaybackGuard, bustRadioStreamUrl, RadioPlaybackGuard } from
 
 const RADIO_SKIN_IDS = [
   'classic', 'artdeco', 'synthwave', 'spaceage', 'military', 'steampunk', 'aurora',
+  'aurorose',
+  'aurazur',
+  'auraube',
   'noir', 'bamboo', 'porcelain', 'carbon', 'candy', 'espace',
   'jazz', 'sakura', 'dune', 'lagoon', 'ember',
   'atelier', 'glacier', 'encre', 'chaux', 'abysse',
@@ -57,7 +60,8 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule, TranslateModule, YoutubeEqualizerModalComponent, RadioDeezerFavoriteButtonComponent],
   templateUrl: './radio-floating-player.component.html',
-  styleUrls: ['./radio-watcher.component.css', './radio-skins.css', './radio-floating-player.component.css']
+  styleUrls: ['./radio-watcher.component.css', './radio-floating-player.component.css'],
+  host: { class: 'pat-skin-host' }
 })
 export class RadioFloatingPlayerComponent implements OnInit, OnDestroy {
   private readonly onLiveVolume = (): void => this.onMediaVolumeChange();

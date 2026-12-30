@@ -1,0 +1,889 @@
+/* Shared cabinet skin chrome for pages that had no skin yet.
+   Classic keeps each page's own look. Other skins follow the shared menu variables.
+   Clock faces, maps, video players, spreadsheet grids, logos and event artwork stay as they are. */
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page .pat-title {
+  overflow: visible;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page .pat-title h2 {
+  padding-left: 8.5rem;
+  padding-right: 8.5rem;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page .monde-skin-picker {
+  position: absolute;
+  right: 30px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+}
+
+/* Title tools already occupy the right edge. Keep Style in that row. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page .yt-title .monde-skin-picker,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page .about-title .monde-skin-picker,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page .title-header .monde-skin-picker,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page .artistic-header .monde-skin-picker,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page .user-profile-header .monde-skin-picker,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page .acces-refuse-skin .monde-skin-picker {
+  position: static;
+  transform: none;
+}
+
+/* Journaux keeps Rafraîchir fixed in the top-right corner. Style sits to its left. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page .server-logs-title-row .monde-skin-picker {
+  position: absolute;
+  right: 9.1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page .yt-title-tools,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page .about-title-meta,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page .server-logs-title-row,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page .title-header {
+  gap: 0.6rem;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page .radio-skin-open-btn {
+  background: var(--title-btn-bg, #fff);
+  color: var(--title-btn-fg, #0f766e);
+  border-color: var(--title-btn-border, rgba(0, 0, 0, 0.12));
+  box-shadow: var(--title-btn-shadow, none);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page .radio-skin-open-btn:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page .radio-skin-open-btn.is-open {
+  background: var(--title-btn-hover-bg, #f0fdfa);
+  border-color: var(--title-btn-border, #5eead4);
+  color: var(--title-btn-fg, #0f766e);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .container,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .container-fluid,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pdf-converter-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .ods-editor-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-container,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .chat-container,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .user-profile-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .acces-refuse-container {
+  background: transparent;
+  color: var(--menu-fg, inherit);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .card-body,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .card-header,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .main-content,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .filter-container,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-map-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .user-profile-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-card {
+  background: var(--menu-bg, #fff) !important;
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #dee2e6) !important;
+  box-shadow: var(--menu-shadow, none);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] h1,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] h3,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] h4,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] h5,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] h6,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .form-label,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .form-check-label,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-lead,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .card-title {
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .text-muted,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .text-secondary {
+  color: var(--menu-muted, #6c757d) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .form-control,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .form-select,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] textarea.form-control,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .input-group-text {
+  background-color: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-input-border, #dee2e6) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .form-control:focus,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .form-select:focus {
+  background-color: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-accent, #80bdff) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .table {
+  --bs-table-bg: var(--menu-input-bg, #fff);
+  --bs-table-color: var(--menu-input-fg, #212529);
+  --bs-table-striped-bg: var(--menu-hover, rgba(0, 0, 0, 0.05));
+  --bs-table-hover-bg: var(--menu-active, rgba(0, 0, 0, 0.075));
+  --bs-table-border-color: var(--menu-border, #dee2e6);
+  color: var(--menu-input-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .table th,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .table thead {
+  background: var(--menu-toolbar, #f8f9fa) !important;
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .btn-primary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .btn-success {
+  background: var(--menu-accent, #0d6efd) !important;
+  border-color: var(--menu-accent, #0d6efd) !important;
+  color: var(--menu-accent-fg, #fff) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .btn-outline-primary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .btn-outline-secondary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .btn-outline-light,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .btn-secondary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .btn-light {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-input-border, #dee2e6) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .alert {
+  background: var(--menu-meta-bg, #f8f9fa);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .list-group-item {
+  background: var(--menu-input-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .nav-tabs .nav-link,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .nav-pills .nav-link {
+  background: var(--menu-input-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-input-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .nav-tabs .nav-link.active,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .nav-pills .nav-link.active {
+  background: var(--menu-accent, #0d6efd);
+  color: var(--menu-accent-fg, #fff);
+  border-color: var(--menu-accent, #0d6efd);
+}
+
+/* APK page: badges, step marks and the note kept their light fills. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-file-name,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-steps li,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-note,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-note .fa {
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-file-apk,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-platform {
+  color: var(--menu-muted, #6c757d) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-app-icon,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-meta span,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-step-n,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-note,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-missing {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-input-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-meta span,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-step-n {
+  border: 1px solid var(--menu-input-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-steps {
+  border-top-color: var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-download {
+  background: var(--menu-accent, #2563eb) !important;
+  color: var(--menu-accent-fg, #fff) !important;
+  box-shadow: none;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .apk-download:hover {
+  color: var(--menu-accent-fg, #fff) !important;
+}
+
+/* Journaux: meta card, tabs and log chrome kept their own light fills. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .server-logs-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .server-logs-dir {
+  color: var(--menu-muted, #6c757d);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .server-logs-meta {
+  background: var(--menu-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #dee2e6);
+  box-shadow: var(--menu-shadow, none);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .server-logs-meta-item + .server-logs-meta-item {
+  border-color: var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .server-logs-meta-label {
+  color: var(--menu-muted, #6c757d);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .server-logs-meta-value {
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .server-logs-tabs .nav-link,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .server-logs-tabs .nav-link.active,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .server-logs-tabs .nav-link.active[data-log] {
+  background: var(--menu-input-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-input-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .server-logs-tabs .nav-link.active,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .server-logs-tabs .nav-link.active[data-log] {
+  background: var(--menu-accent, #0d6efd);
+  color: var(--menu-accent-fg, #fff);
+  border-color: var(--menu-accent, #0d6efd);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .log-panel,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .log-panel[data-log] {
+  background: var(--menu-input-bg, #0b1020);
+  border-color: var(--menu-border, #243049);
+  color: var(--menu-input-fg, #dbe4f0);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .log-panel-header,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .log-panel[data-log] .log-panel-header {
+  background: var(--menu-toolbar, #1e3a8a);
+  color: var(--menu-fg, #e2e8f0);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .log-panel-file,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .log-filter,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .log-panel-empty {
+  color: var(--menu-fg, #e2e8f0);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .log-sort button,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .log-filter input {
+  background: var(--menu-input-bg, rgba(0, 0, 0, 0.25));
+  color: var(--menu-input-fg, #f8fafc);
+  border-color: var(--menu-input-border, rgba(255, 255, 255, 0.35));
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .log-sort button.is-on {
+  background: var(--menu-accent, #f8fafc);
+  color: var(--menu-accent-fg, #0f172a);
+  border-color: var(--menu-accent, #f8fafc);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .log-filter input::placeholder {
+  color: var(--menu-muted, rgba(248, 250, 252, 0.72));
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .log-text {
+  color: var(--menu-input-fg, #dbe4f0);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .log-time {
+  color: var(--menu-muted, #7dd3fc);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .log-line.is-info .log-text {
+  color: light-dark(#166534, #86efac);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .log-line.is-warn .log-text {
+  color: light-dark(#a16207, #fcd34d);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .log-line.is-error .log-text {
+  color: light-dark(#b91c1c, #fda4af);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .log-line.is-debug .log-text {
+  color: var(--menu-muted, #94a3b8);
+}
+
+/* Paramètres: cards, filters, chips and inputs kept their light fills. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] {
+  --pp-bg: transparent;
+  --pp-card: var(--menu-bg);
+  --pp-soft: var(--menu-input-bg);
+  --pp-inset: var(--menu-input-bg);
+  --pp-input: var(--menu-input-bg);
+  --pp-border: var(--menu-border);
+  --pp-text: var(--menu-fg);
+  --pp-muted: var(--menu-muted);
+  --pp-accent: var(--menu-accent);
+  --pp-shadow: var(--menu-shadow);
+  --pp-stripe: var(--menu-hover);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-scope,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-kpi,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-search input,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-select-wrap select,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-h-filter,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-val,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-item-desc,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-user-title,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-user-value {
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-scope-hint,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-scope-note,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-kpi-label,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-counter,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-h-btn,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-val--muted,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-def--empty {
+  color: var(--menu-muted, #6c757d);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-head,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-kpi,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-state,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-yt-count,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-user-banner,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-search,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-select-wrap,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-mini-pill,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-btn-columns,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-list-sticky-head,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-list-head,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-list-desc-filter,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-h-filter,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-def,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-key,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-sec-tag,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-pill,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-user-value,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-item-mobile,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-m-desc-lead,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-m-head,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-adv-filters-toggle,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-adv-field select,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-adv-field input {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-input-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-head,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-kpi,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-state {
+  background: var(--menu-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-scope--on,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-mini-pill--on,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-kpi--active {
+  background: var(--menu-accent, #2563eb) !important;
+  color: var(--menu-accent-fg, #fff) !important;
+  border-color: var(--menu-accent, #2563eb);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-scope--on .pp-scope-hint,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-scope--on > .fa,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-kpi--active .pp-kpi-label,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-kpi--active .pp-kpi-top {
+  color: var(--menu-accent-fg, #fff) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-kpi-top,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-kpi-top .fa {
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-kpi-top .fa {
+  background: var(--menu-hover, rgba(255, 255, 255, 0.12));
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-btn-reset {
+  background: var(--menu-accent, #2563eb);
+  color: var(--menu-accent-fg, #fff);
+  box-shadow: none;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-item {
+  border-bottom-color: var(--menu-border, #f1f5f9);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-yt-count .fa,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-yt-count span {
+  color: var(--menu-muted, #6c757d) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-h-filter--active,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-mini-pill:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-btn-columns:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pp-adv-filters[open] .pp-adv-filters-toggle {
+  background: var(--menu-hover, #eff6ff) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-accent, #2563eb);
+}
+
+/* SOS: contact rows and the send bar stayed white, and several labels kept dark ink. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-card-head h3,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-coords,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-address,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-selected,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-empty,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-loading {
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-contact-name {
+  color: var(--menu-input-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-hint,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-address-label {
+  color: var(--menu-muted, #6c757d) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-status--ok,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-feedback--ok,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-contact-meta {
+  color: light-dark(#166534, #86efac) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-status--warn,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-feedback--warn,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-contact-meta--warn {
+  color: light-dark(#b45309, #fcd34d) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-status--err {
+  color: light-dark(#b91c1c, #fda4af) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-contact,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-contact--selected,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-contact--sent,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-preview-body,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-message {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-input-border, #dee2e6) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-contact--selected {
+  border-color: var(--menu-accent, #dc2626) !important;
+  box-shadow: inset 0 0 0 1px var(--menu-accent, #dc2626);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-contact-send,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-card .btn-outline-secondary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-map-card .btn-outline-secondary {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-input-border, #dee2e6) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-head-actions .btn-link {
+  color: var(--menu-accent, #0d6efd) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-preview-body strong {
+  color: var(--menu-input-fg, #7f1d1d) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sos-send-bar {
+  background: linear-gradient(180deg, transparent 0%, var(--menu-bg, #fff) 28%, var(--menu-bg, #fff) 100%) !important;
+}
+
+/* Système: section rows and their opened panels stayed white. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .cache-stats-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .cache-action-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .report-overlay-panel,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .connection-logs-modal-content,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .connection-logs-filters,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .connection-logs-table-container,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .connection-logs-loading-state,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .connection-logs-empty-state {
+  background: var(--menu-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-border, rgba(0, 0, 0, 0.05)) !important;
+  box-shadow: var(--menu-shadow, none);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .stats-title h4,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .stats-title-compact h5,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .action-info h4,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .action-info-compact h5,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .registry-name,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .stat-value,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .stat-value-compact,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .stat-size,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .db-section-title,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .connection-logs-filter-group label {
+  color: var(--menu-fg, #1f2937) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .registry-subtitle,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .registry-desc,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .registry-entry-hint,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .registry-refresh-meta,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .section-explainer,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .action-info p,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .action-info-compact p,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .stat-label,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .stat-label-compact,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .stat-count,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .stat-detail,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .stats-loading,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .section-toggle::after,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .registry-readonly,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .connection-logs-loading-state,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .connection-logs-empty-state,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .connection-logs-empty-state i {
+  color: var(--menu-muted, #6b7280) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .btn-refresh-stats,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .registry-chip,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .registry-filter-btn,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .registry-search,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .registry-cat-badge,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .report-overlay-body,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .connection-logs-modal-body {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-input-border, #d1d5db) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .registry-filter-btn.active,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .registry-filter-btn:hover {
+  background: var(--menu-accent, #1f2937) !important;
+  color: var(--menu-accent-fg, #fff) !important;
+  border-color: var(--menu-accent, #1f2937) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .registry-row-selected,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .registry-row-busy,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .connection-logs-table tbody tr:hover {
+  background: var(--menu-hover, #f0fdf4) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .registry-table,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .connection-logs-table {
+  --bs-table-bg: var(--menu-input-bg, #fff);
+  --bs-table-color: var(--menu-input-fg, #212529);
+  color: var(--menu-input-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .report-overlay-header,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .connection-logs-modal-header {
+  background: var(--pat-title-bg, var(--menu-toolbar, #0d6efd)) !important;
+  color: #fff !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .report-overlay-close {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-fg, #333) !important;
+  border-color: var(--menu-input-border, #fff) !important;
+}
+
+/* À propos: panels, tabs and tiles stayed a pale wash, and the subtitle sat on the title pattern. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] {
+  --about-surface: var(--menu-bg);
+  --about-surface-strong: var(--menu-hover, var(--menu-input-bg));
+  --about-soft: var(--menu-input-bg);
+  --about-line: var(--menu-border);
+  --about-text: var(--menu-fg);
+  --about-accent: var(--menu-accent);
+  --about-accent-soft: var(--menu-hover, var(--menu-input-bg));
+  --about-accent-deep: var(--menu-fg);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-page {
+  --about-ink: var(--menu-fg);
+  --about-muted: var(--menu-muted);
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-root {
+  padding-top: 0.85rem;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-subtitle,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-author-text h3,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-section h4,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-feature-body strong,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-stack-item h4,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-stream-step h4,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-resource-body strong {
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-kicker,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-author-text p,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-section-desc,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-feature-body span,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-feature-chevron,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-stack-item p,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-stream-step p,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-resource-body > span,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-resource-url,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-copyright {
+  color: var(--menu-muted, #6b7280) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-panel,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-stack-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-stream-step,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-resource-card {
+  background: var(--menu-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-border, #dee2e6) !important;
+  box-shadow: var(--menu-shadow, none);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-feature-tile,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-tabs .nav-link,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-resource-copy,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-link-btn.secondary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-inline-links a,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-copy-inline,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-tag {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, var(--menu-fg, #212529)) !important;
+  border-color: var(--menu-input-border, var(--menu-border, #dee2e6)) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-feature-tile:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-resource-card:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-tabs .nav-link:hover {
+  background: var(--menu-hover, var(--menu-input-bg)) !important;
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-tabs .nav-link.active {
+  background: var(--pat-title-bg, var(--menu-accent, #0d6efd)) !important;
+  color: #fff !important;
+  border-color: var(--menu-accent, #0d6efd) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-feature-icon,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-stream-icon,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-resource-icon {
+  background: var(--menu-hover, var(--menu-input-bg)) !important;
+  color: var(--menu-accent, #0d6efd) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-link-btn {
+  background: var(--menu-accent, #0d6efd) !important;
+  color: var(--menu-accent-fg, #fff) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .about-feature-group h5 {
+  color: var(--menu-accent, #0d6efd) !important;
+}
+
+/* Amis: surfaces and labels kept a light wash and dark ink. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] {
+  --friends-page-bg: var(--menu-bg);
+  --friends-surface: var(--menu-bg);
+  --friends-surface-strong: var(--menu-input-bg, var(--menu-hover));
+  --friends-border: var(--menu-border);
+  --friends-text: var(--menu-fg);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .tab-content,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .friends-loading,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .requests-container,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .friends-grid-section,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .friendship-origin-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .invite-section,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .bg-light,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .user-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .request-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .friend-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .group-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .member-item,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .authorized-user-item,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .visibility-section,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .admin-editing-header,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .admin-select-body,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .admin-user-select,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .admin-cancel-btn {
+  background: var(--menu-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-border, #dee2e6) !important;
+  box-shadow: none;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .user-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .request-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .friend-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .group-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .member-item,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .authorized-user-item {
+  background: var(--menu-input-bg, var(--menu-bg, #fff)) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .requests-empty-title,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .requests-empty-text,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .requests-container-title,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .requests-container-desc,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .no-results,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .no-results p,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-grid-section h6,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friendship-origin-card h6,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-grid-table,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-grid-table thead th,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-grid-table tbody td {
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .no-results i,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .requests-empty-icon i {
+  color: var(--menu-muted, #6c757d) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-grid-table,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .positions-table-container table {
+  --bs-table-bg: var(--menu-input-bg, var(--menu-bg, #fff));
+  --bs-table-color: var(--menu-fg, #212529);
+  --bs-table-border-color: var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .positions-table-container thead,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .positions-table-container thead th,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-grid-table thead th {
+  background: var(--menu-toolbar, var(--menu-bg, #f8f9fa)) !important;
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-container,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tab-shell .tab-content,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .group-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friendship-origin-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .invite-section {
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-container h5,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-container h6,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-container .user-name,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-container .profile-value,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-container .compact-title,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-container .group-list li,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-container .card-header,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-container .card-header h5,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-container .card-header h6 {
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-loading-text,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-tabs-mobile-label,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-container .profile-label,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-container .last-connection-line,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .friends-container .text-muted {
+  color: var(--menu-muted, #6c757d) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .user-header.current-user-header,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .user-header.current-user-header h6,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .user-header.current-user-header .user-name {
+  color: #fff !important;
+}
+
+/* Profil: values and hints kept dark ink on the skinned card. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .user-profile-body,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .user-profile-footer {
+  background: var(--menu-bg, #f3f6fb) !important;
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, rgba(0, 0, 0, 0.06));
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .user-profile-section-title,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .info-value,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .user-profile-loading {
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .user-profile-section-hint,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .info-label {
+  color: var(--menu-muted, #6c757d) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .user-info-item,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .user-param-item,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .user-param-value {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-input-border, rgba(0, 0, 0, 0.06));
+}
+
+/* Discussions: filter chrome and empty state sat on the page with dark ink. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .filter-container,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .input-container {
+  background: var(--menu-bg, #f8f9fa) !important;
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #e0e0e0) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .filter-input-container-desktop,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sort-input-container-desktop,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .input-box {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #1f2937);
+  border-color: var(--menu-input-border, #d1d5db) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .filter-input,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sort-select,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .chat-stats,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .empty-state,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .empty-state h3,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .empty-state p {
+  color: var(--menu-fg, #1f2937) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .filter-input::placeholder,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .search-icon,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .sort-direction-btn {
+  color: var(--menu-muted, #6b7280) !important;
+}
+
+/* Convertisseur PDF: labels around the editor followed the page, not the skin. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pdf-converter-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pdf-converter-page .form-label,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pdf-converter-page h3,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pdf-converter-page h4 {
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-page:not(.radio-skin--classic)[class*="radio-skin--"] .pdf-converter-paste-zone {
+  background: var(--menu-input-bg, rgba(220, 38, 38, 0.04)) !important;
+  color: var(--menu-input-fg, #7f1d1d) !important;
+  border-color: var(--menu-input-border, rgba(220, 38, 38, 0.45));
+}

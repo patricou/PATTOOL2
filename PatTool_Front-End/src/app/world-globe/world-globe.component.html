@@ -4,9 +4,11 @@
   class="wg-fs-root"
   [class.wg-fs-root--viewport-locked]="globeViewportLocked"
   [class.wg-fs-root--presentation]="globePresentationMode">
-  <div class="pat-title wg-page-title wg-title-plain" *ngIf="!globePresentationMode">
+  <div class="pat-title wg-page-title wg-title-plain" *ngIf="!globePresentationMode" [class.radio-title--menu-open]="skin.skinMenuOpen">
     <h2>{{ 'WORLD_GLOBE.TITLE' | translate }}</h2>
-  </div>
+  
+  <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
+</div>
 
   <div
     class="wg-iss-ticker"

@@ -129,6 +129,16 @@ export class KeycloakHttpInterceptor implements HttpInterceptor {
             return next.handle(req);
         }
 
+        // TheAudioDB and MusicBrainz are permitAll. The radio artist sheet calls them
+        // as soon as it opens. A stale bearer token makes the API answer 401, and
+        // the login redirect then reloads the radio page a few seconds later.
+        const isPublicMusicCatalogGet =
+            req.method === 'GET'
+            && /\/api\/external\/(audiodb|musicbrainz)\//i.test(req.url);
+        if (isPublicMusicCatalogGet) {
+            return next.handle(req);
+        }
+
         // Living identification is permitAll. Waiting on getToken() sent the page to Keycloak.
         const isLivingPublicApi =
             /\/api\/external\/living\//i.test(req.url)
@@ -344,6 +354,9 @@ export class KeycloakHttpInterceptor implements HttpInterceptor {
             return true;
         }
         if (req.method === 'GET' && /\/api\/external\/(stellarium|skymap|wiki)\//i.test(url)) {
+            return true;
+        }
+        if (req.method === 'GET' && /\/api\/external\/(audiodb|musicbrainz)\//i.test(url)) {
             return true;
         }
         if (/\/api\/external\/living\//i.test(url) && (req.method === 'GET' || req.method === 'POST')) {

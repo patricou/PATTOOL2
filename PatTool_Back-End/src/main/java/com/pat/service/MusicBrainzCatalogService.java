@@ -37,7 +37,9 @@ public class MusicBrainzCatalogService {
     private static final Duration TIMEOUT = Duration.ofSeconds(8);
     private static final long HIT_TTL_MS = Duration.ofHours(12).toMillis();
     private static final long MISS_TTL_MS = Duration.ofMinutes(10).toMillis();
+    private static final long PARTIAL_TTL_MS = Duration.ofSeconds(20).toMillis();
     private static final long PACE_MS = 1_100;
+    private static final long DOSSIER_BUDGET_MS = 18_000;
     private static final int MAX_CACHE = 200;
     private static final int MAX_BODY = 1_500_000;
     private static final int MAX_TAGS = 8;
@@ -51,6 +53,7 @@ public class MusicBrainzCatalogService {
             .build();
     private final ConcurrentHashMap<String, Cached> cache = new ConcurrentHashMap<>();
     private final Object paceLock = new Object();
+    private final ThreadLocal<Long> deadlineAt = new ThreadLocal<>();
     private long nextAllowedAt;
 
     public MusicBrainzCatalogService(
@@ -78,10 +81,75 @@ public class MusicBrainzCatalogService {
         if (cached != null && cached.expiresAt > now) {
             return cached.dossier;
         }
-        MusicBrainzArtistDto artistDto = findArtist(artistName);
-        MusicBrainzReleaseDto releaseDto = albumTitle.isEmpty() ? null : findRelease(artistName, albumTitle);
+        deadlineAt.set(now + DOSSIER_BUDGET_MS);
+        try {
+            return loadDossier(artistName, albumTitle, key, cached);
+        } finally {
+            deadlineAt.remove();
+        }
+    }
+
+    private MusicBrainzDossierDto loadDossier(
+            String artistName,
+            String albumTitle,
+            String key,
+            Cached cached) {
+        boolean reusePartial = cached != null
+                && (cached.dossier.artist() == null || (!albumTitle.isEmpty() && cached.dossier.release() == null));
+        MusicBrainzArtistDto artistDto = reusePartial ? cached.dossier.artist() : null;
+        MusicBrainzReleaseDto releaseDto = reusePartial ? cached.dossier.release() : null;
+        UpstreamException failure = null;
+        if (artistDto == null) {
+            try {
+                artistDto = findArtist(artistName);
+            } catch (UpstreamException failed) {
+                failure = failed;
+            }
+        }
+        if (!albumTitle.isEmpty() && releaseDto == null) {
+            try {
+                releaseDto = findRelease(artistName, albumTitle);
+            } catch (UpstreamException failed) {
+                failure = failed;
+            }
+        }
+        if (failure != null && budgetLeft(4_000) && (artistDto == null || (!albumTitle.isEmpty() && releaseDto == null))) {
+            try {
+                Thread.sleep(1500);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+            if (artistDto == null) {
+                try {
+                    artistDto = findArtist(artistName);
+                    if (artistDto != null && (albumTitle.isEmpty() || releaseDto != null)) {
+                        failure = null;
+                    }
+                } catch (UpstreamException failed) {
+                    failure = failed;
+                }
+            }
+            if (!albumTitle.isEmpty() && releaseDto == null) {
+                try {
+                    releaseDto = findRelease(artistName, albumTitle);
+                    if (releaseDto != null && artistDto != null) {
+                        failure = null;
+                    }
+                } catch (UpstreamException failed) {
+                    failure = failed;
+                }
+            }
+        }
+        if (artistDto == null && releaseDto == null && failure != null) {
+            if (cached != null) {
+                return cached.dossier;
+            }
+            throw failure;
+        }
         MusicBrainzDossierDto dossier = new MusicBrainzDossierDto(artistDto, releaseDto);
-        long ttl = artistDto == null && releaseDto == null ? MISS_TTL_MS : HIT_TTL_MS;
+        long ttl = failure != null
+                ? PARTIAL_TTL_MS
+                : (artistDto == null && releaseDto == null) ? MISS_TTL_MS : HIT_TTL_MS;
         if (cache.size() > MAX_CACHE) {
             cache.clear();
         }
@@ -110,7 +178,7 @@ public class MusicBrainzCatalogService {
         if (!StringUtils.hasText(id)) {
             return mapArtist(hit, null);
         }
-        JsonNode detail = getJson("/artist/" + encode(id) + "?inc=url-rels+tags+genres&fmt=json");
+        JsonNode detail = getJsonOrNull("/artist/" + encode(id) + "?inc=url-rels+tags+genres&fmt=json");
         return mapArtist(detail != null ? detail : hit, id);
     }
 
@@ -125,7 +193,7 @@ public class MusicBrainzCatalogService {
         if (!StringUtils.hasText(id)) {
             return mapRelease(hit, null);
         }
-        JsonNode detail = getJson("/release/" + encode(id) + "?inc=labels+media&fmt=json");
+        JsonNode detail = getJsonOrNull("/release/" + encode(id) + "?inc=labels+media&fmt=json");
         return mapRelease(detail != null ? detail : hit, id);
     }
 
@@ -299,7 +367,19 @@ public class MusicBrainzCatalogService {
         return bestScore >= 70 ? best : rows.get(0);
     }
 
+    private JsonNode getJsonOrNull(String pathAndQuery) {
+        try {
+            return getJson(pathAndQuery);
+        } catch (UpstreamException failed) {
+            log.warn("MusicBrainz detail unavailable, keeping the search hit");
+            return null;
+        }
+    }
+
     private JsonNode getJson(String pathAndQuery) {
+        if (!budgetLeft(1_000)) {
+            throw new UpstreamException();
+        }
         pace();
         try {
             HttpRequest request = HttpRequest.newBuilder(URI.create(apiBase + pathAndQuery))
@@ -309,10 +389,10 @@ public class MusicBrainzCatalogService {
                     .GET()
                     .build();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            for (int attempt = 0; attempt < 3 && (response.statusCode() == 503 || response.statusCode() == 429); attempt++) {
+            for (int attempt = 0; attempt < 2 && budgetLeft(2_500) && (response.statusCode() == 503 || response.statusCode() == 429); attempt++) {
                 pace();
                 try {
-                    Thread.sleep(2000L);
+                    Thread.sleep(retryWaitMs(response, attempt));
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
                     throw new UpstreamException();
@@ -339,11 +419,32 @@ public class MusicBrainzCatalogService {
         }
     }
 
+    private static long retryWaitMs(HttpResponse<?> response, int attempt) {
+        long seconds = 1;
+        String retryAfter = response.headers().firstValue("Retry-After").orElse("");
+        try {
+            if (!retryAfter.isBlank()) {
+                seconds = Math.max(1L, Long.parseLong(retryAfter.trim()));
+            }
+        } catch (NumberFormatException ignored) {
+            seconds = 1;
+        }
+        return Math.min(2000L, Math.max(1000L, seconds * 1000L));
+    }
+
+    private boolean budgetLeft(long neededMs) {
+        Long deadline = deadlineAt.get();
+        return deadline == null || deadline - System.currentTimeMillis() >= neededMs;
+    }
+
     private void pace() {
         synchronized (paceLock) {
             long now = System.currentTimeMillis();
             long wait = nextAllowedAt - now;
             if (wait > 0) {
+                if (!budgetLeft(wait)) {
+                    throw new UpstreamException();
+                }
                 try {
                     Thread.sleep(wait);
                 } catch (InterruptedException interrupted) {

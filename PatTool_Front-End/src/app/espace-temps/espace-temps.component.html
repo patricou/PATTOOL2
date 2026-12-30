@@ -1,8 +1,10 @@
-<div class="pat-title st-page-title px-3">
+<div class="pat-title st-page-title px-3" [class.radio-title--menu-open]="skin.skinMenuOpen">
   <h2>
     <i class="fa fa-th me-2"></i>
     {{ 'ESPACE_TEMPS.TITLE' | translate }}
   </h2>
+
+  <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
 </div>
 
 <div class="st-root container-fluid px-3 px-lg-4 pb-4">

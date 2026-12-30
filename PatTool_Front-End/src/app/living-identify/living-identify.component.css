@@ -11,14 +11,14 @@
 
 :host .pat-title {
   flex: 0 0 auto;
-  min-height: 0;
-  padding: 0.35rem 1rem;
   margin: -20px -15px 0 -15px;
 }
 
 .living-mark {
+  width: 1.45em;
+  height: 1.45em;
   margin-right: 0.4rem;
-  vertical-align: -0.25em;
+  vertical-align: -0.28em;
 }
 
 .living-page {

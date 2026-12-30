@@ -82,9 +82,9 @@ interface NoteLinkOption {
     standalone: true,
     imports: [CommonModule, FormsModule, TranslateModule, NgbModalModule, NoteContentHtmlPipe, NoteContentEditorComponent],
     templateUrl: './notes.component.html',
-    styleUrls: ['./notes.component.css', '../radio-watcher/radio-skins.css', '../shared/organisation-skin.css'],
+    styleUrls: ['./notes.component.css'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    host: ORGANISATION_SKIN_HOST
+    host: { ...ORGANISATION_SKIN_HOST, class: 'pat-skin-host pat-family-organisation' }
 })
 export class NotesComponent implements OnInit, OnDestroy {
 

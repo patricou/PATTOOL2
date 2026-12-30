@@ -48,6 +48,12 @@ import {
 } from './artisans-website';
 import { isEstablishmentClosed } from './artisans-opening-hours';
 import { openWhatsAppTextShare } from '../shared/share-whatsapp-image.util';
+import { MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
+import {
+  BUSINESS_ILLUSION_SKINS,
+  BUSINESS_SCENE_SKINS,
+  BUSINESS_SKIN_HOST
+} from '../shared/business-skin-host';
 
 type MappedArtisan = ArtisansNearbyItem & { lat: number; lon: number };
 type ArtisanMarker = L.CircleMarker | L.Marker;
@@ -146,9 +152,18 @@ const TRADE_ICONS: Record<string, string> = {
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule, TraceViewerModalComponent, SheetSelectComponent],
   templateUrl: './artisans-nearby.component.html',
-  styleUrls: ['./artisans-nearby.component.css']
+  styleUrls: ['./artisans-nearby.component.css'],
+  host: { ...BUSINESS_SKIN_HOST, class: 'pat-skin-host pat-family-business' }
 })
 export class ArtisansNearbyComponent implements OnInit, AfterViewInit, OnDestroy {
+
+  radioSkin: MediaSkinId = readMediaSkin() ?? 'classic';
+  skinMenuOpen = false;
+  readonly illusionSkins = BUSINESS_ILLUSION_SKINS;
+  readonly sceneSkins = BUSINESS_SCENE_SKINS;
+  readonly standardSkins = ['standard', 'standard2'] as const;
+  private skinChosen = false;
+  private skinLoadSub?: Subscription;
 
   @HostBinding('class.artisans-osm')
   get isOsmSource(): boolean {
@@ -302,6 +317,8 @@ export class ArtisansNearbyComponent implements OnInit, AfterViewInit, OnDestroy
   ) {}
 
   ngOnInit(): void {
+    this.restoreSkin();
+    window.addEventListener('patradiolook', this.onSharedSkin);
     this.applySource('sirene', false);
     if (this.route.snapshot.queryParamMap.get('source')) {
       void this.router.navigate([], {
@@ -358,6 +375,8 @@ export class ArtisansNearbyComponent implements OnInit, AfterViewInit, OnDestroy
     this.stopMarkerBlink();
     this.map?.remove();
     this.map = undefined;
+    window.removeEventListener('patradiolook', this.onSharedSkin);
+    this.skinLoadSub?.unsubscribe();
   }
 
   onBasemapChange(): void {
@@ -422,6 +441,11 @@ export class ArtisansNearbyComponent implements OnInit, AfterViewInit, OnDestroy
 
   @HostListener('document:keydown.escape')
   onMapFullscreenEscape(): void {
+    if (this.skinMenuOpen) {
+      this.skinMenuOpen = false;
+      this.cdr.markForCheck();
+      return;
+    }
     if (this.tradeStatsOpen) {
       this.closeTradeStats();
       return;
@@ -435,8 +459,13 @@ export class ArtisansNearbyComponent implements OnInit, AfterViewInit, OnDestroy
     }
   }
 
-  @HostListener('document:click')
-  onDocumentClick(): void {
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (this.skinMenuOpen && !target?.closest('.radio-skin-picker')) {
+      this.skinMenuOpen = false;
+      this.cdr.markForCheck();
+    }
     if (this.countsHelpOpen) {
       this.countsHelpOpen = false;
     }
@@ -2538,6 +2567,78 @@ export class ArtisansNearbyComponent implements OnInit, AfterViewInit, OnDestroy
 
   private isCircleMarker(marker: ArtisanMarker): marker is L.CircleMarker {
     return marker instanceof L.CircleMarker;
+  }
+
+  get sortedSkins(): MediaSkinId[] {
+    const pinned = new Set<string>([...this.illusionSkins, ...this.sceneSkins, 'standard', 'standard2']);
+    const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
+    return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+      this.translate.instant(this.skinNameKey(a)).localeCompare(
+        this.translate.instant(this.skinNameKey(b)),
+        lang,
+        { sensitivity: 'base' }
+      )
+    );
+  }
+
+  trackSkin(_index: number, skin: MediaSkinId): string {
+    return skin;
+  }
+
+  skinNameKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase();
+  }
+
+  skinDescKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase() + '_DESC';
+  }
+
+  toggleSkinMenu(event: Event): void {
+    event.stopPropagation();
+    this.skinMenuOpen = !this.skinMenuOpen;
+    this.cdr.markForCheck();
+  }
+
+  setSkin(skin: MediaSkinId): void {
+    this.radioSkin = skin;
+    this.skinMenuOpen = false;
+    this.skinChosen = true;
+    writeMediaSkin(skin);
+    this.skinLoadSub?.unsubscribe();
+    this.skinLoadSub = this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+    this.cdr.markForCheck();
+  }
+
+  private readonly onSharedSkin = (): void => {
+    const next = readMediaSkin();
+    if (!next || next === this.radioSkin) {
+      return;
+    }
+    this.radioSkin = next;
+    this.skinChosen = true;
+    this.cdr.markForCheck();
+  };
+
+  private restoreSkin(): void {
+    const local = readMediaSkin();
+    this.radioSkin = local ?? 'classic';
+    this.skinLoadSub = this.api.getRadioSkin().pipe(catchError(() => of(null))).subscribe((remote) => {
+      if (this.skinChosen) {
+        return;
+      }
+      const next = mediaSkinAfterAccountLoad(remote);
+      if (next.skin) {
+        this.radioSkin = next.skin;
+        writeMediaSkin(next.skin, false);
+        if (next.keepLocal) {
+          this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
+        }
+      } else if (local) {
+        writeMediaSkin(local, false);
+        this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
+      }
+      this.cdr.markForCheck();
+    });
   }
 }
 

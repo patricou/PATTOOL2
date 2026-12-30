@@ -1,12 +1,14 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
-import { Subject, Subscription } from 'rxjs';
-import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { Subject, Subscription, of } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
 import { ApiService, ChemElement, ChemMolecule } from '../services/api.service';
+import { MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
+import { OUTILS_ILLUSION_SKINS, OUTILS_SCENE_SKINS, OUTILS_SKIN_HOST } from '../shared/outils-skin-host';
 import { MoleculeViewer3dComponent } from './molecule-viewer-3d.component';
 import { cpkHex, cpkTextColor } from './chem-data';
 
@@ -49,9 +51,18 @@ type ChemTab = 'table' | 'molecule' | 'compare' | 'reactions';
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule, NgbModule, MoleculeViewer3dComponent],
   templateUrl: './chimie.component.html',
-  styleUrls: ['./chimie.component.css']
+  styleUrls: ['./chimie.component.css'],
+  host: { ...OUTILS_SKIN_HOST, class: 'pat-skin-host pat-family-outils' }
 })
 export class ChimieComponent implements OnInit, OnDestroy {
+
+  radioSkin: MediaSkinId = readMediaSkin() ?? 'classic';
+  skinMenuOpen = false;
+  readonly illusionSkins = OUTILS_ILLUSION_SKINS;
+  readonly sceneSkins = OUTILS_SCENE_SKINS;
+  readonly standardSkins = ['standard', 'standard2'] as const;
+  private skinChosen = false;
+  private skinLoadSub?: Subscription;
 
   activeTab: ChemTab = 'table';
 
@@ -129,9 +140,15 @@ export class ChimieComponent implements OnInit, OnDestroy {
   private subs: Subscription[] = [];
   private readonly searchInput$ = new Subject<string>();
 
-  constructor(private api: ApiService, private cdr: ChangeDetectorRef) {}
+  constructor(
+    private api: ApiService,
+    private cdr: ChangeDetectorRef,
+    private translate: TranslateService
+  ) {}
 
   ngOnInit(): void {
+    this.restoreSkin();
+    window.addEventListener('patradiolook', this.onSharedSkin);
     this.loadElements();
     const sub = this.searchInput$
       .pipe(debounceTime(220), distinctUntilChanged())
@@ -143,6 +160,97 @@ export class ChimieComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.subs.forEach((s) => s.unsubscribe());
     this.searchInput$.complete();
+    window.removeEventListener('patradiolook', this.onSharedSkin);
+    this.skinLoadSub?.unsubscribe();
+  }
+
+  get sortedSkins(): MediaSkinId[] {
+    const pinned = new Set<string>([...this.illusionSkins, ...this.sceneSkins, 'standard', 'standard2']);
+    const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
+    return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+      this.translate.instant(this.skinNameKey(a)).localeCompare(
+        this.translate.instant(this.skinNameKey(b)),
+        lang,
+        { sensitivity: 'base' }
+      )
+    );
+  }
+
+  trackSkin(_index: number, skin: MediaSkinId): string {
+    return skin;
+  }
+
+  skinNameKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase();
+  }
+
+  skinDescKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase() + '_DESC';
+  }
+
+  toggleSkinMenu(event: Event): void {
+    event.stopPropagation();
+    this.skinMenuOpen = !this.skinMenuOpen;
+    this.cdr.markForCheck();
+  }
+
+  setSkin(skin: MediaSkinId): void {
+    this.radioSkin = skin;
+    this.skinMenuOpen = false;
+    this.skinChosen = true;
+    writeMediaSkin(skin);
+    this.skinLoadSub?.unsubscribe();
+    this.skinLoadSub = this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+    this.cdr.markForCheck();
+  }
+
+  @HostListener('document:keydown.escape')
+  onSkinEscape(): void {
+    if (this.skinMenuOpen) {
+      this.skinMenuOpen = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  onSkinDocumentClick(event: MouseEvent): void {
+    const target = event.target;
+    if (this.skinMenuOpen && !(target instanceof Element && target.closest('.radio-skin-picker'))) {
+      this.skinMenuOpen = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  private readonly onSharedSkin = (): void => {
+    const next = readMediaSkin();
+    if (!next || next === this.radioSkin) {
+      return;
+    }
+    this.radioSkin = next;
+    this.skinChosen = true;
+    this.cdr.markForCheck();
+  };
+
+  private restoreSkin(): void {
+    const local = readMediaSkin();
+    this.radioSkin = local ?? 'classic';
+    this.skinLoadSub = this.api.getRadioSkin().pipe(catchError(() => of(null))).subscribe((remote) => {
+      if (this.skinChosen) {
+        return;
+      }
+      const next = mediaSkinAfterAccountLoad(remote);
+      if (next.skin) {
+        this.radioSkin = next.skin;
+        writeMediaSkin(next.skin, false);
+        if (next.keepLocal) {
+          this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
+        }
+      } else if (local) {
+        writeMediaSkin(local, false);
+        this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
+      }
+      this.cdr.markForCheck();
+    });
   }
 
   // ==================================================================

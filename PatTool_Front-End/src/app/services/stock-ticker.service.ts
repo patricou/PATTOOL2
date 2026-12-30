@@ -65,7 +65,11 @@ export class StockTickerService implements OnDestroy {
   private refreshSub?: Subscription;
   private lastSnapshotBySymbol = new Map<string, number>();
 
-  constructor(private api: ApiService) {}
+  private userTouched = false;
+
+  constructor(private api: ApiService) {
+    this.loadPreference();
+  }
 
   ngOnDestroy(): void {
     this.refreshSub?.unsubscribe();
@@ -90,6 +94,16 @@ export class StockTickerService implements OnDestroy {
   }
 
   setEnabled(enabled: boolean): void {
+    this.userTouched = true;
+    this.applyEnabled(enabled);
+    this.api.setUserTicker('stock', enabled).subscribe({
+      error: () => {
+        /* hors connexion : le choix reste pour la session */
+      }
+    });
+  }
+
+  private applyEnabled(enabled: boolean): void {
     if (this._enabled$.value === enabled) {
       return;
     }
@@ -100,6 +114,15 @@ export class StockTickerService implements OnDestroy {
       this.stopAutoRefresh();
       this._items$.next([]);
     }
+  }
+
+  private loadPreference(): void {
+    this.api.getUserTicker('stock').subscribe((dto) => {
+      if (this.userTouched || !dto || typeof dto.enabled !== 'boolean') {
+        return;
+      }
+      this.applyEnabled(dto.enabled);
+    });
   }
 
   toggle(): void {

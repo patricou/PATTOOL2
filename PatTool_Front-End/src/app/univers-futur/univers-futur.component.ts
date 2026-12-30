@@ -30,6 +30,9 @@ import {
   figurePointAt,
   starPositionAt
 } from './univers-futur-stars';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 export type FutureView = 'sky' | 'planets' | 'galaxies' | 'cosmos';
 export type TimeUnit = 'a' | 'ka' | 'Ma' | 'Ga';
@@ -91,11 +94,14 @@ const PLANETS: readonly PlanetDef[] = [
 @Component({
   selector: 'app-univers-futur',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule],
   templateUrl: './univers-futur.component.html',
-  styleUrls: ['./univers-futur.component.css']
+  styleUrls: ['./univers-futur.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' }
 })
 export class UniversFuturComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
   private readonly translate = inject(TranslateService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly position = inject(PositionService);
@@ -151,6 +157,7 @@ export class UniversFuturComponent implements OnInit, AfterViewInit, OnDestroy {
   private documentSkyClass: string | null = null;
 
   ngOnInit(): void {
+    this.skin.start();
     const hour = new Date().getHours();
     this.skyPeriod = hour >= 6 && hour < 20 ? 'day' : 'night';
     this.updatePageSky();
@@ -179,6 +186,7 @@ export class UniversFuturComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     if (this.skyTickTimer) {
       clearInterval(this.skyTickTimer);
       this.skyTickTimer = null;

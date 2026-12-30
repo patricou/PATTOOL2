@@ -86,6 +86,13 @@
               "node_modules/ag-grid-community/styles/ag-theme-alpine.css",
               "node_modules/quill/dist/quill.snow.css",
               "src/styles.css",
+              "src/app/radio-watcher/radio-skins.css",
+              "src/app/shared/page-skin.css",
+              "src/app/shared/monde-skin.css",
+              "src/app/shared/maison-skin.css",
+              "src/app/shared/business-skin.css",
+              "src/app/shared/organisation-skin.css",
+              "src/app/shared/outils-skin.css",
               "src/app/shared/sheet-select/sheet-select.component.css"
             ],
             "scripts": [
@@ -307,6 +314,13 @@
               "node_modules/ag-grid-community/styles/ag-theme-alpine.css",
               "node_modules/quill/dist/quill.snow.css",
               "src/styles.css",
+              "src/app/radio-watcher/radio-skins.css",
+              "src/app/shared/page-skin.css",
+              "src/app/shared/monde-skin.css",
+              "src/app/shared/maison-skin.css",
+              "src/app/shared/business-skin.css",
+              "src/app/shared/organisation-skin.css",
+              "src/app/shared/outils-skin.css",
               "src/app/shared/sheet-select/sheet-select.component.css"
             ],
             "scripts": [
@@ -424,7 +438,14 @@
             "styles": [
               "node_modules/leaflet/dist/leaflet.css",
               "node_modules/maplibre-gl/dist/maplibre-gl.css",
-              "src/styles.css"
+              "src/styles.css",
+              "src/app/radio-watcher/radio-skins.css",
+              "src/app/shared/page-skin.css",
+              "src/app/shared/monde-skin.css",
+              "src/app/shared/maison-skin.css",
+              "src/app/shared/business-skin.css",
+              "src/app/shared/organisation-skin.css",
+              "src/app/shared/outils-skin.css"
             ],
             "scripts": []
           }

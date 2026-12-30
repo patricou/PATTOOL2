@@ -33,6 +33,9 @@ import { isOdsFile as isOdsSpreadsheetFile } from '../../shared/uploaded-file-ty
 import { OdsEditorLaunchService } from '../../ods-editor/ods-editor-launch.service';
 import { normalizeStartLocation } from '../../shared/start-location.util';
 import { StartLocationFieldComponent } from '../../shared/start-location-field/start-location-field.component';
+import { MondeSkinPickerComponent } from '../../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../../shared/monde-skin-host';
 import { resolveUrlEventTypeForLink } from '../../shared/youtube-video-id.util';
 
 @Component({
@@ -49,12 +52,15 @@ import { resolveUrlEventTypeForLink } from '../../shared/youtube-video-id.util';
 		TraceViewerModalComponent,
 		NavigationButtonsModule,
 		CommentaryEditor,
-		StartLocationFieldComponent
+		StartLocationFieldComponent,
+		MondeSkinPickerComponent
 	],
 	templateUrl: './update-evenement.component.html',
-	styleUrls: ['./update-evenement.component.css']
+	styleUrls: ['./update-evenement.component.css'],
+	host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-page' }
 })
 export class UpdateEvenementComponent implements OnInit, OnDestroy, CanDeactivate<UpdateEvenementComponent> {
+	readonly skin = new MondeSkinController();
 
 	public evenement: Evenement = new Evenement(new Member("", "", "", "", "", [], ""), new Date(), "", new Date(), new Date(), new Date(), "Nouvel Evenement !!", "", [], new Date(), "", "", [], "", "", "", "", 0, 0, "", [], [], undefined);
 	private originalEvenement: Evenement | null = null;
@@ -234,6 +240,7 @@ export class UpdateEvenementComponent implements OnInit, OnDestroy, CanDeactivat
 	) { }
 
 	ngOnInit() {
+		this.skin.start();
 		// Initialize user
 		this.user = this._memberService.getUser();
 		
@@ -2971,6 +2978,7 @@ export class UpdateEvenementComponent implements OnInit, OnDestroy, CanDeactivat
 	}
 
 	ngOnDestroy(): void {
+		this.skin.stop();
 		// Clean up all active subscriptions
 		this.activeSubscriptions.forEach(subscription => {
 			subscription.unsubscribe();

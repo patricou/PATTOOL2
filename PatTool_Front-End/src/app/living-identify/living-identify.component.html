@@ -1,8 +1,10 @@
-<div class="pat-title">
+<div class="pat-title" [class.radio-title--menu-open]="skin.skinMenuOpen">
   <h2>
     <img src="assets/images/menu-leaf.svg" alt="" class="living-mark" width="22" height="22" />
     {{ 'LIVING.TITLE' | translate }}
   </h2>
+
+  <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
 </div>
 
 <div class="living-page">

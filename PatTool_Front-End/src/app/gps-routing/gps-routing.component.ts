@@ -47,6 +47,9 @@ import {
   OpenRouteProfile,
   OpenRouteStep
 } from '../services/api.service';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 interface PlacePoint {
   lat: number;
   lon: number;
@@ -100,11 +103,14 @@ type RotatableMap = L.Map & {
 @Component({
   selector: 'app-gps-routing',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, TraceViewerModalComponent, GpsNav3dComponent, GpsBasemapPickerComponent],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule, TraceViewerModalComponent, GpsNav3dComponent, GpsBasemapPickerComponent],
   templateUrl: './gps-routing.component.html',
-  styleUrls: ['./gps-routing.component.css']
+  styleUrls: ['./gps-routing.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' }
 })
 export class GpsRoutingComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
 
   private static readonly DRAFT_STORAGE_KEY = 'pattool.gps.draft.v1';
   private static readonly HISTORY_STORAGE_KEY = 'pattool.gps.history.v1';
@@ -218,6 +224,7 @@ export class GpsRoutingComponent implements OnInit, AfterViewInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.skin.start();
     this.recentSearches = this.loadHistory();
     this.stampMissingOwners();
     this.historyOpen = this.recentSearches.length > 0;
@@ -285,6 +292,7 @@ export class GpsRoutingComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     if (this.offlineTraceNoticeTimer != null) {
       clearTimeout(this.offlineTraceNoticeTimer);
       this.offlineTraceNoticeTimer = null;

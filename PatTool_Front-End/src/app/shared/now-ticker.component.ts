@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 export interface NowTickerItem {
+  id?: string;
   key?: string;
   value: string;
 }
@@ -22,20 +23,58 @@ export class NowTickerComponent {
   @Input() idle = '';
   @Input() ariaLabel = '';
   @Input() items: NowTickerItem[] = [];
+  /** 1 = vitesse habituelle ; au-dessus de 1, le bandeau défile plus lentement. */
+  @Input() pace = 1;
+  @Output() itemClick = new EventEmitter<NowTickerItem>();
 
-  readonly repeats = [0, 1, 2, 3, 4, 5, 6, 7];
+  private static readonly REPEATS_SHORT = [0, 1];
+  private static readonly REPEATS_MEDIUM = [0, 1, 2, 3];
+  private static readonly REPEATS_LONG = [0, 1, 2, 3, 4, 5, 6, 7];
+
+  get itemsClickable(): boolean {
+    return this.itemClick.observed;
+  }
 
   trackIndex(index: number): number {
     return index;
   }
 
+  onItemActivate(item: NowTickerItem, event: Event): void {
+    if (!this.itemsClickable) {
+      return;
+    }
+    event.preventDefault();
+    this.itemClick.emit(item);
+  }
+
+  /**
+   * Moins de copies quand le contenu est déjà long (OpenAgenda, etc.) :
+   * la piste reste assez large pour la boucle, sans allonger inutilement le trajet.
+   */
+  get repeats(): number[] {
+    const chars = this.contentChars;
+    if (this.items.length > 10 || chars > 360) {
+      return NowTickerComponent.REPEATS_SHORT;
+    }
+    if (this.items.length > 5 || chars > 180) {
+      return NowTickerComponent.REPEATS_MEDIUM;
+    }
+    return NowTickerComponent.REPEATS_LONG;
+  }
+
   get durationSec(): number {
-    const one = this.items.reduce(
+    const one = this.contentChars;
+    const pace = Number.isFinite(this.pace) && this.pace > 0 ? this.pace : 1;
+    // Durée proportionnelle à la longueur : la vitesse reste constante même avec beaucoup d’entrées.
+    const seconds = ((one * this.repeats.length * 8) / 72) * pace;
+    return Math.max(28, Math.round(seconds));
+  }
+
+  private get contentChars(): number {
+    return this.items.reduce(
       (sum, item) => sum + (item.key ? item.key.length + 2 : 0) + item.value.length + 4,
       0
     );
-    const seconds = (one * this.repeats.length * 8) / 72;
-    return Math.max(28, Math.min(160, Math.round(seconds)));
   }
 }
 

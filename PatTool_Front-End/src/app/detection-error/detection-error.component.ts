@@ -14,6 +14,9 @@ import { circularDiff, normalizeDeg } from '../direction/direction-attitude';
 import { magneticDeclinationDeg } from '../nord/magnetic-declination';
 import { CompassRoseComponent } from '../shared/compass-rose/compass-rose.component';
 import { loadSharedTrueNorth } from '../shared/compass-north.engine';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 const DIR_AWAY_DEG = 40;
 const EL_AWAY_DEG = 18;
@@ -59,12 +62,15 @@ interface ExtraSensorLike {
 @Component({
   selector: 'app-detection-error',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, CompassRoseComponent],
+  imports: [MondeSkinPickerComponent, CommonModule, RouterModule, TranslateModule, CompassRoseComponent],
   templateUrl: './detection-error.component.html',
   styleUrls: ['./detection-error.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' },
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DetectionErrorComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
   lookTracker!: CameraLookTracker;
   trueNorth = true;
   declinationDeg: number | null = null;
@@ -127,6 +133,7 @@ export class DetectionErrorComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.skin.start();
     this.trueNorth = loadSharedTrueNorth(true);
     this.lookTracker = new CameraLookTracker(this.zone, () => this.onLookUpdate());
     void this.lookTracker.start(false);
@@ -135,6 +142,7 @@ export class DetectionErrorComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     this.lookTracker.stop();
     this.stopExtras();
   }

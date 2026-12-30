@@ -47,10 +47,11 @@ export interface GoveeDeviceState {
 @Component({
   selector: 'app-iothome',
   templateUrl: './iothome.component.html',
-  styleUrls: ['./iothome.component.css', '../radio-watcher/radio-skins.css', '../shared/maison-skin.css'],
+  styleUrls: ['./iothome.component.css'],
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule, NavigationButtonsModule, BaseChartDirective],
   host: {
+    class: 'pat-skin-host pat-family-maison',
     '[class.radio-skin--classic]': 'radioSkin === "classic"',
     '[class.radio-skin--artdeco]': 'radioSkin === "artdeco"',
     '[class.radio-skin--synthwave]': 'radioSkin === "synthwave"',
@@ -58,6 +59,9 @@ export interface GoveeDeviceState {
     '[class.radio-skin--military]': 'radioSkin === "military"',
     '[class.radio-skin--steampunk]': 'radioSkin === "steampunk"',
     '[class.radio-skin--aurora]': 'radioSkin === "aurora"',
+    '[class.radio-skin--aurorose]': 'radioSkin === "aurorose"',
+    '[class.radio-skin--aurazur]': 'radioSkin === "aurazur"',
+    '[class.radio-skin--auraube]': 'radioSkin === "auraube"',
     '[class.radio-skin--noir]': 'radioSkin === "noir"',
     '[class.radio-skin--bamboo]': 'radioSkin === "bamboo"',
     '[class.radio-skin--porcelain]': 'radioSkin === "porcelain"',

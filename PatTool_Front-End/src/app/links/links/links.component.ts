@@ -36,7 +36,7 @@ const LINKS_SCENE_SKINS: readonly MediaSkinId[] = [
 @Component({
   selector: 'app-links',
   templateUrl: './links.component.html',
-  styleUrls: ['./links.component.css', '../../radio-watcher/radio-skins.css'],
+  styleUrls: ['./links.component.css'],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
@@ -47,6 +47,7 @@ const LINKS_SCENE_SKINS: readonly MediaSkinId[] = [
     NavigationButtonsModule
   ],
   host: {
+    class: 'pat-skin-host',
     '[class.radio-skin--classic]': 'radioSkin === "classic"',
     '[class.radio-skin--artdeco]': 'radioSkin === "artdeco"',
     '[class.radio-skin--synthwave]': 'radioSkin === "synthwave"',
@@ -54,6 +55,9 @@ const LINKS_SCENE_SKINS: readonly MediaSkinId[] = [
     '[class.radio-skin--military]': 'radioSkin === "military"',
     '[class.radio-skin--steampunk]': 'radioSkin === "steampunk"',
     '[class.radio-skin--aurora]': 'radioSkin === "aurora"',
+    '[class.radio-skin--aurorose]': 'radioSkin === "aurorose"',
+    '[class.radio-skin--aurazur]': 'radioSkin === "aurazur"',
+    '[class.radio-skin--auraube]': 'radioSkin === "auraube"',
     '[class.radio-skin--noir]': 'radioSkin === "noir"',
     '[class.radio-skin--bamboo]': 'radioSkin === "bamboo"',
     '[class.radio-skin--porcelain]': 'radioSkin === "porcelain"',

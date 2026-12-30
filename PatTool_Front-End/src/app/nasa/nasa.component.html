@@ -1,10 +1,12 @@
 <div class="nasa-sky" aria-hidden="true"></div>
 
-<div class="pat-title">
+<div class="pat-title" [class.radio-title--menu-open]="skin.skinMenuOpen">
   <h2>
     <img class="nasa-logo" src="assets/images/nasa-meatball.svg" alt="" width="36" height="36" />
     {{ 'NASA.TITLE' | translate }}
   </h2>
+
+  <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
 </div>
 
 <div class="nasa-page container-fluid py-3">

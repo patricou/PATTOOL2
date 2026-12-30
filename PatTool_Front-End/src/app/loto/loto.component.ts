@@ -1,9 +1,9 @@
-import { ChangeDetectorRef, Component, OnInit, TemplateRef } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, TemplateRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize, timeout, catchError } from 'rxjs/operators';
-import { of } from 'rxjs';
+import { of, Subscription } from 'rxjs';
 import { BaseChartDirective } from 'ng2-charts';
 import { Chart, ChartConfiguration, ChartOptions, registerables } from 'chart.js';
 import { NgbModal, NgbModule } from '@ng-bootstrap/ng-bootstrap';
@@ -11,6 +11,13 @@ import { NgbModal, NgbModule } from '@ng-bootstrap/ng-bootstrap';
 import { ApiService, LotoDrawRow, LotoSyncResult } from '../services/api.service';
 import { KeycloakService } from '../keycloak/keycloak.service';
 import { AssistantLaunchService } from '../services/assistant-launch.service';
+import { MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
+import {
+  BUSINESS_ILLUSION_SKINS,
+  BUSINESS_SCENE_SKINS,
+  BUSINESS_SKIN_HOST,
+  paintBusinessModal
+} from '../shared/business-skin-host';
 
 Chart.register(...registerables);
 
@@ -38,9 +45,18 @@ export type LotoSortColumn = 'date' | 'combo' | 'gain' | 'link';
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule, NgbModule, BaseChartDirective],
   templateUrl: './loto.component.html',
-  styleUrls: ['./loto.component.css']
+  styleUrls: ['./loto.component.css'],
+  host: { ...BUSINESS_SKIN_HOST, class: 'pat-skin-host pat-family-business' }
 })
-export class LotoComponent implements OnInit {
+export class LotoComponent implements OnInit, OnDestroy {
+
+  radioSkin: MediaSkinId = readMediaSkin() ?? 'classic';
+  skinMenuOpen = false;
+  readonly illusionSkins = BUSINESS_ILLUSION_SKINS;
+  readonly sceneSkins = BUSINESS_SCENE_SKINS;
+  readonly standardSkins = ['standard', 'standard2'] as const;
+  private skinChosen = false;
+  private skinLoadSub?: Subscription;
 
   /** Catalogue LesBonsNumeros : oct. 2008 — mai 2026 (aligné backend). */
   readonly lotoArchiveMinYm = LOTTO_ARCHIVE_MIN_YM;
@@ -128,7 +144,14 @@ export class LotoComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.restoreSkin();
+    window.addEventListener('patradiolook', this.onSharedSkin);
     this.refreshTable();
+  }
+
+  ngOnDestroy(): void {
+    window.removeEventListener('patradiolook', this.onSharedSkin);
+    this.skinLoadSub?.unsubscribe();
   }
 
   /** Garde les mois choisis dans les bornes archive + fin ≤ mois courant / dernier mois catalogue. */
@@ -671,6 +694,7 @@ export class LotoComponent implements OnInit {
       centered: true,
       windowClass: 'loto-ai-json-modal'
     });
+    paintBusinessModal('.loto-ai-json-modal');
     this.cdr.markForCheck();
   }
 
@@ -705,8 +729,10 @@ export class LotoComponent implements OnInit {
     this.modalService.open(content, {
       size: 'xl',
       scrollable: true,
-      centered: true
+      centered: true,
+      windowClass: 'loto-ai-modal'
     });
+    paintBusinessModal('.loto-ai-modal');
   }
 
   /**
@@ -785,5 +811,94 @@ export class LotoComponent implements OnInit {
     this.chartHasData = true;
     this.monthlyChartData = { labels, datasets };
     this.cdr.markForCheck();
+  }
+
+  @HostListener('document:keydown.escape')
+  onSkinEscape(): void {
+    if (this.skinMenuOpen) {
+      this.skinMenuOpen = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  onSkinDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (this.skinMenuOpen && !target?.closest('.radio-skin-picker')) {
+      this.skinMenuOpen = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  get sortedSkins(): MediaSkinId[] {
+    const pinned = new Set<string>([...this.illusionSkins, ...this.sceneSkins, 'standard', 'standard2']);
+    const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
+    return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+      this.translate.instant(this.skinNameKey(a)).localeCompare(
+        this.translate.instant(this.skinNameKey(b)),
+        lang,
+        { sensitivity: 'base' }
+      )
+    );
+  }
+
+  trackSkin(_index: number, skin: MediaSkinId): string {
+    return skin;
+  }
+
+  skinNameKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase();
+  }
+
+  skinDescKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase() + '_DESC';
+  }
+
+  toggleSkinMenu(event: Event): void {
+    event.stopPropagation();
+    this.skinMenuOpen = !this.skinMenuOpen;
+    this.cdr.markForCheck();
+  }
+
+  setSkin(skin: MediaSkinId): void {
+    this.radioSkin = skin;
+    this.skinMenuOpen = false;
+    this.skinChosen = true;
+    writeMediaSkin(skin);
+    this.skinLoadSub?.unsubscribe();
+    this.skinLoadSub = this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+    this.cdr.markForCheck();
+  }
+
+  private readonly onSharedSkin = (): void => {
+    const next = readMediaSkin();
+    if (!next || next === this.radioSkin) {
+      return;
+    }
+    this.radioSkin = next;
+    this.skinChosen = true;
+    this.cdr.markForCheck();
+  };
+
+  private restoreSkin(): void {
+    const local = readMediaSkin();
+    this.radioSkin = local ?? 'classic';
+    this.skinLoadSub = this.api.getRadioSkin().pipe(catchError(() => of(null))).subscribe((remote) => {
+      if (this.skinChosen) {
+        return;
+      }
+      const next = mediaSkinAfterAccountLoad(remote);
+      if (next.skin) {
+        this.radioSkin = next.skin;
+        writeMediaSkin(next.skin, false);
+        if (next.keepLocal) {
+          this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
+        }
+      } else if (local) {
+        writeMediaSkin(local, false);
+        this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
+      }
+      this.cdr.markForCheck();
+    });
   }
 }

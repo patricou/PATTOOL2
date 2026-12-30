@@ -1,24 +1,25 @@
 /* Shared cabinet skin chrome for Agenda, to-do lists and Notes.
    Event colours, overdue accents and post-it colours stay as they are. */
 
-:host {
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation {
   display: block;
   min-height: 100dvh;
 }
 
-:host .pat-title {
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .pat-title {
   overflow: visible;
 }
 
-:host .organisation-skin-picker {
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .organisation-skin-picker {
   position: absolute;
-  right: 0.75rem;
+  /* Same inset as .pat-title padding, so the Style button stays off the right edge. */
+  right: 30px;
   top: 50%;
   transform: translateY(-50%);
   z-index: 6;
 }
 
-:host .pat-title-actions .organisation-skin-picker {
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .pat-title-actions .organisation-skin-picker {
   position: relative;
   right: auto;
   top: auto;
@@ -26,153 +27,193 @@
   margin-right: 0.45rem;
 }
 
-:host .radio-skin-open-btn {
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .radio-skin-open-btn {
   background: var(--title-btn-bg, #fff);
   color: var(--title-btn-fg, #0f766e);
   border-color: var(--title-btn-border, rgba(0, 0, 0, 0.12));
   box-shadow: var(--title-btn-shadow, none);
 }
 
-:host .radio-skin-open-btn:hover,
-:host .radio-skin-open-btn.is-open {
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .radio-skin-open-btn:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .radio-skin-open-btn.is-open {
   background: var(--title-btn-hover-bg, #f0fdfa);
   border-color: var(--title-btn-border, #5eead4);
   color: var(--title-btn-fg, #0f766e);
 }
 
-:host .pat-title-subtitle {
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .pat-title-subtitle {
   color: inherit;
   opacity: 0.88;
 }
 
-:host .form-control,
-:host .form-select,
-:host select.form-control,
-:host textarea.form-control,
-:host .input-group-text {
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .form-control,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .form-select,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation select.form-control,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation textarea.form-control,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .input-group-text {
   background-color: var(--menu-input-bg, #fff);
   color: var(--menu-input-fg, #212529);
   border-color: var(--menu-input-border, #dee2e6);
 }
 
-:host .form-control:focus,
-:host .form-select:focus {
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .form-control:focus,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .form-select:focus {
   background-color: var(--menu-input-bg, #fff);
   color: var(--menu-input-fg, #212529);
   border-color: var(--menu-accent, #80bdff);
   box-shadow: 0 0 0 0.2rem var(--menu-hover, rgba(13, 110, 253, 0.25));
 }
 
-:host .form-control::placeholder {
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .form-control::placeholder {
   color: var(--menu-muted, #6c757d);
 }
 
-:host .form-label,
-:host .form-check-label {
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .form-label,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .form-check-label {
   color: var(--menu-fg, inherit);
 }
 
-:host .text-muted,
-:host .text-secondary {
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .text-muted,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .text-secondary {
   color: var(--menu-muted, #6c757d) !important;
 }
 
-:host .btn-primary {
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .btn-primary {
   background: var(--menu-accent, #0d6efd);
   border-color: var(--menu-accent, #0d6efd);
   color: var(--menu-accent-fg, #fff);
 }
 
-:host .btn-outline-primary,
-:host .btn-outline-secondary,
-:host .btn-secondary {
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .btn-outline-primary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .btn-outline-secondary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .btn-secondary {
   background: var(--menu-input-bg, #fff);
   color: var(--menu-fg, #212529);
   border-color: var(--menu-input-border, #dee2e6);
 }
 
-:host .btn-outline-primary:hover,
-:host .btn-outline-secondary:hover,
-:host .btn-secondary:hover {
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .btn-outline-primary:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .btn-outline-secondary:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .btn-secondary:hover {
   background: var(--menu-hover, #f8fafc);
   color: var(--menu-fg, #212529);
   border-color: var(--menu-accent, #0d6efd);
 }
 
-:host .alert-info {
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .alert-info {
   background: var(--menu-meta-bg, #cff4fc);
   color: var(--menu-fg, #055160);
   border-color: var(--menu-border, #9eeaf9);
 }
 
-::ng-deep .modal-content.organisation-modal-skin {
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin {
   background: var(--menu-bg, #fff);
   color: var(--menu-fg, #212529);
   border-color: var(--menu-border, #dee2e6);
 }
 
-::ng-deep .modal-content.organisation-modal-skin .modal-header,
-::ng-deep .modal-content.organisation-modal-skin .modal-footer {
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .modal-header,
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .modal-footer {
   background: var(--menu-toolbar, var(--menu-bg, #fff));
   color: var(--menu-fg, #212529);
   border-color: var(--menu-border, #dee2e6);
 }
 
-::ng-deep .modal-content.organisation-modal-skin .modal-title,
-::ng-deep .modal-content.organisation-modal-skin .form-label,
-::ng-deep .modal-content.organisation-modal-skin .form-check-label {
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .modal-title,
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .form-label,
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .form-check-label {
   color: var(--menu-fg, #212529);
 }
 
-::ng-deep .modal-content.organisation-modal-skin .text-muted,
-::ng-deep .modal-content.organisation-modal-skin .text-secondary {
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .text-muted,
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .text-secondary {
   color: var(--menu-muted, #6c757d) !important;
 }
 
-::ng-deep .modal-content.organisation-modal-skin .form-control,
-::ng-deep .modal-content.organisation-modal-skin .form-select,
-::ng-deep .modal-content.organisation-modal-skin textarea.form-control {
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .form-control,
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .form-select,
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin textarea.form-control {
   background-color: var(--menu-input-bg, #fff);
   color: var(--menu-input-fg, #212529);
   border-color: var(--menu-input-border, #dee2e6);
 }
 
-::ng-deep .modal-content.organisation-modal-skin .btn-primary {
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .btn-primary {
   background: var(--menu-accent, #0d6efd);
   border-color: var(--menu-accent, #0d6efd);
   color: var(--menu-accent-fg, #fff);
 }
 
-::ng-deep .modal-content.organisation-modal-skin .btn-outline-primary,
-::ng-deep .modal-content.organisation-modal-skin .btn-outline-secondary,
-::ng-deep .modal-content.organisation-modal-skin .btn-secondary {
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .btn-outline-primary,
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .btn-outline-secondary,
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .btn-secondary {
   background: var(--menu-input-bg, #fff);
   color: var(--menu-fg, #212529);
   border-color: var(--menu-input-border, #dee2e6);
 }
 
-::ng-deep .calendar-appointment-modal .modal-content.organisation-modal-skin .modal-header.bg-primary {
+html.pat-skins.pat-skins ::ng-deep .calendar-appointment-modal .modal-content.organisation-modal-skin .modal-header.bg-primary {
   background: var(--menu-accent, #0d6efd) !important;
   color: var(--menu-accent-fg, #fff) !important;
 }
 
-::ng-deep .calendar-appointment-modal .modal-content.organisation-modal-skin .modal-header .modal-title,
-::ng-deep .calendar-appointment-modal .modal-content.organisation-modal-skin .modal-header .btn-close {
+html.pat-skins.pat-skins ::ng-deep .calendar-appointment-modal .modal-content.organisation-modal-skin .modal-header .modal-title,
+html.pat-skins.pat-skins ::ng-deep .calendar-appointment-modal .modal-content.organisation-modal-skin .modal-header .btn-close {
   color: var(--menu-accent-fg, #fff);
 }
 
+/* Dark skins: calendar chrome, to-do cards and notes labels kept dark ink. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .pat-cal-saint-search-item,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .fc-toolbar-title,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .todolists-card-title,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .todolists-card-owner-name,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .notes-show-on-home-title,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .notes-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .todolists-page {
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .todolists-loading,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .todolists-empty,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .todolists-card-desc,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .todolists-card-meta,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .todolists-card-progress-label,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .notes-loading,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .notes-empty,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .notes-show-on-home-hint {
+  color: var(--menu-muted, #6c757d) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .fc-toolbar-title {
+  background-color: var(--menu-input-bg, rgba(44, 62, 80, 0.1)) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .todolists-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .todolists-empty,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .todolists-toolbar {
+  background: var(--menu-bg, #fff) !important;
+  border-color: var(--menu-border, #eef0f4) !important;
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .notes-show-on-home {
+  background: var(--menu-input-bg, #fff);
+  color: var(--menu-fg, #16345c);
+  border-color: var(--menu-border, rgba(0, 0, 0, 0.08));
+}
+
 @media (max-width: 768px) {
-  :host .radio-skin-open-label {
+  html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .radio-skin-open-label {
     display: none;
   }
 
-  :host .organisation-skin-picker {
+  html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .organisation-skin-picker {
     position: static;
     transform: none;
     margin-top: 0.35rem;
   }
 
-  :host .pat-title-actions .organisation-skin-picker {
+  html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .pat-title-actions .organisation-skin-picker {
     margin-top: 0;
   }
 }

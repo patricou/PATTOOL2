@@ -14,12 +14,12 @@
       <div class="now-ticker__track" [style.animationDuration.s]="durationSec">
         <div class="now-ticker__loop-half">
           <ng-container *ngFor="let _ of repeats">
-            <ng-container *ngTemplateOutlet="bits"></ng-container>
+            <ng-container *ngTemplateOutlet="bits; context: { hidden: false }"></ng-container>
           </ng-container>
         </div>
         <div class="now-ticker__loop-half" aria-hidden="true">
           <ng-container *ngFor="let _ of repeats">
-            <ng-container *ngTemplateOutlet="bits"></ng-container>
+            <ng-container *ngTemplateOutlet="bits; context: { hidden: true }"></ng-container>
           </ng-container>
         </div>
       </div>
@@ -27,9 +27,22 @@
   </div>
 </div>
 
-<ng-template #bits>
-  <span class="now-ticker__item" *ngFor="let item of items; trackBy: trackIndex">
-    <span class="now-ticker__key" *ngIf="item.key">{{ item.key }}</span>
-    <span class="now-ticker__val">{{ item.value }}</span>
-  </span>
+<ng-template #bits let-hidden="hidden">
+  <ng-container *ngFor="let item of items; trackBy: trackIndex">
+    <button
+      *ngIf="itemsClickable; else plainItem"
+      type="button"
+      class="now-ticker__item now-ticker__item--btn"
+      [attr.tabindex]="hidden ? -1 : 0"
+      (click)="onItemActivate(item, $event)">
+      <span class="now-ticker__key" *ngIf="item.key">{{ item.key }}</span>
+      <span class="now-ticker__val">{{ item.value }}</span>
+    </button>
+    <ng-template #plainItem>
+      <span class="now-ticker__item">
+        <span class="now-ticker__key" *ngIf="item.key">{{ item.key }}</span>
+        <span class="now-ticker__val">{{ item.value }}</span>
+      </span>
+    </ng-template>
+  </ng-container>
 </ng-template>

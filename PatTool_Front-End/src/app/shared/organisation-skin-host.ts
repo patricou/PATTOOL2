@@ -12,6 +12,7 @@ export const ORGANISATION_SCENE_SKINS: readonly MediaSkinId[] = [
 
 /** Host class bindings shared by Agenda, to-do lists and Notes. */
 export const ORGANISATION_SKIN_HOST = {
+    class: 'pat-skin-host',
     '[class.radio-skin--classic]': 'radioSkin === "classic"',
     '[class.radio-skin--artdeco]': 'radioSkin === "artdeco"',
     '[class.radio-skin--synthwave]': 'radioSkin === "synthwave"',
@@ -19,6 +20,9 @@ export const ORGANISATION_SKIN_HOST = {
     '[class.radio-skin--military]': 'radioSkin === "military"',
     '[class.radio-skin--steampunk]': 'radioSkin === "steampunk"',
     '[class.radio-skin--aurora]': 'radioSkin === "aurora"',
+    '[class.radio-skin--aurorose]': 'radioSkin === "aurorose"',
+    '[class.radio-skin--aurazur]': 'radioSkin === "aurazur"',
+    '[class.radio-skin--auraube]': 'radioSkin === "auraube"',
     '[class.radio-skin--noir]': 'radioSkin === "noir"',
     '[class.radio-skin--bamboo]': 'radioSkin === "bamboo"',
     '[class.radio-skin--porcelain]': 'radioSkin === "porcelain"',

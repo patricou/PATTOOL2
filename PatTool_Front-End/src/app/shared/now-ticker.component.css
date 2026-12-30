@@ -100,6 +100,27 @@
   border-right: 1px solid color-mix(in srgb, var(--pat-title-accent, #fff) 35%, transparent);
 }
 
+.now-ticker__item--btn {
+  margin: 0;
+  border-top: 0;
+  border-bottom: 0;
+  border-left: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.now-ticker__item--btn:hover .now-ticker__val,
+.now-ticker__item--btn:focus-visible .now-ticker__val {
+  text-decoration: underline;
+}
+
+.now-ticker__item--btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--pat-title-accent, #fff) 70%, #fff);
+  outline-offset: -2px;
+}
+
 .now-ticker__key {
   color: color-mix(in srgb, var(--pat-title-accent, #fff) 42%, #fff);
   font-size: 0.72rem;

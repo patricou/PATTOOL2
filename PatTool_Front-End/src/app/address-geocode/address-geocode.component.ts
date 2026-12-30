@@ -1,4 +1,4 @@
-import { Component, ViewChild, NgZone, ChangeDetectorRef, OnInit } from '@angular/core';
+import { Component, ViewChild, NgZone, ChangeDetectorRef, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -7,6 +7,9 @@ import { NavigationButtonsModule } from '../shared/navigation-buttons/navigation
 import { TraceViewerModalComponent } from '../shared/trace-viewer-modal/trace-viewer-modal.component';
 import { AirQualityPanelComponent } from '../shared/air-quality-panel/air-quality-panel.component';
 import { ApiService } from '../services/api.service';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 export interface GeocodeResult {
 	lat: number;
@@ -19,8 +22,9 @@ export interface GeocodeResult {
 	selector: 'app-address-geocode',
 	templateUrl: './address-geocode.component.html',
 	styleUrls: ['./address-geocode.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' },
 	standalone: true,
-	imports: [
+	imports: [MondeSkinPickerComponent, 
 		CommonModule,
 		FormsModule,
 		TranslateModule,
@@ -29,7 +33,9 @@ export interface GeocodeResult {
 		AirQualityPanelComponent
 	]
 })
-export class AddressGeocodeComponent implements OnInit {
+export class AddressGeocodeComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
 
 	private static readonly GLOBE_NAV_LEAFLET_ZOOM = 13;
 
@@ -120,7 +126,12 @@ export class AddressGeocodeComponent implements OnInit {
 		this.openPositionOnGlobe(this.reverseLat, this.reverseLon);
 	}
 
+	ngOnDestroy(): void {
+		this.skin.stop();
+	}
+
 	ngOnInit(): void {
+    this.skin.start();
 		// Récupérer la position automatiquement à l'arrivée sur la page (le bouton "Ma position" reste disponible pour rafraîchir)
 		this.getMyPosition();
 	}

@@ -1,4 +1,4 @@
-<div class="pat-title ac-page-title">
+<div class="pat-title ac-page-title" [class.radio-title--menu-open]="skin.skinMenuOpen">
   <span class="ac-page-title__spacer" aria-hidden="true"></span>
   <h2>
     <i class="fa fa-video-camera me-2" aria-hidden="true"></i>
@@ -13,6 +13,8 @@
     <i class="fa fa-book" aria-hidden="true"></i>
     <span>{{ 'ASTRO_COMPASS.HELP_OPEN' | translate }}</span>
   </button>
+
+  <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
 </div>
 
 <div

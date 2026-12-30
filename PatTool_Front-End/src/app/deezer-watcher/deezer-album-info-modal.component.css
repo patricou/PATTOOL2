@@ -76,17 +76,18 @@
   color: var(--menu-muted, #64748b);
 }
 
-.dz-pl-track-text strong {
-  font-size: 1.2rem;
+.dz-album-info-modal .dz-pl-track-text strong {
+  font-size: 1.02rem;
   line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.dz-pl-artist {
+.dz-album-info-modal .dz-pl-artist,
+.dz-album-info-modal .dz-album-info-artist {
   color: var(--menu-muted, #64748b);
-  font-size: 0.95rem;
+  font-size: 0.88rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -135,6 +136,9 @@
   top: calc(var(--navbar-offset, 60px) + 2.75rem);
   transform: translateX(-50%);
   max-height: calc(100dvh - var(--navbar-offset, 60px) - 3.5rem);
+  font-family: "Open Sans", sans-serif;
+  font-size: 0.9rem;
+  line-height: 1.45;
 }
 
 .dz-album-info-modal .dz-pl-modal-head {
@@ -166,13 +170,14 @@
   color: var(--menu-fg, inherit);
 }
 
-.dz-info-part-head {
+.dz-album-info-modal .dz-info-part-head {
   display: flex;
   align-items: center;
   gap: 0.45rem;
   margin: 0;
   padding-bottom: 0.45rem;
   border-bottom: 1px solid color-mix(in srgb, var(--menu-fg, #000) 16%, transparent);
+  font-family: "Open Sans", sans-serif;
   font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.07em;
@@ -214,7 +219,7 @@
 }
 
 .dz-info-pills li strong {
-  font-size: 0.86rem;
+  font-size: 0.82rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -236,7 +241,10 @@
   border: 0;
   background: none;
   color: inherit;
-  font: inherit;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: inherit;
+  line-height: inherit;
   text-align: start;
   text-decoration: underline;
   text-underline-offset: 0.12em;
@@ -331,9 +339,10 @@
   min-width: 0;
 }
 
-.dz-audiodb-head strong {
-  font-size: 1.25rem;
-  line-height: 1.25;
+.dz-album-info-modal .dz-audiodb-head strong {
+  font-family: "Open Sans", sans-serif;
+  font-size: 0.98rem;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
@@ -350,15 +359,17 @@
   grid-column: 1 / -1;
 }
 
-.dz-audiodb-bio {
+.dz-album-info-modal .dz-audiodb-bio {
   max-height: min(46vh, 26rem);
   margin: 0;
-  padding: 0.95rem 1.05rem;
+  padding: 0.7rem 0.8rem;
   overflow: auto;
   border-radius: 0.55rem;
   background: color-mix(in srgb, var(--menu-fg, #000) 7%, transparent);
-  font-size: 1.2rem;
-  line-height: 1.65;
+  font-family: "Open Sans", sans-serif;
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.45;
   white-space: pre-wrap;
 }
 

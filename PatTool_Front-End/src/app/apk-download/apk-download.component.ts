@@ -1,7 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { environment } from '../../environments/environment';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 const APK_PATH = '/assets/downloads/pattool.apk';
 const APK_INFO_PATH = '/assets/downloads/pattool-apk.json';
@@ -17,11 +20,13 @@ interface ApkInfo {
 @Component({
   selector: 'app-apk-download',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [MondeSkinPickerComponent, CommonModule, TranslateModule],
   templateUrl: './apk-download.component.html',
-  styleUrls: ['./apk-download.component.css']
+  styleUrls: ['./apk-download.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-page' }
 })
-export class ApkDownloadComponent implements OnInit {
+export class ApkDownloadComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
   readonly downloadUrl = apkDownloadUrl(APK_PATH);
 
   /** Changes when a new APK is published, so the phone does not reuse a cached file. */
@@ -36,7 +41,12 @@ export class ApkDownloadComponent implements OnInit {
   builtAt: string | null = null;
 
   ngOnInit(): void {
+    this.skin.start();
     void this.loadInfo();
+  }
+
+  ngOnDestroy(): void {
+    this.skin.stop();
   }
 
   formatSize(bytes: number): string {

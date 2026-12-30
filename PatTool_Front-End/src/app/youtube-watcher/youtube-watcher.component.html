@@ -6,6 +6,7 @@
     {{ 'YOUTUBE.TITLE' | translate }}
   </h2>
   <div class="yt-title-tools">
+    <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
     <label class="yt-ticker-switch" [attr.title]="'YOUTUBE.CONTINUE_HINT' | translate">
       <span class="yt-ticker-switch-label">{{ 'YOUTUBE.CONTINUE' | translate }}</span>
       <span class="form-check form-switch mb-0">

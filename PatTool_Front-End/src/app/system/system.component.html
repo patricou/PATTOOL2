@@ -9,6 +9,7 @@
             <i class="fa" [class.fa-refresh]="!(isLoadingStats || isLoadingRegistry || isLoadingDb || isLoadingDbUsers)" [class.fa-spinner]="isLoadingStats || isLoadingRegistry || isLoadingDb || isLoadingDbUsers" [class.fa-spin]="isLoadingStats || isLoadingRegistry || isLoadingDb || isLoadingDbUsers"></i>
             <span>{{ 'SYSTEM.REFRESH_ALL_STATS' | translate }}</span>
         </button>
+        <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
     </div>
 </div>
 

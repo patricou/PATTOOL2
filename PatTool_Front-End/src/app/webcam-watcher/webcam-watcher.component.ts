@@ -60,8 +60,9 @@ type WebcamProviderTab = WebcamCatalogTab | 'favorites';
     WebcamGlobalFilterModalComponent
   ],
   templateUrl: './webcam-watcher.component.html',
-  styleUrls: ['./webcam-watcher.component.css', '../radio-watcher/radio-skins.css'],
+  styleUrls: ['./webcam-watcher.component.css'],
   host: {
+    class: 'pat-skin-host',
     '[class.radio-skin--classic]': 'radioSkin === "classic"',
     '[class.radio-skin--artdeco]': 'radioSkin === "artdeco"',
     '[class.radio-skin--synthwave]': 'radioSkin === "synthwave"',
@@ -69,6 +70,9 @@ type WebcamProviderTab = WebcamCatalogTab | 'favorites';
     '[class.radio-skin--military]': 'radioSkin === "military"',
     '[class.radio-skin--steampunk]': 'radioSkin === "steampunk"',
     '[class.radio-skin--aurora]': 'radioSkin === "aurora"',
+    '[class.radio-skin--aurorose]': 'radioSkin === "aurorose"',
+    '[class.radio-skin--aurazur]': 'radioSkin === "aurazur"',
+    '[class.radio-skin--auraube]': 'radioSkin === "auraube"',
     '[class.radio-skin--noir]': 'radioSkin === "noir"',
     '[class.radio-skin--bamboo]': 'radioSkin === "bamboo"',
     '[class.radio-skin--porcelain]': 'radioSkin === "porcelain"',

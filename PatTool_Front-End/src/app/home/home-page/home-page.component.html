@@ -474,7 +474,7 @@
         [attr.title]="'HOME.DASHBOARD.SCROLL' | translate">
 	<span class="home-scroll-grip-mark" aria-hidden="true"></span>
 </button>
-<app-trace-viewer-modal></app-trace-viewer-modal>
+<ng-container #mapViewerHost></ng-container>
 <app-sun-day-chart-modal
 	[open]="sunChartOpen"
 	[latitude]="weatherLat"

@@ -24,10 +24,9 @@ export interface CurrencyQuote {
  * route when enabled. Visibility and pairs are driven by the Currency Converter
  * page ; this service only handles the data lifecycle.</p>
  *
- * <p>Persistence policy (aligned with NewsTickerService): the ticker is not
- * persisted across page reloads ; it always starts OFF. Unlike the news
- * ticker, Frankfurter is unrate-limited, so users can leave it ON freely
- * during a session.</p>
+ * <p>Persistence: the switch is stored per username in Mongo
+ * ({@code currency.ticker.<username>}). It starts OFF until that choice
+ * is loaded. Frankfurter is unrate-limited, so users can leave it ON.</p>
  */
 @Injectable({ providedIn: 'root' })
 export class CurrencyTickerService implements OnDestroy {
@@ -55,7 +54,11 @@ export class CurrencyTickerService implements OnDestroy {
   private refreshSub?: Subscription;
   private lastSnapshotByKey = new Map<string, number>();
 
-  constructor(private api: ApiService) {}
+  private userTouched = false;
+
+  constructor(private api: ApiService) {
+    this.loadPreference();
+  }
 
   ngOnDestroy(): void {
     this.refreshSub?.unsubscribe();
@@ -80,6 +83,16 @@ export class CurrencyTickerService implements OnDestroy {
   }
 
   setEnabled(enabled: boolean): void {
+    this.userTouched = true;
+    this.applyEnabled(enabled);
+    this.api.setUserTicker('currency', enabled).subscribe({
+      error: () => {
+        /* hors connexion : le choix reste pour la session */
+      }
+    });
+  }
+
+  private applyEnabled(enabled: boolean): void {
     if (this._enabled$.value === enabled) {
       return;
     }
@@ -90,6 +103,15 @@ export class CurrencyTickerService implements OnDestroy {
       this.stopAutoRefresh();
       this._quotes$.next([]);
     }
+  }
+
+  private loadPreference(): void {
+    this.api.getUserTicker('currency').subscribe((dto) => {
+      if (this.userTouched || !dto || typeof dto.enabled !== 'boolean') {
+        return;
+      }
+      this.applyEnabled(dto.enabled);
+    });
   }
 
   toggle(): void {

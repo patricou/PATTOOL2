@@ -12,6 +12,9 @@ import {
   TimezoneInstant,
   TimezoneZone
 } from '../services/api.service';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 interface PopularZone {
   id: string;
@@ -25,10 +28,13 @@ interface PopularZone {
   selector: 'app-timezone-converter',
   templateUrl: './timezone-converter.component.html',
   styleUrls: ['./timezone-converter.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' },
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, NgbModule]
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule, NgbModule]
 })
 export class TimezoneConverterComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
 
   dateTimeLocal = '';
   fromZone = 'Europe/Paris';
@@ -67,6 +73,7 @@ export class TimezoneConverterComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.skin.start();
     this.setNowFromBrowser();
     this.loadZones();
 
@@ -79,6 +86,7 @@ export class TimezoneConverterComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     this.subs.forEach((s) => s.unsubscribe());
   }
 

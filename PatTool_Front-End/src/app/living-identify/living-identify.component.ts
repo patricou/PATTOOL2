@@ -12,6 +12,9 @@ import {
 } from '../services/api.service';
 import { PositionCoordinates, PositionService } from '../services/position.service';
 import { SlideshowImageSource, SlideshowModalComponent } from '../shared/slideshow-modal/slideshow-modal.component';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 interface LivingOptions {
   useGps: boolean;
@@ -30,11 +33,14 @@ const TOKEN_KEY = 'pattool.living.inat-token';
 @Component({
   selector: 'app-living-identify',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, SlideshowModalComponent],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule, SlideshowModalComponent],
   templateUrl: './living-identify.component.html',
-  styleUrls: ['./living-identify.component.css']
+  styleUrls: ['./living-identify.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' }
 })
 export class LivingIdentifyComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
 
   @ViewChild('slideshowModalComponent') private slideshowModalComponent?: SlideshowModalComponent;
 
@@ -91,6 +97,7 @@ export class LivingIdentifyComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.skin.start();
     this.lang = this.normalizeLang(this.translate.currentLang || 'fr');
     this.restore();
     if (this.useGps) {
@@ -99,6 +106,7 @@ export class LivingIdentifyComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     this.identifySub?.unsubscribe();
     this.gpsSub?.unsubscribe();
     this.revokePreview();

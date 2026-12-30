@@ -228,6 +228,40 @@
     linear-gradient(150deg, #c26b33, #5a2a10);
 }
 
+
+.tv-skin-swatch--aurorose {
+  background:
+    radial-gradient(1px 1px at 32% 45%, #fff, transparent),
+    radial-gradient(1px 1px at 66% 52%, #fff, transparent),
+    radial-gradient(ellipse 30% 18% at 40% 50%, rgba(255, 122, 217, 0.75), transparent 70%),
+    linear-gradient(#180c1c, #180c1c) 50% 55% / 72% 52% no-repeat,
+    radial-gradient(ellipse at 20% 20%, rgba(255, 122, 217, 0.85), transparent 55%),
+    radial-gradient(ellipse at 85% 80%, rgba(255, 184, 107, 0.85), transparent 55%),
+    linear-gradient(180deg, #3a1840, #160818);
+}
+
+.tv-skin-swatch--aurazur {
+  background:
+    radial-gradient(1px 1px at 32% 45%, #fff, transparent),
+    radial-gradient(1px 1px at 66% 52%, #fff, transparent),
+    radial-gradient(ellipse 30% 18% at 40% 50%, rgba(122, 215, 255, 0.75), transparent 70%),
+    linear-gradient(#07182c, #07182c) 50% 55% / 72% 52% no-repeat,
+    radial-gradient(ellipse at 20% 20%, rgba(122, 215, 255, 0.85), transparent 55%),
+    radial-gradient(ellipse at 85% 80%, rgba(91, 140, 255, 0.85), transparent 55%),
+    linear-gradient(180deg, #123056, #071428);
+}
+
+.tv-skin-swatch--auraube {
+  background:
+    radial-gradient(1px 1px at 32% 45%, #fff, transparent),
+    radial-gradient(1px 1px at 66% 52%, #fff, transparent),
+    radial-gradient(ellipse 30% 18% at 40% 50%, rgba(255, 210, 122, 0.75), transparent 70%),
+    linear-gradient(#1c120a, #1c120a) 50% 55% / 72% 52% no-repeat,
+    radial-gradient(ellipse at 20% 20%, rgba(255, 210, 122, 0.85), transparent 55%),
+    radial-gradient(ellipse at 85% 80%, rgba(255, 138, 91, 0.85), transparent 55%),
+    linear-gradient(180deg, #3a2818, #160e08);
+}
+
 .tv-skin-swatch--aurora {
   background:
     radial-gradient(1px 1px at 32% 45%, #fff, transparent),
@@ -1121,70 +1155,113 @@
   background: linear-gradient(90deg, #6e4513 0%, #d9a441 55%, #c26b33 100%);
 }
 
+
+/* Aurora palette. Variants override these tokens. */
+:is(.radio-skin--aurora, .radio-skin--aurorose, .radio-skin--aurazur, .radio-skin--auraube),
+:host:is(.radio-skin--aurora, .radio-skin--aurorose, .radio-skin--aurazur, .radio-skin--auraube),
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube),
+:host:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) {
+  --au-a: #6dffc8;
+  --au-b: #a578ff;
+  --au-c: #78c8ff;
+  --au-d: #ff8ad8;
+  --au-a-deep: #2bbf8f;
+  --au-b-deep: #5b3bd1;
+  --au-a-rgb: 109, 255, 200;
+  --au-b-rgb: 165, 120, 255;
+  --au-c-rgb: 120, 200, 255;
+  --au-d-rgb: 255, 138, 216;
+  --au-blue-rgb: 80, 160, 255;
+  --au-b2-rgb: 190, 140, 255;
+  --au-c2-rgb: 120, 180, 255;
+  --au-b3-rgb: 180, 130, 255;
+  --au-brass: #bdf7e6;
+  --au-brass-dark: #4b7fa6;
+  --au-shoot: #d7fff5;
+  --au-title-hi: #d8fff2;
+  --au-mid: #1b2b4d;
+  --au-mid-2: #0f1a33;
+  --au-deep: #0a1226;
+  --au-page: #070d1c;
+  --au-title-end: #14082a;
+  --au-page-2: #070b16;
+  --au-face: #10305a;
+  --au-face-2: #071226;
+  --au-face-3: #030712;
+  --au-well: #102838;
+  --au-ink: #f2fbff;
+  --au-well-muted: #c5e4ea;
+  --au-well-track: #8dffd4;
+  --au-menu-fg: #f4f7ff;
+  --au-menu-muted: #c5d4ef;
+  --au-a-enc: %236dffc8;
+  --au-b-enc: %23a578ff;
+}
+
 /* =========================================================================
    6. AURORA — frosted glass, starry screen, drifting northern lights
    ========================================================================= */
 
-.tv-player-panel.tv-skin--aurora {
+.tv-player-panel:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) {
   --tv-wood-edge: rgba(255, 255, 255, 0.35);
   --tv-bezel: rgba(255, 255, 255, 0.18);
   background:
     linear-gradient(145deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0.12) 100%),
-    radial-gradient(ellipse at 15% 10%, rgba(109, 255, 200, 0.45), transparent 50%),
-    radial-gradient(ellipse at 90% 30%, rgba(165, 120, 255, 0.45), transparent 55%),
-    radial-gradient(ellipse at 50% 110%, rgba(80, 160, 255, 0.45), transparent 60%),
-    linear-gradient(160deg, #1b2b4d 0%, #0f1a33 60%, #0a1226 100%);
+    radial-gradient(ellipse at 15% 10%, rgba(var(--au-a-rgb), 0.45), transparent 50%),
+    radial-gradient(ellipse at 90% 30%, rgba(var(--au-b-rgb), 0.45), transparent 55%),
+    radial-gradient(ellipse at 50% 110%, rgba(var(--au-blue-rgb), 0.45), transparent 60%),
+    linear-gradient(160deg, var(--au-mid) 0%, var(--au-mid-2) 60%, var(--au-deep) 100%);
   background-size: 100% 100%, 200% 200%, 200% 200%, 200% 200%, 100% 100%;
   border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 1.5rem;
   padding: 0.6rem;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 0 30px rgba(109, 255, 200, 0.12),
+    inset 0 0 30px rgba(var(--au-a-rgb), 0.12),
     0 24px 50px rgba(10, 20, 50, 0.45),
-    0 0 0 1px rgba(109, 255, 200, 0.15);
+    0 0 0 1px rgba(var(--au-a-rgb), 0.15);
 }
 
-.tv-skin--aurora.tv-player-panel--on {
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube).tv-player-panel--on {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 0 30px rgba(109, 255, 200, 0.18),
+    inset 0 0 30px rgba(var(--au-a-rgb), 0.18),
     0 24px 50px rgba(10, 20, 50, 0.45),
-    0 0 44px rgba(109, 255, 200, 0.22);
+    0 0 44px rgba(var(--au-a-rgb), 0.22);
   animation: tv-skin-aurora-drift 14s ease-in-out infinite alternate;
 }
 
-.tv-skin--aurora.tv-player-panel::before {
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube).tv-player-panel::before {
   border-radius: 1.25rem;
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: none;
 }
 
-.tv-skin--aurora .tv-antenna-base {
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-antenna-base {
   background: rgba(255, 255, 255, 0.6);
-  box-shadow: 0 0 8px rgba(109, 255, 200, 0.4);
+  box-shadow: 0 0 8px rgba(var(--au-a-rgb), 0.4);
 }
 
-.tv-skin--aurora .tv-antenna-mast {
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-antenna-mast {
   background: rgba(255, 255, 255, 0.7);
 }
 
-.tv-skin--aurora .tv-antenna-ear {
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-antenna-ear {
   background: linear-gradient(180deg, #ffffff, rgba(255, 255, 255, 0.3));
   box-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
 }
 
-.tv-skin--aurora .tv-antenna-ball {
-  background: radial-gradient(circle at 35% 35%, #fff 0%, #6dffc8 45%, #2bbf8f 100%);
-  box-shadow: 0 0 12px #6dffc8;
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-antenna-ball {
+  background: radial-gradient(circle at 35% 35%, #fff 0%, var(--au-a) 45%, var(--au-a-deep) 100%);
+  box-shadow: 0 0 12px var(--au-a);
 }
 
-.tv-skin--aurora .tv-antenna-ear--right .tv-antenna-ball {
-  background: radial-gradient(circle at 35% 35%, #fff 0%, #a578ff 50%, #5b3bd1 100%);
-  box-shadow: 0 0 12px #a578ff;
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-antenna-ear--right .tv-antenna-ball {
+  background: radial-gradient(circle at 35% 35%, #fff 0%, var(--au-b) 50%, var(--au-b-deep) 100%);
+  box-shadow: 0 0 12px var(--au-b);
 }
 
-.tv-skin--aurora .tv-player-frame {
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-player-frame {
   border-radius: 1.1rem;
   background: linear-gradient(180deg, rgba(5, 10, 25, 0.85), rgba(5, 8, 20, 0.95));
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -1193,17 +1270,17 @@
     inset 0 0 30px rgba(0, 0, 0, 0.5);
 }
 
-.tv-skin--aurora .tv-video-wrap,
-.tv-skin--aurora .tv-video {
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-video-wrap,
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-video {
   border-radius: inherit;
 }
 
-.tv-skin--aurora .tv-video-wrap--empty {
-  background: radial-gradient(ellipse at 50% 120%, #10305a 0%, #071226 55%, #030712 100%);
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-video-wrap--empty {
+  background: radial-gradient(ellipse at 50% 120%, var(--au-face) 0%, var(--au-face-2) 55%, var(--au-face-3) 100%);
 }
 
 /* Stars */
-.tv-skin--aurora .tv-video-wrap--empty::before {
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-video-wrap--empty::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -1225,7 +1302,7 @@
 }
 
 /* Northern lights */
-.tv-skin--aurora .tv-video-wrap--empty::after {
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-video-wrap--empty::after {
   content: '';
   position: absolute;
   left: -20%;
@@ -1235,56 +1312,56 @@
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 40% 60% at 25% 50%, rgba(109, 255, 200, 0.55), transparent 70%),
-    radial-gradient(ellipse 35% 55% at 55% 40%, rgba(120, 200, 255, 0.45), transparent 70%),
-    radial-gradient(ellipse 30% 50% at 80% 55%, rgba(165, 120, 255, 0.5), transparent 70%);
+    radial-gradient(ellipse 40% 60% at 25% 50%, rgba(var(--au-a-rgb), 0.55), transparent 70%),
+    radial-gradient(ellipse 35% 55% at 55% 40%, rgba(var(--au-c-rgb), 0.45), transparent 70%),
+    radial-gradient(ellipse 30% 50% at 80% 55%, rgba(var(--au-b-rgb), 0.5), transparent 70%);
   filter: blur(14px);
   opacity: 0.8;
   transform: skewY(-6deg);
   animation: tv-skin-aurora-wave 9s ease-in-out infinite alternate;
 }
 
-.tv-skin--aurora .tv-placeholder {
-  color: #f2fbff;
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-placeholder {
+  color: var(--au-ink);
 }
 
-.tv-skin--aurora .tv-placeholder-icon {
-  color: #6dffc8;
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-placeholder-icon {
+  color: var(--au-a);
   opacity: 0.9;
-  text-shadow: 0 0 12px rgba(109, 255, 200, 0.6);
+  text-shadow: 0 0 12px rgba(var(--au-a-rgb), 0.6);
 }
 
-.tv-skin--aurora .tv-now-action:not(.tv-now-action--record):not(.tv-now-action--stop):not(.tv-now-action--warn):not(.tv-now-action--fav) {
-  color: #f2fbff;
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-now-action:not(.tv-now-action--record):not(.tv-now-action--stop):not(.tv-now-action--warn):not(.tv-now-action--fav) {
+  color: var(--au-ink);
   border-color: rgba(255, 255, 255, 0.3);
   background: rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(4px);
 }
 
-.tv-skin--aurora .tv-now-action.is-lit:not(.tv-now-action--record):not(.tv-now-action--stop):not(.tv-now-action--warn):not(.tv-now-action--fav) {
-  background: linear-gradient(135deg, rgba(109, 255, 200, 0.6), rgba(165, 120, 255, 0.6));
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-now-action.is-lit:not(.tv-now-action--record):not(.tv-now-action--stop):not(.tv-now-action--warn):not(.tv-now-action--fav) {
+  background: linear-gradient(135deg, rgba(var(--au-a-rgb), 0.6), rgba(var(--au-b-rgb), 0.6));
 }
 
-.tv-skin--aurora .tv-now-action .fa {
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-now-action .fa {
   text-shadow: none;
 }
 
-.tv-skin--aurora .tv-volume-slider-wrap {
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-volume-slider-wrap {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.25);
 }
 
-.tv-skin--aurora .tv-volume-slider,
-.tv-skin--aurora .tv-volume-slider::-moz-range-track {
-  background: linear-gradient(90deg, #6dffc8, #78c8ff, #a578ff);
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-volume-slider,
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-volume-slider::-moz-range-track {
+  background: linear-gradient(90deg, var(--au-a), var(--au-c), var(--au-b));
 }
 
-.tv-skin--aurora .tv-volume-slider::-webkit-slider-thumb {
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-volume-slider::-webkit-slider-thumb {
   border-color: rgba(255, 255, 255, 0.6);
   background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e3edf5 50%, #a9b8c8 100%);
 }
 
-.tv-skin--aurora .tv-volume-slider::-moz-range-thumb {
+:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-volume-slider::-moz-range-thumb {
   border-color: rgba(255, 255, 255, 0.6);
   background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e3edf5 50%, #a9b8c8 100%);
 }
@@ -1659,7 +1736,7 @@
     padding: 0.6rem;
   }
 
-  .tv-player-panel.tv-skin--aurora {
+  .tv-player-panel:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) {
     padding: 0.4rem;
   }
 
@@ -1713,9 +1790,9 @@
   .tv-skin--synthwave .tv-video-wrap--empty::after,
   .tv-skin--steampunk.tv-player-panel--on::after,
   .tv-skin--steampunk.tv-player-panel--on .tv-antenna-ball,
-  .tv-skin--aurora.tv-player-panel--on,
-  .tv-skin--aurora .tv-video-wrap--empty::before,
-  .tv-skin--aurora .tv-video-wrap--empty::after,
+  :is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube).tv-player-panel--on,
+  :is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-video-wrap--empty::before,
+  :is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .tv-video-wrap--empty::after,
   :host.tv-skin--espace::before,
   :host.tv-skin--espace::after {
     animation: none !important;
@@ -1885,25 +1962,25 @@
   --menu-logo-bg: #fff6e4;
 }
 
-:host.tv-skin--aurora {
+:host:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) {
   color-scheme: dark;
   --menu-bg:
     linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04) 40%, rgba(255, 255, 255, 0.08)),
-    radial-gradient(ellipse at 12% 0%, rgba(109, 255, 200, 0.4), transparent 50%),
-    radial-gradient(ellipse at 100% 80%, rgba(165, 120, 255, 0.38), transparent 55%),
-    linear-gradient(160deg, #1b2b4d, #0a1226);
-  --menu-fg: #f4f7ff;
-  --menu-muted: #c5d4ef;
+    radial-gradient(ellipse at 12% 0%, rgba(var(--au-a-rgb), 0.4), transparent 50%),
+    radial-gradient(ellipse at 100% 80%, rgba(var(--au-b-rgb), 0.38), transparent 55%),
+    linear-gradient(160deg, var(--au-mid), var(--au-deep));
+  --menu-fg: var(--au-menu-fg);
+  --menu-muted: var(--au-menu-muted);
   --menu-border: rgba(255, 255, 255, 0.4);
   --menu-border-width: 1px;
-  --menu-accent: #6dffc8;
-  --menu-accent-fg: #0a1226;
+  --menu-accent: var(--au-a);
+  --menu-accent-fg: var(--au-deep);
   --menu-toolbar: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
   --menu-input-bg: rgba(8, 14, 30, 0.72);
-  --menu-input-fg: #f4f7ff;
-  --menu-input-border: rgba(109, 255, 200, 0.4);
-  --menu-hover: rgba(109, 255, 200, 0.12);
-  --menu-active: rgba(109, 255, 200, 0.2);
+  --menu-input-fg: var(--au-menu-fg);
+  --menu-input-border: rgba(var(--au-a-rgb), 0.4);
+  --menu-hover: rgba(var(--au-a-rgb), 0.12);
+  --menu-active: rgba(var(--au-a-rgb), 0.2);
   --menu-meta-bg: rgba(0, 0, 0, 0.22);
   --menu-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
@@ -2217,34 +2294,34 @@
   background: linear-gradient(180deg, rgba(243, 212, 138, 0.5) 0%, transparent 18%);
 }
 
-:host.tv-skin--aurora {
-  --pat-title-accent: #6dffc8;
-  --pat-title-shadow: 0 0 22px rgba(109, 255, 200, 0.2), 0 8px 22px rgba(6, 10, 24, 0.5);
+:host:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) {
+  --pat-title-accent: var(--au-a);
+  --pat-title-shadow: 0 0 22px rgba(var(--au-a-rgb), 0.2), 0 8px 22px rgba(6, 10, 24, 0.5);
   --pat-title-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='48'%3E%3Cpath d='M0 24 Q30 6 60 24 T120 24' fill='none' stroke='%236dffc8' stroke-opacity='0.4' stroke-width='1.4'/%3E%3Cpath d='M0 32 Q30 14 60 32 T120 32' fill='none' stroke='%23a578ff' stroke-opacity='0.32' stroke-width='1.2'/%3E%3C/svg%3E");
-  --pat-title-bg: linear-gradient(180deg, #d8fff2 0%, #6dffc8 6%, #1b2b4d 16%, #0a1226 55%, #14082a 100%);
-  --pat-page-bg: #070d1c;
+  --pat-title-bg: linear-gradient(180deg, var(--au-title-hi) 0%, var(--au-a) 6%, var(--au-mid) 16%, var(--au-deep) 55%, var(--au-title-end) 100%);
+  --pat-page-bg: var(--au-page);
   --title-btn-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(8, 14, 30, 0.85) 100%);
-  --title-btn-fg: #f4f7ff;
-  --title-btn-border: rgba(109, 255, 200, 0.7);
-  --title-btn-hover-bg: linear-gradient(180deg, rgba(109, 255, 200, 0.22) 0%, rgba(12, 20, 40, 0.9) 100%);
-  --title-btn-active-bg: linear-gradient(180deg, #6dffc8 0%, #2bbf8f 100%);
-  --title-btn-active-fg: #0a1226;
-  --title-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 12px rgba(109, 255, 200, 0.25);
-  background-color: #070d1c;
+  --title-btn-fg: var(--au-menu-fg);
+  --title-btn-border: rgba(var(--au-a-rgb), 0.7);
+  --title-btn-hover-bg: linear-gradient(180deg, rgba(var(--au-a-rgb), 0.22) 0%, rgba(12, 20, 40, 0.9) 100%);
+  --title-btn-active-bg: linear-gradient(180deg, var(--au-a) 0%, var(--au-a-deep) 100%);
+  --title-btn-active-fg: var(--au-deep);
+  --title-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 12px rgba(var(--au-a-rgb), 0.25);
+  background-color: var(--au-page);
   background-image:
-    linear-gradient(108deg, transparent 0 30%, rgba(109, 255, 200, 0.05) 40%, rgba(255, 255, 255, 0.18) 48%, rgba(165, 120, 255, 0.12) 55%, transparent 68%),
-    linear-gradient(180deg, rgba(109, 255, 200, 0.16) 0%, transparent 28%),
+    linear-gradient(108deg, transparent 0 30%, rgba(var(--au-a-rgb), 0.05) 40%, rgba(255, 255, 255, 0.18) 48%, rgba(var(--au-b-rgb), 0.12) 55%, transparent 68%),
+    linear-gradient(180deg, rgba(var(--au-a-rgb), 0.16) 0%, transparent 28%),
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 6px),
-    radial-gradient(ellipse 55% 40% at 15% 0%, rgba(109, 255, 200, 0.28), transparent 55%),
-    radial-gradient(ellipse 50% 40% at 90% 10%, rgba(165, 120, 255, 0.22), transparent 55%),
-    linear-gradient(165deg, #1b2b4d 0%, #0a1226 55%, #070b16 100%);
+    radial-gradient(ellipse 55% 40% at 15% 0%, rgba(var(--au-a-rgb), 0.28), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 90% 10%, rgba(var(--au-b-rgb), 0.22), transparent 55%),
+    linear-gradient(165deg, var(--au-mid) 0%, var(--au-deep) 55%, var(--au-page-2) 100%);
   background-repeat: no-repeat, no-repeat, repeat, no-repeat, no-repeat, no-repeat;
   background-size: 100% 520%, 100% 520%, auto, 100% 520%, 100% 520%, 100% 520%;
   background-attachment: fixed;
 }
 
-:host.tv-skin--aurora .pat-title::before {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(109, 255, 200, 0.12) 16%, transparent 36%);
+:host:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube) .pat-title::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(var(--au-a-rgb), 0.12) 16%, transparent 36%);
 }
 
 :host.tv-skin--noir {
@@ -3534,7 +3611,7 @@
 :host.tv-skin--spaceage,
 :host.tv-skin--military,
 :host.tv-skin--steampunk,
-:host.tv-skin--aurora,
+:host:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube),
 :host.tv-skin--noir,
 :host.tv-skin--bamboo,
 :host.tv-skin--porcelain,
@@ -3555,7 +3632,7 @@
 :host.tv-skin--spaceage::before,
 :host.tv-skin--military::before,
 :host.tv-skin--steampunk::before,
-:host.tv-skin--aurora::before,
+:host:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube)::before,
 :host.tv-skin--noir::before,
 :host.tv-skin--bamboo::before,
 :host.tv-skin--porcelain::before,
@@ -3620,11 +3697,11 @@
   animation: media-page-scroll 14s linear infinite;
 }
 
-:host.tv-skin--aurora::before {
+:host:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube)::before {
   background:
-    radial-gradient(ellipse 40% 30% at 20% 40%, rgba(109, 255, 200, 0.28), transparent 70%),
-    radial-gradient(ellipse 36% 28% at 70% 55%, rgba(120, 180, 255, 0.24), transparent 70%),
-    radial-gradient(ellipse 30% 24% at 50% 20%, rgba(180, 130, 255, 0.22), transparent 70%);
+    radial-gradient(ellipse 40% 30% at 20% 40%, rgba(var(--au-a-rgb), 0.28), transparent 70%),
+    radial-gradient(ellipse 36% 28% at 70% 55%, rgba(var(--au-c2-rgb), 0.24), transparent 70%),
+    radial-gradient(ellipse 30% 24% at 50% 20%, rgba(var(--au-b3-rgb), 0.22), transparent 70%);
   filter: blur(8px);
   animation: media-page-drift 18s ease-in-out infinite alternate;
 }
@@ -3704,7 +3781,7 @@
 :host.tv-landscape-fs.tv-skin--spaceage::before,
 :host.tv-landscape-fs.tv-skin--military::before,
 :host.tv-landscape-fs.tv-skin--steampunk::before,
-:host.tv-landscape-fs.tv-skin--aurora::before,
+:host.tv-landscape-fs:is(.tv-skin--aurora, .tv-skin--aurorose, .tv-skin--aurazur, .tv-skin--auraube)::before,
 :host.tv-landscape-fs.tv-skin--noir::before,
 :host.tv-landscape-fs.tv-skin--bamboo::before,
 :host.tv-landscape-fs.tv-skin--porcelain::before,
@@ -5179,4 +5256,131 @@
 
 :host.tv-landscape-fs.tv-skin--standard2::before {
   display: none;
+}
+
+
+.radio-skin--aurorose,
+:host.radio-skin--aurorose,
+.tv-skin--aurorose,
+:host.tv-skin--aurorose {
+  --au-a: #ff7ad9;
+  --au-b: #ffb86b;
+  --au-c: #c084fc;
+  --au-d: #ffd6f0;
+  --au-a-deep: #d948a8;
+  --au-b-deep: #c46a22;
+  --au-a-rgb: 255, 122, 217;
+  --au-b-rgb: 255, 184, 107;
+  --au-c-rgb: 192, 132, 252;
+  --au-d-rgb: 255, 214, 240;
+  --au-blue-rgb: 255, 150, 190;
+  --au-b2-rgb: 255, 184, 107;
+  --au-c2-rgb: 255, 150, 190;
+  --au-b3-rgb: 255, 170, 210;
+  --au-brass: #ffd0ee;
+  --au-brass-dark: #a85a88;
+  --au-shoot: #ffe6f6;
+  --au-title-hi: #ffe4f6;
+  --au-mid: #3a1840;
+  --au-mid-2: #241028;
+  --au-deep: #160818;
+  --au-page: #120814;
+  --au-title-end: #2a1020;
+  --au-page-2: #100810;
+  --au-face: #3a1848;
+  --au-face-2: #180c1c;
+  --au-face-3: #0c0610;
+  --au-well: #2a1430;
+  --au-ink: #fff5fb;
+  --au-well-muted: #f0c8e0;
+  --au-well-track: #ffb0e4;
+  --au-menu-fg: #fff6fb;
+  --au-menu-muted: #f0cfe4;
+  --au-a-enc: %23ff7ad9;
+  --au-b-enc: %23ffb86b;
+  --pat-title-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='48'%3E%3Cpath d='M0 24 Q30 6 60 24 T120 24' fill='none' stroke='%23ff7ad9' stroke-opacity='0.4' stroke-width='1.4'/%3E%3Cpath d='M0 32 Q30 14 60 32 T120 32' fill='none' stroke='%23ffb86b' stroke-opacity='0.32' stroke-width='1.2'/%3E%3C/svg%3E");
+}
+
+.radio-skin--aurazur,
+:host.radio-skin--aurazur,
+.tv-skin--aurazur,
+:host.tv-skin--aurazur {
+  --au-a: #7ad7ff;
+  --au-b: #5b8cff;
+  --au-c: #9af0ff;
+  --au-d: #d6f4ff;
+  --au-a-deep: #2f8fbf;
+  --au-b-deep: #2f4fbf;
+  --au-a-rgb: 122, 215, 255;
+  --au-b-rgb: 91, 140, 255;
+  --au-c-rgb: 154, 240, 255;
+  --au-d-rgb: 214, 244, 255;
+  --au-blue-rgb: 80, 150, 255;
+  --au-b2-rgb: 120, 170, 255;
+  --au-c2-rgb: 110, 190, 255;
+  --au-b3-rgb: 140, 180, 255;
+  --au-brass: #d4f4ff;
+  --au-brass-dark: #3d6f9a;
+  --au-shoot: #e8fbff;
+  --au-title-hi: #e4f8ff;
+  --au-mid: #123056;
+  --au-mid-2: #0c1e38;
+  --au-deep: #071428;
+  --au-page: #06101c;
+  --au-title-end: #081830;
+  --au-page-2: #050c16;
+  --au-face: #0e3a68;
+  --au-face-2: #07182c;
+  --au-face-3: #030814;
+  --au-well: #0e2840;
+  --au-ink: #f3fbff;
+  --au-well-muted: #c5e4f4;
+  --au-well-track: #9ae4ff;
+  --au-menu-fg: #f4f9ff;
+  --au-menu-muted: #c5d8ef;
+  --au-a-enc: %237ad7ff;
+  --au-b-enc: %235b8cff;
+  --pat-title-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='48'%3E%3Cpath d='M0 24 Q30 6 60 24 T120 24' fill='none' stroke='%237ad7ff' stroke-opacity='0.4' stroke-width='1.4'/%3E%3Cpath d='M0 32 Q30 14 60 32 T120 32' fill='none' stroke='%235b8cff' stroke-opacity='0.32' stroke-width='1.2'/%3E%3C/svg%3E");
+}
+
+.radio-skin--auraube,
+:host.radio-skin--auraube,
+.tv-skin--auraube,
+:host.tv-skin--auraube {
+  --au-a: #ffd27a;
+  --au-b: #ff8a5b;
+  --au-c: #ffe9b0;
+  --au-d: #ffb4a0;
+  --au-a-deep: #d4922a;
+  --au-b-deep: #c45a32;
+  --au-a-rgb: 255, 210, 122;
+  --au-b-rgb: 255, 138, 91;
+  --au-c-rgb: 255, 233, 176;
+  --au-d-rgb: 255, 180, 160;
+  --au-blue-rgb: 255, 170, 110;
+  --au-b2-rgb: 255, 160, 110;
+  --au-c2-rgb: 255, 190, 130;
+  --au-b3-rgb: 255, 170, 120;
+  --au-brass: #ffe8c4;
+  --au-brass-dark: #a06a3a;
+  --au-shoot: #fff4dc;
+  --au-title-hi: #fff1d4;
+  --au-mid: #3a2818;
+  --au-mid-2: #24180e;
+  --au-deep: #160e08;
+  --au-page: #120c08;
+  --au-title-end: #2a180c;
+  --au-page-2: #100a06;
+  --au-face: #4a3018;
+  --au-face-2: #1c120a;
+  --au-face-3: #0c0804;
+  --au-well: #2c1c10;
+  --au-ink: #fff8ee;
+  --au-well-muted: #f0d8b8;
+  --au-well-track: #ffd89a;
+  --au-menu-fg: #fff8f0;
+  --au-menu-muted: #f0dcc4;
+  --au-a-enc: %23ffd27a;
+  --au-b-enc: %23ff8a5b;
+  --pat-title-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='48'%3E%3Cpath d='M0 24 Q30 6 60 24 T120 24' fill='none' stroke='%23ffd27a' stroke-opacity='0.4' stroke-width='1.4'/%3E%3Cpath d='M0 32 Q30 14 60 32 T120 32' fill='none' stroke='%23ff8a5b' stroke-opacity='0.32' stroke-width='1.2'/%3E%3C/svg%3E");
 }

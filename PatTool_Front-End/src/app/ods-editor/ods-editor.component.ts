@@ -15,6 +15,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs/operators';
 import { Subscription } from 'rxjs';
 import { AgGridAngular } from 'ag-grid-angular';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 import type {
   CellValueChangedEvent,
   ColDef,
@@ -52,11 +55,13 @@ const DATA_COLUMN_WIDTH = 96;
 @Component({
   selector: 'app-ods-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, AgGridAngular],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule, AgGridAngular],
   templateUrl: './ods-editor.component.html',
-  styleUrls: ['./ods-editor.component.css']
+  styleUrls: ['./ods-editor.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-page' }
 })
 export class OdsEditorComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
   @ViewChild('fileInput') fileInput?: ElementRef<HTMLInputElement>;
 
   private readonly route = inject(ActivatedRoute);
@@ -90,6 +95,7 @@ export class OdsEditorComponent implements OnInit, OnDestroy {
   displayFontSizePx = FONT_SIZE_DEFAULT;
 
   ngOnInit(): void {
+    this.skin.start();
     this.displayFontSizePx = this.loadStoredFontSize();
     this.loadDocuments();
     this.routeSub = this.route.queryParamMap.subscribe((params) => {
@@ -104,6 +110,7 @@ export class OdsEditorComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     this.routeSub?.unsubscribe();
   }
 

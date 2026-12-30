@@ -1,0 +1,336 @@
+/* Shared cabinet skin chrome for the Outils pages (CERN, Chimie, Code).
+   Classic keeps each page's own look. Other skins follow the shared menu variables.
+   CERN logo, charts, periodic-table colours, Bohr/3D viewers, molecule drawings
+   and the code editor stay as they are. */
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils {
+  display: block;
+  min-height: 100dvh;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils .pat-title {
+  overflow: visible;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils .outils-skin-picker {
+  position: absolute;
+  right: 30px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils .radio-skin-open-btn {
+  background: var(--title-btn-bg, #fff);
+  color: var(--title-btn-fg, #0f766e);
+  border-color: var(--title-btn-border, rgba(0, 0, 0, 0.12));
+  box-shadow: var(--title-btn-shadow, none);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils .radio-skin-open-btn:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils .radio-skin-open-btn.is-open {
+  background: var(--title-btn-hover-bg, #f0fdfa);
+  border-color: var(--title-btn-border, #5eead4);
+  color: var(--title-btn-fg, #0f766e);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .cern-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .chimie-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .code-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .container-fluid {
+  background: transparent;
+  color: var(--menu-fg, inherit);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .cern-source-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .cern-lhc-panel,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .cern-detail-panel,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .chimie-suggestions,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .code-repo-hit,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .code-repo-tree {
+  background: var(--menu-bg, #fff) !important;
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #dee2e6) !important;
+  box-shadow: var(--menu-shadow, none);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .card-body,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .card-title,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .cern-page .card-title,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) h3,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) h4,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) h5,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) h6,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .form-check-label,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .form-label,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .chimie-props dt,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .chimie-props dd,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .chimie-code,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .chimie-equation {
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .text-muted,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .text-secondary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .chimie-eq-op {
+  color: var(--menu-muted, #6c757d) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .form-control,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .form-select,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) select.form-control,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) textarea.form-control {
+  background-color: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-input-border, #dee2e6) !important;
+  color-scheme: inherit;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .form-control:focus,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .form-select:focus {
+  background-color: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-accent, #80bdff) !important;
+  box-shadow: 0 0 0 0.2rem var(--menu-hover, rgba(13, 110, 253, 0.25));
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .form-control::placeholder {
+  color: var(--menu-muted, #6c757d);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .form-check-input {
+  background-color: var(--menu-input-bg, #fff);
+  border-color: var(--menu-input-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .form-check-input:checked {
+  background-color: var(--menu-accent, #0d6efd);
+  border-color: var(--menu-accent, #0d6efd);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .table {
+  --bs-table-bg: var(--menu-input-bg, #fff);
+  --bs-table-color: var(--menu-input-fg, #212529);
+  --bs-table-striped-bg: var(--menu-hover, rgba(0, 0, 0, 0.05));
+  --bs-table-striped-color: var(--menu-input-fg, #212529);
+  --bs-table-hover-bg: var(--menu-active, rgba(0, 0, 0, 0.075));
+  --bs-table-hover-color: var(--menu-input-fg, #212529);
+  --bs-table-border-color: var(--menu-border, #dee2e6);
+  --bs-table-accent-bg: transparent;
+  color: var(--menu-input-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .table-responsive {
+  background: var(--menu-input-bg, #fff);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .table th,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .table-light,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) thead.table-light,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .table thead {
+  --bs-table-bg: var(--menu-toolbar, var(--menu-meta-bg, #f8f9fa));
+  --bs-table-color: var(--menu-fg, #212529);
+  background: var(--menu-toolbar, var(--menu-meta-bg, #f8f9fa)) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-bottom-color: var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .table > :not(caption) > * > * {
+  color: var(--bs-table-color-state, var(--bs-table-color-type, var(--bs-table-color)));
+  border-color: var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .cern-row-clickable:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .table-hover tbody tr:hover {
+  background: var(--menu-hover, rgba(56, 97, 170, 0.1)) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) code,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .cern-source-card code {
+  color: var(--menu-accent, #d63384);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .cern-page a:not(.btn) {
+  color: var(--menu-accent, #3861AA);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .btn-primary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .cern-page .btn-primary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .cern-page .btn-group .btn-primary {
+  background: var(--menu-accent, #0d6efd) !important;
+  border-color: var(--menu-accent, #0d6efd) !important;
+  color: var(--menu-accent-fg, #fff) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .btn-outline-primary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .btn-outline-secondary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .btn-outline-info,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .btn-outline-success,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .btn-secondary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .cern-page .btn-outline-primary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .cern-page .btn-group .btn-outline-primary {
+  --bs-btn-color: var(--menu-fg, #212529);
+  --bs-btn-bg: var(--menu-input-bg, #fff);
+  --bs-btn-border-color: var(--menu-input-border, #dee2e6);
+  --bs-btn-hover-color: var(--menu-fg, #212529);
+  --bs-btn-hover-bg: var(--menu-hover, #f8fafc);
+  --bs-btn-hover-border-color: var(--menu-accent, #0d6efd);
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-input-border, #dee2e6) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .btn-outline-primary:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .btn-outline-secondary:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .btn-outline-info:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .btn-outline-success:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .btn-secondary:hover {
+  background:
+    linear-gradient(var(--menu-hover, #f8fafc), var(--menu-hover, #f8fafc)),
+    var(--menu-input-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-accent, #0d6efd) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .alert-info,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .alert-warning,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .alert-success {
+  background: var(--menu-meta-bg, #cff4fc);
+  color: var(--menu-fg, #055160);
+  border-color: var(--menu-border, #9eeaf9);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .nav-pills .nav-link {
+  background: var(--menu-input-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border: 1px solid var(--menu-input-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .nav-pills .nav-link.active {
+  background: var(--menu-accent, #0d6efd);
+  color: var(--menu-accent-fg, #fff);
+  border-color: var(--menu-accent, #0d6efd);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .list-group-item {
+  background: var(--menu-input-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .list-group-item-action:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .list-group-item-action:focus {
+  background: var(--menu-hover, #f8fafc);
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .list-group-item.active {
+  background: var(--menu-accent, #0d6efd);
+  color: var(--menu-accent-fg, #fff);
+  border-color: var(--menu-accent, #0d6efd);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .chimie-legend-chip {
+  background: var(--menu-input-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-input-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .chimie-legend-chip:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .chimie-legend-chip.active {
+  border-color: var(--menu-accent, #0d6efd);
+  box-shadow: 0 0 0 2px var(--menu-active, rgba(13, 110, 253, 0.2));
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .chimie-chip {
+  background: var(--menu-toolbar, #eef2ff);
+  color: var(--menu-fg, #3b50d6);
+  border-color: var(--menu-border, #d4ddff);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .chimie-chip:hover {
+  background: var(--menu-hover, #dde5ff);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .chimie-eq-coef {
+  color: var(--menu-accent, #0d6efd);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .code-chat,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .code-msg-user,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .code-msg-ai {
+  background: var(--menu-input-bg, #f8fafc);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #e2e8f0);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .code-msg-user {
+  background: var(--menu-toolbar, #ecfeff);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .code-repo-hit:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .code-repo-entry:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .code-repo-entry.active {
+  background: var(--menu-hover, #f0fdfa);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-accent, #14b8a6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .code-repo-entry {
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .code-file-tabs .btn-dark {
+  background: var(--menu-accent, #212529) !important;
+  border-color: var(--menu-accent, #212529) !important;
+  color: var(--menu-accent-fg, #fff) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .code-page .btn-link {
+  color: var(--menu-accent, #0d6efd);
+}
+
+/* Code editor chrome stays on its dark syntax theme. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils .code-hl-stage,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils .code-hl-toolbar,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils .code-hl-fence,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils .code-repo-preview,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils .code-repo-file {
+  color-scheme: dark;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .code-hl-stage .btn-outline-light,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .code-repo-preview .btn-outline-light {
+  background: transparent !important;
+  color: #f8fafc !important;
+  border-color: rgba(248, 250, 252, 0.45) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .code-repo-preview .btn-link,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils:not(.radio-skin--classic) .code-repo-preview strong {
+  color: #ccfbf1;
+}
+
+/* Scientific drawings keep their own paper / dark viewer. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils .chimie-2d img,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils .chimie-rx-img {
+  background: #fff;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils .chimie-bohr-wrap,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-outils .chimie-viewer-3d {
+  color-scheme: dark;
+}
+
+@media (max-width: 768px) {
+  html.pat-skins.pat-skins .pat-skin-host.pat-family-outils .radio-skin-open-label {
+    display: none;
+  }
+
+  html.pat-skins.pat-skins .pat-skin-host.pat-family-outils .outils-skin-picker {
+    position: static;
+    transform: none;
+    margin-top: 0.35rem;
+  }
+}

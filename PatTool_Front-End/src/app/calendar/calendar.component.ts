@@ -67,6 +67,7 @@ import { SaintCalendarId, SaintDayOption, SaintOfDayService, SAINT_CALENDAR_STOR
 import { TodoList, TodoListService } from '../todolists/todolist.service';
 import { buildPhotosShareLink } from '../shared/share-deep-link.util';
 import { ApiService } from '../services/api.service';
+import { PositionService } from '../services/position.service';
 import { MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
 import {
     ORGANISATION_ILLUSION_SKINS,
@@ -74,16 +75,35 @@ import {
     ORGANISATION_SKIN_HOST,
     paintOrganisationModal
 } from '../shared/organisation-skin-host';
+import { clipNowTickerText, NowTickerComponent, NowTickerItem } from '../shared/now-ticker.component';
 
 const HOLIDAY_COUNTRY_STORAGE = 'pat-tool-calendar-holiday-country';
 const HOLIDAY_NAMES_MODE_STORAGE = 'pat-tool-calendar-holiday-names-mode';
 const OPENAGENDA_CITY_STORAGE = 'pat-tool-calendar-openagenda-city';
+const OPENAGENDA_CITY_MANUAL_STORAGE = 'pat-tool-calendar-openagenda-city-manual';
 const OPENAGENDA_ENABLED_STORAGE = 'pat-tool-calendar-openagenda-enabled';
+const OPENAGENDA_CITY_FALLBACK = 'Paris';
 /** Parallel thumbnail downloads (preview size) — faster than sequential stagger. */
 const CAL_THUMB_MAX_CONCURRENT = 12;
 const CAL_THUMB_PREVIEW_MAX_EDGE = 96;
 
 type AppointmentVisibilityPreset = 'private' | 'public' | 'friends' | 'friendGroups';
+
+/** Entrée du bandeau « aujourd’hui » (clic → même modale détail que le calendrier). */
+interface TodayBannerEntry {
+    id: string;
+    kind: MobileCalendarEntryDetail['kind'];
+    title: string;
+    start: string;
+    end: string;
+    allDay: boolean;
+    notes?: string | null;
+    ownerMemberId?: string | null;
+    todoListId?: string | null;
+    noteId?: string | null;
+    openAgendaUrl?: string | null;
+    tooltip: string;
+}
 
 /** Résumé affiché dans la modale « détail » (clic sur une entrée). */
 interface MobileCalendarEntryDetail {
@@ -106,12 +126,12 @@ interface MobileCalendarEntryDetail {
 @Component({
     selector: 'app-calendar',
     standalone: true,
-    imports: [CommonModule, FormsModule, RouterModule, TranslateModule, NgbModalModule, FullCalendarModule],
+    imports: [CommonModule, FormsModule, RouterModule, TranslateModule, NgbModalModule, FullCalendarModule, NowTickerComponent],
     templateUrl: './calendar.component.html',
-    styleUrls: ['./calendar.component.css', '../radio-watcher/radio-skins.css', '../shared/organisation-skin.css'],
+    styleUrls: ['./calendar.component.css'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     providers: [EvenementsService],
-    host: ORGANISATION_SKIN_HOST
+    host: { ...ORGANISATION_SKIN_HOST, class: 'pat-skin-host pat-family-organisation' }
 })
 export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
 
@@ -166,6 +186,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
     private noteOverlay = inject(NoteDetailOverlayService);
     private saintOfDayService = inject(SaintOfDayService);
     private api = inject(ApiService);
+    private positionService = inject(PositionService);
 
     private thumbnailBlobUrls = new Map<string, string>();
     private thumbnailLoadsInFlight = new Set<string>();
@@ -262,11 +283,22 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
 
     /** Calendrier des saints : liturgique romain ou traditionnel français. */
     saintCalendarId: SaintCalendarId = 'traditional';
-    openAgendaEnabled = true;
-    openAgendaCity = 'Paris';
+    openAgendaEnabled = false;
+    openAgendaCity = '';
+    /** Ville saisie à la main : on ne la remplace plus par la position. */
+    private openAgendaCityManual = false;
+    private openAgendaCitySub?: Subscription;
 
     /** Largeur ≤768px : pastille titre sur 2 lignes max à partir du libellé complet. */
     calendarMobileUi = false;
+
+    /** Bandeau défilant : événements du jour local. */
+    todayTickerItems: NowTickerItem[] = [];
+    todayBannerIdle = '';
+    private todayBannerById = new Map<string, TodayBannerEntry>();
+    private todayBannerGen = 0;
+    private todayBannerSub?: Subscription;
+    private todayBannerMidnightTimer?: ReturnType<typeof setTimeout>;
 
     /** Modale mobile : entrée sélectionnée (clic sur une pastille). */
     mobileEntryDetail: MobileCalendarEntryDetail | null = null;
@@ -302,15 +334,24 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
         this.saintCalendarId = this.saintOfDayService.readStoredCalendarId();
         try {
             const storedCity = localStorage.getItem(OPENAGENDA_CITY_STORAGE)?.trim();
-            if (storedCity) {
+            const storedManual = localStorage.getItem(OPENAGENDA_CITY_MANUAL_STORAGE);
+            if (storedManual === '1' && storedCity) {
+                this.openAgendaCity = storedCity;
+                this.openAgendaCityManual = true;
+            } else if (storedCity && storedCity.toLowerCase() !== OPENAGENDA_CITY_FALLBACK.toLowerCase()) {
                 this.openAgendaCity = storedCity;
             }
             const storedEnabled = localStorage.getItem(OPENAGENDA_ENABLED_STORAGE);
-            if (storedEnabled === '0') {
+            if (storedEnabled === '1') {
+                this.openAgendaEnabled = true;
+            } else if (storedEnabled === '0') {
                 this.openAgendaEnabled = false;
             }
         } catch {
             /* ignore */
+        }
+        if (!this.openAgendaCityManual) {
+            this.applyOpenAgendaCityFromUserPosition();
         }
         this.focusDateFromQuery = this.parseFocusDateQueryParam(
             this.route.snapshot.queryParamMap.get('date')
@@ -323,6 +364,8 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
         this.refreshCalendarEventUiStrings();
         this.loadFriendGroupsForCalendar();
         this.reloadSaintCalendarData();
+        this.loadTodayBanner();
+        this.scheduleTodayBannerMidnightRefresh();
         this.focusDateQuerySub = this.route.queryParamMap.subscribe((params) => {
             const next = this.parseFocusDateQueryParam(params.get('date'));
             this.focusDateFromQuery = next;
@@ -347,6 +390,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
                     api.refetchEvents();
                 }
             });
+            this.loadTodayBanner();
         });
         this.publicHolidayService.getAvailableCountries().subscribe(list => {
             const valid = [...list].filter(c => c.key && /^[A-Za-z]{2}$/.test(c.key));
@@ -374,7 +418,10 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
                 }
                 this.cdr.markForCheck();
                 if (this.holidayCountryCode !== countryAtStart) {
-                    queueMicrotask(() => this.refetchPublicHolidaysOnly());
+                    queueMicrotask(() => {
+                        this.refetchPublicHolidaysOnly();
+                        this.loadTodayBanner();
+                    });
                 }
             };
 
@@ -422,6 +469,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
             /* ignore */
         }
         this.refetchPublicHolidaysOnly();
+        this.loadTodayBanner();
     }
 
     onHolidayNamesModeChange(): void {
@@ -434,6 +482,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
             /* ignore */
         }
         this.refetchPublicHolidaysOnly();
+        this.loadTodayBanner();
         this.cdr.markForCheck();
     }
 
@@ -571,6 +620,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
             this.refreshSaintSearchOptions();
             this.fullCalendar?.getApi()?.render();
             afterRender?.();
+            this.loadTodayBanner();
             this.cdr.markForCheck();
         });
     }
@@ -693,6 +743,14 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
             clearTimeout(this.saintSearchCloseTimer);
             this.saintSearchCloseTimer = undefined;
         }
+        if (this.todayBannerMidnightTimer !== undefined) {
+            clearTimeout(this.todayBannerMidnightTimer);
+            this.todayBannerMidnightTimer = undefined;
+        }
+        this.todayBannerSub?.unsubscribe();
+        this.todayBannerSub = undefined;
+        this.openAgendaCitySub?.unsubscribe();
+        this.openAgendaCitySub = undefined;
         this.langChangeSub?.unsubscribe();
         this.langChangeSub = undefined;
         this.focusDateQuerySub?.unsubscribe();
@@ -1119,6 +1177,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
                 this.visibilityRecipientsList = [];
                 this.modal.dismissAll();
                 this.fullCalendar?.getApi().refetchEvents();
+                this.loadTodayBanner();
             },
             error: () => {
                 this.errorMessage = 'CALENDAR.SAVE_ERROR';
@@ -1305,6 +1364,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
                 this.visibilityRecipientsList = [];
                 this.modal.dismissAll();
                 this.fullCalendar?.getApi().refetchEvents();
+                this.loadTodayBanner();
             },
             error: () => {
                 this.errorMessage = 'CALENDAR.SAVE_ERROR';
@@ -1695,10 +1755,362 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
 
     openMobileEntryAppointmentEditor(modal: NgbActiveModal): void {
         const saved = this.mobileEntryClickArg;
+        const appointmentId =
+            this.mobileEntryDetail?.kind === 'APPOINTMENT' ? (this.mobileEntryDetail.eventId || '').trim() : '';
         modal.close('edit-appointment');
         if (saved && this.isAuthenticated()) {
             queueMicrotask(() => this.openAppointmentEditorFromEvent(saved));
+            return;
         }
+        if (appointmentId && this.isAuthenticated()) {
+            this.openAppointmentFromQuery(appointmentId);
+        }
+    }
+
+    onTodayTickerItemClick(item: NowTickerItem): void {
+        const id = (item.id || '').trim();
+        if (!id) {
+            return;
+        }
+        if (id === 'saint-today' || id === 'date-today') {
+            this.gotoFocusDate(new Date());
+            return;
+        }
+        const api = this.fullCalendar?.getApi();
+        const live = api?.getEventById(id);
+        if (live) {
+            this.openEntryDetailModal({ event: live } as EventClickArg);
+            return;
+        }
+        const stored = this.todayBannerById.get(id);
+        if (stored) {
+            this.openTodayBannerDetail(stored);
+        }
+    }
+
+    private loadTodayBanner(): void {
+        const gen = ++this.todayBannerGen;
+        this.todayBannerSub?.unsubscribe();
+        this.todayBannerIdle = this.translate.instant('CALENDAR.TODAY_BANNER_IDLE');
+        const { start, end } = this.localTodayBounds();
+        const ymd = this.localYmd(start);
+        const entries$ = this.calendarService.getEntries(start, end).pipe(
+            catchError(() => of([] as CalendarEntry[]))
+        );
+        const holidays$ = this.holidaysForCalendarRange$(start, end).pipe(
+            map(rows => (rows || []).filter(h => (h.date || '').slice(0, 10) === ymd)),
+            catchError(() => of([] as NagerPublicHoliday[]))
+        );
+        const city = (this.openAgendaCity || '').trim();
+        const open$ =
+            this.openAgendaEnabled && city
+                ? this.openAgendaService.getEvents(city, start, end).pipe(
+                      map(page => page?.events || []),
+                      catchError(() => of([] as OpenAgendaEvent[]))
+                  )
+                : of([] as OpenAgendaEvent[]);
+        const saints$ = this.saintOfDayService.load(this.saintCalendarId).pipe(
+            catchError(() => of({}))
+        );
+        this.todayBannerSub = forkJoin({ entries: entries$, holidays: holidays$, open: open$, saints: saints$ }).subscribe({
+            next: ({ entries, holidays, open }) => {
+                if (gen !== this.todayBannerGen) {
+                    return;
+                }
+                this.applyTodayBanner(entries || [], holidays || [], open || [], start, end);
+                this.cdr.markForCheck();
+            },
+            error: () => {
+                if (gen !== this.todayBannerGen) {
+                    return;
+                }
+                this.todayTickerItems = [];
+                this.todayBannerById.clear();
+                this.cdr.markForCheck();
+            }
+        });
+    }
+
+    private scheduleTodayBannerMidnightRefresh(): void {
+        if (this.todayBannerMidnightTimer !== undefined) {
+            clearTimeout(this.todayBannerMidnightTimer);
+        }
+        const now = new Date();
+        const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
+        const waitMs = Math.max(1000, next.getTime() - now.getTime());
+        this.todayBannerMidnightTimer = setTimeout(() => {
+            this.todayBannerMidnightTimer = undefined;
+            this.loadTodayBanner();
+            this.scheduleTodayBannerMidnightRefresh();
+        }, waitMs);
+    }
+
+    private applyTodayBanner(
+        entries: CalendarEntry[],
+        holidays: NagerPublicHoliday[],
+        openRows: OpenAgendaEvent[],
+        dayStart: Date,
+        dayEnd: Date
+    ): void {
+        const loc = (this.translate.currentLang || 'fr').replace('_', '-');
+        const allDayLabel = this.translate.instant('CALENDAR.TODAY_BANNER_ALL_DAY');
+        const holidayKind = this.translate.instant('CALENDAR.KIND_PUBLIC_HOLIDAY');
+        const openKind = this.translate.instant('CALENDAR.KIND_OPENAGENDA');
+        const appointmentKind = this.translate.instant('CALENDAR.KIND_APPOINTMENT');
+        const activityKind = this.translate.instant('CALENDAR.KIND_ACTIVITY');
+        const rows: TodayBannerEntry[] = [];
+        const rawCc = (this.holidayCountryCode || 'FR').trim().toUpperCase();
+        const cc = /^[A-Z]{2}$/.test(rawCc) ? rawCc : 'FR';
+        const seenHoliday = new Set<string>();
+        for (const h of holidays) {
+            const key = this.holidayDedupeKey(h);
+            if (seenHoliday.has(key)) {
+                continue;
+            }
+            seenHoliday.add(key);
+            const title = this.holidayBannerTitle(h);
+            rows.push({
+                id: this.holidayStableEventId(cc, h),
+                kind: 'PUBLIC_HOLIDAY',
+                title,
+                start: h.date,
+                end: h.date,
+                allDay: true,
+                tooltip: [holidayKind, this.formatAllDayDateForTooltip(h.date), title].filter(Boolean).join('\n')
+            });
+        }
+        for (const e of entries) {
+            if (!this.rangeOverlapsLocalDay(e.start, e.end, dayStart, dayEnd)) {
+                continue;
+            }
+            const title = (e.title || '').trim() || '—';
+            const kindLabel = e.kind === 'APPOINTMENT' ? appointmentKind : activityKind;
+            const rangeLine = this.formatEventRangeForTooltip(e.start, e.end, loc);
+            const notesLine = (e.notes || '').trim();
+            rows.push({
+                id: e.id,
+                kind: e.kind,
+                title,
+                start: e.start,
+                end: e.end,
+                allDay: this.eventSpansMultipleLocalDays(e.start, e.end),
+                notes: e.notes ?? null,
+                ownerMemberId: e.ownerMemberId ?? null,
+                todoListId: (e.todoListId || '').trim() || null,
+                noteId: (e.noteId || '').trim() || null,
+                tooltip: [kindLabel + ': ' + title, rangeLine, notesLine].filter(s => s.length > 0).join('\n')
+            });
+        }
+        for (const row of openRows) {
+            if (!this.rangeOverlapsLocalDay(row.start, row.end || row.start, dayStart, dayEnd)) {
+                continue;
+            }
+            const title = (row.title || '').trim() || '—';
+            const place = [row.venue, row.city].filter(Boolean).join(' · ');
+            rows.push({
+                id: 'oa-' + row.uid,
+                kind: 'OPENAGENDA',
+                title,
+                start: row.start,
+                end: row.end || row.start,
+                allDay: !!row.allDay,
+                openAgendaUrl: row.url || null,
+                tooltip: [openKind, title, place, row.address, row.conditions]
+                    .map(value => (value || '').trim())
+                    .filter(Boolean)
+                    .join('\n')
+            });
+        }
+        rows.sort((a, b) => {
+            if (a.allDay !== b.allDay) {
+                return a.allDay ? -1 : 1;
+            }
+            const ta = Date.parse(a.start);
+            const tb = Date.parse(b.start);
+            if (Number.isFinite(ta) && Number.isFinite(tb) && ta !== tb) {
+                return ta - tb;
+            }
+            return a.title.localeCompare(b.title, loc, { sensitivity: 'base' });
+        });
+        this.todayBannerById = new Map(rows.map(row => [row.id, row]));
+        const tickerItems: NowTickerItem[] = rows.map(row => ({
+            id: row.id,
+            key: row.allDay ? allDayLabel : this.todayBannerTimeLabel(row.start, loc),
+            value: clipNowTickerText(row.title, 80)
+        }));
+        const saint = this.saintOfDayService.getName(dayStart);
+        if (saint) {
+            tickerItems.unshift({
+                id: 'saint-today',
+                key: this.translate.instant('CALENDAR.TODAY_BANNER_SAINT'),
+                value: clipNowTickerText(saint, 80)
+            });
+        }
+        tickerItems.unshift({
+            id: 'date-today',
+            key: this.translate.instant('CALENDAR.TODAY_BANNER_DATE'),
+            value: clipNowTickerText(this.todayBannerDateLabel(dayStart, loc), 80)
+        });
+        this.todayTickerItems = tickerItems;
+    }
+
+    private openTodayBannerDetail(entry: TodayBannerEntry): void {
+        const kindI18nKey =
+            entry.kind === 'ACTIVITY'
+                ? 'CALENDAR.KIND_ACTIVITY'
+                : entry.kind === 'APPOINTMENT'
+                  ? 'CALENDAR.KIND_APPOINTMENT'
+                  : entry.kind === 'OPENAGENDA'
+                    ? 'CALENDAR.KIND_OPENAGENDA'
+                    : 'CALENDAR.KIND_PUBLIC_HOLIDAY';
+        this.reminderMailSuccessMessage = '';
+        this.reminderMailErrorMessage = '';
+        this.hideVisibilityRecipientsPanel();
+        this.visibilityRecipientsList = [];
+        this.hideEventAccessUsersPanel();
+        this.eventAccessUsersList = [];
+        this.eventAccessUsersErrorMessage = '';
+        let appointmentCanSendReminder: boolean | undefined;
+        let activityCanSendDetailsMail: boolean | undefined;
+        if (entry.kind === 'APPOINTMENT' && this.isAuthenticated()) {
+            const owner = (entry.ownerMemberId || '').trim();
+            appointmentCanSendReminder =
+                owner.length > 0 && this.currentMemberId.length > 0 && owner === this.currentMemberId;
+            if (owner.length > 0) {
+                this.membersService.getUserId({ skipGeolocation: true }).subscribe({
+                    next: m => {
+                        this.currentMemberId = (m.id || '').trim();
+                        const can = owner === this.currentMemberId;
+                        if (
+                            this.mobileEntryDetail?.eventId === entry.id &&
+                            this.mobileEntryDetail.kind === 'APPOINTMENT'
+                        ) {
+                            this.mobileEntryDetail = { ...this.mobileEntryDetail, appointmentCanSendReminder: can };
+                            this.cdr.markForCheck();
+                        }
+                    },
+                    error: () => {
+                        /* garde appointmentCanSendReminder tel quel */
+                    }
+                });
+            }
+        }
+        if (entry.kind === 'ACTIVITY' && this.isAuthenticated()) {
+            activityCanSendDetailsMail = false;
+            this.membersService.getUserId({ skipGeolocation: true }).subscribe({
+                next: m => {
+                    const has = !!(m.addressEmail || '').trim();
+                    if (this.mobileEntryDetail?.eventId === entry.id && this.mobileEntryDetail.kind === 'ACTIVITY') {
+                        this.mobileEntryDetail = { ...this.mobileEntryDetail, activityCanSendDetailsMail: has };
+                        this.cdr.markForCheck();
+                    }
+                },
+                error: () => {
+                    /* inchangé */
+                }
+            });
+        }
+        this.mobileEntryClickArg = null;
+        this.mobileEntryDetail = {
+            kind: entry.kind,
+            kindI18nKey,
+            eventId: entry.id,
+            headline: entry.title,
+            detailText: entry.tooltip || entry.title,
+            appointmentCanSendReminder,
+            activityCanSendDetailsMail,
+            todoListId: entry.todoListId ?? null,
+            noteId: entry.noteId ?? null,
+            openAgendaUrl: entry.openAgendaUrl ?? null
+        };
+        this.cdr.markForCheck();
+        const ref = this.modal.open(this.mobileEntryDetailModal, {
+            size: 'lg',
+            scrollable: true,
+            centered: true,
+            container: 'body',
+            windowClass: 'calendar-mobile-entry-detail-modal pat-cal-agenda-modal-buttons'
+        });
+        paintOrganisationModal('.calendar-mobile-entry-detail-modal');
+        ref.result
+            .then(
+                () => undefined,
+                () => undefined
+            )
+            .finally(() => {
+                this.mobileEntryDetail = null;
+                this.mobileEntryClickArg = null;
+                this.hideVisibilityRecipientsPanel();
+                this.visibilityRecipientsList = [];
+                this.hideEventAccessUsersPanel();
+                this.eventAccessUsersList = [];
+                this.eventAccessUsersErrorMessage = '';
+                this.cdr.markForCheck();
+            });
+    }
+
+    private localTodayBounds(): { start: Date; end: Date } {
+        const now = new Date();
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+        return { start, end };
+    }
+
+    private localYmd(d: Date): string {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    }
+
+    private rangeOverlapsLocalDay(startIso: string, endIso: string, dayStart: Date, dayEnd: Date): boolean {
+        const start = Date.parse(startIso);
+        const endRaw = Date.parse(endIso);
+        if (!Number.isFinite(start)) {
+            return false;
+        }
+        const end = Number.isFinite(endRaw) ? Math.max(endRaw, start) : start;
+        return start < dayEnd.getTime() && end >= dayStart.getTime();
+    }
+
+    private todayBannerDateLabel(day: Date, locale: string): string {
+        try {
+            return day.toLocaleDateString(locale, {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        } catch {
+            return day.toLocaleDateString('fr-FR', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
+    }
+
+    private todayBannerTimeLabel(startIso: string, locale: string): string {
+        const d = new Date(startIso);
+        if (Number.isNaN(d.getTime())) {
+            return '';
+        }
+        try {
+            return d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+        } catch {
+            return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        }
+    }
+
+    private holidayBannerTitle(h: NagerPublicHoliday): string {
+        const local = (h.localName || '').trim();
+        const en = (h.name || '').trim();
+        const tr = (h.translatedName || '').trim();
+        if (this.holidayNamesUseCountryLanguage) {
+            return (local || en || '').trim() || '—';
+        }
+        return (tr || en || local || '').trim() || '—';
     }
 
     private openAppointmentFromQuery(id: string): void {
@@ -2349,6 +2761,7 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
         this.calMongoEntryHint = this.translate.instant('CALENDAR.MONGODB_ENTRY_HINT');
         this.calTodoListBtnHint = this.translate.instant('EVENTELEM.TODO_LIST_BUTTON_HINT');
         this.calNotesBtnHint = this.translate.instant('EVENTELEM.NOTES_BUTTON_HINT');
+        this.todayBannerIdle = this.translate.instant('CALENDAR.TODAY_BANNER_IDLE');
     }
 
     /** @returns token to match against {@link onCalendarEventsSet} after paint. */
@@ -2419,16 +2832,86 @@ export class CalendarComponent implements OnInit, OnDestroy, AfterViewInit {
             /* ignore */
         }
         this.refetchOpenAgendaOnly();
+        this.loadTodayBanner();
     }
 
     onOpenAgendaCityChange(): void {
-        this.openAgendaCity = (this.openAgendaCity || '').trim() || 'Paris';
+        const typed = (this.openAgendaCity || '').trim();
+        if (!typed) {
+            this.openAgendaCityManual = false;
+            try {
+                localStorage.removeItem(OPENAGENDA_CITY_STORAGE);
+                localStorage.removeItem(OPENAGENDA_CITY_MANUAL_STORAGE);
+            } catch {
+                /* ignore */
+            }
+            this.applyOpenAgendaCityFromUserPosition();
+            return;
+        }
+        this.openAgendaCity = typed;
+        this.openAgendaCityManual = true;
         try {
             localStorage.setItem(OPENAGENDA_CITY_STORAGE, this.openAgendaCity);
+            localStorage.setItem(OPENAGENDA_CITY_MANUAL_STORAGE, '1');
         } catch {
             /* ignore */
         }
         this.refetchOpenAgendaOnly();
+        this.loadTodayBanner();
+    }
+
+    /** Village, bourg ou ville de la position actuelle, sinon Paris. */
+    private applyOpenAgendaCityFromUserPosition(): void {
+        this.openAgendaCitySub?.unsubscribe();
+        this.openAgendaCitySub = this.positionService.getCurrentPosition().pipe(
+            switchMap((pos) => {
+                if (!pos) {
+                    return of('');
+                }
+                const lang = (this.translate.currentLang || 'fr').split('-')[0];
+                return this.api.geocodeReverse(pos.latitude, pos.longitude, lang).pipe(
+                    map((body) => this.openAgendaLocality(body)),
+                    catchError(() => of(''))
+                );
+            }),
+            catchError(() => of('')),
+            take(1)
+        ).subscribe((place) => {
+            if (this.openAgendaCityManual) {
+                return;
+            }
+            const next = place || this.openAgendaCity || OPENAGENDA_CITY_FALLBACK;
+            const changed = next !== this.openAgendaCity;
+            this.openAgendaCity = next;
+            try {
+                localStorage.setItem(OPENAGENDA_CITY_STORAGE, next);
+                localStorage.removeItem(OPENAGENDA_CITY_MANUAL_STORAGE);
+            } catch {
+                /* ignore */
+            }
+            this.cdr.markForCheck();
+            if (changed) {
+                this.refetchOpenAgendaOnly();
+                this.loadTodayBanner();
+            }
+        });
+    }
+
+    private openAgendaLocality(body: unknown): string {
+        const address = body && typeof body === 'object' && (body as { address?: unknown }).address
+            && typeof (body as { address?: unknown }).address === 'object'
+            ? (body as { address: Record<string, unknown> }).address
+            : {};
+        const keys = ['village', 'town', 'city', 'municipality', 'hamlet', 'suburb', 'locality'];
+        for (const key of keys) {
+            const raw = address[key];
+            const value = Array.isArray(raw) ? raw[0] : raw;
+            const text = String(value || '').trim().replace(/\s+/g, ' ');
+            if (text && /^[\p{L}\p{N} .,'’\-]{1,80}$/u.test(text)) {
+                return text;
+            }
+        }
+        return '';
     }
 
     private refetchOpenAgendaOnly(): void {

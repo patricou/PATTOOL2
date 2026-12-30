@@ -1,10 +1,12 @@
 <div class="gaia-sky" aria-hidden="true"></div>
 
-<div class="pat-title">
+<div class="pat-title" [class.radio-title--menu-open]="skin.skinMenuOpen">
   <h2>
     <img class="gaia-logo" src="assets/images/gaia-mark.svg" alt="" width="36" height="36" />
     {{ 'GAIA.TITLE' | translate }}
   </h2>
+
+  <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
 </div>
 
 <div class="gaia-page container-fluid py-3">

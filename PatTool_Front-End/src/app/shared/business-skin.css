@@ -1,0 +1,630 @@
+/* Shared cabinet skin chrome for the Business pages.
+   Classic keeps each page's own look. Other skins follow the shared menu variables.
+   Lottery balls, maps, charts and up/down colours stay as they are. */
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business {
+  display: block;
+  min-height: 100dvh;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business .pat-title {
+  overflow: visible;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business .pat-title h2 {
+  padding-left: 8.5rem;
+  padding-right: 8.5rem;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business .pat-title.eurom-title-plain h2,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business .pat-title.loto-title-plain h2 {
+  padding-left: 8.5rem !important;
+  padding-right: 8.5rem !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business .business-skin-picker {
+  position: absolute;
+  right: 30px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+}
+
+/* EuroMillions pulls the title under the navbar with padding-top.
+   Center the picker in the visible title band, below the menu. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business .pat-title.eurom-title-plain .business-skin-picker {
+  top: calc(50% + var(--eurom-pat-div-gap, 0px) / 2);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business .radio-skin-open-btn {
+  background: var(--title-btn-bg, #fff);
+  color: var(--title-btn-fg, #0f766e);
+  border-color: var(--title-btn-border, rgba(0, 0, 0, 0.12));
+  box-shadow: var(--title-btn-shadow, none);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business .radio-skin-open-btn:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business .radio-skin-open-btn.is-open {
+  background: var(--title-btn-hover-bg, #f0fdfa);
+  border-color: var(--title-btn-border, #5eead4);
+  color: var(--title-btn-fg, #0f766e);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .stock-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .currency-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .cryptos-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .lotto-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-page,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .container {
+  background: transparent;
+  color: var(--menu-fg, inherit);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) {
+  background-color: transparent;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .result-box,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .ohlc-cell,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .search-results,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-method-block,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-method-block--compact,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-method-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-panel,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-table-wrap,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-suggest,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-menus,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-toolbar,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-results,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-map-card,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-stats-dialog,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-search-overlay-inner,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-search-overlay-inner {
+  background: var(--menu-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #dee2e6);
+  box-shadow: var(--menu-shadow, none);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .card-body,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .card-title,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) h3,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) h4,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) h5,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .form-check-label,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .form-label,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .result-from,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .result-equals,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .symbol-code,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .ohlc-value,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .sr-name,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-lead,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-card-title,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-toolbar-place strong,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-td-address,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-lead,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit-title,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-place,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-method-card__title,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-method-section-label {
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .text-muted,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .text-secondary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .result-meta,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .symbol-name,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .ohlc-label,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .sr-type,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-card-place,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-card-meta,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-toolbar-place span,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-td-date,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit-legal,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit-trade,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-method-card__summary {
+  color: var(--menu-muted, #6c757d) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .form-control,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .form-select,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) select.form-control,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) textarea.form-control,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) input[type="date"],
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) input[type="month"],
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .input-group-text,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-panel .form-control,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-panel .form-select,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-search .form-control,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-search .form-select {
+  background-color: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-input-border, #dee2e6) !important;
+  color-scheme: inherit;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .form-control:focus,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .form-select:focus,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) input[type="date"]:focus,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .form-control:disabled,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .form-select:disabled,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) input[type="date"]:disabled {
+  background-color: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-accent, #80bdff) !important;
+  box-shadow: 0 0 0 0.2rem var(--menu-hover, rgba(13, 110, 253, 0.25));
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .form-control:disabled,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .form-select:disabled,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) input[type="date"]:disabled {
+  border-color: var(--menu-input-border, #dee2e6) !important;
+  box-shadow: none;
+  opacity: 0.72;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .form-control::placeholder {
+  color: var(--menu-muted, #6c757d);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .form-control::-webkit-datetime-edit,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .form-control::-webkit-datetime-edit-fields-wrapper,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .form-control::-webkit-date-and-time-value,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) input[type="date"]::-webkit-datetime-edit,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) input[type="date"]::-webkit-date-and-time-value {
+  color: var(--menu-input-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .form-check-input {
+  background-color: var(--menu-input-bg, #fff);
+  border-color: var(--menu-input-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .form-check-input:checked {
+  background-color: var(--menu-accent, #0d6efd);
+  border-color: var(--menu-accent, #0d6efd);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .table,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-table,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-table,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .lotto-table,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .cryptos-table,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-month-matrix {
+  --bs-table-bg: var(--menu-input-bg, #fff);
+  --bs-table-color: var(--menu-input-fg, #212529);
+  --bs-table-striped-bg: var(--menu-hover, rgba(0, 0, 0, 0.05));
+  --bs-table-striped-color: var(--menu-input-fg, #212529);
+  --bs-table-hover-bg: var(--menu-active, rgba(0, 0, 0, 0.075));
+  --bs-table-hover-color: var(--menu-input-fg, #212529);
+  --bs-table-border-color: var(--menu-border, #dee2e6);
+  --bs-table-accent-bg: transparent;
+  color: var(--menu-input-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .table-responsive {
+  background: var(--menu-input-bg, #fff);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .table th,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .table-light,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) thead.table-light,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .table thead,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-table thead th,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .cryptos-table th {
+  --bs-table-bg: var(--menu-toolbar, var(--menu-meta-bg, #f8f9fa));
+  --bs-table-color: var(--menu-fg, #212529);
+  --bs-table-striped-bg: var(--menu-toolbar, var(--menu-meta-bg, #f8f9fa));
+  --bs-table-hover-bg: var(--menu-hover, rgba(0, 0, 0, 0.075));
+  --bs-table-hover-color: var(--menu-fg, #212529);
+  --bs-table-border-color: var(--menu-border, #dee2e6);
+  background: var(--menu-toolbar, var(--menu-meta-bg, #f8f9fa)) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-bottom-color: var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .table > :not(caption) > * > * {
+  color: var(--bs-table-color-state, var(--bs-table-color-type, var(--bs-table-color)));
+  border-color: var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-sortable:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .loto-sortable:hover {
+  background: var(--menu-hover, rgba(0, 0, 0, 0.04)) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-sortable--active,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .loto-sortable--active {
+  background: var(--menu-active, rgba(13, 110, 253, 0.08)) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) code {
+  color: var(--menu-accent, #d63384);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-month-matrix .eurom-month-matrix__sticky,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-month-matrix tfoot .eurom-month-matrix__sticky {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529);
+  box-shadow: 1px 0 0 var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-month-matrix thead .eurom-month-matrix__sticky {
+  background: var(--menu-toolbar, var(--menu-meta-bg, #f8f9fa)) !important;
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .btn-primary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-search-btn,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-btn-search {
+  background: var(--menu-accent, #0d6efd);
+  border-color: var(--menu-accent, #0d6efd);
+  color: var(--menu-accent-fg, #fff);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .btn-outline-primary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .btn-outline-secondary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .btn-outline-info,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .btn-outline-success,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .btn-outline-dark,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .btn-secondary,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .symbol-chip,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-geo-btn,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-map-btn,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-btn-geo,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-btn-map,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-btn-fav,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-btn-cache {
+  --bs-btn-color: var(--menu-fg, #212529);
+  --bs-btn-bg: var(--menu-input-bg, #fff);
+  --bs-btn-border-color: var(--menu-input-border, #dee2e6);
+  --bs-btn-hover-color: var(--menu-fg, #212529);
+  --bs-btn-hover-bg: var(--menu-hover, #f8fafc);
+  --bs-btn-hover-border-color: var(--menu-accent, #0d6efd);
+  --bs-btn-active-color: var(--menu-fg, #212529);
+  --bs-btn-active-bg: var(--menu-active, #e9ecef);
+  --bs-btn-active-border-color: var(--menu-accent, #0d6efd);
+  --bs-btn-disabled-color: var(--menu-muted, #6c757d);
+  --bs-btn-disabled-bg: var(--menu-input-bg, #fff);
+  --bs-btn-disabled-border-color: var(--menu-input-border, #dee2e6);
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-input-border, #dee2e6) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .btn-outline-primary:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .btn-outline-secondary:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .btn-outline-info:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .btn-outline-success:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .btn-outline-dark:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .btn-secondary:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .symbol-chip:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .btn-outline-dark.active {
+  background:
+    linear-gradient(var(--menu-hover, #f8fafc), var(--menu-hover, #f8fafc)),
+    var(--menu-input-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-accent, #0d6efd) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .symbol-chip.active {
+  background: var(--menu-accent, #6f42c1);
+  color: var(--menu-accent-fg, #fff);
+  border-color: var(--menu-accent, #6f42c1);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .alert-info,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .alert-warning,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-alert,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-alert {
+  background: var(--menu-meta-bg, #cff4fc);
+  color: var(--menu-fg, #055160);
+  border-color: var(--menu-border, #9eeaf9);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .search-result-item:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .search-result-item.active,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-suggest button:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-suggest button.active,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-address-hit:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-address-hit--active,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-table tbody tr:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit:hover {
+  background: var(--menu-hover, #f8fafc);
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-collapse-btn,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-collapse-btn,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-tab,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-pill,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-chip,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-source-opt,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-cache-opt,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-cache-modes,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .loto-result-filters-wrap,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-result-filters-wrap,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .bg-body-secondary {
+  background: var(--menu-toolbar, var(--menu-meta-bg, #f8f9fa)) !important;
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #dee2e6) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-tab--on,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-pill--on,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-source-opt--on,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-cache-opt--on,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-collapse-btn[aria-expanded="true"] {
+  background: var(--menu-accent, #0d6efd);
+  color: var(--menu-accent-fg, #fff);
+  border-color: var(--menu-accent, #0d6efd);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-empty,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-empty,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-address-results {
+  background: var(--menu-input-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit.active,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-card--on,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-table tbody tr.foncier-row--on,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .cryptos-table-row--selected {
+  background: var(--menu-active, rgba(13, 110, 253, 0.12));
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-method-card:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-method-card.eurom-method-card--checked {
+  background:
+    linear-gradient(var(--menu-hover, rgba(0, 0, 0, 0.04)), var(--menu-hover, rgba(0, 0, 0, 0.04))),
+    var(--menu-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-method-card.eurom-method-card--checked {
+  background:
+    linear-gradient(var(--menu-active, rgba(13, 110, 253, 0.12)), var(--menu-active, rgba(13, 110, 253, 0.12))),
+    var(--menu-bg, #fff);
+  box-shadow: 0 0 0 1px var(--menu-accent, #0d6efd);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-method-card__footer {
+  border-top-color: var(--menu-border, rgba(0, 0, 0, 0.1));
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .eurom-json-pre,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .loto-json-pre {
+  background: var(--menu-input-bg, #f8f9fa);
+  color: var(--menu-input-fg, #212529);
+  border-color: var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .cryptos-chart-overlay,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .chart-overlay {
+  background: color-mix(in srgb, var(--menu-bg, #fff) 72%, transparent);
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .result-to,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .result-price,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .sr-symbol,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .foncier-price {
+  color: var(--menu-accent, #0d6efd);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .cryptos-card--btc .cryptos-price,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .cryptos-card--eth .cryptos-price {
+  color: var(--menu-accent, #0d6efd);
+}
+
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin {
+  background: var(--menu-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .modal-header,
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .modal-footer {
+  background: var(--menu-toolbar, var(--menu-bg, #fff));
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .modal-title,
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .form-label,
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .form-check-label {
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .text-muted,
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .text-secondary {
+  color: var(--menu-muted, #6c757d) !important;
+}
+
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .form-control,
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .form-select,
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin textarea.form-control {
+  background-color: var(--menu-input-bg, #fff);
+  color: var(--menu-input-fg, #212529);
+  border-color: var(--menu-input-border, #dee2e6);
+  color-scheme: inherit;
+}
+
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .btn-primary {
+  background: var(--menu-accent, #0d6efd);
+  border-color: var(--menu-accent, #0d6efd);
+  color: var(--menu-accent-fg, #fff);
+}
+
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .btn-outline-primary,
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .btn-outline-secondary,
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .btn-outline-success,
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .btn-secondary {
+  background: var(--menu-input-bg, #fff);
+  color: var(--menu-fg, #212529);
+  border-color: var(--menu-input-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .eurom-json-pre,
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .loto-json-pre {
+  background: var(--menu-input-bg, #f8f9fa);
+  color: var(--menu-input-fg, #212529);
+  border-color: var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .table,
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .eurom-month-matrix {
+  --bs-table-bg: var(--menu-input-bg, #fff);
+  --bs-table-color: var(--menu-input-fg, #212529);
+  --bs-table-striped-bg: var(--menu-hover, rgba(0, 0, 0, 0.05));
+  --bs-table-striped-color: var(--menu-input-fg, #212529);
+  --bs-table-hover-bg: var(--menu-active, rgba(0, 0, 0, 0.075));
+  --bs-table-hover-color: var(--menu-input-fg, #212529);
+  --bs-table-border-color: var(--menu-border, #dee2e6);
+  color: var(--menu-input-fg, #212529);
+}
+
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .table-light,
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .table thead,
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .table th {
+  --bs-table-bg: var(--menu-toolbar, var(--menu-meta-bg, #f8f9fa));
+  --bs-table-color: var(--menu-fg, #212529);
+  background: var(--menu-toolbar, var(--menu-meta-bg, #f8f9fa)) !important;
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .eurom-month-matrix .eurom-month-matrix__sticky,
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .eurom-month-matrix tfoot .eurom-month-matrix__sticky {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529);
+  box-shadow: 1px 0 0 var(--menu-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .eurom-month-matrix thead .eurom-month-matrix__sticky {
+  background: var(--menu-toolbar, var(--menu-meta-bg, #f8f9fa)) !important;
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins ::ng-deep .modal-content.business-modal-skin .table-responsive {
+  background: var(--menu-input-bg, #fff);
+}
+
+/* Artisans: the results column, filters and hit cards stayed white. The map stays as it is. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) {
+  --art-ink: var(--menu-fg, #2a1c16);
+  --art-muted: var(--menu-muted, #6d5a4e);
+  --art-line: var(--menu-border, rgba(124, 45, 18, 0.14));
+  --art-paper: transparent;
+  --art-card: var(--menu-bg, #fffdfb);
+  --art-accent: var(--menu-accent, #c2410c);
+  --art-accent-deep: var(--menu-accent, #9a3412);
+  --art-accent-soft: var(--menu-hover, #fff3ea);
+  --art-shadow: var(--menu-shadow, none);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-results-head,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-list-tools,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-pager,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-source,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-help-pop,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-radius-row,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-coords-switch {
+  background: var(--menu-toolbar, var(--menu-bg, #faf6f2)) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-border, #dee2e6) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-results-list,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit--closed,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-address-results,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-results-toggle,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-pager-btn,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-page-size-select,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit-fav,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit-site-btn,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit-trace,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit-dist,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-tab.active,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-search .form-control,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-search .form-select,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-list-tools .form-control {
+  background: var(--menu-input-bg, var(--menu-bg, #fff)) !important;
+  color: var(--menu-input-fg, var(--menu-fg, #212529)) !important;
+  border-color: var(--menu-input-border, var(--menu-border, #dee2e6)) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit--closed:hover,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-pager-btn:hover:not(:disabled) {
+  background: var(--menu-hover, #fbf7f3) !important;
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit.active {
+  background: var(--menu-active, rgba(13, 110, 253, 0.12)) !important;
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-results-tabs {
+  background: var(--menu-hover, rgba(255, 255, 255, 0.7)) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit-title,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit-name,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-results-count,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-tab,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-page-size,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit-meta,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit-addr,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-busy,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-no-results,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-radius-row strong {
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit-meta,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-hit-addr,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-results-count,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-page-size,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-busy,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) .artisans-no-results {
+  color: var(--menu-muted, #6d5a4e) !important;
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) ::ng-deep .artisans-search .pat-sheet-select-trigger,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) ::ng-deep .artisans-list-tools .pat-sheet-select-trigger,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-business:not(.radio-skin--classic) ::ng-deep .artisans-map-tooltip.leaflet-tooltip {
+  background: var(--menu-input-bg, var(--menu-bg, #fff)) !important;
+  color: var(--menu-input-fg, var(--menu-fg, #212529)) !important;
+  border-color: var(--menu-input-border, var(--menu-border, #dee2e6)) !important;
+}
+
+@media (max-width: 768px) {
+  html.pat-skins.pat-skins .pat-skin-host.pat-family-business .radio-skin-open-label {
+    display: none;
+  }
+
+  html.pat-skins.pat-skins .pat-skin-host.pat-family-business .business-skin-picker {
+    position: static;
+    transform: none;
+    margin-top: 0.35rem;
+  }
+
+  html.pat-skins.pat-skins .pat-skin-host.pat-family-business .pat-title h2,
+  html.pat-skins.pat-skins .pat-skin-host.pat-family-business .pat-title.eurom-title-plain h2,
+  html.pat-skins.pat-skins .pat-skin-host.pat-family-business .pat-title.loto-title-plain h2 {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}

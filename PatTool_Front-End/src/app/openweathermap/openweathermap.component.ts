@@ -13,6 +13,9 @@ import { BaseChartDirective } from 'ng2-charts';
 import { ChartConfiguration, ChartOptions } from 'chart.js';
 import { Chart, registerables } from 'chart.js';
 import { Subscription } from 'rxjs';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 // Register Chart.js components
 Chart.register(...registerables);
@@ -21,10 +24,13 @@ Chart.register(...registerables);
   selector: 'app-openweathermap',
   templateUrl: './openweathermap.component.html',
   styleUrls: ['./openweathermap.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' },
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, NgbModule, NavigationButtonsModule, TraceViewerModalComponent, BaseChartDirective, AirQualityPanelComponent]
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule, NgbModule, NavigationButtonsModule, TraceViewerModalComponent, BaseChartDirective, AirQualityPanelComponent]
 })
 export class OpenWeatherMapComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
 
   @ViewChild(TraceViewerModalComponent) traceViewerModalComponent?: TraceViewerModalComponent;
   @ViewChild(BaseChartDirective) chart?: BaseChartDirective;
@@ -415,6 +421,7 @@ export class OpenWeatherMapComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.skin.start();
     this.loadApiStatus();
     // Don't initialize title here, let loadUserLocation() do it after getting the actual location
     this.loadUserLocation();
@@ -427,6 +434,7 @@ export class OpenWeatherMapComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     if (this.langChangeSubscription) {
       this.langChangeSubscription.unsubscribe();
     }

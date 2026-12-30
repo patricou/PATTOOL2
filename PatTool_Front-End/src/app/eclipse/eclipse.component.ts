@@ -39,6 +39,9 @@ import {
   UsnoSolarYearResponse
 } from '../services/api.service';
 import { TraceViewerModalComponent } from '../shared/trace-viewer-modal/trace-viewer-modal.component';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 type PlayerMode = 'solar' | 'lunar';
 type SkyPeriod = 'day' | 'night' | 'twilight';
@@ -75,11 +78,14 @@ interface PlaceSunTimes {
 @Component({
   selector: 'app-eclipse',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, TraceViewerModalComponent],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule, TraceViewerModalComponent],
   templateUrl: './eclipse.component.html',
-  styleUrls: ['./eclipse.component.css']
+  styleUrls: ['./eclipse.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' }
 })
 export class EclipseComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
 
   @ViewChild(TraceViewerModalComponent) traceViewerModalComponent?: TraceViewerModalComponent;
   @ViewChild('eclipseCanvas') canvasRef?: ElementRef<HTMLCanvasElement>;
@@ -179,6 +185,7 @@ export class EclipseComponent implements OnInit, AfterViewInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.skin.start();
     this.setSimDate(new Date());
     this.subscriptions.add(
       this.coordsChange$.pipe(
@@ -206,6 +213,7 @@ export class EclipseComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     this.stopPlay();
     if (this.skyTickTimer) {
       clearInterval(this.skyTickTimer);

@@ -288,13 +288,11 @@
                             (click)="toggleDebugInfo()">
                             <i class="fa fa-info-circle"></i>
                         </button>
-                        <div class="results-counter-redesigned me-2"
-                            [ngStyle]="{'background-color': averageColor, 'color': averageTextColor, 'border-color': averageBorderColor}">
+                        <div class="results-counter-redesigned me-2">
                             <i class="fa fa-list-alt results-icon-redesigned"></i>
                             <span class="count-value-redesigned">{{ getVisibleEventsCount() }}</span>
                         </div>
-                        <div class="results-counter-redesigned"
-                            [ngStyle]="{'background-color': averageColor, 'color': averageTextColor, 'border-color': averageBorderColor}">
+                        <div class="results-counter-redesigned">
                             <i class="fa fa-list-alt results-icon-redesigned"></i>
                             <span class="count-value-redesigned">{{ getAllStreamedEventsCount() }}</span>
                         </div>

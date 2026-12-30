@@ -1,4 +1,7 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -27,6 +30,12 @@ const USER_PARAM_LABEL_KEYS: Record<string, string> = {
   'globe.astro.max-magnitude': 'USERINFO.PARAM_LABELS.GLOBE_ASTRO_MAX_MAGNITUDE',
   'globe.astro.align-cue': 'USERINFO.PARAM_LABELS.GLOBE_ASTRO_ALIGN_CUE',
   'globe.astro.ticker': 'USERINFO.PARAM_LABELS.GLOBE_ASTRO_TICKER',
+  'globe.iss.ticker': 'USERINFO.PARAM_LABELS.GLOBE_ISS_TICKER',
+  'radio.ticker': 'USERINFO.PARAM_LABELS.RADIO_TICKER',
+  'tv.ticker': 'USERINFO.PARAM_LABELS.TV_TICKER',
+  'youtube.ticker': 'USERINFO.PARAM_LABELS.YOUTUBE_TICKER',
+  'currency.ticker': 'USERINFO.PARAM_LABELS.CURRENCY_TICKER',
+  'stock.ticker': 'USERINFO.PARAM_LABELS.STOCK_TICKER',
   'globe.satellite.overlays': 'USERINFO.PARAM_LABELS.GLOBE_SATELLITE_OVERLAYS',
   'globe.iss.compass.heading-mode': 'USERINFO.PARAM_LABELS.GLOBE_ISS_HEADING_MODE',
   'gps.follow-user': 'USERINFO.PARAM_LABELS.GPS_FOLLOW_USER',
@@ -92,11 +101,13 @@ interface KpiCard {
 @Component({
   selector: 'app-pattool-parameters',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, NavigationButtonsModule],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule, NavigationButtonsModule],
   templateUrl: './pattool-parameters.component.html',
-  styleUrls: ['./pattool-parameters.component.css']
+  styleUrls: ['./pattool-parameters.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-page' }
 })
-export class PattoolParametersComponent implements OnInit {
+export class PattoolParametersComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
   private static readonly COLUMN_WIDTHS_STORAGE_KEY = 'pattool-params-column-widths';
   private static readonly COLUMN_MIN: ColumnWidths = {
     section: 72,
@@ -172,6 +183,7 @@ export class PattoolParametersComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.skin.start();
     this.loadColumnWidths();
     this.loggedIn = this.keycloak.isLoggedIn();
     this.isAdmin = this.loggedIn && this.keycloak.hasAdminRole();
@@ -683,5 +695,9 @@ export class PattoolParametersComponent implements OnInit {
       default:
         return 'pill-none';
     }
+  }
+
+  ngOnDestroy(): void {
+    this.skin.stop();
   }
 }

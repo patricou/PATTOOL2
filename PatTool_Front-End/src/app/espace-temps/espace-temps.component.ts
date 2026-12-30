@@ -74,6 +74,9 @@ import {
   formatKm,
   sphereGap
 } from './espace-temps-paths';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 export type SpacetimeView = 'grid' | 'apple' | 'clocks' | 'light' | 'lightclock' | 'twins' | 'lift' | 'paths';
 type PlanetStatus = 'orbit' | 'impact' | 'escaped';
@@ -203,11 +206,14 @@ const READOUT_INTERVAL_MS = 160;
 @Component({
   selector: 'app-espace-temps',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule],
   templateUrl: './espace-temps.component.html',
-  styleUrls: ['./espace-temps.component.css']
+  styleUrls: ['./espace-temps.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' }
 })
 export class EspaceTempsComponent implements AfterViewInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
   private readonly translate = inject(TranslateService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly zone = inject(NgZone);
@@ -337,6 +343,7 @@ export class EspaceTempsComponent implements AfterViewInit, OnDestroy {
   private readonly scratchColor = new THREE.Color();
 
   ngAfterViewInit(): void {
+    this.skin.start();
     this.langSub = this.translate.onLangChange.subscribe(() => {
       this.flatDirty = true;
     });
@@ -354,6 +361,7 @@ export class EspaceTempsComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.langSub?.unsubscribe();

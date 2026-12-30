@@ -22,8 +22,9 @@
 
 .sos-map-card,
 .sos-card {
-  background: #fff;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: var(--menu-bg, #fff);
+  color: var(--menu-fg, inherit);
+  border: 1px solid var(--menu-border, rgba(0, 0, 0, 0.08));
   border-radius: 0.85rem;
   padding: 1rem 1.1rem 1.15rem;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
@@ -50,7 +51,7 @@
 
 .sos-hint {
   font-size: 0.85rem;
-  color: #6c757d;
+  color: var(--menu-muted, #6c757d);
   margin: 0 0 0.75rem;
 }
 
@@ -60,22 +61,27 @@
 }
 
 .sos-status--ok {
-  color: #166534;
+  color: light-dark(#166534, #86efac);
 }
 
 .sos-status--warn {
-  color: #b45309;
+  color: light-dark(#b45309, #fcd34d);
 }
 
 .sos-status--err {
-  color: #b91c1c;
+  color: light-dark(#b91c1c, #fda4af);
 }
 
 .sos-coords,
 .sos-address {
   font-size: 0.85rem;
-  color: #495057;
+  color: var(--menu-fg, #495057);
   margin: 0 0 0.45rem;
+}
+
+.sos-address strong,
+.sos-coords strong {
+  color: inherit;
 }
 
 .sos-address {
@@ -124,20 +130,27 @@
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--menu-input-border, rgba(0, 0, 0, 0.08));
   border-radius: 0.55rem;
   padding: 0.45rem 0.6rem;
-  background: #fafafa;
+  background: var(--menu-input-bg, #fafafa);
+  color: var(--menu-input-fg, #212529);
 }
 
 .sos-contact--selected {
-  border-color: rgba(220, 38, 38, 0.45);
-  background: #fff1f2;
+  border-color: var(--menu-accent, rgba(220, 38, 38, 0.45));
+  background:
+    linear-gradient(var(--menu-hover, #fff1f2), var(--menu-hover, #fff1f2)),
+    var(--menu-input-bg, #fff1f2);
+  color: var(--menu-input-fg, #212529);
 }
 
 .sos-contact--sent {
   border-color: #16a34a;
-  background: #f0fdf4;
+  background:
+    linear-gradient(var(--menu-active, #f0fdf4), var(--menu-active, #f0fdf4)),
+    var(--menu-input-bg, #f0fdf4);
+  color: var(--menu-input-fg, #212529);
 }
 
 .sos-contact--disabled {
@@ -155,15 +168,16 @@
 .sos-contact-name {
   font-weight: 600;
   flex: 1 1 auto;
+  color: inherit;
 }
 
 .sos-contact-meta {
   font-size: 0.75rem;
-  color: #16a34a;
+  color: light-dark(#166534, #86efac);
 }
 
 .sos-contact-meta--warn {
-  color: #b45309;
+  color: light-dark(#b45309, #fcd34d);
 }
 
 .sos-contact-actions {
@@ -181,6 +195,7 @@
   margin: 0.65rem 0 0;
   font-size: 0.85rem;
   font-weight: 600;
+  color: var(--menu-fg, inherit);
 }
 
 .sos-message {
@@ -188,13 +203,17 @@
   line-height: 1.45;
   resize: vertical;
   min-height: 8rem;
+  background: var(--menu-input-bg, #fff);
+  color: var(--menu-input-fg, #212529);
+  border-color: var(--menu-input-border, #ced4da);
 }
 
 .sos-preview-body {
   margin-top: 0.35rem;
   font-size: 0.9rem;
   line-height: 1.5;
-  background: #f8f9fa;
+  background: var(--menu-input-bg, #f8f9fa);
+  color: var(--menu-input-fg, inherit);
   border-radius: 0.45rem;
   padding: 0.75rem 0.85rem;
   max-height: 16rem;
@@ -204,7 +223,7 @@
 
 .sos-preview-body strong {
   font-weight: 800;
-  color: #7f1d1d;
+  color: var(--menu-fg, #7f1d1d);
 }
 
 .sos-send-bar {
@@ -213,7 +232,7 @@
   z-index: 20;
   margin: 1.25rem -1.25rem 0;
   padding: 0.85rem 1.25rem 1.1rem;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, #fff 28%, #fff 100%);
+  background: linear-gradient(180deg, transparent 0%, var(--menu-bg, #fff) 28%, var(--menu-bg, #fff) 100%);
 }
 
 .sos-send-actions {
@@ -267,11 +286,11 @@
 }
 
 .sos-feedback--ok {
-  color: #166534;
+  color: light-dark(#166534, #86efac);
 }
 
 .sos-feedback--warn {
-  color: #b45309;
+  color: light-dark(#b45309, #fcd34d);
 }
 
 .sos-remaining {

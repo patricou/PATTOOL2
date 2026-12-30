@@ -33,6 +33,9 @@ import {
   withMeteoChartZoom
 } from './meteo-france-chart.util';
 import { catchError, forkJoin, of, Subscription, take } from 'rxjs';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 Chart.register(...registerables);
 Chart.register(zoomPlugin);
@@ -106,8 +109,9 @@ interface MeteoBackendLogEntry {
   selector: 'app-meteo-france',
   templateUrl: './meteo-france.component.html',
   styleUrls: ['./meteo-france.component.css', './meteo-france-maps.shared.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-monde' },
   standalone: true,
-  imports: [
+  imports: [MondeSkinPickerComponent, 
     CommonModule,
     FormsModule,
     TranslateModule,
@@ -122,6 +126,8 @@ interface MeteoBackendLogEntry {
   ]
 })
 export class MeteoFranceComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
+
 
   private static readonly TEMP_UNIT_STORAGE_KEY = 'meteo-france.temperature-unit';
   private static readonly BACKEND_LOG_STORAGE_KEY = 'meteo-france.show-backend-log';
@@ -643,6 +649,7 @@ export class MeteoFranceComponent implements OnInit, OnDestroy {
   private syncingMapView = false;
 
   ngOnInit(): void {
+    this.skin.start();
     this.loadTemperatureUnitPreference();
     this.loadBackendLogPreference();
     this.loadTemperatureTooltipsPreference();
@@ -832,6 +839,7 @@ export class MeteoFranceComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     this.componentDestroyed = true;
     this.invalidateInFlightRequests();
     this.abortAggregatedForecastStream();

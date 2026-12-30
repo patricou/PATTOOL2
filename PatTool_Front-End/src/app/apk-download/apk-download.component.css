@@ -16,16 +16,17 @@
   margin: 0 0 1.15rem;
   padding: 0 0.35rem;
   text-align: center;
-  color: #475569;
+  color: var(--menu-fg, #475569);
   line-height: 1.5;
 }
 
 .apk-card {
-  background: #fff;
-  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: var(--menu-bg, #fff);
+  border: 1px solid var(--menu-border, rgba(148, 163, 184, 0.28));
   border-radius: 1.15rem;
   padding: 1.35rem 1.15rem 1.25rem;
-  box-shadow: 0 14px 36px rgba(30, 41, 59, 0.08);
+  box-shadow: var(--menu-shadow, 0 14px 36px rgba(30, 41, 59, 0.08));
+  color: var(--menu-fg, #0f172a);
 }
 
 .apk-file {
@@ -41,7 +42,7 @@
   height: 4.25rem;
   border-radius: 50%;
   object-fit: cover;
-  background: #f8fafc;
+  background: var(--menu-input-bg, #f8fafc);
   box-shadow: 0 8px 18px rgba(15, 23, 42, 0.14);
 }
 
@@ -78,7 +79,7 @@
 
 .apk-file-apk {
   margin-top: 0.28rem;
-  color: #64748b;
+  color: var(--menu-muted, #64748b);
   font-size: 0.82rem;
   font-weight: 600;
 }
@@ -86,7 +87,7 @@
 .apk-file-name {
   font-weight: 700;
   font-size: 1.05rem;
-  color: #0f172a;
+  color: var(--menu-fg, #0f172a);
   letter-spacing: 0.01em;
 }
 
@@ -100,8 +101,9 @@
 .apk-meta span {
   padding: 0.18rem 0.55rem;
   border-radius: 999px;
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--menu-input-bg, #f1f5f9);
+  color: var(--menu-input-fg, #475569);
+  border: 1px solid var(--menu-input-border, transparent);
   font-size: 0.78rem;
   font-weight: 600;
 }
@@ -126,15 +128,15 @@
   padding: 0.8rem 1rem;
   border: 0;
   border-radius: 0.85rem;
-  background: linear-gradient(90deg, #2563eb 0%, #1d4ed8 100%);
-  color: #fff;
+  background: var(--menu-accent, linear-gradient(90deg, #2563eb 0%, #1d4ed8 100%));
+  color: var(--menu-accent-fg, #fff);
   font-weight: 700;
   text-decoration: none;
   box-shadow: 0 8px 18px rgba(37, 99, 235, 0.28);
 }
 
 .apk-download:hover {
-  color: #fff;
+  color: var(--menu-accent-fg, #fff);
   filter: brightness(1.05);
 }
 
@@ -147,14 +149,14 @@
   list-style: none;
   margin: 1.35rem 0 0;
   padding: 1.15rem 0 0;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--menu-border, #e2e8f0);
 }
 
 .apk-steps li {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  color: #334155;
+  color: var(--menu-fg, #334155);
   line-height: 1.45;
 }
 
@@ -169,8 +171,9 @@
   display: grid;
   place-items: center;
   border-radius: 999px;
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--menu-input-bg, #eff6ff);
+  color: var(--menu-input-fg, #1d4ed8);
+  border: 1px solid var(--menu-input-border, transparent);
   font-size: 0.78rem;
   font-weight: 800;
 }
@@ -182,15 +185,16 @@
   margin: 1.15rem 0 0;
   padding: 0.8rem 0.85rem;
   border-radius: 0.8rem;
-  background: #f8fafc;
-  color: #64748b;
+  background: var(--menu-input-bg, #f8fafc);
+  color: var(--menu-input-fg, #64748b);
+  border: 1px solid var(--menu-input-border, transparent);
   font-size: 0.84rem;
   line-height: 1.45;
 }
 
 .apk-note .fa {
   margin-top: 0.15rem;
-  color: #64748b;
+  color: var(--menu-muted, #64748b);
 }
 
 @media (min-width: 768px) {

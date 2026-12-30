@@ -1,10 +1,10 @@
-import { ChangeDetectorRef, Component, DestroyRef, inject, OnInit, TemplateRef } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, HostListener, inject, OnDestroy, OnInit, TemplateRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, timeout, catchError } from 'rxjs/operators';
-import { firstValueFrom, forkJoin, of } from 'rxjs';
+import { firstValueFrom, forkJoin, of, Subscription } from 'rxjs';
 import { BaseChartDirective } from 'ng2-charts';
 import { Chart, ChartConfiguration, ChartOptions, registerables } from 'chart.js';
 import { NgbModal, NgbModule } from '@ng-bootstrap/ng-bootstrap';
@@ -12,6 +12,13 @@ import { NgbModal, NgbModule } from '@ng-bootstrap/ng-bootstrap';
 import { ApiService, EuromillionsClientSettings, EuromillionsDrawRow, EuromillionsSyncResult } from '../services/api.service';
 import { KeycloakService } from '../keycloak/keycloak.service';
 import { AssistantLaunchService, type AssistantLaunchRouting } from '../services/assistant-launch.service';
+import { MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
+import {
+  BUSINESS_ILLUSION_SKINS,
+  BUSINESS_SCENE_SKINS,
+  BUSINESS_SKIN_HOST,
+  paintBusinessModal
+} from '../shared/business-skin-host';
 
 Chart.register(...registerables);
 
@@ -49,9 +56,18 @@ export type EuromSortColumn = 'date' | 'combo' | 'gain' | 'code';
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule, NgbModule, BaseChartDirective],
   templateUrl: './euromillions.component.html',
-  styleUrls: ['./euromillions.component.css']
+  styleUrls: ['./euromillions.component.css'],
+  host: { ...BUSINESS_SKIN_HOST, class: 'pat-skin-host pat-family-business' }
 })
-export class EuromillionsComponent implements OnInit {
+export class EuromillionsComponent implements OnInit, OnDestroy {
+
+  radioSkin: MediaSkinId = readMediaSkin() ?? 'classic';
+  skinMenuOpen = false;
+  readonly illusionSkins = BUSINESS_ILLUSION_SKINS;
+  readonly sceneSkins = BUSINESS_SCENE_SKINS;
+  readonly standardSkins = ['standard', 'standard2'] as const;
+  private skinChosen = false;
+  private skinLoadSub?: Subscription;
 
   private readonly destroyRef = inject(DestroyRef);
 
@@ -213,8 +229,15 @@ export class EuromillionsComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.restoreSkin();
+    window.addEventListener('patradiolook', this.onSharedSkin);
     this.loadEuromAiClientSettings();
     this.refreshTable();
+  }
+
+  ngOnDestroy(): void {
+    window.removeEventListener('patradiolook', this.onSharedSkin);
+    this.skinLoadSub?.unsubscribe();
   }
 
   private applyEuromClientSettings(settings: EuromillionsClientSettings | null): void {
@@ -1076,8 +1099,10 @@ export class EuromillionsComponent implements OnInit {
     this.modalService.open(content, {
       size: 'xl',
       scrollable: true,
-      centered: true
+      centered: true,
+      windowClass: 'eurom-ai-modal'
     });
+    paintBusinessModal('.eurom-ai-modal');
     this.cdr.markForCheck();
   }
 
@@ -1085,8 +1110,10 @@ export class EuromillionsComponent implements OnInit {
     this.modalService.open(content, {
       size: 'lg',
       scrollable: true,
-      centered: true
+      centered: true,
+      windowClass: 'eurom-ai-flow-modal'
     });
+    paintBusinessModal('.eurom-ai-flow-modal');
     this.cdr.markForCheck();
   }
 
@@ -1210,6 +1237,7 @@ export class EuromillionsComponent implements OnInit {
       centered: true,
       windowClass: 'eurom-ai-json-modal'
     });
+    paintBusinessModal('.eurom-ai-json-modal');
     this.cdr.markForCheck();
   }
 
@@ -1242,8 +1270,10 @@ export class EuromillionsComponent implements OnInit {
     this.modalService.open(content, {
       size: 'xl',
       scrollable: true,
-      centered: true
+      centered: true,
+      windowClass: 'eurom-ai-modal'
     });
+    paintBusinessModal('.eurom-ai-modal');
   }
 
   private buildMonthlyChart(): void {
@@ -1341,5 +1371,94 @@ export class EuromillionsComponent implements OnInit {
     this.chartHasData = true;
     this.monthlyChartData = { labels, datasets };
     this.cdr.markForCheck();
+  }
+
+  @HostListener('document:keydown.escape')
+  onSkinEscape(): void {
+    if (this.skinMenuOpen) {
+      this.skinMenuOpen = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  onSkinDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (this.skinMenuOpen && !target?.closest('.radio-skin-picker')) {
+      this.skinMenuOpen = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  get sortedSkins(): MediaSkinId[] {
+    const pinned = new Set<string>([...this.illusionSkins, ...this.sceneSkins, 'standard', 'standard2']);
+    const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
+    return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+      this.translate.instant(this.skinNameKey(a)).localeCompare(
+        this.translate.instant(this.skinNameKey(b)),
+        lang,
+        { sensitivity: 'base' }
+      )
+    );
+  }
+
+  trackSkin(_index: number, skin: MediaSkinId): string {
+    return skin;
+  }
+
+  skinNameKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase();
+  }
+
+  skinDescKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase() + '_DESC';
+  }
+
+  toggleSkinMenu(event: Event): void {
+    event.stopPropagation();
+    this.skinMenuOpen = !this.skinMenuOpen;
+    this.cdr.markForCheck();
+  }
+
+  setSkin(skin: MediaSkinId): void {
+    this.radioSkin = skin;
+    this.skinMenuOpen = false;
+    this.skinChosen = true;
+    writeMediaSkin(skin);
+    this.skinLoadSub?.unsubscribe();
+    this.skinLoadSub = this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+    this.cdr.markForCheck();
+  }
+
+  private readonly onSharedSkin = (): void => {
+    const next = readMediaSkin();
+    if (!next || next === this.radioSkin) {
+      return;
+    }
+    this.radioSkin = next;
+    this.skinChosen = true;
+    this.cdr.markForCheck();
+  };
+
+  private restoreSkin(): void {
+    const local = readMediaSkin();
+    this.radioSkin = local ?? 'classic';
+    this.skinLoadSub = this.api.getRadioSkin().pipe(catchError(() => of(null))).subscribe((remote) => {
+      if (this.skinChosen) {
+        return;
+      }
+      const next = mediaSkinAfterAccountLoad(remote);
+      if (next.skin) {
+        this.radioSkin = next.skin;
+        writeMediaSkin(next.skin, false);
+        if (next.keepLocal) {
+          this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
+        }
+      } else if (local) {
+        writeMediaSkin(local, false);
+        this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
+      }
+      this.cdr.markForCheck();
+    });
   }
 }

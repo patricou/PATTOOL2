@@ -5,6 +5,9 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subject, Subscription, of } from 'rxjs';
 import { catchError, debounceTime } from 'rxjs/operators';
+import { ApiService } from '../services/api.service';
+import { MEDIA_SKIN_IDS, MediaSkinId, readMediaSkin, writeMediaSkin, mediaSkinAfterAccountLoad } from '../services/media-skin';
+import { OUTILS_ILLUSION_SKINS, OUTILS_SCENE_SKINS, OUTILS_SKIN_HOST } from '../shared/outils-skin-host';
 import {
   AssistantChatTurn,
   AssistantProviderSlug,
@@ -43,9 +46,18 @@ import { highlightMarkdown, highlightSource } from './code-highlight';
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule],
   templateUrl: './code.component.html',
-  styleUrls: ['./code.component.css']
+  styleUrls: ['./code.component.css'],
+  host: { ...OUTILS_SKIN_HOST, class: 'pat-skin-host pat-family-outils' }
 })
 export class CodeComponent implements OnInit, OnDestroy {
+  radioSkin: MediaSkinId = readMediaSkin() ?? 'classic';
+  skinMenuOpen = false;
+  readonly illusionSkins = OUTILS_ILLUSION_SKINS;
+  readonly sceneSkins = OUTILS_SCENE_SKINS;
+  readonly standardSkins = ['standard', 'standard2'] as const;
+  private skinChosen = false;
+  private skinLoadSub?: Subscription;
+
   readonly providers = CODE_PROVIDERS;
   readonly languages = ['java', 'typescript', 'javascript', 'python', 'go', 'csharp', 'rust', 'php', 'sql', 'other'];
 
@@ -111,10 +123,13 @@ export class CodeComponent implements OnInit, OnDestroy {
     private readonly assistant: AssistantService,
     private readonly keycloak: KeycloakService,
     private readonly translate: TranslateService,
-    private readonly sanitizer: DomSanitizer
+    private readonly sanitizer: DomSanitizer,
+    private readonly api: ApiService
   ) {}
 
   ngOnInit(): void {
+    this.restoreSkin();
+    window.addEventListener('patradiolook', this.onSharedSkin);
     this.persistSub = this.persist$.pipe(debounceTime(1200)).subscribe(() => this.saveCurrent(true));
     this.bootstrapRouting();
     this.reloadList();
@@ -122,7 +137,92 @@ export class CodeComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.persistSub?.unsubscribe();
+    window.removeEventListener('patradiolook', this.onSharedSkin);
+    this.skinLoadSub?.unsubscribe();
     void this.exitOwnedFullscreen();
+  }
+
+  get sortedSkins(): MediaSkinId[] {
+    const pinned = new Set<string>([...this.illusionSkins, ...this.sceneSkins, 'standard', 'standard2']);
+    const lang = this.translate.currentLang || this.translate.getDefaultLang() || 'fr';
+    return MEDIA_SKIN_IDS.filter((skin) => !pinned.has(skin)).sort((a, b) =>
+      this.translate.instant(this.skinNameKey(a)).localeCompare(
+        this.translate.instant(this.skinNameKey(b)),
+        lang,
+        { sensitivity: 'base' }
+      )
+    );
+  }
+
+  trackSkin(_index: number, skin: MediaSkinId): string {
+    return skin;
+  }
+
+  skinNameKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase();
+  }
+
+  skinDescKey(skin: string): string {
+    return 'RADIO.SKIN_' + skin.toUpperCase() + '_DESC';
+  }
+
+  toggleSkinMenu(event: Event): void {
+    event.stopPropagation();
+    this.skinMenuOpen = !this.skinMenuOpen;
+  }
+
+  setSkin(skin: MediaSkinId): void {
+    this.radioSkin = skin;
+    this.skinMenuOpen = false;
+    this.skinChosen = true;
+    writeMediaSkin(skin);
+    this.skinLoadSub?.unsubscribe();
+    this.skinLoadSub = this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+  }
+
+  @HostListener('document:keydown.escape')
+  onSkinEscape(): void {
+    if (this.skinMenuOpen) {
+      this.skinMenuOpen = false;
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  onSkinDocumentClick(event: MouseEvent): void {
+    const target = event.target;
+    if (this.skinMenuOpen && !(target instanceof Element && target.closest('.radio-skin-picker'))) {
+      this.skinMenuOpen = false;
+    }
+  }
+
+  private readonly onSharedSkin = (): void => {
+    const next = readMediaSkin();
+    if (!next || next === this.radioSkin) {
+      return;
+    }
+    this.radioSkin = next;
+    this.skinChosen = true;
+  };
+
+  private restoreSkin(): void {
+    const local = readMediaSkin();
+    this.radioSkin = local ?? 'classic';
+    this.skinLoadSub = this.api.getRadioSkin().pipe(catchError(() => of(null))).subscribe((remote) => {
+      if (this.skinChosen) {
+        return;
+      }
+      const next = mediaSkinAfterAccountLoad(remote);
+      if (next.skin) {
+        this.radioSkin = next.skin;
+        writeMediaSkin(next.skin, false);
+        if (next.keepLocal) {
+          this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
+        }
+      } else if (local) {
+        writeMediaSkin(local, false);
+        this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
+      }
+    });
   }
 
   get editorFullscreen(): boolean {

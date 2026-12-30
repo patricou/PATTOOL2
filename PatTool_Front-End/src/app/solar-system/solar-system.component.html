@@ -1,5 +1,7 @@
-<div class="pat-title solar-page-title px-3">
+<div class="pat-title solar-page-title px-3" [class.radio-title--menu-open]="skin.skinMenuOpen">
   <h2>{{ 'SOLAR_SYSTEM.TITLE' | translate }}</h2>
+
+  <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
 </div>
 
 <div class="solar-system-root container-fluid px-3 px-lg-4 pb-4">

@@ -562,13 +562,7 @@
      [class.pat-div--with-stock-ticker]="stockTickerEnabled"></div>
 </ng-container>
 <router-outlet></router-outlet>
-<app-assistant-drawer *ngIf="!tvPopoutMode"></app-assistant-drawer>
-<app-tv-floating-player *ngIf="!tvPopoutMode"></app-tv-floating-player>
-<app-radio-floating-player *ngIf="!tvPopoutMode"></app-radio-floating-player>
-<app-deezer-floating-player *ngIf="!tvPopoutMode"></app-deezer-floating-player>
-<app-archive-floating-player *ngIf="!tvPopoutMode"></app-archive-floating-player>
-<app-youtube-floating-player *ngIf="!tvPopoutMode"></app-youtube-floating-player>
-<app-trace-viewer-modal *ngIf="!tvPopoutMode"></app-trace-viewer-modal>
+<app-shell-deferred-hosts [hidden]="tvPopoutMode"></app-shell-deferred-hosts>
 <app-gps-offline-pack *ngIf="!tvPopoutMode"></app-gps-offline-pack>
 
 <div

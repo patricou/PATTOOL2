@@ -136,13 +136,16 @@ import {
 } from './assistant-model-pick-routing';
 import { assistantModelPickChipCssVars } from './assistant-model-pick-colors';
 import { ASSISTANT_TOOLS_HELP_PROVIDER_MATRIX } from './assistant-tools-help-matrix';
+import { MediaSkinId, readMediaSkin } from '../../services/media-skin';
+import { ASSISTANT_SKIN_HOST, paintAssistantModal, syncAssistantSkinVars } from '../assistant-skin-host';
 
 @Component({
   selector: 'app-assistant-drawer',
   standalone: true,
   imports: [CommonModule, FormsModule, TranslateModule, NgbModule, QuillModule, SlideshowModalComponent],
   templateUrl: './assistant-drawer.component.html',
-  styleUrls: ['./assistant-drawer.component.css', '../markdown-chat-content.css'],
+  styleUrls: ['./assistant-drawer.component.css', '../markdown-chat-content.css', '../assistant-skin.css'],
+  host: ASSISTANT_SKIN_HOST,
   /**
    * EvenementsService n'est pas providedIn:'root' (déclaré dans le module Evenements lazy)
    * mais le drawer assistant est monté globalement : on le fournit ici en local pour
@@ -153,6 +156,9 @@ import { ASSISTANT_TOOLS_HELP_PROVIDER_MATRIX } from './assistant-tools-help-mat
 export class AssistantDrawerComponent
   implements AfterViewInit, AfterViewChecked, OnInit, OnDestroy
 {
+  radioSkin: MediaSkinId = readMediaSkin() ?? 'classic';
+  private assistantSkinRetryTimers: number[] = [];
+
   private static readonly HISTORY_OWNER_BADGE_PALETTE: ReadonlyArray<{
     bg: string;
     text: string;
@@ -852,6 +858,8 @@ export class AssistantDrawerComponent
   }
 
   ngOnInit(): void {
+    this.syncAssistantSkin();
+    window.addEventListener('patradiolook', this.onSharedAssistantSkin);
     this.refreshRoutingProviderSelectOptions();
     this.refreshAssistantModelRankingRows();
     this.translate.onLangChange
@@ -874,6 +882,7 @@ export class AssistantDrawerComponent
         this.scheduleFabAnchorUpdate();
         this.scheduleTransient(() => this.scheduleFabAnchorUpdate(), 0);
         this.scheduleTransient(() => this.scheduleFabAnchorUpdate(), 140);
+        this.syncAssistantSkin();
       });
 
     window.addEventListener('resize', this.boundScheduleFabAnchor, { passive: true });
@@ -1823,6 +1832,34 @@ export class AssistantDrawerComponent
     );
   }
 
+  private readonly onSharedAssistantSkin = (): void => {
+    this.syncAssistantSkin();
+  };
+
+  private syncAssistantSkin(): void {
+    this.radioSkin = readMediaSkin() ?? 'classic';
+    this.clearAssistantSkinRetryTimers();
+    const applied = syncAssistantSkinVars(this.hostRef.nativeElement, this.radioSkin);
+    this.cdr.markForCheck();
+    if (applied || this.radioSkin === 'classic') {
+      return;
+    }
+    for (const delay of [0, 60, 180, 400]) {
+      const id = window.setTimeout(() => {
+        syncAssistantSkinVars(this.hostRef.nativeElement, this.radioSkin);
+        this.cdr.markForCheck();
+      }, delay);
+      this.assistantSkinRetryTimers.push(id);
+    }
+  }
+
+  private clearAssistantSkinRetryTimers(): void {
+    for (const id of this.assistantSkinRetryTimers) {
+      clearTimeout(id);
+    }
+    this.assistantSkinRetryTimers = [];
+  }
+
   ngOnDestroy(): void {
     const appRoot = document.querySelector('app-root');
     if (appRoot && document.querySelector('.modal.show')) {
@@ -1900,6 +1937,8 @@ export class AssistantDrawerComponent
       }
       this.threadResizeObserver = null;
     }
+    window.removeEventListener('patradiolook', this.onSharedAssistantSkin);
+    this.clearAssistantSkinRetryTimers();
     window.removeEventListener('resize', this.boundFitGeneratedImagesInChat);
     window.removeEventListener('resize', this.boundScheduleFabAnchor);
     document.removeEventListener('scroll', this.boundScheduleFabAnchor, true);
@@ -2676,6 +2715,7 @@ export class AssistantDrawerComponent
       fullscreen: false
     });
     this.toolsHelpModalRef = ref;
+    paintAssistantModal('.assistant-tools-help-modal');
     void ref.result.finally(() => {
       this.toolsHelpModalRef = null;
       this.assistantToolsHelpFullscreen = false;
@@ -2798,6 +2838,7 @@ export class AssistantDrawerComponent
       size: 'xl',
       windowClass: 'assistant-draft-expand-modal'
     });
+    paintAssistantModal('.assistant-draft-expand-modal');
     void ref.result.finally(() => {
       this.draftExpandModalOpen = false;
       this.draftExpandVisualLineCount = 0;
@@ -3080,6 +3121,7 @@ export class AssistantDrawerComponent
       windowClass: 'assistant-history-modal'
     });
     this.assistantHistoryModalRef = ref;
+    paintAssistantModal('.assistant-history-modal');
     const clearRef = (): void => {
       this.assistantHistoryModalRef = null;
       this.historyListSub?.unsubscribe();
@@ -4436,6 +4478,7 @@ export class AssistantDrawerComponent
     });
     this.insertImageModalRef.dismissed.subscribe(() => this.onInsertImageModalClosed());
     this.insertImageModalRef.closed.subscribe(() => this.onInsertImageModalClosed());
+    paintAssistantModal('.assistant-insert-image-modal');
     this.cdr.markForCheck();
 
     this.streamEventsForInsertImage();
@@ -4857,6 +4900,7 @@ export class AssistantDrawerComponent
         size: 'md',
         windowClass: 'compression-quality-modal'
       });
+      paintAssistantModal('.compression-quality-modal');
 
       this.imageCompressionModalRef.result.then(
         (result: boolean) => {
@@ -5126,6 +5170,7 @@ export class AssistantDrawerComponent
       windowClass: 'whatsapp-share-modal',
       modalDialogClass: 'whatsapp-share-modal-dialog'
     });
+    paintAssistantModal('.whatsapp-share-modal');
     this.cdr.markForCheck();
   }
 
@@ -5147,6 +5192,7 @@ export class AssistantDrawerComponent
       scrollable: true,
       windowClass: 'assistant-email-share-modal'
     });
+    paintAssistantModal('.assistant-email-share-modal');
     const onClosed = (): void => {
       this.emailShareModalRef = null;
       this.emailShareSendSub?.unsubscribe();

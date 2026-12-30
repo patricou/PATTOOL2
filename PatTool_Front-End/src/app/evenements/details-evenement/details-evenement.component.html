@@ -75,6 +75,7 @@
     <header class="artistic-header">
       <div class="header-content">
         <div class="header-title-row">
+          <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
           <h1 class="event-title" [ngStyle]="getEventTitleStyles()">
             {{ evenement.evenementName }}
             <span class="event-color-badge" *ngIf="getCalculatedColor()" [ngStyle]="getColorBadgeStyles()">

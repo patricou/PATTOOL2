@@ -1,4 +1,7 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpHeaders, HttpClientModule } from '@angular/common/http';
@@ -23,8 +26,10 @@ import { MediaCatalogCacheToolbarComponent } from '../shared/media-catalog-cache
   selector: 'app-system',
   templateUrl: './system.component.html',
   styleUrls: ['./system.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-page' },
   standalone: true,
   imports: [
+    MondeSkinPickerComponent,
     CommonModule,
     FormsModule,
     HttpClientModule,
@@ -34,7 +39,8 @@ import { MediaCatalogCacheToolbarComponent } from '../shared/media-catalog-cache
     MediaCatalogCacheToolbarComponent
   ]
 })
-export class SystemComponent implements OnInit {
+export class SystemComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
 
   saveMessage: string = '';
   loadMessage: string = '';
@@ -167,6 +173,7 @@ export class SystemComponent implements OnInit {
   // Table properties (no longer using AG Grid)
 
   ngOnInit() {
+    this.skin.start();
     this.user = this._memberService.getUser();
     // Check authorization based on roles (Iot or Admin)
     this.checkAuthorizations();
@@ -181,11 +188,15 @@ export class SystemComponent implements OnInit {
     this.connectionLogsEndDate = new Date();
     this.connectionLogsStartDate = new Date();
     this.connectionLogsStartDate.setDate(this.connectionLogsStartDate.getDate() - 1);
-    
+
     // No longer using AG Grid
-    
+
     // Load active discussion connections on init
     this.loadActiveDiscussionConnections();
+  }
+
+  ngOnDestroy(): void {
+    this.skin.stop();
   }
 
   /**

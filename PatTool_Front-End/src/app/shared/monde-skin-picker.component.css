@@ -1,0 +1,566 @@
+.radio-skin-picker {
+  position: relative;
+  display: inline-flex;
+  margin-left: 0.15rem;
+}
+
+.radio-skin-open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: #fff;
+  color: #0f766e;
+  border-radius: 0.4rem;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  cursor: pointer;
+  text-shadow: none;
+}
+
+.radio-skin-open-btn:hover,
+.radio-skin-open-btn.is-open {
+  background: #f0fdfa;
+  border-color: #5eead4;
+}
+
+.radio-skin-open-btn .fa-caret-down {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.radio-skin-menu {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  z-index: 40;
+  width: min(22rem, calc(100vw - 1.5rem));
+  max-height: min(82vh, 44rem);
+  overflow-y: auto;
+  padding: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  background: var(--menu-bg, #fff);
+  color: var(--menu-fg, #1f2937);
+  border: var(--menu-border-width, 1px) solid var(--menu-border, rgba(0, 0, 0, 0.08));
+  border-radius: var(--menu-radius, 0.8rem);
+  box-shadow: var(--menu-shadow, 0 18px 40px rgba(15, 23, 42, 0.28));
+  scrollbar-color: var(--menu-accent, #64748b) transparent;
+  text-align: left;
+  font-size: 0.85rem;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: normal;
+  text-shadow: none;
+  white-space: normal;
+}
+
+.radio-skin-menu-title--next {
+  margin-top: 0.35rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--menu-border, rgba(0, 0, 0, 0.08));
+}
+
+.radio-skin-menu-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.5rem 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--menu-muted, #64748b);
+}
+
+.radio-skin-option {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.radio-skin-option:hover,
+.radio-skin-option:focus-visible {
+  background: var(--menu-hover, #f1f5f9);
+  outline: none;
+}
+
+.radio-skin-option.active {
+  background: var(--menu-active, #ecfdf5);
+  border-color: var(--menu-accent, #99f6e4);
+}
+
+.radio-skin-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.radio-skin-option-name {
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: var(--menu-fg, #0f172a);
+}
+
+.radio-skin-option-desc {
+  font-size: 0.73rem;
+  color: var(--menu-muted, #64748b);
+}
+
+.radio-skin-option-check {
+  color: var(--menu-accent, #0d9488);
+  flex: 0 0 auto;
+}
+
+.radio-skin-swatch {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 2.7rem;
+  height: 2.7rem;
+  border-radius: 0.6rem;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.18),
+    0 2px 6px rgba(15, 23, 42, 0.2);
+}
+
+.radio-skin-swatch--mini {
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+}
+
+.radio-skin-swatch--classic {
+  background:
+    radial-gradient(circle at 50% 60%, #3a2a22 0 24%, #d4a84b 25% 30%, transparent 31%),
+    linear-gradient(90deg, transparent 12%, #1a262f 12% 88%, transparent 88%) 0 18% / 100% 18% no-repeat,
+    linear-gradient(160deg, #2f6f6a, #123330);
+}
+
+.radio-skin-swatch--standard {
+  background:
+    linear-gradient(135deg, #2a78c4 0%, #16324f 58%, #2a6274 100%) 0 0 / 100% 28% no-repeat,
+    linear-gradient(#1b2838, #1b2838) 50% 62% / 70% 42% no-repeat,
+    linear-gradient(180deg, #f6f3ec, #d5e1ec);
+  box-shadow: inset 0 0 0 1px #b8956a;
+}
+
+.radio-skin-swatch--standard2 {
+  background:
+    linear-gradient(135deg, #16324f 0%, #0f1c2b 58%, #2a6274 100%) 0 0 / 100% 28% no-repeat,
+    linear-gradient(#f6f3ec, #f6f3ec) 50% 62% / 70% 42% no-repeat,
+    linear-gradient(180deg, #243447, #1b2838);
+  box-shadow: inset 0 0 0 1px #b8956a;
+}
+
+.radio-skin-swatch--artdeco {
+  background:
+    radial-gradient(circle at 50% 100%, #ffe3a0 0 12%, transparent 13%),
+    repeating-conic-gradient(from -90deg at 50% 100%, rgba(240, 207, 122, 0.95) 0 7deg, transparent 7deg 14deg),
+    repeating-linear-gradient(95deg, #6b3d1c 0 3px, #8a5228 3px 7px, #5a3116 7px 9px);
+}
+
+.radio-skin-swatch--synthwave {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 229, 255, 0.8) 0 1px, transparent 1px 5px) bottom / 100% 34% no-repeat,
+    radial-gradient(circle at 50% 66%, #ffe53b 0 14%, #ff6c8f 26%, transparent 27%),
+    linear-gradient(180deg, #12021f, #3b0b5e 60%, #ff3f9a 66%, #12002a 66%);
+}
+
+.radio-skin-swatch--spaceage {
+  background:
+    radial-gradient(circle at 50% 56%, #ff7a12 0 8%, transparent 9%),
+    radial-gradient(circle, rgba(30, 30, 34, 0.85) 0 1px, transparent 1.4px) 0 0 / 4px 4px,
+    radial-gradient(circle at 50% 56%, transparent 0 30%, #f4f5f7 31% 38%, transparent 39%),
+    radial-gradient(ellipse at 30% 15%, rgba(255, 255, 255, 0.6), transparent 45%),
+    linear-gradient(165deg, #ffa040, #e85a00);
+}
+
+.radio-skin-swatch--military {
+  background:
+    radial-gradient(circle at 15% 15%, #8c9466 0 6%, transparent 7%),
+    radial-gradient(circle at 85% 15%, #8c9466 0 6%, transparent 7%),
+    radial-gradient(circle at 15% 85%, #8c9466 0 6%, transparent 7%),
+    radial-gradient(circle at 85% 85%, #8c9466 0 6%, transparent 7%),
+    repeating-linear-gradient(180deg, #0b0d07 0 3px, #3b4228 3px 5px) center / 56% 52% no-repeat,
+    linear-gradient(160deg, #66703f, #383f22);
+}
+
+.radio-skin-swatch--steampunk {
+  background:
+    radial-gradient(circle, #2a1608 0 14%, transparent 15% 26%, #d9a441 27% 50%, transparent 51%),
+    repeating-conic-gradient(#d9a441 0 12deg, transparent 12deg 24deg) center / 74% 74% no-repeat,
+    linear-gradient(150deg, #c26b33, #5a2a10);
+}
+
+
+.radio-skin-swatch--aurorose {
+  background:
+    radial-gradient(1px 1px at 20% 20%, #fff, transparent),
+    radial-gradient(1px 1px at 70% 15%, #fff, transparent),
+    radial-gradient(ellipse at 25% 45%, rgba(255, 122, 217, 0.85), transparent 55%),
+    radial-gradient(ellipse at 78% 55%, rgba(255, 184, 107, 0.85), transparent 55%),
+    linear-gradient(180deg, #3a1840, #120814);
+}
+
+.radio-skin-swatch--aurazur {
+  background:
+    radial-gradient(1px 1px at 20% 20%, #fff, transparent),
+    radial-gradient(1px 1px at 70% 15%, #fff, transparent),
+    radial-gradient(ellipse at 25% 45%, rgba(122, 215, 255, 0.85), transparent 55%),
+    radial-gradient(ellipse at 78% 55%, rgba(91, 140, 255, 0.85), transparent 55%),
+    linear-gradient(180deg, #123056, #06101c);
+}
+
+.radio-skin-swatch--auraube {
+  background:
+    radial-gradient(1px 1px at 20% 20%, #fff, transparent),
+    radial-gradient(1px 1px at 70% 15%, #fff, transparent),
+    radial-gradient(ellipse at 25% 45%, rgba(255, 210, 122, 0.85), transparent 55%),
+    radial-gradient(ellipse at 78% 55%, rgba(255, 138, 91, 0.85), transparent 55%),
+    linear-gradient(180deg, #3a2818, #120c08);
+}
+
+.radio-skin-swatch--aurora {
+  background:
+    radial-gradient(1px 1px at 20% 20%, #fff, transparent),
+    radial-gradient(1px 1px at 70% 15%, #fff, transparent),
+    radial-gradient(ellipse at 25% 45%, rgba(109, 255, 200, 0.85), transparent 55%),
+    radial-gradient(ellipse at 78% 55%, rgba(165, 120, 255, 0.85), transparent 55%),
+    linear-gradient(180deg, #0b1630, #030712);
+}
+
+.radio-skin-swatch--noir {
+  background:
+    radial-gradient(circle at 72% 28%, #ff2a3a 0 8%, #7a1020 9% 11%, transparent 12%),
+    linear-gradient(#d7dbe2, #d7dbe2) 0 18% / 100% 2px no-repeat,
+    linear-gradient(160deg, #2a2a30, #0a0a0c);
+}
+
+.radio-skin-swatch--bamboo {
+  background:
+    radial-gradient(circle at 50% 62%, #ffb703 0 10%, transparent 11%),
+    repeating-linear-gradient(90deg, #c4a15a 0 4px, #8d6a32 4px 7px, #e6c98a 7px 8px),
+    linear-gradient(#2f6b3a, #2f6b3a) 0 0 / 100% 18% no-repeat;
+}
+
+.radio-skin-swatch--porcelain {
+  background:
+    radial-gradient(circle at 30% 35%, transparent 0 18%, #1d4e89 19% 22%, transparent 23%),
+    radial-gradient(circle at 68% 62%, #1d4e89 0 8%, transparent 9%),
+    linear-gradient(160deg, #f7f4ef, #e7e0d4);
+  box-shadow: inset 0 0 0 2px #1d4e89, 0 2px 6px rgba(15, 23, 42, 0.2);
+}
+
+.radio-skin-swatch--carbon {
+  background:
+    repeating-linear-gradient(45deg, #1a1a1a 0 2px, #2c2c2c 2px 4px),
+    repeating-linear-gradient(-45deg, #111 0 2px, #242424 2px 4px);
+  box-shadow: inset 0 0 0 2px #3d8bfd, 0 0 8px rgba(61, 139, 253, 0.55);
+}
+
+.radio-skin-swatch--candy {
+  background:
+    radial-gradient(circle at 50% 55%, #3ddec8 0 12%, transparent 13%),
+    radial-gradient(ellipse at 30% 18%, rgba(255, 255, 255, 0.7), transparent 45%),
+    linear-gradient(160deg, #ff8fb8, #ff4d8d);
+  box-shadow: inset 0 0 0 2px #f4f5f7, 0 2px 6px rgba(15, 23, 42, 0.2);
+}
+
+.radio-skin-swatch--espace {
+  background:
+    radial-gradient(1px 1px at 22% 28%, #fff, transparent),
+    radial-gradient(1px 1px at 68% 18%, #fff, transparent),
+    radial-gradient(1px 1px at 78% 62%, #fff, transparent),
+    radial-gradient(circle at 34% 62%, #d7e4ff 0 9%, #6d8cff 10% 14%, transparent 15%),
+    radial-gradient(ellipse at 75% 40%, rgba(90, 60, 180, 0.8), transparent 55%),
+    linear-gradient(180deg, #070b18, #02040c);
+  box-shadow: inset 0 0 0 1px #7ee7ff, 0 0 8px rgba(126, 231, 255, 0.45);
+}
+
+.radio-skin-swatch--jazz {
+  background:
+    radial-gradient(circle at 62% 42%, #e8a317 0 14%, transparent 15%),
+    linear-gradient(160deg, #1a2744, #0c1220);
+  box-shadow: inset 0 0 0 2px #d4b483;
+}
+
+.radio-skin-swatch--sakura {
+  background:
+    radial-gradient(circle at 30% 35%, #f7c1cb 0 10%, transparent 11%),
+    radial-gradient(circle at 68% 62%, #e8899a 0 8%, transparent 9%),
+    linear-gradient(160deg, #fff7f4, #f3d5dc);
+  box-shadow: inset 0 0 0 2px #4a3038;
+}
+
+.radio-skin-swatch--dune {
+  background:
+    radial-gradient(circle at 70% 28%, #f3ddb0 0 16%, #c46a3a 17% 22%, transparent 23%),
+    linear-gradient(180deg, #f0d7a8, #c4a574 55%, #2c241c);
+  box-shadow: inset 0 0 0 2px #8a5a32;
+}
+
+.radio-skin-swatch--lagoon {
+  background:
+    radial-gradient(ellipse at 50% 70%, #e7d7b8 0 28%, transparent 29%),
+    radial-gradient(circle at 30% 35%, rgba(255, 255, 255, 0.7), transparent 40%),
+    linear-gradient(180deg, #7ed4cf, #0e6e6a);
+  box-shadow: inset 0 0 0 2px #f4fffc;
+}
+
+.radio-skin-swatch--ember {
+  background:
+    radial-gradient(ellipse at 50% 80%, #ff6a1a 0 30%, transparent 55%),
+    linear-gradient(180deg, #3a241c, #1a100c);
+  box-shadow: inset 0 0 0 2px #ff6a1a, 0 0 8px rgba(255, 106, 26, 0.45);
+}
+
+.radio-skin-swatch--kanizsa {
+  background:
+    radial-gradient(circle at 50% 22%, #161616 0 16%, transparent 17%),
+    radial-gradient(circle at 24% 74%, #161616 0 16%, transparent 17%),
+    radial-gradient(circle at 76% 74%, #161616 0 16%, transparent 17%),
+    #f3efe4;
+  box-shadow: inset 0 0 0 2px #161616;
+}
+
+.radio-skin-swatch--cafewall {
+  background:
+    linear-gradient(#111, #111) 0 18% / 22% 28% no-repeat,
+    linear-gradient(#f4f4f4, #f4f4f4) 26% 18% / 22% 28% no-repeat,
+    linear-gradient(#111, #111) 52% 18% / 22% 28% no-repeat,
+    linear-gradient(#f4f4f4, #f4f4f4) 78% 18% / 22% 28% no-repeat,
+    linear-gradient(#f4f4f4, #f4f4f4) -8% 58% / 22% 28% no-repeat,
+    linear-gradient(#111, #111) 18% 58% / 22% 28% no-repeat,
+    linear-gradient(#f4f4f4, #f4f4f4) 44% 58% / 22% 28% no-repeat,
+    linear-gradient(#111, #111) 70% 58% / 22% 28% no-repeat,
+    #6e6e6e;
+  box-shadow: inset 0 0 0 2px #111;
+}
+
+.radio-skin-swatch--penrose {
+  background:
+    linear-gradient(#e8c872, #e8c872) 50% 18% / 64% 8% no-repeat,
+    linear-gradient(62deg, transparent 42%, #e8c872 42% 58%, transparent 58%) 18% 42% / 46% 52% no-repeat,
+    linear-gradient(-62deg, transparent 42%, #e8c872 42% 58%, transparent 58%) 36% 42% / 46% 52% no-repeat,
+    #12141c;
+  box-shadow: inset 0 0 0 2px #e8c872;
+}
+
+.radio-skin-swatch--scintille {
+  background:
+    radial-gradient(circle at 20% 20%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 50% 20%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 80% 20%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 20% 50%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 50% 50%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 80% 50%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 20% 80%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 50% 80%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 80% 80%, #fff 0 2px, transparent 3px),
+    linear-gradient(#111 0 0) 0 0 / 100% 2px no-repeat,
+    linear-gradient(#111 0 0) 0 33% / 100% 2px no-repeat,
+    linear-gradient(#111 0 0) 0 66% / 100% 2px no-repeat,
+    linear-gradient(#111 0 0) 0 100% / 100% 2px no-repeat,
+    linear-gradient(#111 0 0) 0 0 / 2px 100% no-repeat,
+    linear-gradient(#111 0 0) 33% 0 / 2px 100% no-repeat,
+    linear-gradient(#111 0 0) 66% 0 / 2px 100% no-repeat,
+    linear-gradient(#111 0 0) 100% 0 / 2px 100% no-repeat,
+    #8e8e98;
+  box-shadow: inset 0 0 0 2px #111;
+}
+
+.radio-skin-swatch--barber {
+  background: repeating-linear-gradient(45deg, #c8102e 0 6px, #f4f4f4 6px 12px, #1d4e89 12px 18px);
+  box-shadow: inset 0 0 0 2px #f4f4f4;
+}
+
+.radio-skin-swatch--ebbinghaus {
+  background:
+    radial-gradient(circle at 28% 50%, #d64545 0 11%, transparent 12%),
+    radial-gradient(circle at 28% 18%, #1c2430 0 9%, transparent 10%),
+    radial-gradient(circle at 12% 50%, #1c2430 0 9%, transparent 10%),
+    radial-gradient(circle at 44% 50%, #1c2430 0 9%, transparent 10%),
+    radial-gradient(circle at 28% 82%, #1c2430 0 9%, transparent 10%),
+    radial-gradient(circle at 74% 50%, #d64545 0 11%, transparent 12%),
+    radial-gradient(circle at 66% 36%, #1c2430 0 4%, transparent 5%),
+    radial-gradient(circle at 82% 36%, #1c2430 0 4%, transparent 5%),
+    radial-gradient(circle at 66% 64%, #1c2430 0 4%, transparent 5%),
+    radial-gradient(circle at 82% 64%, #1c2430 0 4%, transparent 5%),
+    #f6f1e6;
+  box-shadow: inset 0 0 0 2px #1c2430;
+}
+
+.radio-skin-swatch--zollner {
+  background:
+    linear-gradient(#1a1208, #1a1208) 22% 0 / 2px 100% no-repeat,
+    linear-gradient(#1a1208, #1a1208) 50% 0 / 2px 100% no-repeat,
+    linear-gradient(#1a1208, #1a1208) 78% 0 / 2px 100% no-repeat,
+    repeating-linear-gradient(28deg, transparent 0 5px, #c45c26 5px 7px, transparent 7px 11px),
+    #f4ecd8;
+  box-shadow: inset 0 0 0 2px #1a1208;
+}
+
+.radio-skin-swatch--necker {
+  background:
+    linear-gradient(#d7e7ff, #d7e7ff) 18% 34% / 34% 2px no-repeat,
+    linear-gradient(#d7e7ff, #d7e7ff) 18% 72% / 34% 2px no-repeat,
+    linear-gradient(#d7e7ff, #d7e7ff) 18% 34% / 2px 38% no-repeat,
+    linear-gradient(#d7e7ff, #d7e7ff) 50% 34% / 2px 38% no-repeat,
+    linear-gradient(#7eb6ff, #7eb6ff) 40% 16% / 34% 2px no-repeat,
+    linear-gradient(#7eb6ff, #7eb6ff) 40% 54% / 34% 2px no-repeat,
+    linear-gradient(#7eb6ff, #7eb6ff) 40% 16% / 2px 38% no-repeat,
+    linear-gradient(#7eb6ff, #7eb6ff) 72% 16% / 2px 38% no-repeat,
+    #0c1018;
+  box-shadow: inset 0 0 0 2px #7eb6ff;
+}
+
+.radio-skin-swatch--ouchi {
+  background:
+    radial-gradient(circle at 50% 50%, transparent 0 34%, #f4f4f4 35%),
+    repeating-linear-gradient(#111 0 4px, #f4f4f4 4px 8px) center / 62% 62% no-repeat,
+    repeating-linear-gradient(90deg, #111 0 4px, #f4f4f4 4px 8px);
+  box-shadow: inset 0 0 0 2px #111;
+}
+
+.radio-skin-swatch--ehrenstein {
+  background:
+    repeating-conic-gradient(from 0deg at 50% 50%, #161616 0 2deg, #f7f7f7 2deg 14deg);
+  box-shadow: inset 0 0 0 2px #161616;
+}
+
+@media (max-width: 640px) {
+  .radio-skin-open-label {
+    display: none;
+  }
+
+  /* Anchor the menu to the full-width title instead of the (possibly edge) button. */
+  .radio-skin-picker {
+    position: static;
+  }
+
+  .radio-skin-menu {
+    left: 0.25rem;
+    right: 0.25rem;
+    width: auto;
+  }
+}
+.radio-skin-swatch--atelier {
+  background:
+    radial-gradient(circle at 28% 34%, #d23a2a 0 16%, transparent 17%),
+    radial-gradient(circle at 72% 64%, #1f3f86 0 12%, transparent 13%),
+    radial-gradient(circle at 58% 22%, #e2b13c 0 7%, transparent 8%),
+    repeating-linear-gradient(90deg, rgba(90, 70, 40, 0.12) 0 1px, transparent 1px 5px),
+    linear-gradient(160deg, #f7f1e6, #e4d0ae);
+  box-shadow: inset 0 0 0 2px #2c241c;
+}
+
+.radio-skin-swatch--glacier {
+  background:
+    linear-gradient(118deg, transparent 0 38%, rgba(255, 255, 255, 0.9) 46% 54%, transparent 62%),
+    linear-gradient(180deg, #f7fdff 0%, #9fd8e6 46%, #0e4e66 100%);
+  box-shadow: inset 0 0 0 2px #f4fbfd, 0 0 8px rgba(14, 110, 138, 0.35);
+}
+
+.radio-skin-swatch--encre {
+  background:
+    radial-gradient(circle at 74% 26%, #c4372a 0 11%, #8d2418 12% 15%, transparent 16%),
+    linear-gradient(#1c2a6b, #1c2a6b) 16% 34% / 48% 3px no-repeat,
+    linear-gradient(#1c2a6b, #1c2a6b) 16% 52% / 62% 2px no-repeat,
+    linear-gradient(#1c2a6b, #1c2a6b) 16% 68% / 36% 2px no-repeat,
+    linear-gradient(165deg, #fbf6ea, #e7d3a8);
+  box-shadow: inset 0 0 0 2px #1c2a6b;
+}
+
+.radio-skin-swatch--chaux {
+  background:
+    radial-gradient(ellipse at 72% 38%, #5d6b38 0 18%, transparent 19%),
+    linear-gradient(#c4532a, #c4532a) 0 78% / 100% 22% no-repeat,
+    linear-gradient(180deg, #faf6ee, #e4d8c4);
+  box-shadow: inset 0 0 0 2px #c4532a;
+}
+
+.radio-skin-swatch--abysse {
+  background:
+    radial-gradient(ellipse at 64% 52%, rgba(228, 90, 216, 0.9), transparent 46%),
+    radial-gradient(circle at 26% 28%, #2ee0c6 0 6%, transparent 7%),
+    radial-gradient(circle at 38% 72%, #7af0ff 0 3%, transparent 4%),
+    linear-gradient(180deg, #123044, #061018);
+  box-shadow: inset 0 0 0 2px #2ee0c6, 0 0 8px rgba(46, 224, 198, 0.45);
+}
+
+.radio-skin-swatch--safran {
+  background: radial-gradient(circle at 72% 28%, #f0b429 0 16%, transparent 17%), linear-gradient(160deg, #5a2468, #3a1646);
+  box-shadow: inset 0 0 0 2px #f0b429, 0 0 8px rgba(240, 180, 41, 0.4);
+}
+
+.radio-skin-swatch--matcha {
+  background: radial-gradient(circle at 30% 70%, #5f8a22 0 18%, transparent 19%), linear-gradient(180deg, #f3f6e4, #c5d48a);
+  box-shadow: inset 0 0 0 2px #5f8a22;
+}
+
+.radio-skin-swatch--grenat {
+  background: linear-gradient(#e0b44a, #e0b44a) 0 78% / 100% 8% no-repeat, linear-gradient(180deg, #6a2230, #4a1420);
+  box-shadow: inset 0 0 0 2px #e0b44a, 0 0 8px rgba(224, 180, 74, 0.4);
+}
+
+.radio-skin-swatch--citron {
+  background: radial-gradient(circle at 78% 22%, #f4e04d 0 14%, transparent 15%), linear-gradient(180deg, #16408c, #0c2c72);
+  box-shadow: inset 0 0 0 2px #f4e04d, 0 0 8px rgba(244, 224, 77, 0.4);
+}
+
+.radio-skin-swatch--patine {
+  background: radial-gradient(circle at 74% 28%, #d4783a 0 12%, transparent 13%), linear-gradient(180deg, #3d9b86, #1a2c28);
+  box-shadow: inset 0 0 0 2px #3d9b86, 0 0 8px rgba(61, 155, 134, 0.4);
+}
+
+.radio-skin-swatch--lavande {
+  background: radial-gradient(circle at 76% 24%, #d49a2a 0 10%, transparent 11%), linear-gradient(180deg, #f7f2fb, #cbb6e4);
+  box-shadow: inset 0 0 0 2px #7a4db3;
+}
+
+.radio-skin-swatch--corail {
+  background: radial-gradient(ellipse at 50% 78%, #ff6b5a 0 22%, transparent 40%), linear-gradient(180deg, #1c4a62, #12364a);
+  box-shadow: inset 0 0 0 2px #ff6b5a, 0 0 8px rgba(255, 107, 90, 0.4);
+}
+
+.radio-skin-swatch--iris {
+  background: radial-gradient(circle at 28% 70%, #4dffc4 0 8%, transparent 9%), radial-gradient(circle at 72% 28%, #8b6cff 0 14%, transparent 15%), linear-gradient(180deg, #1c1a28, #0c0b12);
+  box-shadow: inset 0 0 0 2px #8b6cff, 0 0 8px rgba(139, 108, 255, 0.4);
+}
+
+.radio-skin-swatch--miel {
+  background: radial-gradient(circle at 30% 68%, #c47a12 0 16%, transparent 17%), linear-gradient(180deg, #fff4d6, #e0b04a);
+  box-shadow: inset 0 0 0 2px #c47a12;
+}
+
+.radio-skin-swatch--pistache {
+  background: radial-gradient(circle at 74% 26%, #c2185b 0 12%, transparent 13%), linear-gradient(180deg, #f4f8e0, #b7cc6a);
+  box-shadow: inset 0 0 0 2px #c2185b;
+}
+
+
+:host .radio-skin-open-btn {
+  background: var(--title-btn-bg, #fff);
+  color: var(--title-btn-fg, #0f766e);
+  border-color: var(--title-btn-border, rgba(0, 0, 0, 0.12));
+  box-shadow: var(--title-btn-shadow, none);
+}
+:host .radio-skin-open-btn:hover,
+:host .radio-skin-open-btn.is-open {
+  background: var(--title-btn-hover-bg, #f0fdfa);
+  border-color: var(--title-btn-border, #5eead4);
+  color: var(--title-btn-fg, #0f766e);
+}

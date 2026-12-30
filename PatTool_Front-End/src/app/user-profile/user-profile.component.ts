@@ -6,15 +6,20 @@ import { Member } from '../model/member';
 import { KeycloakService } from '../keycloak/keycloak.service';
 import { MembersService } from '../services/members.service';
 import { ApiService, UserAppParameter } from '../services/api.service';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 @Component({
   selector: 'app-user-profile',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [MondeSkinPickerComponent, CommonModule, TranslateModule],
   templateUrl: './user-profile.component.html',
-  styleUrls: ['./user-profile.component.css']
+  styleUrls: ['./user-profile.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-page' }
 })
 export class UserProfileComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
   user: Member = new Member('', '', '', '', '', [], '');
   roles: string[] = [];
   parameters: UserAppParameter[] = [];
@@ -32,6 +37,7 @@ export class UserProfileComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.skin.start();
     this.user = this.keycloak.getUserAsMember();
     this.roles = this.filterRoles(this.user.roles || this.keycloak.getAllRoles() || []);
     this.members.setUser(this.user);
@@ -66,6 +72,7 @@ export class UserProfileComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     this.subs.forEach((s) => s.unsubscribe());
   }
 

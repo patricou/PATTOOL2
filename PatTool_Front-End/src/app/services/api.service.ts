@@ -71,6 +71,8 @@ export interface NewsTickerPref {
   enabled: boolean;
 }
 
+export type UserTickerPage = 'radio' | 'tv' | 'youtube' | 'currency' | 'stock' | 'globe';
+
 /** Last News page source (NewsData.io / NewsAPI / RSS + feed), persisted per user. */
 export interface NewsSourcePreference {
   provider: 'newsdata' | 'newsapi' | 'rss';
@@ -2393,6 +2395,30 @@ export class ApiService {
       switchMap(headers =>
         this._http.put<NewsTickerPref>(
           this.API_URL + 'external/news/ticker',
+          { enabled },
+          { headers }
+        )
+      )
+    );
+  }
+
+  getUserTicker(page: UserTickerPage): Observable<NewsTickerPref | null> {
+    return this.getHeaderWithToken().pipe(
+      switchMap(headers =>
+        this._http.get<NewsTickerPref | null>(
+          this.API_URL + 'external/tickers/' + page,
+          { headers }
+        )
+      ),
+      catchError(() => of(null))
+    );
+  }
+
+  setUserTicker(page: UserTickerPage, enabled: boolean): Observable<NewsTickerPref> {
+    return this.getHeaderWithToken().pipe(
+      switchMap(headers =>
+        this._http.put<NewsTickerPref>(
+          this.API_URL + 'external/tickers/' + page,
           { enabled },
           { headers }
         )

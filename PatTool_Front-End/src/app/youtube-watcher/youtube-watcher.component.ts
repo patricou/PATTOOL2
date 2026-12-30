@@ -46,6 +46,9 @@ import { YoutubeEqualizerModalComponent } from './youtube-equalizer-modal.compon
 import { clipNowTickerText, NowTickerComponent, NowTickerItem } from '../shared/now-ticker.component';
 import { activeScreenKeepAliveOwner, screenIsOff, setScreenKeepAlive } from '../services/media-screen-keepalive';
 import { claimRadioTune } from '../radio-watcher/radio-pip.util';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 
 interface YoutubeRegionOption {
   code: string;
@@ -59,12 +62,14 @@ type YoutubeListMode = 'catalog' | 'favorites';
 @Component({
   selector: 'app-youtube-watcher',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, NgbModule, VideoshowModalComponent, YoutubeEqualizerModalComponent, NowTickerComponent],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule, NgbModule, VideoshowModalComponent, YoutubeEqualizerModalComponent, NowTickerComponent],
   providers: [EvenementsService],
   templateUrl: './youtube-watcher.component.html',
-  styleUrls: ['./youtube-watcher.component.css']
+  styleUrls: ['./youtube-watcher.component.css'],
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-page' }
 })
 export class YoutubeWatcherComponent implements OnInit, OnDestroy {
+  readonly skin = new MondeSkinController();
   readonly types: YoutubeItemKind[] = ['video', 'playlist', 'channel'];
   readonly sortKeys: YoutubeSortKey[] = ['relevance', 'date', 'views', 'duration', 'title', 'artist', 'song', 'channel'];
   readonly regions: YoutubeRegionOption[] = [
@@ -152,6 +157,7 @@ export class YoutubeWatcherComponent implements OnInit, OnDestroy {
   missingKey = false;
 
   tickerEnabled = false;
+  private tickerPrefTouched = false;
   sortKey: YoutubeSortKey = 'relevance';
   sortDir: YoutubeSortDir = 'asc';
 
@@ -341,6 +347,7 @@ export class YoutubeWatcherComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.skin.start();
     window.addEventListener('patradiotransport', this.onBluetoothTune);
     window.addEventListener('patradioscreen', this.onScreenPower);
     document.addEventListener('visibilitychange', this.onScreenPower);
@@ -353,6 +360,7 @@ export class YoutubeWatcherComponent implements OnInit, OnDestroy {
     this.query = (params.get('q') || '').trim();
     this.channelId = (params.get('channel') || '').trim();
     this.tickerEnabled = this.readTickerPreference();
+    this.loadTickerPreference();
     this.continueOnNavigate = this.readContinuePreference();
     this.subs.push(
       this.router.events
@@ -431,6 +439,7 @@ export class YoutubeWatcherComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     this.destroyed = true;
     window.removeEventListener('patradiotransport', this.onBluetoothTune);
     window.removeEventListener('patradioscreen', this.onScreenPower);
@@ -1707,7 +1716,13 @@ export class YoutubeWatcherComponent implements OnInit, OnDestroy {
   }
 
   onTickerToggle(): void {
+    this.tickerPrefTouched = true;
     this.writeTickerPreference(this.tickerEnabled);
+    this.api.setUserTicker('youtube', this.tickerEnabled).subscribe({
+      error: () => {
+        /* hors connexion : le localStorage suffit */
+      }
+    });
   }
 
   onSortKeyChanged(): void {
@@ -2743,6 +2758,36 @@ export class YoutubeWatcherComponent implements OnInit, OnDestroy {
     } catch {
       return false;
     }
+  }
+
+  private loadTickerPreference(): void {
+    const local = this.readStoredTickerChoice();
+    this.api.getUserTicker('youtube').subscribe((dto) => {
+      if (this.tickerPrefTouched) {
+        return;
+      }
+      if (dto && typeof dto.enabled === 'boolean') {
+        this.tickerEnabled = dto.enabled;
+        this.writeTickerPreference(dto.enabled);
+      } else if (local !== null) {
+        this.api.setUserTicker('youtube', local).subscribe({ error: () => undefined });
+      }
+    });
+  }
+
+  private readStoredTickerChoice(): boolean | null {
+    try {
+      const raw = localStorage.getItem(YoutubeWatcherComponent.TICKER_STORAGE_KEY);
+      if (raw === '1' || raw === 'true') {
+        return true;
+      }
+      if (raw === '0' || raw === 'false') {
+        return false;
+      }
+    } catch {
+      /* ignore */
+    }
+    return null;
   }
 
   private writeTickerPreference(enabled: boolean): void {

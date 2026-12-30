@@ -58,10 +58,11 @@ interface MosaicTile {
 @Component({
     selector: 'app-iot-cameras',
     templateUrl: './iot-cameras.component.html',
-    styleUrls: ['./iot-cameras.component.css', '../radio-watcher/radio-skins.css', '../shared/maison-skin.css'],
+    styleUrls: ['./iot-cameras.component.css'],
     standalone: true,
     imports: [CommonModule, FormsModule, TranslateModule, NavigationButtonsModule],
     host: {
+    class: 'pat-skin-host pat-family-maison',
     '[class.radio-skin--classic]': 'radioSkin === "classic"',
     '[class.radio-skin--artdeco]': 'radioSkin === "artdeco"',
     '[class.radio-skin--synthwave]': 'radioSkin === "synthwave"',
@@ -69,6 +70,9 @@ interface MosaicTile {
     '[class.radio-skin--military]': 'radioSkin === "military"',
     '[class.radio-skin--steampunk]': 'radioSkin === "steampunk"',
     '[class.radio-skin--aurora]': 'radioSkin === "aurora"',
+    '[class.radio-skin--aurorose]': 'radioSkin === "aurorose"',
+    '[class.radio-skin--aurazur]': 'radioSkin === "aurazur"',
+    '[class.radio-skin--auraube]': 'radioSkin === "auraube"',
     '[class.radio-skin--noir]': 'radioSkin === "noir"',
     '[class.radio-skin--bamboo]': 'radioSkin === "bamboo"',
     '[class.radio-skin--porcelain]': 'radioSkin === "porcelain"',

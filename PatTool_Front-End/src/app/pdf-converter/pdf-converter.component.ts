@@ -6,7 +6,6 @@ import {
   HostListener,
   OnDestroy,
   ViewChild,
-  ViewEncapsulation,
   inject
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -14,6 +13,9 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { QuillEditorComponent, QuillModule } from 'ngx-quill';
+import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
+import { MondeSkinController } from '../shared/monde-skin.controller';
+import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
 import Quill from 'quill';
 import ImageResize from '@mgreminger/quill-image-resize-module';
 import ImageDragMove from './pdf-converter-quill-image-move';
@@ -75,12 +77,13 @@ registerPdfConverterQuillExtras();
 @Component({
   selector: 'app-pdf-converter',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, QuillModule],
+  imports: [MondeSkinPickerComponent, CommonModule, FormsModule, TranslateModule, QuillModule],
   templateUrl: './pdf-converter.component.html',
   styleUrls: ['./pdf-converter.component.css'],
-  encapsulation: ViewEncapsulation.None
+  host: { ...MONDE_SKIN_HOST, class: 'pat-skin-host pat-family-page' }
 })
 export class PdfConverterComponent implements AfterViewInit, OnDestroy {
+  readonly skin = new MondeSkinController();
   private readonly assistant = inject(AssistantService);
   private readonly pdfService = inject(PdfConverterService);
   private readonly membersService = inject(MembersService);
@@ -199,6 +202,7 @@ export class PdfConverterComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
+    this.skin.start();
     const quill = this.quillEditor?.quillEditor;
     if (!quill) {
       return;
@@ -300,6 +304,7 @@ export class PdfConverterComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.skin.stop();
     this.destroyed = true;
     this.closePreview();
     const quill = this.quillEditor?.quillEditor;

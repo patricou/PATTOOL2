@@ -95,9 +95,9 @@ type TodolistSortKey =
     standalone: true,
     imports: [CommonModule, FormsModule, TranslateModule, NgbModalModule, QuillModule],
     templateUrl: './todolists.component.html',
-    styleUrls: ['./todolists.component.css', '../radio-watcher/radio-skins.css', '../shared/organisation-skin.css'],
+    styleUrls: ['./todolists.component.css'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    host: ORGANISATION_SKIN_HOST
+    host: { ...ORGANISATION_SKIN_HOST, class: 'pat-skin-host pat-family-organisation' }
 })
 export class TodolistsComponent implements OnInit, OnDestroy {
 

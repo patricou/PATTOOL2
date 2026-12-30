@@ -1668,6 +1668,27 @@ html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-
     background-color: #070d1c;
 }
 
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--aurorose),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--aurorose) body,
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--aurorose),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--aurorose) body {
+    background-color: #120814;
+}
+
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--aurazur),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--aurazur) body,
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--aurazur),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--aurazur) body {
+    background-color: #06101c;
+}
+
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--auraube),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--auraube) body,
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--auraube),
+html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--auraube) body {
+    background-color: #120c08;
+}
+
 html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--noir),
 html:not(.pat-starry-sky):not(.pat-page-no-wash):has(app-tv-watcher.tv-skin--noir) body,
 html:not(.pat-starry-sky):not(.pat-page-no-wash):has(:is(app-radio-watcher, app-deezer-watcher, app-home-page).radio-skin--noir),
@@ -2416,6 +2437,7 @@ body.pat-has-news-ticker.pat-has-currency-ticker.pat-has-stock-ticker
 }
 
 body:has(.friend-requests-app-banner) app-euromillions .pat-title.eurom-title-plain {
+  --eurom-pat-div-gap: 0px;
   margin-top: 0 !important;
   padding-top: 1rem !important;
 }
@@ -2489,6 +2511,7 @@ body.pat-has-news-ticker.pat-has-currency-ticker.pat-has-stock-ticker
 }
 
 body:has(.friend-requests-app-banner) app-world-globe .pat-title.wg-title-plain {
+  --wg-pat-div-gap: 0px;
   margin-top: 0 !important;
   padding-top: 1rem !important;
   padding-bottom: 1rem !important;
@@ -3142,4 +3165,180 @@ app-network-sentinel:not(.radio-skin--classic) .ns-row-danger td {
 app-network-sentinel:not(.radio-skin--classic) .ns-row-public td {
   background: color-mix(in srgb, var(--ns-medium, #f59e0b) 24%, var(--menu-input-bg, #1b2838)) !important;
   color: var(--menu-fg, #f8fafc) !important;
+}
+
+/* Assistant PatTool modals follow the selected cabinet skin. Classic keeps the original chrome. */
+body .modal-content.assistant-modal-skin {
+  background: var(--menu-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-border, #fff) !important;
+}
+
+body .modal-content.assistant-modal-skin .modal-header,
+body .modal-content.assistant-modal-skin .pat-assistant-history-modal-header,
+body .modal-content.assistant-modal-skin .modal-footer,
+body .modal-content.assistant-modal-skin .pat-assistant-tools-help-footer {
+  background: var(--menu-toolbar, var(--menu-bg, #fff)) !important;
+  color: var(--menu-fg, #fff) !important;
+  border-color: var(--menu-border, rgba(0, 0, 0, 0.12)) !important;
+}
+
+body .modal-content.assistant-modal-skin .modal-title,
+body .modal-content.assistant-modal-skin .pat-assistant-history-modal-title,
+body .modal-content.assistant-modal-skin .pat-assistant-history-modal-title .fa,
+body .modal-content.assistant-modal-skin .form-label,
+body .modal-content.assistant-modal-skin .form-check-label {
+  color: var(--menu-fg, #fff) !important;
+}
+
+body .modal-content.assistant-modal-skin .modal-body,
+body .modal-content.assistant-modal-skin .pat-assistant-history-modal-body,
+body .modal-content.assistant-modal-skin .pat-assistant-tools-help-body {
+  background: var(--menu-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+}
+
+body .modal-content.assistant-modal-skin .text-muted,
+body .modal-content.assistant-modal-skin .text-secondary {
+  color: var(--menu-muted, #6c757d) !important;
+}
+
+body .modal-content.assistant-modal-skin .form-control,
+body .modal-content.assistant-modal-skin .form-select,
+body .modal-content.assistant-modal-skin textarea.form-control {
+  background-color: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-input-border, #dee2e6) !important;
+}
+
+body .modal-content.assistant-modal-skin .btn-outline-secondary,
+body .modal-content.assistant-modal-skin .btn-outline-primary,
+body .modal-content.assistant-modal-skin .btn-secondary {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-input-border, #dee2e6) !important;
+}
+
+body .modal-content.assistant-modal-skin .table,
+body .modal-content.assistant-modal-skin .pat-assistant-tools-help-table {
+  --bs-table-bg: var(--menu-input-bg, #fff);
+  --bs-table-color: var(--menu-input-fg, #212529);
+  --bs-table-border-color: var(--menu-border, #dee2e6);
+  color: var(--menu-input-fg, #212529);
+}
+
+body .modal-content.assistant-modal-skin .pat-assistant-tools-help-featured,
+body .modal-content.assistant-modal-skin .pat-assistant-tools-help-optional-tools,
+body .modal-content.assistant-modal-skin .pat-assistant-tools-help-provider-block,
+body .modal-content.assistant-modal-skin .whatsapp-share-preview-pane {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-border, #dee2e6) !important;
+}
+
+body .modal-content.assistant-modal-skin .ql-toolbar,
+body .modal-content.assistant-modal-skin .ql-container {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-input-border, #cbd5e1) !important;
+}
+
+/* Upload and share dialogs follow the page skin. Classic keeps the original chrome. */
+body .modal-content.pat-upload-modal.pat-upload-modal-skin,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .pat-modal-body {
+  background: var(--menu-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-border, #fff) !important;
+}
+
+body .modal-content.pat-upload-modal.pat-upload-modal-skin::after,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .pat-modal-body::after,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .pat-modal-footer::after {
+  background: var(--menu-bg, #fff) !important;
+}
+
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .pat-modal-header {
+  background: var(--pat-title-bg, var(--menu-toolbar, var(--menu-bg, #667eea))) !important;
+  color: var(--menu-fg, #fff) !important;
+  box-shadow: none !important;
+}
+
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .pat-modal-header::after {
+  background: none !important;
+}
+
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .pat-modal-title,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .modal-icon,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .drop-zone-title,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .compression-label,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .compression-text,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .file-item-name {
+  color: var(--menu-fg, #212529) !important;
+}
+
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .pat-modal-title,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .modal-icon {
+  color: #fff !important;
+}
+
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .drop-zone-subtitle,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .compression-desc,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .file-item-size {
+  color: var(--menu-muted, #6c757d) !important;
+}
+
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .file-drop-zone,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .file-drop-zone:hover,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .file-drop-zone.dragover,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .file-drop-zone.has-files,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .compression-toggle-container,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .compression-toggle-container:hover,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .selected-files,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .file-list-dropdown,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .file-selector-btn {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-input-border, #cbd5e1) !important;
+  box-shadow: none !important;
+}
+
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .drop-zone-icon,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .compression-icon,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .file-selector-btn i {
+  color: var(--menu-accent, #667eea) !important;
+}
+
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .file-select-btn,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .upload-btn {
+  background: var(--menu-accent, #667eea) !important;
+  border-color: var(--menu-accent, #667eea) !important;
+  color: var(--menu-accent-fg, #fff) !important;
+  box-shadow: none !important;
+}
+
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .clear-btn,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .pat-modal-footer .btn {
+  background: var(--menu-input-bg, #fff) !important;
+  border-color: var(--menu-input-border, #cbd5e1) !important;
+  color: var(--menu-fg, #212529) !important;
+}
+
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .pat-modal-footer {
+  background: var(--menu-toolbar, var(--menu-bg, #f8f9fa)) !important;
+  border-top-color: var(--menu-border, #e2e8f0) !important;
+}
+
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .compression-switch:checked {
+  background: var(--menu-accent, #667eea) !important;
+}
+
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .file-list-item,
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .file-list-item:hover {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+}
+
+body .modal-content.pat-upload-modal.pat-upload-modal-skin .modal-close-btn-left {
+  border-color: var(--menu-fg, #fff) !important;
+  color: #fff !important;
 }

@@ -1,8 +1,10 @@
-<div class="pat-title uf-page-title px-3">
+<div class="pat-title uf-page-title px-3" [class.radio-title--menu-open]="skin.skinMenuOpen">
   <h2>
     <i class="fa fa-hourglass-half me-2"></i>
     {{ 'UNIVERS_FUTUR.TITLE' | translate }}
   </h2>
+
+  <app-monde-skin-picker [skin]="skin"></app-monde-skin-picker>
 </div>
 
 <div class="uf-root container-fluid px-3 px-lg-4 pb-4">
