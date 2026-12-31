@@ -2143,7 +2143,9 @@
     "TRACK_RELIEF_BUILDINGS_HINT": "すべての 3D 地図で建物を立体表示します。ズーム 14 から。",
     "TRACK_RELIEF_LINES": "3D 地図の線",
     "TRACK_RELIEF_LINES_SHORT": "線",
-    "TRACK_RELIEF_LINES_HINT": "等高線、歩道、リフト、ゲレンデ、自転車ルート、保護区をすべての地図に表示します。"
+    "TRACK_RELIEF_LINES_HINT": "等高線、歩道、リフト、ゲレンデ、自転車ルート、保護区をすべての地図に表示します。",
+    "TRACK_ELEVATION_COLORS_FREEZE": "色を固定",
+    "TRACK_ELEVATION_COLORS_UNFREEZE": "色の固定を解除"
   },
   "EVENTCREATION": {
     "TITLE": "活動の作成",

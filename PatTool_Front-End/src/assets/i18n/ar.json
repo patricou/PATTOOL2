@@ -2644,7 +2644,9 @@
     "TRACK_RELIEF_BUILDINGS_HINT": "يعرض المباني مجسمة على كل خريطة ثلاثية الأبعاد، من مستوى التكبير 14.",
     "TRACK_RELIEF_LINES": "خطوط الخرائط ثلاثية الأبعاد",
     "TRACK_RELIEF_LINES_SHORT": "خطوط",
-    "TRACK_RELIEF_LINES_HINT": "خطوط الارتفاع والمسارات والمصاعد والمنحدرات ومسارات الدراجات والمناطق المحمية، على كل الخرائط."
+    "TRACK_RELIEF_LINES_HINT": "خطوط الارتفاع والمسارات والمصاعد والمنحدرات ومسارات الدراجات والمناطق المحمية، على كل الخرائط.",
+    "TRACK_ELEVATION_COLORS_FREEZE": "تجميد الألوان",
+    "TRACK_ELEVATION_COLORS_UNFREEZE": "تحرير الألوان"
   },
   "EVENTCREATION": {
     "TITLE": "إنشاء نشاط",

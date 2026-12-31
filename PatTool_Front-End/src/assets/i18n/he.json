@@ -2752,7 +2752,9 @@
     "TRACK_RELIEF_BUILDINGS_HINT": "מציג בניינים בנפח על כל מפת תלת-ממד, מרמת זום 14.",
     "TRACK_RELIEF_LINES": "קווי מפות תלת-ממד",
     "TRACK_RELIEF_LINES_SHORT": "קווים",
-    "TRACK_RELIEF_LINES_HINT": "קווי גובה, שבילים, רכבלים, מסלולי סקי, מסלולי אופניים ואזורים מוגנים, על כל המפות."
+    "TRACK_RELIEF_LINES_HINT": "קווי גובה, שבילים, רכבלים, מסלולי סקי, מסלולי אופניים ואזורים מוגנים, על כל המפות.",
+    "TRACK_ELEVATION_COLORS_FREEZE": "הקפאת הצבעים",
+    "TRACK_ELEVATION_COLORS_UNFREEZE": "שחרור הצבעים"
   },
   "CAROUSEL": {
     "START_AUTOPLAY": "התחל גלילה אוטומטית",

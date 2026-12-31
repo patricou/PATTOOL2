@@ -678,7 +678,9 @@
     "TRACK_RELIEF_BUILDINGS_HINT": "Показывает здания объёмом на каждой 3D-карте, с масштаба 14.",
     "TRACK_RELIEF_LINES": "Линии 3D-карт",
     "TRACK_RELIEF_LINES_SHORT": "Линии",
-    "TRACK_RELIEF_LINES_HINT": "Горизонтали, тропы, подъёмники, трассы, веломаршруты и охранные зоны на всех картах."
+    "TRACK_RELIEF_LINES_HINT": "Горизонтали, тропы, подъёмники, трассы, веломаршруты и охранные зоны на всех картах.",
+    "TRACK_ELEVATION_COLORS_FREEZE": "Зафиксировать цвета",
+    "TRACK_ELEVATION_COLORS_UNFREEZE": "Снять фиксацию цветов"
   },
   "MENU": {
     "BRAND": "PATTOOL",

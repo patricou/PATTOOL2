@@ -881,6 +881,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private poiPhotoQuery: { id?: string; name?: string; nameEn?: string; lat?: number; lng?: number; wikipedia?: string; commons?: string; image?: string; radiusM?: number } | null = null;
 	/** Colore le relief du violet au rouge selon l’altitude visible. */
 	public elevationColors = false;
+	/** Garde l’échelle de couleurs actuelle quand la carte bouge. */
+	public elevationColorsFrozen = false;
 	public elevationSpan: { min: number; max: number } | null = null;
 	public depthSpan: { deep: number; shallow: number } | null = null;
 	readonly elevationRainbowCss = ELEVATION_RAINBOW_CSS;
@@ -1397,7 +1399,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 		if (pref.elevationColors != null) {
 			this.elevationColors = pref.elevationColors;
+			if (!this.elevationColors) {
+				this.elevationColorsFrozen = false;
+			}
 			this.terrainView?.setElevationColors(this.elevationColors && this.relief3d);
+			this.terrainView?.setElevationColorsFrozen(this.elevationColorsFrozen, this.frozenElevationColorLock());
 		}
 		if (pref.offlineUseDevice != null) {
 			this.offlineUseDevicePref = pref.offlineUseDevice;
@@ -1542,6 +1548,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 		if (this.relief3d) {
 			this.terrainView?.setElevationColors(this.elevationColors);
+			this.terrainView?.setElevationColorsFrozen(this.elevationColorsFrozen, this.frozenElevationColorLock());
 			this.terrainView?.setPitch(this.reliefPitch);
 			this.syncReliefPitchFromMap();
 		}
@@ -7251,17 +7258,42 @@ export class TraceViewerModalComponent implements OnDestroy {
 	public toggleElevationColors(): void {
 		this.elevationColors = !this.elevationColors;
 		if (!this.elevationColors) {
+			this.elevationColorsFrozen = false;
 			this.elevationSpan = null;
 			this.depthSpan = null;
 		}
 		this.terrainView?.setElevationColors(this.elevationColors && this.relief3d);
+		this.terrainView?.setElevationColorsFrozen(this.elevationColorsFrozen, this.frozenElevationColorLock());
 		this.scheduleTraceViewerCdr();
 		this.persistTraceViewerPreferences();
+	}
+
+	public toggleElevationColorsFrozen(event?: Event): void {
+		event?.stopPropagation();
+		if (!this.elevationColors || !this.relief3d) {
+			return;
+		}
+		this.elevationColorsFrozen = !this.elevationColorsFrozen;
+		this.terrainView?.setElevationColorsFrozen(this.elevationColorsFrozen, this.frozenElevationColorLock());
+		this.scheduleTraceViewerCdr();
+	}
+
+	private frozenElevationColorLock(): {
+		elevation: { min: number; max: number } | null;
+		depth: { deep: number; shallow: number } | null;
+	} {
+		return {
+			elevation: this.elevationColorsFrozen ? this.elevationSpan : null,
+			depth: this.elevationColorsFrozen ? this.depthSpan : null
+		};
 	}
 
 	private elevationSpanTimer: number | null = null;
 
 	private noteElevationRange(range: { min: number; max: number } | null): void {
+		if (this.elevationColorsFrozen && range) {
+			return;
+		}
 		const next = range
 			? { min: Math.round(range.min), max: Math.round(range.max) }
 			: null;
@@ -7373,6 +7405,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	private noteDepthRange(range: { deep: number; shallow: number } | null): void {
+		if (this.elevationColorsFrozen && range) {
+			return;
+		}
 		const next = range
 			? { deep: Math.round(range.deep), shallow: Math.round(range.shallow) }
 			: null;
@@ -10009,6 +10044,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.weatherStationMapLayer.setIgnoreLeafletMoves(false);
 		}
 		if (!this.relief3d) {
+			this.elevationColorsFrozen = false;
 			this.elevationSpan = null;
 			this.depthSpan = null;
 		}
@@ -10115,6 +10151,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.terrainView.setTraces(this.reliefTraces());
 		this.terrainView.setTrailOverlays(this.reliefTrailOverlays());
 		this.terrainView.setElevationColors(this.elevationColors && this.relief3d);
+		this.terrainView.setElevationColorsFrozen(this.elevationColorsFrozen, this.frozenElevationColorLock());
 		this.terrainView.setGps(this.deviceLocationLatLng);
 		this.terrainView.setDirectionTarget(this.directionTargetFollowsDevice ? null : this.directionTarget);
 		this.terrainView.setPlaces(this.placeMarks);

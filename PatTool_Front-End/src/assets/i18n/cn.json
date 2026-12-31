@@ -2645,7 +2645,9 @@
     "TRACK_RELIEF_BUILDINGS_HINT": "在每张 3D 地图上以体积显示建筑，从缩放 14 级开始。",
     "TRACK_RELIEF_LINES": "3D 地图线条",
     "TRACK_RELIEF_LINES_SHORT": "线条",
-    "TRACK_RELIEF_LINES_HINT": "在所有地图上显示等高线、小路、缆车、雪道、骑行路线和保护区。"
+    "TRACK_RELIEF_LINES_HINT": "在所有地图上显示等高线、小路、缆车、雪道、骑行路线和保护区。",
+    "TRACK_ELEVATION_COLORS_FREEZE": "冻结颜色",
+    "TRACK_ELEVATION_COLORS_UNFREEZE": "解除颜色冻结"
   },
   "EVENTCREATION": {
     "TITLE": "创建活动",

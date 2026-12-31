@@ -2646,7 +2646,9 @@
     "TRACK_RELIEF_BUILDINGS_HINT": "Zeigt Gebäude als Volumen auf jeder 3D-Karte, ab Zoom 14.",
     "TRACK_RELIEF_LINES": "Linien der 3D-Karten",
     "TRACK_RELIEF_LINES_SHORT": "Linien",
-    "TRACK_RELIEF_LINES_HINT": "Höhenlinien, Wege, Lifte, Pisten, Radrouten und Schutzgebiete auf jeder Karte."
+    "TRACK_RELIEF_LINES_HINT": "Höhenlinien, Wege, Lifte, Pisten, Radrouten und Schutzgebiete auf jeder Karte.",
+    "TRACK_ELEVATION_COLORS_FREEZE": "Farben einfrieren",
+    "TRACK_ELEVATION_COLORS_UNFREEZE": "Farben freigeben"
   },
   "EVENTCREATION": {
     "TITLE": "Veranstaltung erstellen",

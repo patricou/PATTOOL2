@@ -55,6 +55,24 @@ import {
   supportsRadioPictureInPicture
 } from './radio-pip.util';
 
+/** Light title paints need dark ink on the short floating bar. */
+function isLightTitlePaint(paint: string): boolean {
+  const colors = [...(paint || '').matchAll(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g)];
+  if (!colors.length) {
+    return false;
+  }
+  let sum = 0;
+  for (const match of colors) {
+    const hex = match[1];
+    const full = hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex;
+    const r = parseInt(full.slice(0, 2), 16);
+    const g = parseInt(full.slice(2, 4), 16);
+    const b = parseInt(full.slice(4, 6), 16);
+    sum += (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  }
+  return sum / colors.length >= 0.6;
+}
+
 @Component({
   selector: 'app-radio-floating-player',
   standalone: true,
@@ -133,7 +151,8 @@ export class RadioFloatingPlayerComponent implements OnInit, OnDestroy {
     private cdr: ChangeDetectorRef,
     private translate: TranslateService,
     private nowPlaying: RadioNowPlayingService,
-    private equalizer: YoutubeEqualizerService
+    private equalizer: YoutubeEqualizerService,
+    private host: ElementRef<HTMLElement>
   ) {}
 
   formatPlayError(message: string | null | undefined): string {
@@ -829,6 +848,19 @@ export class RadioFloatingPlayerComponent implements OnInit, OnDestroy {
       this.sleeveOpen = false;
       this.sleeveFront = false;
     }
+    this.applyHostSkinClass();
+  }
+
+  /** Skin variables live on `.pat-skin-host.radio-skin--*`; the float host must carry that class. */
+  private applyHostSkinClass(): void {
+    const el = this.host.nativeElement;
+    for (const id of RADIO_SKIN_IDS) {
+      el.classList.toggle('radio-skin--' + id, id === this.radioSkin);
+    }
+    const titleBg = typeof getComputedStyle === 'function'
+      ? getComputedStyle(el).getPropertyValue('--pat-title-bg')
+      : '';
+    el.classList.toggle('radio-float-host--light-title', isLightTitlePaint(titleBg));
   }
 
   private applyNowPlaying(state: RadioNowPlaying | null): void {

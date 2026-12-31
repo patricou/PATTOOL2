@@ -678,7 +678,9 @@
     "TRACK_RELIEF_BUILDINGS_HINT": "हर 3D मानचित्र पर इमारतों को आयतन में दिखाता है, ज़ूम 14 से.",
     "TRACK_RELIEF_LINES": "3D मानचित्र की रेखाएँ",
     "TRACK_RELIEF_LINES_SHORT": "रेखा",
-    "TRACK_RELIEF_LINES_HINT": "हर मानचित्र पर समोच्च रेखाएँ, पगडंडियाँ, लिफ्ट, पिस्ट, साइकिल मार्ग और संरक्षित क्षेत्र."
+    "TRACK_RELIEF_LINES_HINT": "हर मानचित्र पर समोच्च रेखाएँ, पगडंडियाँ, लिफ्ट, पिस्ट, साइकिल मार्ग और संरक्षित क्षेत्र.",
+    "TRACK_ELEVATION_COLORS_FREEZE": "रंग स्थिर करें",
+    "TRACK_ELEVATION_COLORS_UNFREEZE": "रंग फिर से बदलने दें"
   },
   "MENU": {
     "BRAND": "PATTOOL",

@@ -106,8 +106,29 @@ html.pat-skins.pat-skins .pat-skin-host.pat-family-maison:not(.radio-skin--class
 html.pat-skins.pat-skins .pat-skin-host.pat-family-maison:not(.radio-skin--classic) .camera-location,
 html.pat-skins.pat-skins .pat-skin-host.pat-family-maison:not(.radio-skin--classic) .stat-label,
 html.pat-skins.pat-skins .pat-skin-host.pat-family-maison:not(.radio-skin--classic) .wss-root .text-secondary,
-html.pat-skins.pat-skins .pat-skin-host.pat-family-maison:not(.radio-skin--classic) .wss-root .form-text {
+html.pat-skins.pat-skins .pat-skin-host.pat-family-maison:not(.radio-skin--classic) .wss-root .form-text,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-maison:not(.radio-skin--classic) .form-text {
   color: var(--menu-muted, #6c757d) !important;
+}
+
+/* Les cartes caméra gardent des gris foncés : sur une skin sombre ou teintée, ces libellés disparaissent. */
+html.pat-skins.pat-skins .pat-skin-host.pat-family-maison:not(.radio-skin--classic) .camera-meta,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-maison:not(.radio-skin--classic) .meta-item,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-maison:not(.radio-skin--classic) .meta-ip-value,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-maison:not(.radio-skin--classic) .loading-block,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-maison:not(.radio-skin--classic) .empty-block {
+  color: var(--menu-fg, #212529);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-maison:not(.radio-skin--classic) .meta-item strong,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-maison:not(.radio-skin--classic) .camera-location .fa {
+  color: var(--menu-muted, #6c757d);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-maison:not(.radio-skin--classic) .uid-cell code,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-maison:not(.radio-skin--classic) .uid-meta code {
+  background: var(--menu-toolbar, var(--menu-meta-bg, #f1f3f5));
+  color: var(--menu-fg, #212529);
 }
 
 html.pat-skins.pat-skins .pat-skin-host.pat-family-maison:not(.radio-skin--classic) .form-control,

@@ -1,5 +1,16 @@
 :host {
   display: contents;
+  background: none !important;
+  background-image: none !important;
+}
+
+/* Page skins paint a full-page ::before on .pat-skin-host; keep it off the float host. */
+:host::before,
+:host::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+  animation: none !important;
 }
 
 .radio-float {
@@ -9,7 +20,7 @@
   flex-direction: column;
   min-width: 280px;
   background: transparent;
-  color: #e9ecef;
+  color: #fff;
   border-radius: 0;
   box-shadow: none;
   overflow: visible;
@@ -42,10 +53,30 @@
   flex: 0 0 auto;
   padding: 0.4rem 0.55rem;
   margin-bottom: 0;
-  background: linear-gradient(180deg, #152038 0%, #0f172a 100%);
+  background-image:
+    var(--pat-title-pattern, none),
+    var(--pat-title-bg, linear-gradient(180deg, #152038 0%, #0f172a 100%));
+  background-repeat: repeat, no-repeat;
+  /* Title bars are tall; pin the deeper end of the gradient so a short float stays readable. */
+  background-size: auto, 100% 240%;
+  background-position: 0 0, 0 100%;
   border-radius: 0.65rem;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  border: 1px solid color-mix(in srgb, var(--pat-title-accent, #6ea8fe) 42%, transparent);
+  box-shadow: var(--pat-title-shadow, 0 8px 24px rgba(0, 0, 0, 0.35));
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   cursor: grab;
+}
+
+:host.radio-float-host--light-title .radio-float-toolbar {
+  background-size: auto, auto;
+  background-position: 0 0, 0 0;
+  color: #1c1612;
+  text-shadow: none;
+}
+
+:host.radio-float-host--light-title .radio-float-track {
+  color: color-mix(in srgb, var(--pat-title-accent, #8b5e34) 70%, #1c1612 30%);
 }
 
 .radio-float-toolbar:active {
@@ -76,7 +107,7 @@
   white-space: nowrap;
   font-size: 0.72rem;
   font-weight: 650;
-  color: #ffe7a3;
+  color: color-mix(in srgb, var(--pat-title-accent, #ffe7a3) 42%, #fff 58%);
 }
 
 .radio-float-title-text {
@@ -113,25 +144,28 @@
 .radio-float-btn {
   width: 2rem;
   height: 2rem;
-  border: 0;
+  border: 1px solid var(--title-btn-border, transparent);
   border-radius: 0.4rem;
-  background: rgba(255, 255, 255, 0.08);
-  color: #e9ecef;
+  background: var(--title-btn-bg, rgba(255, 255, 255, 0.08));
+  color: var(--title-btn-fg, #e9ecef);
+  box-shadow: var(--title-btn-shadow, none);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   text-decoration: none;
+  text-shadow: none;
 }
 
 .radio-float-btn--on {
-  color: #ffe7a3;
-  box-shadow: inset 0 0 0 1px rgba(255, 231, 163, 0.45);
+  color: var(--title-btn-active-fg, #ffe7a3);
+  background: var(--title-btn-active-bg, rgba(255, 231, 163, 0.16));
+  box-shadow: inset 0 0 0 1px var(--title-btn-border, rgba(255, 231, 163, 0.45));
 }
 
 .radio-float-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
+  background: var(--title-btn-hover-bg, rgba(255, 255, 255, 0.16));
+  color: var(--title-btn-fg, #fff);
 }
 
 .radio-float-btn .radio-deezer-mark {
@@ -155,7 +189,7 @@
 
 .radio-float-vol-slider {
   width: 100%;
-  accent-color: #6ea8fe;
+  accent-color: var(--pat-title-accent, #6ea8fe);
 }
 
 .radio-float-cabinet {

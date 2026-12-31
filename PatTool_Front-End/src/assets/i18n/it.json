@@ -2646,7 +2646,9 @@
     "TRACK_RELIEF_BUILDINGS_HINT": "Mostra gli edifici in volume su ogni mappa 3D, dallo zoom 14.",
     "TRACK_RELIEF_LINES": "Tracciati delle mappe 3D",
     "TRACK_RELIEF_LINES_SHORT": "Tracce",
-    "TRACK_RELIEF_LINES_HINT": "Curve di livello, sentieri, impianti, piste, itinerari bici e aree protette, su ogni mappa."
+    "TRACK_RELIEF_LINES_HINT": "Curve di livello, sentieri, impianti, piste, itinerari bici e aree protette, su ogni mappa.",
+    "TRACK_ELEVATION_COLORS_FREEZE": "Blocca i colori",
+    "TRACK_ELEVATION_COLORS_UNFREEZE": "Sblocca i colori"
   },
   "EVENTCREATION": {
     "TITLE": "Creazione di un'Attività",

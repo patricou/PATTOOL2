@@ -451,6 +451,9 @@ export class MaptoolkitTerrainView {
 	private overlayRetrySerial = 0;
 	private overlayRetryFailures = new WeakMap<MlMap, number>();
 	private elevationColors = false;
+	/** When set, pan and zoom keep the last painted altitude and depth scales. */
+	private elevationColorsFrozen = false;
+	private lastElevationRange: { min: number; max: number } | null = null;
 	private elevationTimer: number | null = null;
 	private elevationTries = 0;
 	/** Hillshade and terrain rasters slid under the tint, put back when the colors go off. */
@@ -2235,9 +2238,13 @@ export class MaptoolkitTerrainView {
 	setElevationColors(on: boolean): void {
 		if (!on) {
 			if (!this.elevationColors) {
+				this.elevationColorsFrozen = false;
+				this.lastElevationRange = null;
 				return;
 			}
 			this.elevationColors = false;
+			this.elevationColorsFrozen = false;
+			this.lastElevationRange = null;
 			if (this.elevationTimer != null) {
 				window.clearTimeout(this.elevationTimer);
 				this.elevationTimer = null;
@@ -2251,8 +2258,58 @@ export class MaptoolkitTerrainView {
 		this.refreshElevationColors();
 	}
 
+	/**
+	 * Fige l’échelle actuelle. Un déplacement ne recalcule plus
+	 * le violet, le rouge, ni le gris des profondeurs.
+	 */
+	setElevationColorsFrozen(
+		on: boolean,
+		locked?: {
+			elevation?: { min: number; max: number } | null;
+			depth?: { deep: number; shallow: number } | null;
+		}
+	): void {
+		const next = !!on && this.elevationColors;
+		if (!next) {
+			if (!this.elevationColorsFrozen) {
+				return;
+			}
+			this.elevationColorsFrozen = false;
+			if (this.elevationColors) {
+				this.refreshElevationColors();
+			}
+			return;
+		}
+		this.elevationColorsFrozen = true;
+		if (locked?.elevation) {
+			this.lastElevationRange = locked.elevation;
+		}
+		if (locked?.depth) {
+			this.bathymetrySpan = locked.depth;
+		}
+		if (this.elevationTimer != null) {
+			window.clearTimeout(this.elevationTimer);
+			this.elevationTimer = null;
+		}
+		this.bathymetryToken += 1;
+		if (this.lastElevationRange) {
+			this.paintElevationColors(this.map, this.lastElevationRange);
+			this.paintElevationColors(this.blendMap, this.lastElevationRange);
+		}
+		if (this.bathymetrySpan) {
+			for (const map of [this.map, this.blendMap]) {
+				if (map) {
+					this.applyBathymetryRamp(map, this.bathymetrySpan);
+				}
+			}
+		}
+	}
+
 	private scheduleElevationColors(): void {
 		if (!this.elevationColors || this.elevationTimer != null) {
+			return;
+		}
+		if (this.elevationColorsFrozen && this.lastElevationRange) {
 			return;
 		}
 		this.elevationTimer = window.setTimeout(() => {
@@ -2265,6 +2322,13 @@ export class MaptoolkitTerrainView {
 		if (!this.elevationColors) {
 			return;
 		}
+		if (this.elevationColorsFrozen && this.lastElevationRange) {
+			const frozen = this.lastElevationRange;
+			this.paintElevationColors(this.map, frozen);
+			this.paintElevationColors(this.blendMap, frozen);
+			this.hooks?.onElevationRange?.(frozen);
+			return;
+		}
 		const range = this.sampleVisibleElevation();
 		if (!range) {
 			if (this.elevationTries < 12) {
@@ -2274,6 +2338,7 @@ export class MaptoolkitTerrainView {
 			return;
 		}
 		this.elevationTries = 0;
+		this.lastElevationRange = range;
 		this.paintElevationColors(this.map, range);
 		this.paintElevationColors(this.blendMap, range);
 		this.hooks?.onElevationRange?.(range);
@@ -2522,6 +2587,12 @@ export class MaptoolkitTerrainView {
 
 	/** Gris linéaire sur la profondeur visible. */
 	private refreshBathymetryRamp(map: MlMap): void {
+		if (this.elevationColorsFrozen) {
+			if (this.bathymetrySpan) {
+				this.applyBathymetryRamp(map, this.bathymetrySpan);
+			}
+			return;
+		}
 		const span = this.bathymetrySpan ?? { deep: -400, shallow: -0.2 };
 		this.applyBathymetryRamp(map, span);
 		const token = ++this.bathymetryToken;
@@ -3353,6 +3424,8 @@ export class MaptoolkitTerrainView {
 			this.elevationTimer = null;
 		}
 		this.elevationColors = false;
+		this.elevationColorsFrozen = false;
+		this.lastElevationRange = null;
 	}
 
 	private syncWeatherStationNodes(): void {

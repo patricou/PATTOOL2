@@ -505,10 +505,10 @@
         </ng-template>
         <div class="tv-elev-legend"
              [class.tv-elev-legend--labeled]="legendHasTickLabels"
-             *ngIf="elevationColors && relief3d && legendLeft != null"
-             aria-hidden="true">
-          <span class="tv-elev-legend-end">{{ legendLeft }} m</span>
-          <span class="tv-elev-legend-scale">
+             [class.tv-elev-legend--frozen]="elevationColorsFrozen"
+             *ngIf="elevationColors && relief3d && legendLeft != null">
+          <span class="tv-elev-legend-end" aria-hidden="true">{{ legendLeft }} m</span>
+          <span class="tv-elev-legend-scale" aria-hidden="true">
             <span *ngIf="depthSpan" class="tv-elev-legend-seg" [style.flex]="depthLegendFlex" [style.background]="depthGrayCss">
               <ng-container *ngTemplateOutlet="legendTicks; context: { $implicit: depthLegendTicks }"></ng-container>
             </span>
@@ -517,7 +517,16 @@
               <ng-container *ngTemplateOutlet="legendTicks; context: { $implicit: landLegendTicks }"></ng-container>
             </span>
           </span>
-          <span class="tv-elev-legend-end">{{ legendRight }} m</span>
+          <span class="tv-elev-legend-end" aria-hidden="true">{{ legendRight }} m</span>
+          <button type="button"
+                  class="tv-elev-legend-freeze tv-tip"
+                  [class.tv-elev-legend-freeze--on]="elevationColorsFrozen"
+                  (click)="toggleElevationColorsFrozen($event)"
+                  [attr.aria-pressed]="elevationColorsFrozen"
+                  [attr.data-tv-tip]="(elevationColorsFrozen ? 'EVENTELEM.TRACK_ELEVATION_COLORS_UNFREEZE' : 'EVENTELEM.TRACK_ELEVATION_COLORS_FREEZE') | translate"
+                  [attr.aria-label]="(elevationColorsFrozen ? 'EVENTELEM.TRACK_ELEVATION_COLORS_UNFREEZE' : 'EVENTELEM.TRACK_ELEVATION_COLORS_FREEZE') | translate">
+            <i class="fa" [ngClass]="elevationColorsFrozen ? 'fa-lock' : 'fa-unlock'" aria-hidden="true"></i>
+          </button>
         </div>
         <ng-template #legendTicks let-ticks>
           <span *ngFor="let tick of ticks; trackBy: trackLegendTick"
