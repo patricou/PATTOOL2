@@ -14,6 +14,7 @@ import { KeycloakService } from '../keycloak/keycloak.service';
 const USER_PARAM_LABEL_KEYS: Record<string, string> = {
   'app.last-route': 'USERINFO.PARAM_LABELS.APP_LAST_ROUTE',
   'assistant.routing': 'USERINFO.PARAM_LABELS.ASSISTANT_ROUTING',
+  'assistant.fab-position': 'USERINFO.PARAM_LABELS.ASSISTANT_FAB_POSITION',
   'tv.favorites': 'USERINFO.PARAM_LABELS.TV_FAVORITES',
   'tv.last-channel': 'USERINFO.PARAM_LABELS.TV_LAST_CHANNEL',
   'media.skin': 'USERINFO.PARAM_LABELS.MEDIA_SKIN',

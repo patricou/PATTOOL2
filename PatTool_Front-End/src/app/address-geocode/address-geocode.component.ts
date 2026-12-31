@@ -238,7 +238,7 @@ export class AddressGeocodeComponent implements OnInit, OnDestroy {
 		}
 		const { lat, lon, displayName } = this.selectedResult;
 		this.mapTarget = 'selected';
-		this.traceViewerModalComponent.openAtLocation(lat, lon, displayName, undefined, true, true);
+		this.traceViewerModalComponent.openAtLocation(lat, lon, displayName, undefined, true, true, { selectionHintMs: 3000 });
 	}
 
 	showFirstResultOnMap(): void {
@@ -360,7 +360,7 @@ export class AddressGeocodeComponent implements OnInit, OnDestroy {
 		if (this.reverseLat == null || this.reverseLon == null || !this.traceViewerModalComponent) return;
 		const label = this.reverseAddressResult || `${this.reverseLat.toFixed(6)}, ${this.reverseLon.toFixed(6)}`;
 		this.mapTarget = 'reverse';
-		this.traceViewerModalComponent.openAtLocation(this.reverseLat, this.reverseLon, label, undefined, true, true);
+		this.traceViewerModalComponent.openAtLocation(this.reverseLat, this.reverseLon, label, undefined, true, true, { selectionHintMs: 3000 });
 	}
 
 	/** Copy text to clipboard; returns true on success. */
@@ -555,7 +555,7 @@ export class AddressGeocodeComponent implements OnInit, OnDestroy {
 		if (this.myPositionLat == null || this.myPositionLon == null || !this.traceViewerModalComponent) return;
 		const label = this.myPositionAddress || `${this.myPositionLat.toFixed(6)}, ${this.myPositionLon.toFixed(6)}`;
 		this.mapTarget = 'my';
-		this.traceViewerModalComponent.openAtLocation(this.myPositionLat, this.myPositionLon, label, undefined, true, true);
+		this.traceViewerModalComponent.openAtLocation(this.myPositionLat, this.myPositionLon, label, undefined, true, true, { selectionHintMs: 3000 });
 	}
 
 	async copyMyPositionCoordinates(): Promise<void> {

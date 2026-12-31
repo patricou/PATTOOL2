@@ -93,6 +93,7 @@ type GeoEarthMenuRow =
 const USER_PARAM_LABEL_KEYS: Record<string, string> = {
     'app.last-route': 'USERINFO.PARAM_LABELS.APP_LAST_ROUTE',
     'assistant.routing': 'USERINFO.PARAM_LABELS.ASSISTANT_ROUTING',
+    'assistant.fab-position': 'USERINFO.PARAM_LABELS.ASSISTANT_FAB_POSITION',
     'tv.favorites': 'USERINFO.PARAM_LABELS.TV_FAVORITES',
     'tv.last-channel': 'USERINFO.PARAM_LABELS.TV_LAST_CHANNEL',
     'media.skin': 'USERINFO.PARAM_LABELS.MEDIA_SKIN',
@@ -552,11 +553,13 @@ export class AppComponent implements OnInit, AfterViewInit {
             this.rememberNavStep(e.urlAfterRedirects || e.url);
             this.updateTvPopoutMode();
             this.updateStarrySkyPage();
+            this.updateHomePageClass();
             this.updatePageTitleWash();
             this.lastRoute.remember(e.urlAfterRedirects || e.url);
         });
         this.updateTvPopoutMode();
         this.updateStarrySkyPage();
+        this.updateHomePageClass();
         this.updatePageTitleWash();
     }
 
@@ -638,6 +641,18 @@ export class AppComponent implements OnInit, AfterViewInit {
             }
         } catch {
             /* SSR / missing nav */
+        }
+    }
+
+    /** Marks the home route so mobile CSS can keep the skin picker there only. */
+    private updateHomePageClass(): void {
+        const path = (this.router.url || '').split('?')[0].split('#')[0];
+        const onHome = path === '/home' || path === '/home/';
+        try {
+            document.documentElement.classList.toggle('pat-home-page', onHome);
+            document.body.classList.toggle('pat-home-page', onHome);
+        } catch {
+            /* ignore */
         }
     }
 

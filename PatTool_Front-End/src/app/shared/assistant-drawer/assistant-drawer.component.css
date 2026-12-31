@@ -67,7 +67,9 @@
   background: var(--asst-fab-fill);
   color: var(--pat-fab-fg, #ffffff);
   box-shadow: 0 2px 14px color-mix(in srgb, var(--asst-fab) 42%, transparent);
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
   transition:
     transform 0.15s ease,
     box-shadow 0.15s ease,
@@ -125,6 +127,22 @@
 
 .pat-assistant-fab--left:hover {
   transform: scale(1.06);
+}
+
+.pat-assistant-fab--placed {
+  right: auto;
+  transform: none;
+}
+
+.pat-assistant-fab--placed:hover {
+  transform: scale(1.06);
+}
+
+.pat-assistant-fab--dragging,
+.pat-assistant-fab--dragging:hover {
+  cursor: grabbing;
+  transform: none;
+  transition: none;
 }
 
 .pat-assistant-fab--open {

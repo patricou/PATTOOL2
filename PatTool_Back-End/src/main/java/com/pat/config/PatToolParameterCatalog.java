@@ -25,6 +25,7 @@ public final class PatToolParameterCatalog {
     public static final Set<String> MONGO_USER_KEY_PREFIXES = Set.of(
             "app.last-route.",
             "assistant.routing.",
+            "assistant.fab-position.",
             "tv.favorites.",
             "tv.filter-preferences.",
             "tv.last-channel.",

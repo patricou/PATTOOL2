@@ -2920,6 +2920,7 @@
     "PARAM_LABELS": {
       "APP_LAST_ROUTE": "דף פתיחה",
       "ASSISTANT_ROUTING": "ניתוב עוזר",
+      "ASSISTANT_FAB_POSITION": "מיקום העוזר",
       "TV_FAVORITES": "ערוצי טלוויזיה מועדפים",
       "TV_LAST_CHANNEL": "ערוץ טלוויזיה אחרון",
       "GLOBE_FLIGHT_TRACKING": "מעקב טיסות (גלובוס)",
@@ -3555,6 +3556,7 @@
   "ASSISTANT": {
     "TITLE": "עוזר PatTool",
     "TOGGLE": "פתיחה או סגירה של העוזר החכם",
+    "FAB_DRAG_HINT": "גררו כדי להזיז את העוזר",
     "BRAVE_SEARCH": "Brave Search — כרטיסייה חדשה",
     "BRAVE_SEARCH_HINT": "פותח את Brave Search‏ (search.brave.com) בכרטיסייה חדשה",
     "FAB_REPLY_READY_TITLE": "תשובה חדשה מוכנה — פתח את העוזר",

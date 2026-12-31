@@ -2919,6 +2919,7 @@
     "PARAM_LABELS": {
       "APP_LAST_ROUTE": "Стартовая страница",
       "ASSISTANT_ROUTING": "Маршрутизация ассистента",
+      "ASSISTANT_FAB_POSITION": "Положение ассистента",
       "TV_FAVORITES": "Избранные ТВ-каналы",
       "TV_LAST_CHANNEL": "Последний ТВ-канал",
       "GLOBE_FLIGHT_TRACKING": "Отслеживание рейсов (глобус)",
@@ -3554,6 +3555,7 @@
   "ASSISTANT": {
     "TITLE": "Помощник PatTool",
     "TOGGLE": "Открыть или закрыть ИИ-помощника",
+    "FAB_DRAG_HINT": "Перетащите, чтобы переместить помощника",
     "BRAVE_SEARCH": "Brave Search — новая вкладка",
     "BRAVE_SEARCH_HINT": "Открывает Brave Search (search.brave.com) в новой вкладке",
     "FAB_REPLY_READY_TITLE": "Ответ готов — откройте помощника",

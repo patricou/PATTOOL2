@@ -2416,6 +2416,7 @@
     "PARAM_LABELS": {
       "APP_LAST_ROUTE": "Σελίδα εκκίνησης",
       "ASSISTANT_ROUTING": "Δρομολόγηση βοηθού",
+      "ASSISTANT_FAB_POSITION": "Θέση βοηθού",
       "TV_FAVORITES": "Αγαπημένα κανάλια TV",
       "TV_LAST_CHANNEL": "Τελευταίο κανάλι TV",
       "GLOBE_FLIGHT_TRACKING": "Παρακολούθηση πτήσεων (υδρόγειος)",
@@ -3051,6 +3052,7 @@
   "ASSISTANT": {
     "TITLE": "Βοηθός PatTool",
     "TOGGLE": "Άνοιγμα ή κλείσιμο του βοηθού τεχνητής νοημοσύνης",
+    "FAB_DRAG_HINT": "Σύρετε για να μετακινήσετε τον βοηθό",
     "BRAVE_SEARCH": "Brave Search — νέα καρτέλα",
     "BRAVE_SEARCH_HINT": "Ανοίγει το Brave Search (search.brave.com) σε νέα καρτέλα",
     "FAB_REPLY_READY_TITLE": "Νέα απάντηση έτοιμη — ανοίξτε τον βοηθό",

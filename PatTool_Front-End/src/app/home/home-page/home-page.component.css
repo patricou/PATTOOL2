@@ -125,10 +125,10 @@
 }
 
 .home-tools .radio-skin-open-btn {
-	background: var(--menu-input-bg, #fffdf8);
-	color: var(--menu-input-fg, #1c1915);
-	border-color: var(--menu-input-border, #d7d0c2);
-	box-shadow: none;
+	background: var(--title-btn-bg, #fff);
+	color: var(--title-btn-fg, #0f766e);
+	border-color: var(--title-btn-border, rgba(0, 0, 0, 0.12));
+	box-shadow: var(--title-btn-shadow, none);
 	text-shadow: none;
 	padding: 0.22rem 0.5rem;
 	font-size: 0.8rem;
@@ -136,9 +136,9 @@
 
 .home-tools .radio-skin-open-btn:hover,
 .home-tools .radio-skin-open-btn.is-open {
-	background: var(--menu-hover, #efe8d8);
-	color: var(--menu-input-fg, #1c1915);
-	border-color: var(--menu-input-border, #d7d0c2);
+	background: var(--title-btn-hover-bg, #f0fdfa);
+	color: var(--title-btn-fg, #0f766e);
+	border-color: var(--title-btn-border, #5eead4);
 }
 
 .home-lang {

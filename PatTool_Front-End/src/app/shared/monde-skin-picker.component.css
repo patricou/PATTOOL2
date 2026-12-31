@@ -8,21 +8,23 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  background: #fff;
-  color: #0f766e;
+  border: 1px solid var(--title-btn-border, rgba(0, 0, 0, 0.12));
+  background: var(--title-btn-bg, #fff);
+  color: var(--title-btn-fg, #0f766e);
   border-radius: 0.4rem;
   padding: 0.25rem 0.55rem;
   font-size: 0.8rem;
   line-height: 1.2;
   cursor: pointer;
   text-shadow: none;
+  box-shadow: var(--title-btn-shadow, none);
 }
 
 .radio-skin-open-btn:hover,
 .radio-skin-open-btn.is-open {
-  background: #f0fdfa;
-  border-color: #5eead4;
+  background: var(--title-btn-hover-bg, #f0fdfa);
+  border-color: var(--title-btn-border, #5eead4);
+  color: var(--title-btn-fg, #0f766e);
 }
 
 .radio-skin-open-btn .fa-caret-down {

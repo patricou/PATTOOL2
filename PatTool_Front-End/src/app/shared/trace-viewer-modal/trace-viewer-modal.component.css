@@ -7374,33 +7374,172 @@
 }
 
 ::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn.tv-open-gps-btn,
-::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn.tv-open-gps-btn:hover:not(:disabled) {
-	background: #198754 !important;
-	background-color: #198754 !important;
-	border-color: #157347 !important;
-	color: #fff !important;
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn.tv-open-gps-btn:hover:not(:disabled),
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn.btn-success,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn.btn-success:hover:not(:disabled),
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .tv-places-list-btn.tv-places-list-btn--on,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .tv-places-list-btn.tv-places-list-btn--on:hover:not(:disabled) {
+	background: var(--menu-accent, #0d6efd) !important;
+	background-color: var(--menu-accent, #0d6efd) !important;
+	border-color: var(--menu-accent, #0d6efd) !important;
+	color: var(--menu-accent-fg, #fff) !important;
 }
 
 ::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn.tv-open-gps-btn i,
-::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn.tv-open-gps-btn:hover:not(:disabled) i {
-	color: #fff !important;
-}
-
-::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .tv-places-list-btn.tv-places-list-btn--on,
-::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .tv-places-list-btn.tv-places-list-btn--on:hover:not(:disabled) {
-	background: #0d6efd !important;
-	background-color: #0d6efd !important;
-	border-color: #0d6efd !important;
-	color: #fff !important;
-}
-
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn.tv-open-gps-btn:hover:not(:disabled) i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn.btn-success i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn.btn-success:hover:not(:disabled) i,
 ::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .tv-places-list-btn.tv-places-list-btn--on i,
 ::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .tv-places-list-btn.tv-places-list-btn--on:hover:not(:disabled) i {
-	color: #fff !important;
+	color: var(--menu-accent-fg, #fff) !important;
 }
 
 ::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .slideshow-footer .btn span.tv-offline-traces-count {
-	color: #fff !important;
+	color: var(--menu-input-fg, var(--menu-fg)) !important;
+}
+
+/* Switches: piste, bord et pastille suivent la skin, y compris Suivre / Écran.
+   L'état off n'utilise pas --menu-input-bg : sur les skins sombres ce fond est presque noir
+   et la pastille disparaît. */
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .form-check-input,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .form-switch .form-check-input {
+	background-color: color-mix(in srgb, var(--menu-muted, #adb5bd) 58%, var(--menu-input-bg, #6c757d)) !important;
+	border-color: var(--menu-input-border, var(--menu-border, #dee2e6)) !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .form-switch .form-check-input {
+	--bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23f8f9fa'/%3e%3c/svg%3e");
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .form-check-input:checked,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .form-switch .form-check-input:checked,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .trace-viewer-follow-switch .form-check-input:checked,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .trace-viewer-keep-awake-switch .form-check-input:checked {
+	background-color: var(--menu-accent, #0d6efd) !important;
+	border-color: var(--menu-accent, #0d6efd) !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .form-switch .form-check-input:checked {
+	--bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e");
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .form-check-input:focus,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .form-switch .form-check-input:focus {
+	border-color: var(--menu-accent, #0d6efd) !important;
+	box-shadow: 0 0 0 0.2rem var(--menu-hover, rgba(13, 110, 253, 0.25)) !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .form-switch .form-check-input:focus:not(:checked) {
+	--bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e");
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .tv-poi-src-switch {
+	background: var(--menu-input-border, #cbd5e1);
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .tv-poi-src-switch[aria-checked="true"] {
+	background: var(--menu-accent, #0f766e);
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .tv-poi-src-switch-knob {
+	background: var(--menu-accent-fg, #fff);
+}
+
+/* Plein écran : mêmes boutons et interrupteurs que le pied, sur le panneau de la skin. */
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector {
+	background: var(--menu-bg) !important;
+	color: var(--menu-fg) !important;
+	border-color: var(--menu-border, transparent) !important;
+	box-shadow: var(--menu-shadow, none) !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .btn,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector select,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .form-select {
+	background: var(--menu-input-bg, transparent) !important;
+	background-color: var(--menu-input-bg, transparent) !important;
+	color: var(--menu-input-fg, var(--menu-fg)) !important;
+	border-color: var(--menu-input-border, var(--menu-border)) !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .btn i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .btn span,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .form-check-label,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .gps-switch-label,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .gps-switch-label i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector label {
+	color: var(--menu-input-fg, var(--menu-fg)) !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .btn:hover:not(:disabled),
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .btn:focus-visible {
+	background: var(--menu-hover, transparent) !important;
+	background-color: var(--menu-hover, transparent) !important;
+	color: var(--menu-fg) !important;
+	border-color: var(--menu-accent, var(--menu-border)) !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .btn.tv-open-gps-btn,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .btn.tv-open-gps-btn:hover:not(:disabled),
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .btn.btn-success,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .btn.btn-success:hover:not(:disabled),
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .tv-places-list-btn.tv-places-list-btn--on,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .tv-places-list-btn.tv-places-list-btn--on:hover:not(:disabled),
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .fullscreen-selector-collapse-btn,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .fullscreen-selector-collapse-btn:hover,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .fullscreen-selector-expand-btn,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .fullscreen-selector-expand-btn:hover,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector-orient .btn.active,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .tv-fs-photos-switch--on,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .tv-fs-photos-switch:has(input:checked) {
+	background: var(--menu-accent, #0d6efd) !important;
+	background-color: var(--menu-accent, #0d6efd) !important;
+	border-color: var(--menu-accent, #0d6efd) !important;
+	color: var(--menu-accent-fg, #fff) !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .fullscreen-selector-collapsed-actions .btn.btn-sm {
+	background: var(--menu-input-bg, transparent) !important;
+	background-color: var(--menu-input-bg, transparent) !important;
+	border-color: var(--menu-input-border, var(--menu-border)) !important;
+	color: var(--menu-input-fg, var(--menu-fg)) !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .fullscreen-selector-collapsed-actions .btn.btn-sm:hover,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .fullscreen-selector-collapsed-actions .btn.btn-sm:focus-visible {
+	background: var(--menu-hover, transparent) !important;
+	background-color: var(--menu-hover, transparent) !important;
+	border-color: var(--menu-accent, var(--menu-border)) !important;
+	color: var(--menu-fg) !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .fullscreen-selector-collapsed-actions .btn.btn-sm.fullscreen-selector-expand-btn,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .fullscreen-selector-collapsed-actions .btn.btn-sm.tv-places-list-btn.tv-places-list-btn--on {
+	background: var(--menu-accent, #0d6efd) !important;
+	background-color: var(--menu-accent, #0d6efd) !important;
+	border-color: var(--menu-accent, #0d6efd) !important;
+	color: var(--menu-accent-fg, #fff) !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .fullscreen-selector-collapsed-actions .btn.btn-sm i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .fullscreen-selector-collapsed-actions .btn.btn-sm:hover i {
+	color: var(--menu-input-fg, var(--menu-fg)) !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .btn.tv-open-gps-btn i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .btn.btn-success i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .tv-places-list-btn.tv-places-list-btn--on i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .fullscreen-selector-collapse-btn i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .fullscreen-selector-expand-btn i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .tv-fs-photos-switch--on .fa,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .tv-fs-photos-switch:has(input:checked) .fa,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .fullscreen-selector-collapsed-actions .btn.btn-sm.fullscreen-selector-expand-btn i,
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .map-wrapper .fullscreen-selector.fullscreen-selector--collapsed .fullscreen-selector-collapsed-actions .btn.btn-sm.tv-places-list-btn.tv-places-list-btn--on i {
+	color: var(--menu-accent-fg, #fff) !important;
+}
+
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .tv-elevation-color-btn--on {
+	box-shadow: 0 0 0 2px var(--menu-accent, #0f766e);
 }
 
 ::ng-deep .leaflet-gl-layer {

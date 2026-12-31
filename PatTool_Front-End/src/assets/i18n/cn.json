@@ -2920,6 +2920,7 @@
     "PARAM_LABELS": {
       "APP_LAST_ROUTE": "启动页面",
       "ASSISTANT_ROUTING": "助手路由",
+      "ASSISTANT_FAB_POSITION": "助手位置",
       "TV_FAVORITES": "收藏电视频道",
       "TV_LAST_CHANNEL": "上次电视频道",
       "GLOBE_FLIGHT_TRACKING": "航班跟踪（地球仪）",
@@ -3555,6 +3556,7 @@
   "ASSISTANT": {
     "TITLE": "PatTool 助手",
     "TOGGLE": "打开或关闭 AI 助手",
+    "FAB_DRAG_HINT": "拖动以移动助手",
     "BRAVE_SEARCH": "Brave Search — 新标签页",
     "BRAVE_SEARCH_HINT": "在新标签页中打开 Brave Search（search.brave.com）",
     "FAB_REPLY_READY_TITLE": "已有新回复 — 打开助手",

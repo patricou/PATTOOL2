@@ -3,15 +3,22 @@
   *ngIf="isAuthenticated() && !fullscreen && !fabHidden"
   type="button"
   class="pat-assistant-fab"
-  [class.pat-assistant-fab--left]="fabAlignLeft"
+  [class.pat-assistant-fab--left]="fabAlignLeft && !fabPlaced"
+  [class.pat-assistant-fab--placed]="fabPlaced"
+  [class.pat-assistant-fab--dragging]="fabDragging"
   [class.pat-assistant-fab--youtube]="fabYoutube"
   [style.top.px]="fabTopPx"
-  (click)="toggle()"
+  [style.left.px]="fabPlaced ? fabLeftPx : null"
+  (pointerdown)="onFabPointerDown($event)"
+  (pointermove)="onFabPointerMove($event)"
+  (pointerup)="onFabPointerUp($event)"
+  (pointercancel)="onFabPointerUp($event)"
+  (click)="onFabClick($event)"
   [class.pat-assistant-fab--open]="isOpen"
   [class.pat-assistant-fab--unread]="fabUnreadReply && !isOpen"
   [attr.aria-expanded]="isOpen"
   [attr.aria-label]="fabAssistFabTitleKey() | translate"
-  [title]="fabAssistFabTitleKey() | translate">
+  [title]="(fabAssistFabTitleKey() | translate) + ' — ' + ('ASSISTANT.FAB_DRAG_HINT' | translate)">
   <span *ngIf="fabUnreadReply && !isOpen" class="pat-assistant-fab-unread-dot" aria-hidden="true"></span>
   <i *ngIf="!isOpen" class="fa fa-magic" aria-hidden="true"></i>
   <i *ngIf="isOpen" class="fa fa-times pat-assistant-fab-close-icon" aria-hidden="true"></i>

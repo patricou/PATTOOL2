@@ -727,10 +727,15 @@ export class TraceViewerModalComponent implements OnDestroy {
 	/** Address or GPS point opened on the map. The 3D canvas covers the Leaflet pin, so this one is drawn on the relief too. */
 	private openedLocationPin: { lat: number; lng: number } | null = null;
 	selectionMode: boolean = false;
+	selectionHintVisible = false;
+	private selectionHintTimer: number | null = null;
+	/** 0 = le bandeau reste affiché. > 0 = masqué après ce délai (ms). */
+	private selectionHintAutoHideMs = 0;
 	private simpleShareMode: boolean = false;
 	/** Conservé pendant resetState(), sinon la carte s’ouvre avant que la sélection soit réactivée. */
 	private selectionModeRequested = false;
 	private simpleShareModeRequested = false;
+	private selectionHintAutoHideMsRequested = 0;
 	private pairEditMode = false;
 	private pairUser: { lat: number; lng: number } | null = null;
 	private pairMark: { lat: number; lng: number; alt?: number | null } | null = null;
@@ -1582,6 +1587,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 			clearTimeout(this.elevationSpanTimer);
 			this.elevationSpanTimer = null;
 		}
+		this.clearSelectionHint();
 		this.clearPlaces();
 		this.stopMapOrientationWatch();
 		this.stopFollowDeviceLocation();
@@ -1702,6 +1708,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.eventColor = null;
 		}
 		const trimmedTitle = displayTitle != null && String(displayTitle).trim().length > 0 ? String(displayTitle).trim() : undefined;
+		this.selectionModeRequested = false;
+		this.simpleShareModeRequested = false;
+		this.selectionHintAutoHideMsRequested = 0;
 		this.open({
 			fileId,
 			fileName,
@@ -1717,6 +1726,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 		} else {
 			this.eventColor = null;
 		}
+		this.selectionModeRequested = false;
+		this.simpleShareModeRequested = false;
+		this.selectionHintAutoHideMsRequested = 0;
 		this.open({ blob, fileName });
 	}
 
@@ -1743,6 +1755,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.eventColor = null;
 		this.selectionModeRequested = false;
 		this.simpleShareModeRequested = false;
+		this.selectionHintAutoHideMsRequested = 0;
 		this.selectionMode = false;
 		this.simpleShareMode = false;
 
@@ -1770,7 +1783,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		eventColor?: { r: number; g: number; b: number },
 		enableSelection: boolean = false,
 		simpleShare: boolean = false,
-		viewOptions?: { zoom?: number; initialBaseLayerId?: string; hidePin?: boolean; activityPhoto?: ActivityPhotoMarker | null }
+		viewOptions?: { zoom?: number; initialBaseLayerId?: string; hidePin?: boolean; activityPhoto?: ActivityPhotoMarker | null; selectionHintMs?: number }
 	): void {
 		if (!isValidGeoCoordinate(lat, lng)) {
 			return;
@@ -1789,6 +1802,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 		// resetState() runs inside open(). These flags keep selection active for the first render.
 		this.selectionModeRequested = enableSelection;
 		this.simpleShareModeRequested = simpleShare;
+		this.selectionHintAutoHideMsRequested = enableSelection && viewOptions?.selectionHintMs && viewOptions.selectionHintMs > 0
+			? viewOptions.selectionHintMs
+			: 0;
 		this.selectionMode = enableSelection;
 		this.simpleShareMode = simpleShare;
 
@@ -1803,6 +1819,13 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.simpleShareMode = simpleShare;
 		this.selectionModeRequested = false;
 		this.simpleShareModeRequested = false;
+		this.selectionHintAutoHideMsRequested = 0;
+		if (enableSelection) {
+			this.selectionHintVisible = true;
+			if (this.selectionHintAutoHideMs > 0) {
+				this.armSelectionHint();
+			}
+		}
 	}
 
 	/** Recentre le viewer déjà ouvert, sans le refermer (ex. GPS arrivé après l’ouverture du menu). */
@@ -1877,6 +1900,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 
 		// Open with positions
+		this.selectionModeRequested = false;
+		this.simpleShareModeRequested = false;
+		this.selectionHintAutoHideMsRequested = 0;
 		this.open({
 			fileName,
 			positions: validPositions
@@ -1913,6 +1939,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.eventColor = options?.eventColor ?? null;
 		this.selectionModeRequested = false;
 		this.simpleShareModeRequested = false;
+		this.selectionHintAutoHideMsRequested = 0;
 		this.selectionMode = false;
 		this.simpleShareMode = false;
 		this.open({
@@ -4477,6 +4504,32 @@ export class TraceViewerModalComponent implements OnDestroy {
 		}
 	}
 
+	private armSelectionHint(): void {
+		this.clearSelectionHintTimer();
+		if (!this.selectionMode || this.selectionHintAutoHideMs <= 0) {
+			this.selectionHintVisible = this.selectionMode;
+			return;
+		}
+		this.selectionHintVisible = true;
+		this.selectionHintTimer = window.setTimeout(() => {
+			this.selectionHintTimer = null;
+			this.selectionHintVisible = false;
+			this.cdr.markForCheck();
+		}, this.selectionHintAutoHideMs);
+	}
+
+	private clearSelectionHintTimer(): void {
+		if (this.selectionHintTimer != null) {
+			clearTimeout(this.selectionHintTimer);
+			this.selectionHintTimer = null;
+		}
+	}
+
+	private clearSelectionHint(): void {
+		this.clearSelectionHintTimer();
+		this.selectionHintVisible = false;
+	}
+
 	private onModalShown(): void {
 		this.setupModalWheelTrap();
 		this.refreshTraceViewerViewportFlags();
@@ -4484,6 +4537,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.initMapLayersAfterModalMounted();
 		// Un seul `refreshMapLayout` au `map.whenReady` (évite 2× setView reset d’affilée).
 		if (this.selectionMode) {
+			if (this.selectionHintAutoHideMs > 0) {
+				this.armSelectionHint();
+			} else {
+				this.selectionHintVisible = true;
+			}
 			setTimeout(() => {
 				this.registerLocationSelection();
 			}, 500);
@@ -6426,6 +6484,11 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.lastRenderedPosition = null;
 		this.selectionMode = this.selectionModeRequested;
 		this.simpleShareMode = this.simpleShareModeRequested;
+		this.selectionHintAutoHideMs = this.selectionHintAutoHideMsRequested;
+		this.clearSelectionHint();
+		if (this.selectionMode) {
+			this.selectionHintVisible = true;
+		}
 		this.finalSelectedCoordinates = undefined;
 		this.pairEditMode = false;
 		this.pairUser = null;
@@ -13971,6 +14034,8 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.finalSelectedCoordinates = undefined;
 		}
 
+		this.clearSelectionHint();
+		this.selectionHintAutoHideMs = 0;
 		this.modalRef = undefined;
 		if (!this.hasEmittedClosed) {
 			this.hasEmittedClosed = true;

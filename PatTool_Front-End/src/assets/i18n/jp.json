@@ -2418,6 +2418,7 @@
     "PARAM_LABELS": {
       "APP_LAST_ROUTE": "起動ページ",
       "ASSISTANT_ROUTING": "アシスタント経路",
+      "ASSISTANT_FAB_POSITION": "アシスタントの位置",
       "TV_FAVORITES": "お気に入りTVチャンネル",
       "TV_LAST_CHANNEL": "前回のTVチャンネル",
       "GLOBE_FLIGHT_TRACKING": "フライト追跡（地球儀）",
@@ -3053,6 +3054,7 @@
   "ASSISTANT": {
     "TITLE": "PatTool アシスタント",
     "TOGGLE": "AI アシスタントを開くまたは閉じる",
+    "FAB_DRAG_HINT": "ドラッグしてアシスタントを移動",
     "BRAVE_SEARCH": "Brave Search — 新しいタブ",
     "BRAVE_SEARCH_HINT": "Brave Search（search.brave.com）を新しいタブで開きます",
     "FAB_REPLY_READY_TITLE": "返信の準備ができました — アシスタントを開く",

@@ -14,6 +14,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { Subscription, filter } from 'rxjs';
 import { KeycloakService } from '../keycloak/keycloak.service';
 import { AssistantLaunchService } from '../services/assistant-launch.service';
+import { AssistantFabPositionService } from '../services/assistant-fab-position.service';
 import { RadioPlayerService } from '../services/radio-player.service';
 import { TvPlayerService } from '../services/tv-player.service';
 import { YoutubePlayerService } from '../services/youtube-player.service';
@@ -35,10 +36,18 @@ import type { AssistantDrawerComponent } from './assistant-drawer/assistant-draw
       *ngIf="showAssistantFab"
       type="button"
       class="pat-assistant-fab pat-shell-assistant-fab"
-      [class.pat-shell-assistant-fab--left]="fabAlignLeft"
-      (click)="openAssistant()"
+      [class.pat-shell-assistant-fab--left]="fabAlignLeft && !fabPlaced"
+      [class.pat-shell-assistant-fab--placed]="fabPlaced"
+      [class.pat-shell-assistant-fab--dragging]="fabDragging"
+      [style.left.px]="fabPlaced ? fabLeftPx : null"
+      [style.top.px]="fabPlaced ? fabTopPx : null"
+      (pointerdown)="onFabPointerDown($event)"
+      (pointermove)="onFabPointerMove($event)"
+      (pointerup)="onFabPointerUp($event)"
+      (pointercancel)="onFabPointerUp($event)"
+      (click)="onFabClick($event)"
       [attr.aria-label]="'ASSISTANT.TITLE' | translate"
-      [title]="'ASSISTANT.TITLE' | translate">
+      [title]="('ASSISTANT.TITLE' | translate) + ' — ' + ('ASSISTANT.FAB_DRAG_HINT' | translate)">
       <i class="fa fa-magic" aria-hidden="true"></i>
     </button>
     <ng-container #assistantHost></ng-container>
@@ -75,7 +84,9 @@ import type { AssistantDrawerComponent } from './assistant-drawer/assistant-draw
       );
       color: var(--pat-fab-fg, #fff);
       box-shadow: 0 2px 14px color-mix(in srgb, var(--asst-fab) 42%, transparent);
-      cursor: pointer;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
     }
     .pat-shell-assistant-fab:hover {
       background:
@@ -95,6 +106,12 @@ import type { AssistantDrawerComponent } from './assistant-drawer/assistant-draw
       left: 12px;
       transform: none;
     }
+    .pat-shell-assistant-fab--placed {
+      transform: none;
+    }
+    .pat-shell-assistant-fab--dragging {
+      cursor: grabbing;
+    }
   `]
 })
 export class ShellDeferredHostsComponent implements AfterViewInit, OnDestroy {
@@ -109,6 +126,10 @@ export class ShellDeferredHostsComponent implements AfterViewInit, OnDestroy {
   @ViewChild('traceHost', { read: ViewContainerRef }) private traceHost?: ViewContainerRef;
 
   assistantReady = false;
+  fabPlaced = false;
+  fabDragging = false;
+  fabLeftPx: number | null = null;
+  fabTopPx: number | null = null;
   private readonly subs = new Subscription();
   private assistantRef?: ComponentRef<AssistantDrawerComponent>;
   private traceRef?: ComponentRef<TraceViewerModalComponent>;
@@ -120,6 +141,7 @@ export class ShellDeferredHostsComponent implements AfterViewInit, OnDestroy {
   constructor(
     private readonly keycloak: KeycloakService,
     private readonly assistantLaunch: AssistantLaunchService,
+    private readonly fabPosition: AssistantFabPositionService,
     private readonly radio: RadioPlayerService,
     private readonly tv: TvPlayerService,
     private readonly youtube: YoutubePlayerService,
@@ -137,6 +159,31 @@ export class ShellDeferredHostsComponent implements AfterViewInit, OnDestroy {
     return /\/tools\/(?:tv-watcher|webcam|radio-watcher|deezer)(?:\/|$|\?)/.test(this.router.url || '');
   }
 
+  onFabPointerDown(event: PointerEvent): void {
+    this.fabPosition.onPointerDown(event);
+  }
+
+  onFabPointerMove(event: PointerEvent): void {
+    this.fabPosition.onPointerMove(event);
+    this.fabDragging = this.fabPosition.isDragging;
+    this.syncFabPlacement();
+  }
+
+  onFabPointerUp(event: PointerEvent): void {
+    this.fabPosition.onPointerUp(event);
+    this.fabDragging = false;
+    this.syncFabPlacement();
+  }
+
+  onFabClick(event: MouseEvent): void {
+    if (this.fabPosition.consumeSuppressedClick()) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    this.openAssistant();
+  }
+
   private get fabHiddenOnRoute(): boolean {
     const url = this.router.url || '';
     return /\/tools\/(?:astro-compass|direction|nord|world-globe|relief-finder|detection-error|horloge)(?:\/|$|\?)/.test(url)
@@ -145,9 +192,17 @@ export class ShellDeferredHostsComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.viewReady = true;
+    this.fabPosition.ensureLoaded();
+    this.syncFabPlacement();
+    this.subs.add(this.fabPosition.position$.subscribe(() => this.syncFabPlacement()));
     this.subs.add(this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
+      this.fabPosition.ensureLoaded();
+      this.syncFabPlacement();
       this.cdr.markForCheck();
     }));
+    if (typeof window !== 'undefined') {
+      window.addEventListener('resize', this.onFabViewportChange, { passive: true });
+    }
     this.subs.add(this.radio.state$.subscribe((state) => {
       if (state.open) {
         void this.mount('radio', () => import('../radio-watcher/radio-floating-player.component').then((m) => m.RadioFloatingPlayerComponent), () => this.radioHost);
@@ -180,6 +235,21 @@ export class ShellDeferredHostsComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subs.unsubscribe();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('resize', this.onFabViewportChange);
+    }
+  }
+
+  private readonly onFabViewportChange = (): void => {
+    this.syncFabPlacement();
+  };
+
+  private syncFabPlacement(): void {
+    const px = this.fabPosition.pixels(54);
+    this.fabPlaced = px != null;
+    this.fabLeftPx = px?.left ?? null;
+    this.fabTopPx = px?.top ?? null;
+    this.cdr.markForCheck();
   }
 
   openAssistant(): void {

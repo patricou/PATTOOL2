@@ -70,6 +70,7 @@ import {
   ASSISTANT_VISION_IMAGE_LAUNCH_ROUTING,
   type AssistantLaunchRouting
 } from '../../services/assistant-launch.service';
+import { AssistantFabPositionService } from '../../services/assistant-fab-position.service';
 import { MarkdownChatRenderService } from '../../services/markdown-chat-render.service';
 import { NewsTickerService } from '../../services/news-ticker.service';
 import { CurrencyTickerService } from '../../services/currency-ticker.service';
@@ -376,6 +377,12 @@ export class AssistantDrawerComponent
 
   /** Juste sous la bande bleue `.pat-title` (ou minimum sous navbar + tickers). */
   fabTopPx = 72;
+  /** Position horizontale lorsque l’utilisateur a déplacé le bouton. */
+  fabLeftPx: number | null = null;
+  /** True dès qu’une position utilisateur (Mongo) est appliquée. */
+  fabPlaced = false;
+  /** True pendant le glisser du bouton, pour le curseur et le style. */
+  fabDragging = false;
   /** Sur TV watcher : bouton à gauche pour ne pas masquer l’antenne / le centre de l’écran. */
   fabAlignLeft = false;
   /** Viseur d’astres / boussole / globe : le FAB recouvre la vue — on le masque. */
@@ -680,6 +687,7 @@ export class AssistantDrawerComponent
     private assistant: AssistantService,
     private assistantSession: AssistantSessionStore,
     private assistantLaunch: AssistantLaunchService,
+    private fabPosition: AssistantFabPositionService,
     private router: Router,
     private newsTicker: NewsTickerService,
     private currencyTicker: CurrencyTickerService,
@@ -890,6 +898,10 @@ export class AssistantDrawerComponent
 
     this.scheduleFabAnchorUpdate();
     if (this.isAuthenticated()) {
+      this.fabPosition.ensureLoaded();
+      this.fabPosition.position$
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.scheduleFabAnchorUpdate());
       const saved = this.assistantSession.load();
       if (saved != null) {
         this.messages = saved.messages;
@@ -1644,6 +1656,40 @@ export class AssistantDrawerComponent
     return 'ASSISTANT.TOGGLE';
   }
 
+  onFabPointerDown(event: PointerEvent): void {
+    this.fabPosition.onPointerDown(event);
+  }
+
+  onFabPointerMove(event: PointerEvent): void {
+    this.fabPosition.onPointerMove(event);
+    const dragging = this.fabPosition.isDragging;
+    if (dragging !== this.fabDragging) {
+      this.fabDragging = dragging;
+      this.cdr.markForCheck();
+    }
+    if (dragging) {
+      this.scheduleFabAnchorUpdate();
+    }
+  }
+
+  onFabPointerUp(event: PointerEvent): void {
+    this.fabPosition.onPointerUp(event);
+    if (this.fabDragging) {
+      this.fabDragging = false;
+      this.cdr.markForCheck();
+    }
+    this.scheduleFabAnchorUpdate();
+  }
+
+  onFabClick(event: MouseEvent): void {
+    if (this.fabPosition.consumeSuppressedClick()) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    this.toggle();
+  }
+
   /** Fournisseur et modèle (réponse succès uniquement si le backend les envoie). */
   replyProviderModelLine(m: AssistantChatTurn): string {
     if (m.role !== 'assistant') {
@@ -2101,16 +2147,41 @@ export class AssistantDrawerComponent
       );
     }
     const url = this.router.url || '';
-    const alignLeft = /\/tools\/(?:tv-watcher|webcam|radio-watcher|deezer)(?:\/|$|\?)/.test(url);
     const hideFab = /\/tools\/(?:astro-compass|direction|nord|world-globe|relief-finder|detection-error|horloge)(?:\/|$|\?)|\/api\/gps(?:\/|$|\?)/.test(url);
+    const customPx = this.fabPosition.pixels(this.fabPixelSize());
     let changed = false;
-    if (next !== this.fabTopPx) {
-      this.fabTopPx = next;
-      changed = true;
-    }
-    if (alignLeft !== this.fabAlignLeft) {
-      this.fabAlignLeft = alignLeft;
-      changed = true;
+    if (customPx) {
+      if (!this.fabPlaced) {
+        this.fabPlaced = true;
+        changed = true;
+      }
+      if (this.fabAlignLeft) {
+        this.fabAlignLeft = false;
+        changed = true;
+      }
+      if (customPx.left !== this.fabLeftPx) {
+        this.fabLeftPx = customPx.left;
+        changed = true;
+      }
+      if (customPx.top !== this.fabTopPx) {
+        this.fabTopPx = customPx.top;
+        changed = true;
+      }
+    } else {
+      const alignLeft = /\/tools\/(?:tv-watcher|webcam|radio-watcher|deezer)(?:\/|$|\?)/.test(url);
+      if (this.fabPlaced) {
+        this.fabPlaced = false;
+        this.fabLeftPx = null;
+        changed = true;
+      }
+      if (next !== this.fabTopPx) {
+        this.fabTopPx = next;
+        changed = true;
+      }
+      if (alignLeft !== this.fabAlignLeft) {
+        this.fabAlignLeft = alignLeft;
+        changed = true;
+      }
     }
     if (hideFab !== this.fabHidden) {
       this.fabHidden = hideFab;
@@ -2176,6 +2247,13 @@ export class AssistantDrawerComponent
       stackBottom = Math.max(stackBottom, stockTop + 40);
     }
     return stackBottom + AssistantDrawerComponent.FAB_GAP_PX;
+  }
+
+  private fabPixelSize(): number {
+    if (typeof window === 'undefined') {
+      return 54;
+    }
+    return window.matchMedia('(max-width: 576px)').matches ? 49 : 54;
   }
 
   isAuthenticated(): boolean {

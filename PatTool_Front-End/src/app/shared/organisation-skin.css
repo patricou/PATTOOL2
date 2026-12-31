@@ -73,6 +73,23 @@ html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .form-check-labe
   color: var(--menu-fg, inherit);
 }
 
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .form-check-input,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .form-switch .form-check-input {
+  background-color: var(--menu-input-bg, #fff);
+  border-color: var(--menu-input-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .form-check-input:checked,
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .form-switch .form-check-input:checked {
+  background-color: var(--menu-accent, #0d6efd);
+  border-color: var(--menu-accent, #0d6efd);
+}
+
+html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation:not(.radio-skin--classic) .form-check-input:focus {
+  border-color: var(--menu-accent, #80bdff);
+  box-shadow: 0 0 0 0.2rem var(--menu-hover, rgba(13, 110, 253, 0.25));
+}
+
 html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .text-muted,
 html.pat-skins.pat-skins .pat-skin-host.pat-family-organisation .text-secondary {
   color: var(--menu-muted, #6c757d) !important;
@@ -136,6 +153,18 @@ html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin textar
   background-color: var(--menu-input-bg, #fff);
   color: var(--menu-input-fg, #212529);
   border-color: var(--menu-input-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .form-check-input,
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .form-switch .form-check-input {
+  background-color: var(--menu-input-bg, #fff);
+  border-color: var(--menu-input-border, #dee2e6);
+}
+
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .form-check-input:checked,
+html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .form-switch .form-check-input:checked {
+  background-color: var(--menu-accent, #0d6efd);
+  border-color: var(--menu-accent, #0d6efd);
 }
 
 html.pat-skins.pat-skins ::ng-deep .modal-content.organisation-modal-skin .btn-primary {

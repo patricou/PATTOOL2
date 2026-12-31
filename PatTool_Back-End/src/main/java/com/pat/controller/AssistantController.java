@@ -4,6 +4,7 @@ import com.pat.config.AssistantBillingLinksProperties;
 import com.pat.controller.dto.AssistantChatRequestDto;
 import com.pat.controller.dto.AssistantChatResponseDto;
 import com.pat.controller.dto.AssistantClientConfigDto;
+import com.pat.controller.dto.AssistantFabPositionDto;
 import com.pat.controller.dto.AssistantModelIdsDto;
 import com.pat.controller.dto.AssistantConversationAssetCreatedDto;
 import com.pat.controller.dto.AssistantConversationAssetUploadDto;
@@ -23,6 +24,7 @@ import com.pat.service.AssistantPdfExportService;
 import com.pat.service.AssistantShareEmailService;
 import com.pat.service.FriendsService;
 import com.pat.service.assistant.AssistantPdfFilenameSupport;
+import com.pat.service.AssistantFabPositionPreferenceService;
 import com.pat.service.AssistantRoutingPreferenceService;
 import com.pat.service.OpenAiBillingService;
 import com.pat.service.RoutingAssistantService;
@@ -57,6 +59,7 @@ public class AssistantController {
     private final RoutingAssistantService routingAssistantService;
     private final OpenAiBillingService openAiBillingService;
     private final AssistantRoutingPreferenceService assistantRoutingPreferenceService;
+    private final AssistantFabPositionPreferenceService assistantFabPositionPreferenceService;
     private final AssistantPdfExportService assistantPdfExportService;
     private final AssistantConversationService assistantConversationService;
     private final AssistantConversationAssetService assistantConversationAssetService;
@@ -69,6 +72,7 @@ public class AssistantController {
             RoutingAssistantService routingAssistantService,
             OpenAiBillingService openAiBillingService,
             AssistantRoutingPreferenceService assistantRoutingPreferenceService,
+            AssistantFabPositionPreferenceService assistantFabPositionPreferenceService,
             AssistantPdfExportService assistantPdfExportService,
             AssistantConversationService assistantConversationService,
             AssistantConversationAssetService assistantConversationAssetService,
@@ -79,6 +83,7 @@ public class AssistantController {
         this.routingAssistantService = routingAssistantService;
         this.openAiBillingService = openAiBillingService;
         this.assistantRoutingPreferenceService = assistantRoutingPreferenceService;
+        this.assistantFabPositionPreferenceService = assistantFabPositionPreferenceService;
         this.assistantPdfExportService = assistantPdfExportService;
         this.assistantConversationService = assistantConversationService;
         this.assistantConversationAssetService = assistantConversationAssetService;
@@ -180,6 +185,38 @@ public class AssistantController {
         }
         assistantRoutingPreferenceService.saveForSubject(sub, body);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Position du bouton flottant Assistant PatTool pour l'utilisateur connecté
+     * (collection {@code appParameters}, clé {@code assistant.fab-position.<username>}).
+     */
+    @GetMapping("/assistant/fab-position")
+    public ResponseEntity<AssistantFabPositionDto> getFabPosition() {
+        String sub = currentJwtSubject();
+        if (sub == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return assistantFabPositionPreferenceService.findForSubject(sub)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    /**
+     * Enregistre la position du bouton flottant pour l'utilisateur connecté.
+     */
+    @PutMapping("/assistant/fab-position")
+    public ResponseEntity<AssistantFabPositionDto> saveFabPosition(
+            @RequestBody @Valid AssistantFabPositionDto body) {
+        String sub = currentJwtSubject();
+        if (sub == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        try {
+            return ResponseEntity.ok(assistantFabPositionPreferenceService.saveForSubject(sub, body));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
     }
 
     private static Jwt jwtPrincipal() {

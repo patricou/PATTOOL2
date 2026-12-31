@@ -2896,6 +2896,7 @@
     "PARAM_LABELS": {
       "APP_LAST_ROUTE": "Halaman awal",
       "ASSISTANT_ROUTING": "Perutean asisten",
+      "ASSISTANT_FAB_POSITION": "Posisi asisten",
       "TV_FAVORITES": "Saluran TV favorit",
       "TV_LAST_CHANNEL": "Saluran TV terakhir",
       "GLOBE_FLIGHT_TRACKING": "Pelacakan penerbangan (globe)",
@@ -3530,6 +3531,7 @@
   "ASSISTANT": {
     "TITLE": "PatTool सहायक",
     "TOGGLE": "AI सहायक खोलें या बंद करें",
+    "FAB_DRAG_HINT": "सहायक को खिसकाने के लिए खींचें",
     "BRAVE_SEARCH": "Brave Search — नया टैब",
     "BRAVE_SEARCH_HINT": "Brave Search (search.brave.com) को नए टैब में खोलता है",
     "FAB_REPLY_READY_TITLE": "नया उत्तर तैयार — सहायक खोलें",

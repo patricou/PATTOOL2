@@ -2924,6 +2924,7 @@
     "PARAM_LABELS": {
       "APP_LAST_ROUTE": "Pagina di avvio",
       "ASSISTANT_ROUTING": "Instradamento assistente",
+      "ASSISTANT_FAB_POSITION": "Posizione dell'assistente",
       "TV_FAVORITES": "Canali TV preferiti",
       "TV_LAST_CHANNEL": "Ultimo canale TV",
       "GLOBE_FLIGHT_TRACKING": "Tracciamento voli (globo)",
@@ -3559,6 +3560,7 @@
   "ASSISTANT": {
     "TITLE": "Assistente PatTool",
     "TOGGLE": "Apri o chiudi l?assistente IA",
+    "FAB_DRAG_HINT": "Trascina per spostare l'assistente",
     "BRAVE_SEARCH": "Brave Search ? new tab",
     "BRAVE_SEARCH_HINT": "Apre Brave Search (search.brave.com) in una nuova scheda",
     "FAB_REPLY_READY_TITLE": "Nuova risposta pronta ? apri l?assistente",

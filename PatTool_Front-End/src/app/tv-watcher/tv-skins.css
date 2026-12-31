@@ -21,21 +21,23 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  background: #fff;
-  color: #1d4ed8;
+  border: 1px solid var(--title-btn-border, rgba(0, 0, 0, 0.12));
+  background: var(--title-btn-bg, #fff);
+  color: var(--title-btn-fg, #1d4ed8);
   border-radius: 0.4rem;
   padding: 0.25rem 0.55rem;
   font-size: 0.8rem;
   line-height: 1.2;
   cursor: pointer;
   text-shadow: none;
+  box-shadow: var(--title-btn-shadow, none);
 }
 
 .tv-skin-open-btn:hover,
 .tv-skin-open-btn.is-open {
-  background: #eff6ff;
-  border-color: #93c5fd;
+  background: var(--title-btn-hover-bg, #eff6ff);
+  border-color: var(--title-btn-border, #93c5fd);
+  color: var(--title-btn-fg, #1d4ed8);
 }
 
 .tv-skin-open-btn .fa-caret-down {

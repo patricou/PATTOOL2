@@ -3894,6 +3894,7 @@
     "PARAM_LABELS": {
       "APP_LAST_ROUTE": "Startup page",
       "ASSISTANT_ROUTING": "Assistant routing",
+      "ASSISTANT_FAB_POSITION": "Assistant position",
       "TV_FAVORITES": "Favorite TV channels",
       "TV_LAST_CHANNEL": "Last TV channel",
       "RADIO_LAST_STATION": "Last radio station",
@@ -4718,6 +4719,7 @@
     "MODEL_CUSTOM_OPTION": "Custom model…",
     "MODEL_CUSTOM_PLACEHOLDER": "Model id…",
     "TOGGLE": "Open or close AI assistant",
+    "FAB_DRAG_HINT": "Drag to move the assistant",
     "BRAVE_SEARCH": "Brave Search — new tab",
     "BRAVE_SEARCH_HINT": "Opens Brave Search (search.brave.com) in a new browser tab",
     "FAB_REPLY_READY_TITLE": "New reply ready — open the assistant",
