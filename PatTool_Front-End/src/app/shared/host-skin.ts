@@ -91,6 +91,131 @@ export function paintOpenViewerFromPage(contentSelector: string, marker: string)
 	paint();
 }
 
+const PAGE_MODAL_SKIN = 'pat-page-modal-skin';
+let pageModalSkinObserver: MutationObserver | null = null;
+
+function isClassicSkinHost(host: HTMLElement): boolean {
+	return host.classList.contains('radio-skin--classic') || host.classList.contains('tv-skin--classic');
+}
+
+function shouldSkipPageModalSkin(modalWindow: HTMLElement, content: HTMLElement): boolean {
+	if (modalWindow.classList.contains('trace-viewer-leaflet-modal')
+		|| modalWindow.classList.contains('videoshow-modal-wide')) {
+		return true;
+	}
+	return !!content.querySelector('.slideshow-container, .videoshow-container, .trace-viewer-body');
+}
+
+function paintPageModalWindow(modalWindow: HTMLElement, attempt = 0): void {
+	const source = findSkinnedPageHost();
+	if (!source || isClassicSkinHost(source)) {
+		return;
+	}
+	const content = modalWindow.querySelector('.modal-content') as HTMLElement | null;
+	if (!content) {
+		if (attempt < 10) {
+			setTimeout(() => paintPageModalWindow(modalWindow, attempt + 1), 40);
+		}
+		return;
+	}
+	if (shouldSkipPageModalSkin(modalWindow, content)) {
+		return;
+	}
+	paintModalFromHost(content, source, PAGE_MODAL_SKIN);
+}
+
+function collectModalWindows(node: Node): HTMLElement[] {
+	if (!(node instanceof HTMLElement)) {
+		return [];
+	}
+	if (node.matches('ngb-modal-window')) {
+		return [node];
+	}
+	return Array.from(node.querySelectorAll('ngb-modal-window'));
+}
+
+const SKIN_MENU_SELECTOR = '.radio-skin-menu, .tv-skin-menu';
+const SKIN_OPTION_ACTIVE = '.radio-skin-option.active, .tv-skin-option.active';
+let skinMenuScrollObserver: MutationObserver | null = null;
+
+function collectSkinMenus(node: Node): HTMLElement[] {
+	if (!(node instanceof HTMLElement)) {
+		return [];
+	}
+	if (node.matches(SKIN_MENU_SELECTOR)) {
+		return [node];
+	}
+	return Array.from(node.querySelectorAll(SKIN_MENU_SELECTOR));
+}
+
+/** Place the current skin at the top of the open picker list. */
+function scrollActiveSkinToMenuTop(menu: HTMLElement): void {
+	const active = menu.querySelector(SKIN_OPTION_ACTIVE) as HTMLElement | null;
+	if (!active) {
+		return;
+	}
+	const delta = active.getBoundingClientRect().top - menu.getBoundingClientRect().top;
+	if (Math.abs(delta) < 1) {
+		return;
+	}
+	menu.scrollTop += delta;
+}
+
+function scheduleSkinMenuScroll(menu: HTMLElement, attempt = 0): void {
+	requestAnimationFrame(() => {
+		if (!menu.isConnected) {
+			return;
+		}
+		if (!menu.querySelector(SKIN_OPTION_ACTIVE)) {
+			if (attempt < 8) {
+				scheduleSkinMenuScroll(menu, attempt + 1);
+			}
+			return;
+		}
+		scrollActiveSkinToMenuTop(menu);
+	});
+}
+
+/**
+ * Skin pickers are duplicated across pages. When any of them opens,
+ * scroll the list so the skin in use is the first visible row.
+ */
+export function startSkinMenuScrollObserver(): void {
+	if (skinMenuScrollObserver || typeof MutationObserver === 'undefined' || typeof document === 'undefined') {
+		return;
+	}
+	skinMenuScrollObserver = new MutationObserver((mutations) => {
+		for (const mutation of mutations) {
+			mutation.addedNodes.forEach((node) => {
+				for (const menu of collectSkinMenus(node)) {
+					scheduleSkinMenuScroll(menu);
+				}
+			});
+		}
+	});
+	skinMenuScrollObserver.observe(document.body, { childList: true, subtree: true });
+}
+
+/**
+ * ng-bootstrap attaches dialogs to `body`, outside the skinned page host.
+ * Copy the active page skin onto every newly opened modal.
+ */
+export function startPageModalSkinObserver(): void {
+	if (pageModalSkinObserver || typeof MutationObserver === 'undefined' || typeof document === 'undefined') {
+		return;
+	}
+	pageModalSkinObserver = new MutationObserver((mutations) => {
+		for (const mutation of mutations) {
+			mutation.addedNodes.forEach((node) => {
+				for (const modalWindow of collectModalWindows(node)) {
+					paintPageModalWindow(modalWindow);
+				}
+			});
+		}
+	});
+	pageModalSkinObserver.observe(document.body, { childList: true });
+}
+
 function opaqueHeaderPaint(toolbar: string, bg: string): { solid: string; image: string } {
 	const solid = firstOpaqueColor(toolbar) || firstOpaqueColor(bg) || '#1c1612';
 	if (!toolbar || (isPlainCssColor(toolbar) && !colorHasAlpha(toolbar))) {

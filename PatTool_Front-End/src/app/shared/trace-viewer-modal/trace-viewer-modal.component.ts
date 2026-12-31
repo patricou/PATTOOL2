@@ -839,8 +839,13 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private poiDepthFull: PhotoDepthView | null = null;
 	private readonly poiDepthCache = new Map<string, PhotoDepthFrame>();
 	public poiPhotoFullscreen = false;
+	/** La fenêtre photo est ouverte dans une fenêtre séparée du navigateur. */
+	public poiPhotoPoppedOut = false;
 	/** Null : coin bas droite d’origine. Sinon, taille et position choisies par l’utilisateur. */
 	public poiPhotoBox: PoiPhotoBox | null = null;
+	private poiPhotoPopup: Window | null = null;
+	private poiPhotoDockParent: HTMLElement | null = null;
+	private poiPhotoPopupWatch: number | null = null;
 	private poiPhotoCard?: HTMLElement;
 	private poiPhotoBoxObserver: ResizeObserver | null = null;
 	private poiPhotoFrameDrag: {
@@ -1557,6 +1562,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 	ngOnDestroy(): void {
 		window.removeEventListener('patradiolook', this.onTraceViewerSkin);
 		this.releasePoiPhotoFrameDrag();
+		if (this.poiPhotoPoppedOut) {
+			this.dockPoiPhoto();
+		}
 		this.poiPhotoBoxObserver?.disconnect();
 		this.poiPhotoBoxObserver = null;
 		if (this.mapScaleFrame != null) {
@@ -7891,13 +7899,17 @@ export class TraceViewerModalComponent implements OnDestroy {
 	/** Hauteur figée seulement quand une photo est à l’écran. Sinon la fenêtre se cale sur son contenu. */
 	public poiPhotoBoxSized(): boolean {
 		const photo = this.reliefPoiPhoto;
-		return this.poiPhotoBox != null && !!photo?.imageUrl && !photo.loading;
+		const boxed = this.poiPhotoPoppedOut || this.poiPhotoBox != null;
+		return boxed && !!photo?.imageUrl && !photo.loading;
 	}
 
 	/** Double-clic sur la poignée : retour au coin bas droite. */
 	public resetPoiPhotoBox(event: Event): void {
 		event.preventDefault();
 		event.stopPropagation();
+		if (this.poiPhotoPoppedOut) {
+			return;
+		}
 		this.releasePoiPhotoFrameDrag();
 		this.poiPhotoBox = null;
 		this.applyPoiPhotoBox();
@@ -7909,6 +7921,17 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.persistTraceViewerPreferences();
 	}
 
+	/** Ouvre la fenêtre photo dans une fenêtre séparée du navigateur, ou la remet sur la carte. */
+	public togglePoiPhotoPopout(event?: Event): void {
+		event?.preventDefault();
+		event?.stopPropagation();
+		if (this.poiPhotoPoppedOut) {
+			this.dockPoiPhoto();
+			return;
+		}
+		this.popOutPoiPhoto();
+	}
+
 	private bindPoiPhotoCard(card: HTMLElement | undefined): void {
 		this.poiPhotoBoxObserver?.disconnect();
 		this.poiPhotoBoxObserver = null;
@@ -7916,7 +7939,13 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (!card) {
 			return;
 		}
+		if (this.poiPhotoPoppedOut) {
+			this.attachPoiPhotoCardToPopup();
+		}
 		this.applyPoiPhotoBox();
+		if (this.poiPhotoPoppedOut) {
+			return;
+		}
 		const parent = this.poiPhotoParent();
 		if (!parent || typeof ResizeObserver === 'undefined') {
 			return;
@@ -7927,7 +7956,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	private onPoiPhotoParentResize(): void {
-		if (this.poiPhotoFrameDrag || !this.poiPhotoBox) {
+		if (this.poiPhotoFrameDrag || !this.poiPhotoBox || this.poiPhotoPoppedOut) {
 			return;
 		}
 		const parent = this.poiPhotoParent();
@@ -7943,8 +7972,222 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.savePoiPhotoBox();
 	}
 
+	private popOutPoiPhoto(): void {
+		const card = this.poiPhotoCard;
+		const view = this.document.defaultView;
+		if (!card || !view) {
+			return;
+		}
+		const rect = card.getBoundingClientRect();
+		const width = Math.max(420, Math.round(rect.width) || 480);
+		const height = Math.max(560, Math.round(rect.height) || 640);
+		const popup = view.open(
+			'',
+			'patTracePoiPhoto',
+			`popup=yes,width=${width},height=${height},resizable=yes,scrollbars=yes`
+		);
+		if (!popup) {
+			view.alert(this.translateService.instant('EVENTELEM.POI_PHOTO_POPOUT_BLOCKED'));
+			return;
+		}
+		this.poiPhotoDockParent = card.parentElement;
+		this.poiPhotoPopup = popup;
+		this.poiPhotoPoppedOut = true;
+		this.preparePoiPhotoPopup(popup);
+		this.attachPoiPhotoCardToPopup();
+		this.watchPoiPhotoPopup(popup);
+		popup.focus();
+		this.cdr.markForCheck();
+	}
+
+	private dockPoiPhoto(): void {
+		this.restorePoiPhotoCardFromPopup();
+		const popup = this.poiPhotoPopup;
+		this.poiPhotoPopup = null;
+		if (popup && !popup.closed) {
+			popup.close();
+		}
+		this.cdr.markForCheck();
+	}
+
+	/** Remet la carte photo dans le trace viewer avant que la fenêtre séparée ne disparaisse. */
+	private restorePoiPhotoCardFromPopup(): void {
+		this.stopPoiPhotoPopupWatch();
+		const card = this.poiPhotoCard;
+		const parent = this.poiPhotoDockParent
+			?? (this.mapContainerRef?.nativeElement.closest('.map-wrapper') as HTMLElement | null);
+		if (card && card.ownerDocument !== this.document) {
+			this.document.adoptNode(card);
+		}
+		if (card && parent && card.parentElement !== parent) {
+			parent.appendChild(card);
+		}
+		card?.classList.remove('tv-poi-photo--window');
+		const wasOut = this.poiPhotoPoppedOut;
+		this.poiPhotoPoppedOut = false;
+		this.poiPhotoDockParent = null;
+		if (wasOut) {
+			this.rebindPoiPhotoViews();
+		}
+		if (card) {
+			this.bindPoiPhotoCard(card);
+		}
+	}
+
+	private attachPoiPhotoCardToPopup(): void {
+		const card = this.poiPhotoCard;
+		const popup = this.poiPhotoPopup;
+		if (!card || !popup || popup.closed) {
+			return;
+		}
+		if (card.ownerDocument === this.document && card.parentElement) {
+			this.poiPhotoDockParent = card.parentElement;
+		}
+		if (card.ownerDocument !== popup.document) {
+			popup.document.body.appendChild(popup.document.adoptNode(card));
+			this.rebindPoiPhotoViews();
+		} else if (card.parentElement !== popup.document.body) {
+			popup.document.body.appendChild(card);
+		}
+		card.classList.add('tv-poi-photo--window');
+		this.applyPoiPhotoBox();
+		this.paintPoiPhotoPopup();
+		popup.document.title = this.poiPhotoCaption() || this.translateService.instant('EVENTELEM.POI_PHOTO_POPOUT');
+	}
+
+	private preparePoiPhotoPopup(popup: Window): void {
+		const doc = popup.document;
+		doc.open();
+		doc.write('<!doctype html><html><head><meta charset="utf-8"><base href="/"><title></title></head><body></body></html>');
+		doc.close();
+		doc.documentElement.className = this.document.documentElement.className;
+		doc.documentElement.lang = this.document.documentElement.lang;
+		for (const node of Array.from(this.document.querySelectorAll('link[rel="stylesheet"], style'))) {
+			doc.head.appendChild(node.cloneNode(true));
+		}
+		doc.body.style.margin = '0';
+		doc.body.style.height = '100%';
+		doc.body.style.position = 'relative';
+		doc.body.style.overflow = 'hidden';
+		doc.documentElement.style.height = '100%';
+		doc.addEventListener('click', this.onPoiPhotoPopupSync);
+		doc.addEventListener('input', this.onPoiPhotoPopupSync);
+		doc.addEventListener('change', this.onPoiPhotoPopupSync);
+		doc.addEventListener('wheel', this.onPoiPhotoPopupWheel, { passive: false });
+		popup.addEventListener('keydown', this.onPoiPhotoPopupKey);
+		popup.addEventListener('pagehide', this.onPoiPhotoPopupHide);
+		popup.addEventListener('beforeunload', this.onPoiPhotoPopupHide);
+	}
+
+	private paintPoiPhotoPopup(): void {
+		const popup = this.poiPhotoPopup;
+		if (!popup || popup.closed) {
+			return;
+		}
+		const source = this.findTraceViewerModalContent() ?? findSkinnedPageHost();
+		const body = popup.document.body;
+		if (!source) {
+			return;
+		}
+		const style = getComputedStyle(source);
+		for (const name of [
+			'--menu-bg', '--menu-fg', '--menu-muted', '--menu-border', '--menu-border-width',
+			'--menu-accent', '--menu-accent-fg', '--menu-toolbar', '--menu-input-bg',
+			'--menu-input-fg', '--menu-input-border', '--menu-hover', '--menu-active',
+			'--menu-radius', '--menu-shadow'
+		]) {
+			const value = style.getPropertyValue(name).trim();
+			if (value) {
+				body.style.setProperty(name, value);
+			} else {
+				body.style.removeProperty(name);
+			}
+		}
+		body.style.background = style.getPropertyValue('--menu-bg').trim() || '#f8fafc';
+	}
+
+	private watchPoiPhotoPopup(popup: Window): void {
+		this.stopPoiPhotoPopupWatch();
+		this.poiPhotoPopupWatch = window.setInterval(() => {
+			if (!popup.closed) {
+				return;
+			}
+			this.ngZone.run(() => {
+				if (this.poiPhotoPopup === popup) {
+					this.restorePoiPhotoCardFromPopup();
+					this.poiPhotoPopup = null;
+					this.cdr.markForCheck();
+				}
+			});
+		}, 400);
+	}
+
+	private stopPoiPhotoPopupWatch(): void {
+		if (this.poiPhotoPopupWatch != null) {
+			clearInterval(this.poiPhotoPopupWatch);
+			this.poiPhotoPopupWatch = null;
+		}
+	}
+
+	private readonly onPoiPhotoPopupHide = (): void => {
+		if (!this.poiPhotoPoppedOut) {
+			return;
+		}
+		this.ngZone.run(() => {
+			this.restorePoiPhotoCardFromPopup();
+			this.poiPhotoPopup = null;
+			this.cdr.markForCheck();
+		});
+	};
+
+	private readonly onPoiPhotoPopupSync = (): void => {
+		this.ngZone.run(() => this.cdr.detectChanges());
+	};
+
+	private readonly onPoiPhotoPopupWheel = (event: WheelEvent): void => {
+		const target = event.target instanceof Element ? event.target : null;
+		if (target?.closest('.tv-poi-save')) {
+			return;
+		}
+		if ((this.poiDepthOn || this.poiPanoActive()) && target?.closest('.tv-poi-photo-frame')) {
+			event.preventDefault();
+			this.ngZone.run(() => this.onPoiPhotoWheel(event));
+		}
+	};
+
+	private readonly onPoiPhotoPopupKey = (event: KeyboardEvent): void => {
+		if (event.key === 'Escape' || event.key === 'Esc') {
+			event.preventDefault();
+			this.ngZone.run(() => this.dockPoiPhoto());
+			return;
+		}
+		const delta = this.poiPhotoArrowDelta(event);
+		if (delta !== 0 && this.poiGallery.length > 1 && !!this.reliefPoiPhoto?.imageUrl && !this.keyTargetIsTextEntry(event.target)) {
+			event.preventDefault();
+			this.ngZone.run(() => this.stepPoiPhoto(delta));
+		}
+	};
+
+	private rebindPoiPhotoViews(): void {
+		const card = this.poiPhotoCard;
+		if (!card) {
+			return;
+		}
+		const canvases = Array.from(card.querySelectorAll('canvas.tv-poi-photo-pano')) as HTMLCanvasElement[];
+		let index = 0;
+		if (this.poiDepthOn && canvases[index]) {
+			this.bindPhotoDepth(undefined, false);
+			this.bindPhotoDepth(canvases[index], false);
+			index += 1;
+		}
+		if (this.reliefPoiPhoto?.pano && canvases[index]) {
+			this.bindEquirect(undefined, false);
+			this.bindEquirect(canvases[index], false);
+		}
+	}
+
 	private beginPoiPhotoFrameDrag(event: PointerEvent, mode: 'move' | PoiPhotoResizeEdge): void {
-		if (event.button !== 0 || !this.poiPhotoCard || this.poiPhotoFrameDrag) {
+		if (event.button !== 0 || !this.poiPhotoCard || this.poiPhotoFrameDrag || this.poiPhotoPoppedOut) {
 			return;
 		}
 		event.preventDefault();
@@ -8022,7 +8265,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 			return;
 		}
 		this.ngZone.run(() => {
-			this.savePoiPhotoBox();
+			if (!this.poiPhotoPoppedOut) {
+				this.savePoiPhotoBox();
+			}
 			this.cdr.markForCheck();
 		});
 	}
@@ -8145,6 +8390,17 @@ export class TraceViewerModalComponent implements OnDestroy {
 		const sized = this.poiPhotoBoxSized();
 		card.classList.toggle('tv-poi-photo--custom', box != null);
 		card.classList.toggle('tv-poi-photo--sized', sized);
+		card.classList.toggle('tv-poi-photo--window', this.poiPhotoPoppedOut);
+		if (this.poiPhotoPoppedOut) {
+			card.style.left = '0';
+			card.style.top = '0';
+			card.style.right = '0';
+			card.style.bottom = '0';
+			card.style.width = 'auto';
+			card.style.height = 'auto';
+			card.style.maxHeight = 'none';
+			return;
+		}
 		if (!box) {
 			card.style.removeProperty('left');
 			card.style.removeProperty('top');
@@ -9832,6 +10088,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 	public closeReliefPoiPhoto(): void {
 		this.closePoiPhotoFullscreen();
+		if (this.poiPhotoPoppedOut) {
+			this.dockPoiPhoto();
+		}
 		this.destroyEquirect();
 		this.releasePoiDepth();
 		this.poiPhotoCancel$.next();
@@ -14008,16 +14267,17 @@ export class TraceViewerModalComponent implements OnDestroy {
 
 	/** Champ de saisie : les flèches déplacent le curseur, pas la galerie. */
 	private keyTargetIsTextEntry(target: EventTarget | null): boolean {
-		if (!(target instanceof HTMLElement)) {
+		const el = target as HTMLElement | null;
+		if (!el || typeof el.tagName !== 'string') {
 			return false;
 		}
-		if (target.isContentEditable || target.tagName === 'TEXTAREA') {
+		if (el.isContentEditable || el.tagName === 'TEXTAREA') {
 			return true;
 		}
-		if (!(target instanceof HTMLInputElement)) {
+		if (el.tagName !== 'INPUT') {
 			return false;
 		}
-		const type = (target.type || 'text').toLowerCase();
+		const type = ((el as HTMLInputElement).type || 'text').toLowerCase();
 		return !['button', 'checkbox', 'radio', 'range', 'file', 'color', 'submit', 'reset', 'hidden'].includes(type);
 	}
 
@@ -14031,6 +14291,9 @@ export class TraceViewerModalComponent implements OnDestroy {
 	}
 
 	private resetModalState(): void {
+		if (this.poiPhotoPoppedOut) {
+			this.dockPoiPhoto();
+		}
 		this.teardownModalWheelTrap();
 		this.mapEmbedHostRoot = undefined;
 		this.removeEscapeKeydownListener();
@@ -14114,6 +14377,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		]) {
 			modal.style.removeProperty(name);
 		}
+		this.paintPoiPhotoPopup();
 	}
 
 	/** Paint the open map viewer with the skin variables of a page host. */
@@ -14127,6 +14391,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 				return;
 			}
 			paintModalFromHost(modal, source, 'trace-viewer-skin');
+			this.paintPoiPhotoPopup();
 		};
 		paint();
 	}

@@ -1,0 +1,145 @@
+/* Body-attached ng-bootstrap dialogs sit outside the skinned page host.
+   Classic keeps each page's own modal look. Other skins follow the copied menu variables. */
+
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin {
+  background: var(--menu-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-border, #dee2e6) !important;
+}
+
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .modal-header,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .modal-header.slideshow-header,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .modal-footer {
+  background: var(--slideshow-header-bg, var(--menu-toolbar, var(--menu-bg, #fff))) !important;
+  color: var(--slideshow-header-text, var(--menu-fg, #212529)) !important;
+  border-color: var(--menu-border, #dee2e6) !important;
+}
+
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .modal-title,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .modal-header.slideshow-header .modal-title,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .form-label,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .form-check-label,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .close,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .close span {
+  color: var(--slideshow-header-text, var(--menu-fg, #212529)) !important;
+}
+
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .modal-body,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .modal-body.slideshow-body,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .modal-body.slideshow-body[style*="background"],
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .modal-body[style*="background"] {
+  background: var(--menu-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .modal-body,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .modal-body .text-white,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .slideshow-body,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .slideshow-body .text-white,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .slideshow-body p,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .slideshow-body div:not(.alert),
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .slideshow-body small,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .slideshow-body strong,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .device-mappings-list,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .device-mappings-list .table-dark,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .device-mappings-list .table-dark tbody tr,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .device-mappings-list .table-dark tbody tr td,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .device-mappings-list .table-dark tbody tr td strong {
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .text-muted,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .text-secondary,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .slideshow-body .text-muted,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .slideshow-body small {
+  color: var(--menu-muted, #6c757d) !important;
+}
+
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .form-control,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .form-select,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin textarea.form-control {
+  background-color: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-input-fg, #212529) !important;
+  border-color: var(--menu-input-border, #dee2e6) !important;
+}
+
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .table,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .table-dark,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .device-mappings-list .table-dark {
+  --bs-table-bg: var(--menu-input-bg, #fff);
+  --bs-table-color: var(--menu-fg, #212529);
+  --bs-table-striped-bg: var(--menu-hover, rgba(0, 0, 0, 0.05));
+  --bs-table-striped-color: var(--menu-fg, #212529);
+  --bs-table-hover-bg: var(--menu-hover, rgba(0, 0, 0, 0.075));
+  --bs-table-hover-color: var(--menu-fg, #212529);
+  --bs-table-border-color: var(--menu-border, #dee2e6);
+  background: var(--menu-input-bg, #fff) !important;
+  background-color: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .table thead,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .table th,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .table-dark thead th,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .device-mappings-list .table-dark thead th {
+  background: var(--menu-toolbar, var(--menu-bg, #f8f9fa)) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-border, #dee2e6) !important;
+}
+
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .table td,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .table-dark tbody tr,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .table-dark tbody tr td,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .device-mappings-list .table-dark tbody tr,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .device-mappings-list .table-dark tbody tr td {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-border, #dee2e6) !important;
+}
+
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .table tbody tr:hover,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .table-dark tbody tr:hover,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .device-mappings-list .table-dark tbody tr:hover {
+  background: var(--menu-hover, rgba(0, 0, 0, 0.06)) !important;
+}
+
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin code,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .table-dark tbody tr td code,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .device-mappings-list .table-dark tbody tr td code {
+  background: var(--menu-hover, rgba(0, 0, 0, 0.08)) !important;
+  background-color: var(--menu-hover, rgba(0, 0, 0, 0.08)) !important;
+  color: var(--menu-accent, #0d6efd) !important;
+}
+
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .btn-primary,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .btn-success {
+  background: var(--menu-accent, #0d6efd) !important;
+  border-color: var(--menu-accent, #0d6efd) !important;
+  color: var(--menu-accent-fg, #fff) !important;
+}
+
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .btn-outline-primary,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .btn-outline-secondary,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .btn-outline-info,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .btn-outline-light,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .btn-secondary,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .slideshow-header .btn-outline-light,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .slideshow-header .btn-outline-info {
+  background: var(--menu-input-bg, #fff) !important;
+  color: var(--menu-fg, #212529) !important;
+  border-color: var(--menu-input-border, #dee2e6) !important;
+}
+
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .slideshow-header .btn-outline-light i,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .slideshow-header .btn-outline-info i,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .btn-outline-light i {
+  color: var(--menu-fg, #212529) !important;
+}
+
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .alert-info,
+html.pat-skins.pat-skins body .modal-content.pat-page-modal-skin .slideshow-body .alert-info {
+  background: var(--menu-hover, rgba(13, 110, 253, 0.12)) !important;
+  border-color: var(--menu-border, #9eeaf9) !important;
+  color: var(--menu-fg, #055160) !important;
+}

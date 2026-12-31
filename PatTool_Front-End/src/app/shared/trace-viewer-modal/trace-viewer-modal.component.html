@@ -136,6 +136,15 @@
                     [attr.title]="'EVENTELEM.POI_PHOTO_FULLSCREEN' | translate">
               <i class="fa fa-expand" aria-hidden="true"></i>
             </button>
+            <button type="button"
+                    class="tv-poi-photo-close"
+                    [class.is-on]="poiPhotoPoppedOut"
+                    (click)="togglePoiPhotoPopout($event)"
+                    [attr.aria-pressed]="poiPhotoPoppedOut"
+                    [attr.aria-label]="(poiPhotoPoppedOut ? 'EVENTELEM.POI_PHOTO_DOCK' : 'EVENTELEM.POI_PHOTO_POPOUT') | translate"
+                    [attr.title]="(poiPhotoPoppedOut ? 'EVENTELEM.POI_PHOTO_DOCK' : 'EVENTELEM.POI_PHOTO_POPOUT') | translate">
+              <i class="fa" [class.fa-reply]="poiPhotoPoppedOut" [class.fa-share-square-o]="!poiPhotoPoppedOut" aria-hidden="true"></i>
+            </button>
             <a class="tv-poi-photo-close"
                *ngIf="!reliefPoiPhoto.loading && reliefPoiPhoto.imageUrl && reliefPoiPhoto.pageUrl"
                [href]="reliefPoiPhoto.pageUrl"
@@ -266,6 +275,12 @@
                   [attr.aria-label]="'EVENTELEM.POI_PHOTO_RESIZE' | translate"
                   [attr.title]="'EVENTELEM.POI_PHOTO_RESIZE' | translate"></button>
         </div>
+        <button type="button"
+                class="tv-poi-photo-away"
+                *ngIf="poiPhotoPoppedOut && reliefPoiPhoto && !poiPhotoFullscreen"
+                (click)="togglePoiPhotoPopout($event)">
+          {{ 'EVENTELEM.POI_PHOTO_AWAY' | translate }}
+        </button>
         <ng-template #poiPhotoTools>
           <p class="tv-poi-photo-source" *ngIf="reliefPoiPhoto?.pageUrl || reliefPoiPhoto?.imageUrl || poiGallery.length">
             <span class="tv-poi-photo-count" *ngIf="poiGallery.length">

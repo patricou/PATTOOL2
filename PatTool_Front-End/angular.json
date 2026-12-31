@@ -90,6 +90,7 @@
               "src/app/shared/page-skin.css",
               "src/app/shared/monde-skin.css",
               "src/app/shared/maison-skin.css",
+              "src/app/shared/page-modal-skin.css",
               "src/app/shared/business-skin.css",
               "src/app/shared/organisation-skin.css",
               "src/app/shared/outils-skin.css",
@@ -318,6 +319,7 @@
               "src/app/shared/page-skin.css",
               "src/app/shared/monde-skin.css",
               "src/app/shared/maison-skin.css",
+              "src/app/shared/page-modal-skin.css",
               "src/app/shared/business-skin.css",
               "src/app/shared/organisation-skin.css",
               "src/app/shared/outils-skin.css",
@@ -443,6 +445,7 @@
               "src/app/shared/page-skin.css",
               "src/app/shared/monde-skin.css",
               "src/app/shared/maison-skin.css",
+              "src/app/shared/page-modal-skin.css",
               "src/app/shared/business-skin.css",
               "src/app/shared/organisation-skin.css",
               "src/app/shared/outils-skin.css"

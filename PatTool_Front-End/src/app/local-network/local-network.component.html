@@ -1441,7 +1441,24 @@
                 </div>
             </div>
             
-            <div *ngIf="!vendorInfo.success" class="vendor-info-error">
+            <div *ngIf="!vendorInfo.success && vendorInfo.locallyAdministered" class="vendor-info-error">
+                <div class="mb-3">
+                    <h6><i class="fa fa-info-circle text-info"></i> {{ "LOCAL_NETWORK.LOCALLY_ADMINISTERED_MAC" | translate }}</h6>
+                </div>
+                <div class="vendor-details">
+                    <div class="mb-2">
+                        <strong>{{ "LOCAL_NETWORK.MAC_ADDRESS" | translate }}:</strong>
+                        <code class="ms-2">{{ vendorInfo.macAddress }}</code>
+                    </div>
+                    <div *ngIf="vendorInfo.oui" class="mb-2">
+                        <strong>OUI:</strong>
+                        <code class="ms-2">{{ vendorInfo.oui }}</code>
+                    </div>
+                    <p class="mb-0 mt-3">{{ "LOCAL_NETWORK.LOCALLY_ADMINISTERED_MAC_DETAIL" | translate }}</p>
+                </div>
+            </div>
+
+            <div *ngIf="!vendorInfo.success && !vendorInfo.locallyAdministered" class="vendor-info-error">
                 <div class="mb-3">
                     <h6><i class="fa fa-exclamation-triangle text-warning"></i> {{ "LOCAL_NETWORK.VENDOR_NOT_FOUND" | translate }}</h6>
                 </div>
@@ -1456,7 +1473,9 @@
                     </div>
                     <div class="mb-2">
                         <strong>{{ "LOCAL_NETWORK.ERROR" | translate }}:</strong>
-                        <span class="ms-2 text-warning">{{ vendorInfo.error }}</span>
+                        <span class="ms-2 text-warning" *ngIf="vendorInfo.reason === 'VENDOR_NOT_FOUND'">{{ "LOCAL_NETWORK.VENDOR_NOT_FOUND" | translate }}</span>
+                        <span class="ms-2 text-warning" *ngIf="vendorInfo.reason === 'VENDOR_LOOKUP_FAILED'">{{ "LOCAL_NETWORK.VENDOR_LOOKUP_FAILED" | translate }}</span>
+                        <span class="ms-2 text-warning" *ngIf="vendorInfo.reason !== 'VENDOR_NOT_FOUND' && vendorInfo.reason !== 'VENDOR_LOOKUP_FAILED'">{{ vendorInfo.error }}</span>
                     </div>
                     <div *ngIf="vendorInfo.apiUrl" class="mb-2 mt-3">
                         <strong>API URL:</strong>
@@ -1533,7 +1552,24 @@
                 </div>
             </div>
             
-            <div *ngIf="!vendorInfo.success" class="vendor-info-error">
+            <div *ngIf="!vendorInfo.success && vendorInfo.locallyAdministered" class="vendor-info-error">
+                <div class="mb-3">
+                    <h6><i class="fa fa-info-circle text-info"></i> {{ "LOCAL_NETWORK.LOCALLY_ADMINISTERED_MAC" | translate }}</h6>
+                </div>
+                <div class="vendor-details">
+                    <div class="mb-2">
+                        <strong>{{ "LOCAL_NETWORK.MAC_ADDRESS" | translate }}:</strong>
+                        <code class="ms-2">{{ vendorInfo.macAddress }}</code>
+                    </div>
+                    <div *ngIf="vendorInfo.oui" class="mb-2">
+                        <strong>OUI:</strong>
+                        <code class="ms-2">{{ vendorInfo.oui }}</code>
+                    </div>
+                    <p class="mb-0 mt-3">{{ "LOCAL_NETWORK.LOCALLY_ADMINISTERED_MAC_DETAIL" | translate }}</p>
+                </div>
+            </div>
+
+            <div *ngIf="!vendorInfo.success && !vendorInfo.locallyAdministered" class="vendor-info-error">
                 <div class="mb-3">
                     <h6><i class="fa fa-exclamation-triangle text-warning"></i> {{ "LOCAL_NETWORK.VENDOR_NOT_FOUND" | translate }}</h6>
                 </div>
@@ -1548,7 +1584,9 @@
                     </div>
                     <div class="mb-2">
                         <strong>{{ "LOCAL_NETWORK.ERROR" | translate }}:</strong>
-                        <span class="ms-2 text-warning">{{ vendorInfo.error }}</span>
+                        <span class="ms-2 text-warning" *ngIf="vendorInfo.reason === 'VENDOR_NOT_FOUND'">{{ "LOCAL_NETWORK.VENDOR_NOT_FOUND" | translate }}</span>
+                        <span class="ms-2 text-warning" *ngIf="vendorInfo.reason === 'VENDOR_LOOKUP_FAILED'">{{ "LOCAL_NETWORK.VENDOR_LOOKUP_FAILED" | translate }}</span>
+                        <span class="ms-2 text-warning" *ngIf="vendorInfo.reason !== 'VENDOR_NOT_FOUND' && vendorInfo.reason !== 'VENDOR_LOOKUP_FAILED'">{{ vendorInfo.error }}</span>
                     </div>
                     <div *ngIf="vendorInfo.apiUrl" class="mb-2 mt-3">
                         <strong>API URL:</strong>
@@ -1580,8 +1618,12 @@
         <h5 class="modal-title">
             <i class="fa fa-history"></i> {{ "LOCAL_NETWORK.NEW_DEVICE_HISTORY_TITLE" | translate }}
         </h5>
-        <button type="button" class="close" aria-label="Close" (click)="closeNewDeviceHistoryModal()">
-            <span aria-hidden="true">&times;</span>
+        <button type="button"
+                class="btn btn-outline-light btn-sm rounded-circle ms-auto"
+                (click)="closeNewDeviceHistoryModal()"
+                [attr.aria-label]="'COMMUN.CLOSE' | translate"
+                style="min-width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; padding: 0;">
+            <i class="fa fa-times"></i>
         </button>
     </div>
     <div class="modal-body" style="background-color: #1a1a1a; color: #fff; max-height: 70vh; overflow-y: auto;">

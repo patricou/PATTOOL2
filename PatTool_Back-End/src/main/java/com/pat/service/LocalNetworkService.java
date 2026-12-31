@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 import java.io.BufferedReader;
@@ -2263,6 +2264,14 @@ public class LocalNetworkService {
                 }
             }
             
+            // Locally administered MACs have no IEEE OUI, so skip the external API
+            if (isLocallyAdministeredMac(normalized)) {
+                log.debug("Skipping external vendor API for locally administered MAC {} (OUI: {})", macAddress, ouiFormatted);
+                String localVendor = identifyVendorFromLocalDatabase(macAddress);
+                vendorCache.put(oui, localVendor);
+                return localVendor;
+            }
+
             // THIRD: Use macvendors.com API (free, no API key required)
             // Format: {apiUrl}/{oui} - API accepts OUI (6 hex chars) or full MAC
             String apiUrl = macVendorApiUrl + "/" + oui;
@@ -2343,6 +2352,7 @@ public class LocalNetworkService {
         Map<String, Object> result = new HashMap<>();
         
         if (macAddress == null || macAddress.trim().isEmpty()) {
+            result.put("success", false);
             result.put("error", "MAC address is required");
             return result;
         }
@@ -2351,16 +2361,48 @@ public class LocalNetworkService {
             // Normalize MAC address: remove separators and convert to uppercase
             String normalized = macAddress.replaceAll("[:-]", "").toUpperCase().trim();
             if (normalized.length() < 6) {
+                result.put("success", false);
                 result.put("error", "Invalid MAC address format");
+                result.put("macAddress", macAddress);
                 return result;
             }
             
             // Extract OUI (first 6 hex characters)
             String oui = normalized.substring(0, 6);
             String ouiFormatted = formatOui(oui);
+            boolean locallyAdministered = isLocallyAdministeredMac(normalized);
+            
+            result.put("macAddress", macAddress);
+            result.put("oui", ouiFormatted);
+            result.put("locallyAdministered", locallyAdministered);
+
+            // Custom MongoDB mapping takes precedence, including for locally administered OUIs
+            if (ouiFormatted != null) {
+                try {
+                    Optional<MacVendorMapping> existingMapping = macVendorMappingRepository.findByOui(ouiFormatted);
+                    if (existingMapping.isPresent() && existingMapping.get().getVendor() != null
+                            && !existingMapping.get().getVendor().trim().isEmpty()) {
+                        result.put("success", true);
+                        result.put("vendor", existingMapping.get().getVendor());
+                        result.put("source", "mongodb");
+                        return result;
+                    }
+                } catch (Exception e) {
+                    log.debug("MongoDB vendor lookup failed for OUI {}: {}", ouiFormatted, e.getMessage());
+                }
+            }
+
+            if (locallyAdministered) {
+                result.put("success", false);
+                result.put("reason", "LOCALLY_ADMINISTERED");
+                result.put("error", "Locally administered MAC address");
+                log.debug("Vendor lookup skipped for locally administered MAC {} (OUI: {})", macAddress, ouiFormatted);
+                return result;
+            }
             
             // Build API URL
             String apiUrl = macVendorApiUrl + "/" + oui;
+            result.put("apiUrl", apiUrl);
             
             try {
                 HttpHeaders headers = new HttpHeaders();
@@ -2382,30 +2424,40 @@ public class LocalNetworkService {
                             saveVendorToMongoDB(ouiFormatted, vendor);
                         }
                         result.put("success", true);
-                        result.put("macAddress", macAddress);
-                        result.put("oui", ouiFormatted);
                         result.put("vendor", vendor);
-                        result.put("apiUrl", apiUrl);
+                        result.put("source", "api");
                         log.debug("Vendor info retrieved from API for MAC {}: {}", macAddress, vendor);
-                    } else {
-                        result.put("success", false);
-                        result.put("error", "Vendor not found in database");
-                        result.put("macAddress", macAddress);
-                        result.put("oui", ouiFormatted);
-                        result.put("apiUrl", apiUrl);
+                        return result;
                     }
-                } else {
-                    result.put("success", false);
-                    result.put("error", "API returned non-success status: " + response.getStatusCode());
-                    result.put("macAddress", macAddress);
-                    result.put("apiUrl", apiUrl);
                 }
+
+                return vendorInfoNotFound(result, macAddress);
+            } catch (HttpClientErrorException.NotFound e) {
+                String body = e.getResponseBodyAsString();
+                if (body != null && body.toLowerCase().contains("locally administered")) {
+                    result.put("success", false);
+                    result.put("locallyAdministered", true);
+                    result.put("reason", "LOCALLY_ADMINISTERED");
+                    result.put("error", "Locally administered MAC address");
+                    result.remove("apiUrl");
+                    log.debug("Vendor API reported locally administered MAC {}", macAddress);
+                    return result;
+                }
+                log.debug("Vendor API returned 404 for MAC {} (OUI: {})", macAddress, ouiFormatted);
+                return vendorInfoNotFound(result, macAddress);
             } catch (Exception e) {
-                result.put("success", false);
-                result.put("error", "API call failed: " + e.getMessage());
-                result.put("macAddress", macAddress);
-                result.put("apiUrl", apiUrl);
                 log.debug("Error calling vendor API for MAC {}: {}", macAddress, e.getMessage());
+                String localVendor = identifyVendorFromLocalDatabase(macAddress);
+                if (localVendor != null && !localVendor.trim().isEmpty()) {
+                    result.put("success", true);
+                    result.put("vendor", localVendor);
+                    result.put("source", "local");
+                    return result;
+                }
+                result.put("success", false);
+                result.put("reason", "VENDOR_LOOKUP_FAILED");
+                result.put("error", "Unable to retrieve vendor information");
+                return result;
             }
         } catch (Exception e) {
             result.put("success", false);
@@ -2415,6 +2467,36 @@ public class LocalNetworkService {
         }
         
         return result;
+    }
+
+    private Map<String, Object> vendorInfoNotFound(Map<String, Object> result, String macAddress) {
+        String localVendor = identifyVendorFromLocalDatabase(macAddress);
+        if (localVendor != null && !localVendor.trim().isEmpty()) {
+            result.put("success", true);
+            result.put("vendor", localVendor);
+            result.put("source", "local");
+            return result;
+        }
+        result.put("success", false);
+        result.put("reason", "VENDOR_NOT_FOUND");
+        result.put("error", "Vendor not found in database");
+        return result;
+    }
+
+    /**
+     * IEEE U/L bit: second least-significant bit of the first octet.
+     * Locally administered addresses are not assigned to a manufacturer.
+     */
+    private boolean isLocallyAdministeredMac(String normalizedMac) {
+        if (normalizedMac == null || normalizedMac.length() < 2) {
+            return false;
+        }
+        try {
+            int firstOctet = Integer.parseInt(normalizedMac.substring(0, 2), 16);
+            return (firstOctet & 0x02) != 0;
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
     
     /**

@@ -32,7 +32,7 @@ import { collapseMediaSkinParameters } from './services/media-skin';
 import { buildIssTopViewIconDataUrl } from './shared/globe-iss-icon.util';
 import { NativeSelectSheetService } from './shared/native-select-sheet.service';
 import { UserInfoModalService } from './services/user-info-modal.service';
-import { paintOpenViewerFromPage } from './shared/host-skin';
+import { paintOpenViewerFromPage, startPageModalSkinObserver, startSkinMenuScrollObserver } from './shared/host-skin';
 import { CalculatorModalService } from './services/calculator-modal.service';
 import { HomeDashboardCacheService } from './home/home-dashboard-cache.service';
 import { PositionService } from './services/position.service';
@@ -800,6 +800,8 @@ export class AppComponent implements OnInit, AfterViewInit {
             this._commonValuesServices.setLang(event.lang);
             this.cdr.markForCheck();
         });
+        startPageModalSkinObserver();
+        startSkinMenuScrollObserver();
         this.getUserInfo();
         this.checkIotRole();
         this.applyIssMenuIcon();
