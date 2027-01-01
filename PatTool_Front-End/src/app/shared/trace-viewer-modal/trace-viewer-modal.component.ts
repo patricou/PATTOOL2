@@ -309,6 +309,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 	@ViewChild('traceViewerModal') traceViewerModal!: TemplateRef<any>;
 	@ViewChild(WeatherPointTimelineComponent) weatherPointTimeline?: WeatherPointTimelineComponent;
 	@ViewChild('cartesGouvModal') cartesGouvModal!: TemplateRef<any>;
+	@ViewChild('windyModal') windyModal!: TemplateRef<any>;
 	@ViewChild('gpxStatsModal') gpxStatsModal!: TemplateRef<any>;
 	@ViewChild('offlineTracesModal') offlineTracesModal!: TemplateRef<any>;
 	@ViewChild('placeModal') placeModal!: TemplateRef<any>;
@@ -1002,6 +1003,13 @@ export class TraceViewerModalComponent implements OnDestroy {
 	private cartesGouvModalRef?: NgbModalRef;
 	public cartesGouvFullscreen = false;
 	private cartesGouvFullscreenChangeListener?: () => void;
+	/** Windy embed URL (center + zoom) for the in-viewer modal. */
+	public windyEmbedUrl: SafeResourceUrl | null = null;
+	/** Full windy.com URL for the same view, used by the new-tab fallback. */
+	public windyPageUrl = '';
+	private windyModalRef?: NgbModalRef;
+	public windyFullscreen = false;
+	private windyFullscreenChangeListener?: () => void;
 	private thunderforestApiKey: string = '';
 	public isFullscreenInfoVisible = false;
 	/** Fullscreen options panel (basemap, switches, actions) — collapsed by default. */
@@ -1695,7 +1703,7 @@ export class TraceViewerModalComponent implements OnDestroy {
 		if (event.ctrlKey || event.metaKey || event.altKey) {
 			return true;
 		}
-		if (this.placeModalRef || this.gpxStatsModalRef || this.offlineTracesModalRef || this.cartesGouvModalRef) {
+		if (this.placeModalRef || this.gpxStatsModalRef || this.offlineTracesModalRef || this.cartesGouvModalRef || this.windyModalRef) {
 			return true;
 		}
 		const target = event.target as HTMLElement | null;
@@ -2572,6 +2580,137 @@ export class TraceViewerModalComponent implements OnDestroy {
 		this.cleanupCartesGouvFullscreenListener();
 		this.restoreBaseLayerAfterCartesGouvIfNeeded();
 		this.cdr.detectChanges();
+	}
+
+	/**
+	 * Open Windy at the current map center and zoom.
+	 * www.windy.com cannot be framed, so the official embed is shown in the viewer.
+	 * If that embed cannot open, fall back to a new tab.
+	 */
+	public openWindy(): void {
+		const view = this.currentWindyView();
+		if (!view) {
+			return;
+		}
+		this.windyPageUrl = this.buildWindyPageUrl(view.lat, view.lng, view.zoom);
+		if (!this.windyModal) {
+			this.openWindyInNewTab();
+			return;
+		}
+		this.windyEmbedUrl = this.sanitizer.bypassSecurityTrustResourceUrl(
+			this.buildWindyEmbedUrl(view.lat, view.lng, view.zoom)
+		);
+		this.cdr.detectChanges();
+		const windyOpts: NgbModalOptions = {
+			size: 'xl',
+			centered: true,
+			backdrop: 'static',
+			windowClass: 'windy-embed-modal'
+		};
+		const mountEl = this.getCartesGouvModalMountElement();
+		if (mountEl) {
+			windyOpts.container = mountEl;
+		}
+		try {
+			this.windyModalRef = this.modalService.open(this.windyModal, windyOpts);
+		} catch {
+			this.windyEmbedUrl = null;
+			this.openWindyInNewTab();
+			return;
+		}
+		this.windyFullscreenChangeListener = () => this.onWindyFullscreenChange();
+		this.document.addEventListener('fullscreenchange', this.windyFullscreenChangeListener);
+		this.windyModalRef.result.catch(() => {
+			this.windyEmbedUrl = null;
+			this.cleanupWindyFullscreenListener();
+		});
+	}
+
+	public openWindyInNewTab(): void {
+		const url = this.windyPageUrl || this.buildWindyPageUrlFromCurrentView();
+		if (!url) {
+			return;
+		}
+		window.open(url, '_blank', 'noopener,noreferrer');
+	}
+
+	public onWindyEmbedError(): void {
+		this.closeWindyEmbed();
+		this.openWindyInNewTab();
+	}
+
+	public closeWindyEmbed(): void {
+		if (this.document.fullscreenElement) {
+			this.document.exitFullscreen().catch(() => {});
+		}
+		this.windyModalRef?.close();
+		this.windyModalRef = undefined;
+		this.windyEmbedUrl = null;
+		this.cleanupWindyFullscreenListener();
+		this.cdr.detectChanges();
+	}
+
+	private currentWindyView(): { lat: number; lng: number; zoom: number } | null {
+		if (this.relief3d) {
+			const camera = this.terrainView?.camera() ?? null;
+			if (camera && Number.isFinite(camera.lat) && Number.isFinite(camera.lng) && Number.isFinite(camera.zoom)) {
+				return {
+					lat: camera.lat,
+					lng: camera.lng,
+					zoom: maplibreZoomToLeaflet(camera.zoom)
+				};
+			}
+		}
+		if (this.map) {
+			const center = this.map.getCenter();
+			const zoom = this.map.getZoom();
+			if (Number.isFinite(center?.lat) && Number.isFinite(center?.lng) && Number.isFinite(zoom)) {
+				return { lat: center.lat, lng: center.lng, zoom };
+			}
+		}
+		if (Number.isFinite(this.currentLat) && Number.isFinite(this.currentLng)
+			&& (this.currentLat !== 0 || this.currentLng !== 0)) {
+			return {
+				lat: this.currentLat,
+				lng: this.currentLng,
+				zoom: this.currentZoom || TraceViewerModalComponent.DEFAULT_LOCATION_ZOOM
+			};
+		}
+		return null;
+	}
+
+	private buildWindyPageUrlFromCurrentView(): string {
+		const view = this.currentWindyView();
+		return view ? this.buildWindyPageUrl(view.lat, view.lng, view.zoom) : '';
+	}
+
+	/** Same shape as https://www.windy.com/?46.132,5.900,11 */
+	private buildWindyPageUrl(lat: number, lng: number, zoom: number): string {
+		return `https://www.windy.com/?${lat.toFixed(3)},${lng.toFixed(3)},${this.windyZoom(zoom)}`;
+	}
+
+	private buildWindyEmbedUrl(lat: number, lng: number, zoom: number): string {
+		const params = new URLSearchParams({
+			lat: lat.toFixed(5),
+			lon: lng.toFixed(5),
+			zoom: String(this.windyZoom(zoom)),
+			overlay: 'wind',
+			level: 'surface',
+			menu: '',
+			message: 'true',
+			marker: 'true',
+			calendar: 'now',
+			type: 'map',
+			location: 'coordinates',
+			detail: '',
+			metricWind: 'default',
+			metricTemp: 'default'
+		});
+		return `https://embed.windy.com/embed2.html?${params.toString()}`;
+	}
+
+	private windyZoom(zoom: number): number {
+		return Math.min(18, Math.max(3, Math.round(zoom)));
 	}
 
 	/** Open GPX statistics modal over the trace viewer (only when a GPX file was loaded). */
@@ -4128,6 +4267,58 @@ export class TraceViewerModalComponent implements OnDestroy {
 		const el = this.getCartesGouvModalContent();
 		if (el) el.classList.remove('cartes-gouv-fullscreen-active');
 		this.cartesGouvFullscreen = false;
+	}
+
+	private getWindyModalContent(): HTMLElement | null {
+		return this.document.querySelector('.windy-embed-modal .modal-content') as HTMLElement | null;
+	}
+
+	public toggleWindyFullscreen(): void {
+		const el = this.getWindyModalContent();
+		if (!el) {
+			return;
+		}
+		if (this.document.fullscreenElement) {
+			this.document.exitFullscreen().then(() => this.onWindyFullscreenChange()).catch(() => {});
+			return;
+		}
+		el.classList.add('windy-fullscreen-active');
+		el.requestFullscreen().then(() => this.onWindyFullscreenChange()).catch(() => {
+			el.classList.remove('windy-fullscreen-active');
+		});
+	}
+
+	private onWindyFullscreenChange(): void {
+		this.windyFullscreen = !!this.document.fullscreenElement;
+		const el = this.getWindyModalContent();
+		if (el) {
+			if (this.windyFullscreen) {
+				el.classList.add('windy-fullscreen-active');
+				el.style.setProperty('border', 'none', 'important');
+				el.style.setProperty('border-radius', '0', 'important');
+				el.style.setProperty('box-shadow', 'none', 'important');
+				el.style.setProperty('outline', 'none', 'important');
+			} else {
+				el.classList.remove('windy-fullscreen-active');
+				el.style.removeProperty('border');
+				el.style.removeProperty('border-radius');
+				el.style.removeProperty('box-shadow');
+				el.style.removeProperty('outline');
+			}
+		}
+		this.cdr.detectChanges();
+	}
+
+	private cleanupWindyFullscreenListener(): void {
+		if (this.windyFullscreenChangeListener) {
+			this.document.removeEventListener('fullscreenchange', this.windyFullscreenChangeListener);
+			this.windyFullscreenChangeListener = undefined;
+		}
+		const el = this.getWindyModalContent();
+		if (el) {
+			el.classList.remove('windy-fullscreen-active');
+		}
+		this.windyFullscreen = false;
 	}
 
 	public toggleFullscreen(): void {
@@ -14136,6 +14327,15 @@ export class TraceViewerModalComponent implements OnDestroy {
 			this.cartesGouvModalRef = undefined;
 			this.cartesGouvEmbedUrl = null;
 			this.cleanupCartesGouvFullscreenListener();
+		}
+		if (this.windyModalRef) {
+			if (this.document.fullscreenElement) {
+				this.document.exitFullscreen().catch(() => {});
+			}
+			try { this.windyModalRef.close(); } catch { }
+			this.windyModalRef = undefined;
+			this.windyEmbedUrl = null;
+			this.cleanupWindyFullscreenListener();
 		}
 		const ref = this.modalRef;
 		if (ref) {

@@ -1883,6 +1883,62 @@
 		display: contents !important;
 	}
 
+	::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .trace-relief-altitude-switch.form-check,
+	.fullscreen-selector .trace-relief-altitude-switch.form-check {
+		display: inline-flex !important;
+		align-items: center;
+		padding-left: 2.2em;
+		margin: 0;
+		order: 1;
+	}
+
+	::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .tv-offline-switch.form-check {
+		order: 2;
+	}
+
+	::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .tv-relief-altitude-btn {
+		order: 3;
+	}
+
+	::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .tv-offline-actions > .tv-places-list-btn,
+	::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .tv-offline-actions > .tv-relief3d-btn,
+	::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .tv-offline-actions > .tv-offline-map-btn,
+	::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .tv-offline-actions > .tv-offline-traces-btn {
+		order: 4;
+	}
+
+	::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .trace-relief-altitude-switch .form-check-label,
+	.fullscreen-selector .trace-relief-altitude-switch .form-check-label {
+		display: inline-flex;
+		align-items: center;
+		margin: 0 0 0 0.2rem;
+		line-height: 1;
+	}
+
+	::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .trace-relief-altitude-switch .form-check-label,
+	::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .trace-relief-altitude-switch .form-check-label i {
+		color: #f7fbff !important;
+	}
+
+	::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .trace-relief-altitude-switch .form-check-label i,
+	.fullscreen-selector .trace-relief-altitude-switch .form-check-label i {
+		font-size: 0.85rem;
+	}
+
+	.fullscreen-selector .trace-relief-altitude {
+		display: inline-flex !important;
+		flex: 1 0 100%;
+		align-items: center;
+		gap: 0.45rem;
+	}
+
+	.fullscreen-selector .trace-relief-altitude .fullscreen-offline-switch.form-check {
+		display: inline-flex !important;
+		align-items: center;
+		margin: 0;
+		padding-left: 2.2em;
+	}
+
 	::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .tv-footer-tools .trace-viewer-footer-buttons-group {
 		flex: 1 0 100% !important;
 		width: 100% !important;
@@ -2427,6 +2483,11 @@
 	box-sizing: border-box;
 	border: 2px solid #0f172a;
 	border-top: 0;
+}
+
+/* Plein écran replié : zoom et échelle au-dessus de la barre de boutons. */
+.trace-viewer-body.fullscreen .map-wrapper:has(.fullscreen-selector--collapsed) .tv-map-corner {
+	bottom: calc(28px + 2.5rem + 10px);
 }
 
 /* Plein écran mobile : la barre de boutons occupe le bas de la carte. */
@@ -6875,6 +6936,95 @@
 	height: auto !important;
 }
 
+/* Modale embed Windy – même taille que le trace viewer (65vw, 90vh) */
+::ng-deep .windy-embed-modal .modal-dialog {
+	max-width: 65vw !important;
+	width: 65vw !important;
+	height: 90vh !important;
+	max-height: 90vh !important;
+	margin: 1.75rem auto !important;
+	display: flex !important;
+	align-items: stretch !important;
+	justify-content: center !important;
+}
+::ng-deep .windy-embed-modal .modal-content {
+	max-width: 65vw !important;
+	width: 100% !important;
+	height: 100% !important;
+	max-height: 90vh !important;
+	display: flex !important;
+	flex-direction: column !important;
+	border: 4px solid var(--slideshow-border, white) !important;
+	border-radius: 8px !important;
+}
+::ng-deep .windy-embed-modal .modal-body.windy-embed-body {
+	flex: 1 1 auto !important;
+	min-height: 0 !important;
+	overflow: hidden !important;
+}
+::ng-deep .windy-embed-modal .modal-header.windy-embed-header {
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+@media (max-width: 768px) {
+	::ng-deep .windy-embed-modal .modal-dialog {
+		max-width: 100vw !important;
+		width: 100vw !important;
+		max-height: 100vh !important;
+		min-height: 100vh !important;
+		height: 100vh !important;
+		margin: 0 !important;
+	}
+	@supports (height: 100dvh) {
+		::ng-deep .windy-embed-modal .modal-dialog {
+			max-height: 100dvh !important;
+			min-height: 100dvh !important;
+			height: 100dvh !important;
+		}
+	}
+	::ng-deep .windy-embed-modal .modal-content {
+		max-width: 100vw !important;
+		width: 100% !important;
+		max-height: 100vh !important;
+		height: 100% !important;
+	}
+	@supports (height: 100dvh) {
+		::ng-deep .windy-embed-modal .modal-content {
+			max-height: 100dvh !important;
+			height: 100dvh !important;
+		}
+	}
+}
+::ng-deep .windy-embed-modal .modal-header {
+	background: var(--slideshow-footer-bg, #2c3e50);
+	color: #fff;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+	flex-shrink: 0 !important;
+}
+::ng-deep .windy-embed-modal .modal-title { color: #fff; }
+::ng-deep .windy-embed-modal .btn-close-white { filter: invert(1) grayscale(100%); }
+::ng-deep .windy-embed-modal .modal-content.windy-fullscreen-active,
+::ng-deep .windy-embed-modal .modal-content:fullscreen,
+::ng-deep .windy-embed-modal .modal-content:-webkit-full-screen {
+	display: flex !important;
+	flex-direction: column !important;
+	border: none !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+::ng-deep .windy-embed-modal .modal-content.windy-fullscreen-active .modal-header,
+::ng-deep .windy-embed-modal .modal-content:fullscreen .modal-header,
+::ng-deep .windy-embed-modal .modal-content:-webkit-full-screen .modal-header {
+	display: none !important;
+}
+::ng-deep .windy-embed-modal .modal-content.windy-fullscreen-active .modal-body,
+::ng-deep .windy-embed-modal .modal-content:fullscreen .modal-body,
+::ng-deep .windy-embed-modal .modal-content:-webkit-full-screen .modal-body {
+	flex: 1 !important;
+	min-height: 0 !important;
+	height: auto !important;
+}
+
 /* Weather station temperature labels (MF / MeteoSwiss) — same pill as Météo-France radar/temperature map.
    ::ng-deep without :host so Leaflet-injected markers inside the modal receive these rules. */
 ::ng-deep .trace-viewer-body .leaflet-marker-icon.mf-temp-label,
@@ -7525,6 +7675,18 @@
 	color: var(--menu-fg) !important;
 	border-color: var(--menu-border, transparent) !important;
 	box-shadow: var(--menu-shadow, none) !important;
+}
+
+/* Barre repliée : les boutons restent visibles, le fond de la barre disparaît. */
+::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector.fullscreen-selector--collapsed,
+.map-wrapper .fullscreen-selector.fullscreen-selector--collapsed {
+	background: transparent !important;
+	background-color: transparent !important;
+	border: 0 !important;
+	border-color: transparent !important;
+	box-shadow: none !important;
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
 }
 
 ::ng-deep .modal.show .modal-content.trace-viewer-skin:has(.trace-viewer-body) .fullscreen-selector .btn,
