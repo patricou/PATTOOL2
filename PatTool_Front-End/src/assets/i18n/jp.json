@@ -7041,6 +7041,8 @@
     "OPEN_NAPSPAN": "NAPSPAN を開く",
     "ERROR_EUROPE_LIST": "NAPSPAN のカメラを読み込めませんでした。",
     "ERROR_EUROPE_API_KEY": "NAPSPAN の API キーがありません。application.properties に app.webcam.napspan-api-key を追加してください。キー：",
+    "ERROR_TRAFFIC_PLAN_EXPIRED": "Road511 の契約期限が切れています。カメラを読み込むには更新してください：",
+    "ERROR_EUROPE_PLAN_EXPIRED": "NAPSPAN の契約期限が切れています。カメラを読み込むには更新してください：",
     "JURISDICTION": "州／省",
     "ALL_JURISDICTIONS": "すべての管轄",
     "HLS_ONLY": "HLS 動画のみ",

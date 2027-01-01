@@ -466,6 +466,7 @@
 	<p class="home-cite">{{ 'HOME.CITATION' | translate }}</p>
 </div>
 <button type="button" class="home-scroll-grip"
+        [class.home-scroll-grip--blocked]="skinMenuOpen || langOpen"
         (pointerdown)="onScrollGripDown($event)"
         (pointermove)="onScrollGripMove($event)"
         (pointerup)="onScrollGripUp($event)"

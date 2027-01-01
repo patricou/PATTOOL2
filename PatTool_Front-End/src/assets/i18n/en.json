@@ -8440,6 +8440,8 @@
     "ERROR_API_KEY": "Missing Windy API key. Set app.webcam.windy-api-key in application.properties — free key:",
     "ERROR_TRAFFIC_API_KEY": "Missing Road511 API key. Set app.webcam.road511-api-key in application.properties — key:",
     "ERROR_EUROPE_API_KEY": "Missing NAPSPAN API key. Set app.webcam.napspan-api-key in application.properties — key:",
+    "ERROR_TRAFFIC_PLAN_EXPIRED": "Road511 plan expired. Renew it to load cameras:",
+    "ERROR_EUROPE_PLAN_EXPIRED": "NAPSPAN plan expired. Renew it to load cameras:",
     "ERROR_HLS": "Could not play this HLS stream.",
     "GEO_UNSUPPORTED": "Geolocation is not supported by this browser.",
     "GEO_DENIED": "Geolocation denied or unavailable.",

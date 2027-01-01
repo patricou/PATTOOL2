@@ -91,6 +91,16 @@ class MediaSkinServiceTest {
     }
 
     @Test
+    void saveForSubjectAcceptsAuroraVariants() {
+        when(userOwnerService.writeKey(anyString(), eq("sub-1")))
+                .thenAnswer(invocation -> invocation.getArgument(0) + "patricou");
+
+        assertEquals("aurorose", service.saveForSubject("sub-1", "Aurorose"));
+
+        verify(appParameterService).setString(eq("media.skin.patricou"), eq("aurorose"), anyString());
+    }
+
+    @Test
     void saveForSubjectRejectsUnknownSkin() {
         assertThrows(IllegalArgumentException.class, () -> service.saveForSubject("sub-1", "nope"));
         verify(userOwnerService, never()).writeKey(anyString(), anyString());

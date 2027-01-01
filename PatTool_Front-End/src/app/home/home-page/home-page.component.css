@@ -1179,6 +1179,10 @@ a.home-user-meta {
 	cursor: grabbing;
 }
 
+.home-scroll-grip--blocked {
+	pointer-events: none;
+}
+
 .home-scroll-grip-mark {
 	width: 0.28rem;
 	height: 0.28rem;

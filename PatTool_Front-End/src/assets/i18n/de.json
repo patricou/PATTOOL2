@@ -6999,6 +6999,8 @@
     "OPEN_NAPSPAN": "NAPSPAN öffnen",
     "ERROR_EUROPE_LIST": "NAPSPAN-Kameras konnten nicht geladen werden.",
     "ERROR_EUROPE_API_KEY": "NAPSPAN-API-Schlüssel fehlt. Setzen Sie app.webcam.napspan-api-key in application.properties — Schlüssel:",
+    "ERROR_TRAFFIC_PLAN_EXPIRED": "Das Road511-Abonnement ist abgelaufen. Erneuern Sie es, um Kameras zu laden:",
+    "ERROR_EUROPE_PLAN_EXPIRED": "Das NAPSPAN-Abonnement ist abgelaufen. Erneuern Sie es, um Kameras zu laden:",
     "JURISDICTION": "Bundesstaat / Provinz",
     "ALL_JURISDICTIONS": "Alle Zuständigkeiten",
     "HLS_ONLY": "Nur HLS-Video",

@@ -637,7 +637,8 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 		this.skinChosen = true;
 		writeMediaSkin(skin);
 		this.skinLoadSub?.unsubscribe();
-		this.skinLoadSub = this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+		// Keep the account write alive if the home page is left immediately after the pick.
+		this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
 	}
 
 	chooseLang(lang: string): void {
@@ -742,11 +743,11 @@ export class HomePageComponent implements OnInit, AfterViewInit, OnDestroy {
 				this.radioSkin = next.skin;
 				writeMediaSkin(next.skin, false);
 				if (next.keepLocal) {
-					this.subs.add(this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe());
+					this.api.saveRadioSkin(next.skin).pipe(catchError(() => of(null))).subscribe();
 				}
 			} else if (local) {
 				writeMediaSkin(local, false);
-				this.subs.add(this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe());
+				this.api.saveRadioSkin(local).pipe(catchError(() => of(null))).subscribe();
 			}
 		});
 	}

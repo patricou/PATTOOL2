@@ -86,7 +86,8 @@
   background: #000;
 }
 
-:host.wc-landscape-fs .wc-player-wrap {
+:host.wc-landscape-fs .wc-player-wrap,
+:host.wc-landscape-fs .wc-player-media {
   width: 100%;
   height: 100%;
   max-height: none;
@@ -1039,14 +1040,20 @@
 .wc-player-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
   max-height: calc(100dvh - 17.5rem);
   background: #0a0a0a;
   border-radius: 0.35rem;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+}
+
+.wc-player-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: inherit;
+  background: #0a0a0a;
+  border-radius: inherit;
+  overflow: hidden;
 }
 
 .wc-player-loading {
@@ -1062,11 +1069,23 @@
   pointer-events: none;
 }
 
-.wc-player-loading-icon {
-  font-size: 2.4rem;
-  color: #fde68a;
+.wc-player-loading-icon,
+.wc-player-loading-spinner {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  border: 0.24rem solid rgba(253, 230, 138, 0.28);
+  border-top-color: #fde68a;
   /* Loading feedback is essential — keep spinning even with reduced-motion. */
   animation: wc-player-spin 0.8s linear infinite !important;
+}
+
+.wc-player-loading-icon {
+  width: auto;
+  height: auto;
+  border: 0;
+  font-size: 2.4rem;
+  color: #fde68a;
 }
 
 .wc-player-loading-text {
@@ -1095,6 +1114,17 @@
   object-fit: contain;
   background: #0a0a0a;
   border-radius: 0.35rem;
+}
+
+/* Windy refuses embeds smaller than 200x110 and paints a blank/red warning. */
+iframe.wc-player {
+  z-index: 1;
+  min-width: 100%;
+  min-height: 100%;
+}
+
+.wc-still--backdrop {
+  z-index: 0;
 }
 
 .wc-player--pending,
@@ -1301,9 +1331,34 @@
     box-sizing: border-box;
   }
 
-  .wc-player-wrap,
+  .wc-player-wrap {
+    max-height: none;
+    overflow: visible;
+    background: transparent;
+  }
+
+  .wc-player-media,
   .wc-player-frame--empty .wc-pick {
     max-height: none;
+    min-height: 12.5rem;
+  }
+
+  /* Keep title and actions under the picture: on a phone the overlay hid the webcam. */
+  .wc-stage-header,
+  .wc-stage-header--collapsed {
+    position: static;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    margin-top: 0.4rem;
+    padding: 0.15rem 0.1rem 0.1rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .wc-stage-actions {
+    justify-content: flex-start;
   }
 
   .wc-sidebar {
@@ -1488,7 +1543,8 @@
 :host .wc-player,
 :host .wc-still,
 :host .wc-hls-video,
-:host .wc-player-wrap {
+:host .wc-player-wrap,
+:host .wc-player-media {
   background: #000;
 }
 

@@ -82,7 +82,8 @@ export class MondeSkinController {
         this.skinChosen = true;
         writeMediaSkin(skin);
         this.skinLoadSub?.unsubscribe();
-        this.skinLoadSub = this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
+        // Keep the account write alive if the page is left immediately after the pick.
+        this.api.saveRadioSkin(skin).pipe(catchError(() => of(null))).subscribe();
         this.cdr.markForCheck();
     }
 

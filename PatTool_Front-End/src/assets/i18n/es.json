@@ -7024,6 +7024,8 @@
     "OPEN_NAPSPAN": "Abrir NAPSPAN",
     "ERROR_EUROPE_LIST": "No se pudieron cargar las cámaras de NAPSPAN.",
     "ERROR_EUROPE_API_KEY": "Falta la clave de API de NAPSPAN. Añada app.webcam.napspan-api-key en application.properties — clave:",
+    "ERROR_TRAFFIC_PLAN_EXPIRED": "El plan de Road511 ha caducado. Renuévelo para cargar las cámaras:",
+    "ERROR_EUROPE_PLAN_EXPIRED": "El plan de NAPSPAN ha caducado. Renuévelo para cargar las cámaras:",
     "JURISDICTION": "Estado / provincia",
     "ALL_JURISDICTIONS": "Todas las jurisdicciones",
     "HLS_ONLY": "Solo vídeo HLS",

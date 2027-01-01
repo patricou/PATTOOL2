@@ -156,6 +156,16 @@
     {{ 'WEBCAM.ERROR_EUROPE_API_KEY' | translate }}
     <a href="https://portal.napspan.com" target="_blank" rel="noopener">portal.napspan.com</a>
   </div>
+  <div class="wc-api-warn" *ngIf="isTraffic && listError === 'WEBCAM.ERROR_TRAFFIC_PLAN_EXPIRED'" role="alert">
+    <i class="fa fa-exclamation-triangle me-1" aria-hidden="true"></i>
+    {{ 'WEBCAM.ERROR_TRAFFIC_PLAN_EXPIRED' | translate }}
+    <a href="https://portal.road511.com/billing" target="_blank" rel="noopener">portal.road511.com/billing</a>
+  </div>
+  <div class="wc-api-warn" *ngIf="isEurope && listError === 'WEBCAM.ERROR_EUROPE_PLAN_EXPIRED'" role="alert">
+    <i class="fa fa-exclamation-triangle me-1" aria-hidden="true"></i>
+    {{ 'WEBCAM.ERROR_EUROPE_PLAN_EXPIRED' | translate }}
+    <a href="https://portal.napspan.com/billing" target="_blank" rel="noopener">portal.napspan.com/billing</a>
+  </div>
 
   <div class="wc-layout">
     <aside class="wc-sidebar">
@@ -251,7 +261,19 @@
             {{ 'WEBCAM.SIDEBAR_FILTER_ACTIVE' | translate }}
           </span>
         </span>
-        <span class="text-danger" *ngIf="listError">{{ listError | translate }}</span>
+        <span class="text-danger" *ngIf="listError">
+          {{ listError | translate }}
+          <a
+            *ngIf="listError === 'WEBCAM.ERROR_EUROPE_PLAN_EXPIRED'"
+            href="https://portal.napspan.com/billing"
+            target="_blank"
+            rel="noopener">portal.napspan.com/billing</a>
+          <a
+            *ngIf="listError === 'WEBCAM.ERROR_TRAFFIC_PLAN_EXPIRED'"
+            href="https://portal.road511.com/billing"
+            target="_blank"
+            rel="noopener">portal.road511.com/billing</a>
+        </span>
         <p class="wc-geo-error small text-danger mb-0" *ngIf="geoError">
           {{ geoError | translate }}
         </p>
@@ -361,15 +383,31 @@
       <ng-container *ngIf="selected; else pickHint">
         <div class="wc-player-frame">
           <div class="wc-player-wrap" [attr.aria-busy]="showPlayerSpinner">
-            <div class="wc-player-loading" *ngIf="showPlayerSpinner" role="status">
+            <div class="wc-player-media" #wcPlayerWrap>
+            <div class="wc-player-loading" *ngIf="showPlayerSpinner && !selectedStillUrl" role="status">
               <span class="wc-player-loading-spinner" aria-hidden="true"></span>
               <span class="wc-player-loading-text">{{ 'WEBCAM.LOADING' | translate }}</span>
             </div>
+            <img
+              *ngIf="selectedStillUrl"
+              class="wc-still"
+              [class.wc-still--backdrop]="playerMode !== 'image'"
+              [src]="selectedStillUrl"
+              [alt]="selected.title"
+              [style.width.px]="playerSurfaceWidth || null"
+              [style.height.px]="playerSurfaceHeight || null"
+              (load)="onStillLoaded()"
+              (error)="onStillLoaded()" />
             <iframe
               *ngIf="!isHlsMode && playerMode !== 'image' && playerUrl && iframeMountKey"
               class="wc-player"
+              [class.wc-player--pending]="!playerFrameReady"
               [src]="playerUrl"
               [attr.title]="selected.title"
+              [attr.width]="playerSurfaceWidth || '100%'"
+              [attr.height]="playerSurfaceHeight || '100%'"
+              [style.width.px]="playerSurfaceWidth || null"
+              [style.height.px]="playerSurfaceHeight || null"
               sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation allow-forms"
               allow="autoplay; fullscreen; picture-in-picture"
               allowfullscreen
@@ -395,13 +433,6 @@
               [attr.aria-label]="'WEBCAM.PLAY' | translate">
               <i class="fa fa-play" aria-hidden="true"></i>
             </button>
-            <img
-              *ngIf="playerMode === 'image'"
-              class="wc-still"
-              [src]="selected.imagePreviewUrl || selected.imageUrl"
-              [alt]="selected.title"
-              (load)="onPlayerLoaded()"
-              (error)="onPlayerLoaded()" />
             <p class="wc-hls-error small text-danger" *ngIf="hlsError" role="alert">
               {{ hlsError | translate }}
             </p>
@@ -413,6 +444,7 @@
               <i class="fa fa-clock-o" aria-hidden="true"></i>
               {{ captureStampText }}
             </p>
+            </div>
 
             <!-- Overlay chrome (like TV watcher): title/actions on the webcam screen. -->
             <div

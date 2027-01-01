@@ -6975,6 +6975,8 @@
     "OPEN_NAPSPAN": "فتح NAPSPAN",
     "ERROR_EUROPE_LIST": "تعذر تحميل كاميرات NAPSPAN.",
     "ERROR_EUROPE_API_KEY": "مفتاح API لـ NAPSPAN مفقود. أضف app.webcam.napspan-api-key في application.properties — المفتاح:",
+    "ERROR_TRAFFIC_PLAN_EXPIRED": "انتهت صلاحية اشتراك Road511. جدّده لتحميل الكاميرات:",
+    "ERROR_EUROPE_PLAN_EXPIRED": "انتهت صلاحية اشتراك NAPSPAN. جدّده لتحميل الكاميرات:",
     "JURISDICTION": "الولاية / المقاطعة",
     "ALL_JURISDICTIONS": "كل الولايات القضائية",
     "HLS_ONLY": "فيديو HLS فقط",

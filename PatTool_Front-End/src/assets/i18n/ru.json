@@ -7016,6 +7016,8 @@
     "OPEN_NAPSPAN": "Открыть NAPSPAN",
     "ERROR_EUROPE_LIST": "Не удалось загрузить камеры NAPSPAN.",
     "ERROR_EUROPE_API_KEY": "Нет ключа API NAPSPAN. Добавьте app.webcam.napspan-api-key в application.properties — ключ:",
+    "ERROR_TRAFFIC_PLAN_EXPIRED": "Подписка Road511 истекла. Продлите её, чтобы загрузить камеры:",
+    "ERROR_EUROPE_PLAN_EXPIRED": "Подписка NAPSPAN истекла. Продлите её, чтобы загрузить камеры:",
     "JURISDICTION": "Штат / провинция",
     "ALL_JURISDICTIONS": "Все юрисдикции",
     "HLS_ONLY": "Только видео HLS",

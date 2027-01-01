@@ -123,6 +123,10 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
   private skinLoadSub?: Subscription;
   @ViewChild(TraceViewerModalComponent) private traceViewerModal?: TraceViewerModalComponent;
   @ViewChild('wcStage') private stageRef?: ElementRef<HTMLElement>;
+  @ViewChild('wcPlayerWrap')
+  set playerWrapRef(ref: ElementRef<HTMLElement> | undefined) {
+    this.bindPlayerWrap(ref?.nativeElement ?? null);
+  }
   @ViewChild('wcHlsVideo')
   set hlsVideoRef(ref: ElementRef<HTMLVideoElement> | undefined) {
     this.unbindVideoPlaybackListeners();
@@ -216,7 +220,18 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
   private readonly missingWebcamIds = new Set<string>();
   private static readonly MISSING_WEBCAM_KEY = 'pattool.webcam.missing';
   iframeGen = 0;
+  /** False until the Windy iframe has loaded at a size the embed can paint. */
+  playerFrameReady = false;
+  /** Pixel size of the player box. Percent heights on iframes can collapse in some Chrome layouts. */
+  playerSurfaceWidth = 0;
+  playerSurfaceHeight = 0;
   hlsError = '';
+  private static readonly WINDY_MIN_WIDTH = 200;
+  private static readonly WINDY_MIN_HEIGHT = 110;
+  private playerWrapEl: HTMLElement | null = null;
+  private playerWrapObserver: ResizeObserver | null = null;
+  private pendingEmbedUrl = '';
+  private pendingEmbedMode: PlayerMode = 'day';
   /**
    * Precomputed "Capturée le …" label (property, not getter) so the overlay/header
    * always refresh when switching webcams.
@@ -319,6 +334,7 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
     this.listSub?.unsubscribe();
     this.detailSub?.unsubscribe();
     this.langSub?.unsubscribe();
+    this.bindPlayerWrap(null);
   }
 
   /** Exit immersive landscape webcam (portrait or explicit dismiss). */
@@ -533,7 +549,7 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
       this.enterLandscapeFullscreen();
       return;
     }
-    if (this.landscapeFullscreen && !this.selected) {
+    if (this.landscapeFullscreen) {
       this.exitLandscapeFullscreen(false);
     }
   }
@@ -971,6 +987,11 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
     return this.isLoadingDetail || this.isLoadingPlayer;
   }
 
+  get selectedStillUrl(): string {
+    const cam = this.selected;
+    return (cam?.imagePreviewUrl || cam?.imageUrl || '').trim();
+  }
+
   get providerConfigured(): boolean {
     if (this.isFavorites) {
       return true;
@@ -1220,6 +1241,8 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
     this.playerUrl = null;
     this.iframeMountKey = '';
     this.mountedPlayerKey = '';
+    this.playerFrameReady = false;
+    this.pendingEmbedUrl = '';
     this.hlsError = '';
     this.stopHls();
     this.isLoadingPlayer = false;
@@ -1318,7 +1341,7 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
     const mountKey = `${this.selectedId}|${resolvedMode}|${url}`;
     // Same Windy embed already on screen: do not assign a new SafeResourceUrl.
     // That reassigns iframe.src and reloads the player (and can reload the page).
-    if (!hls && !!url && mountKey === this.mountedPlayerKey && this.playerUrl) {
+    if (!hls && !!url && mountKey === this.mountedPlayerKey && this.playerUrl && this.playerFrameReady) {
       return;
     }
     this.mountedPlayerKey = mountKey;
@@ -1331,6 +1354,8 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
       this.playerMode = 'image';
       this.playerUrl = null;
       this.iframeMountKey = '';
+      this.playerFrameReady = false;
+      this.pendingEmbedUrl = '';
       const still = cam?.imagePreviewUrl || cam?.imageUrl;
       this.isLoadingPlayer = !!still;
       this.syncLandscapeFullscreen();
@@ -1342,6 +1367,7 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
     // Road511 / NAPSPAN (and any .m3u8 live URL): play via proxied HLS / progressive MP4, not iframe.
     // NAPSPAN France often returns Viewsurf mediaRedirect → short MP4 (not HLS).
     if (this.isHlsUrl(url) || (this.isStageDotCatalog && mode === 'live')) {
+      this.pendingEmbedUrl = '';
       this.playerUrl = null;
       this.isLoadingPlayer = true;
       this.videoPaused = true;
@@ -1351,7 +1377,22 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // Windy paints "Area too small" below 200x110. Wait until the stage can host the embed;
+    // the still image stays visible underneath in the meantime.
+    if (!this.playerWrapIsLargeEnough()) {
+      this.pendingEmbedUrl = url;
+      this.pendingEmbedMode = resolvedMode;
+      this.playerUrl = null;
+      this.iframeMountKey = '';
+      this.playerFrameReady = false;
+      this.isLoadingPlayer = false;
+      this.syncLandscapeFullscreen();
+      return;
+    }
+
+    this.pendingEmbedUrl = '';
     this.isLoadingPlayer = true;
+    this.playerFrameReady = false;
     this.iframeGen += 1;
     // New key → destroy/recreate iframe so a webcam switch never keeps the previous embed.
     this.iframeMountKey = `${this.selectedId}|${mode}|${this.iframeGen}`;
@@ -1387,14 +1428,45 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
     return this.isHlsMode && this.videoPaused && !this.showPlayerSpinner && !this.hlsError;
   }
 
+  onStillLoaded(): void {
+    if (this.playerMode !== 'image') {
+      return;
+    }
+    this.onPlayerLoaded();
+  }
+
   onPlayerLoaded(): void {
-    if (!this.isLoadingPlayer) {
+    if (!this.isLoadingPlayer && this.playerFrameReady) {
       return;
     }
     // Cached <img>/<iframe> can emit load synchronously during the same CD pass
     // that turned the spinner on — defer so aria-busy does not flip mid-check (NG0100).
     queueMicrotask(() => {
       this.isLoadingPlayer = false;
+      if (this.playerMode === 'image' || this.isHlsMode) {
+        this.playerFrameReady = true;
+        return;
+      }
+      const iframe = this.playerWrapEl?.querySelector('iframe.wc-player') as HTMLIFrameElement | null;
+      const width = iframe?.clientWidth || 0;
+      const height = iframe?.clientHeight || 0;
+      // Keep the still visible when Windy loaded into a box it refuses to paint.
+      this.playerFrameReady =
+        width >= WebcamWatcherComponent.WINDY_MIN_WIDTH &&
+        height >= WebcamWatcherComponent.WINDY_MIN_HEIGHT;
+      if (!this.playerFrameReady && this.pendingEmbedUrl === '' && this.selected) {
+        const mode = this.playerMode;
+        const url =
+          mode === 'month'
+            ? this.selected.playerMonthUrl || ''
+            : mode === 'live'
+              ? this.selected.playerLiveUrl || ''
+              : this.selected.playerDayUrl || '';
+        if (url) {
+          this.pendingEmbedUrl = url;
+          this.pendingEmbedMode = mode;
+        }
+      }
     });
   }
 
@@ -1671,6 +1743,10 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
             this.trafficConfigured = false;
             this.listError = 'WEBCAM.ERROR_TRAFFIC_API_KEY';
           }
+        } else if (first.error === 'plan_expired') {
+          this.listError = this.isEurope
+            ? 'WEBCAM.ERROR_EUROPE_PLAN_EXPIRED'
+            : 'WEBCAM.ERROR_TRAFFIC_PLAN_EXPIRED';
         } else if (first.error) {
           this.listError = this.isEurope ? 'WEBCAM.ERROR_EUROPE_LIST' : 'WEBCAM.ERROR_TRAFFIC_LIST';
         }
@@ -2103,6 +2179,87 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
    * True for real embed players. Detail pages on windy.com (and any same-origin URL)
    * must not be iframed: they break out and reload the PATTOOL page.
    */
+  private bindPlayerWrap(el: HTMLElement | null): void {
+    if (this.playerWrapEl === el) {
+      return;
+    }
+    this.playerWrapObserver?.disconnect();
+    this.playerWrapObserver = null;
+    this.playerWrapEl = el;
+    if (!el || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    this.playerWrapObserver = new ResizeObserver(() => this.onPlayerWrapResized());
+    this.playerWrapObserver.observe(el);
+    this.syncPlayerSurfaceSize();
+  }
+
+  private syncPlayerSurfaceSize(): void {
+    const el = this.playerWrapEl;
+    if (!el) {
+      return;
+    }
+    const width = Math.max(0, Math.round(el.clientWidth));
+    const height = Math.max(0, Math.round(el.clientHeight));
+    if (width === this.playerSurfaceWidth && height === this.playerSurfaceHeight) {
+      return;
+    }
+    this.playerSurfaceWidth = width;
+    this.playerSurfaceHeight = height;
+  }
+
+  private playerWrapIsLargeEnough(): boolean {
+    const el = this.playerWrapEl;
+    if (!el) {
+      // The stage is created with the selection. Wait for the measured box.
+      return false;
+    }
+    this.syncPlayerSurfaceSize();
+    return (
+      el.clientWidth >= WebcamWatcherComponent.WINDY_MIN_WIDTH &&
+      el.clientHeight >= WebcamWatcherComponent.WINDY_MIN_HEIGHT
+    );
+  }
+
+  private onPlayerWrapResized(): void {
+    this.syncPlayerSurfaceSize();
+    if (!this.selected || this.isHlsMode || this.playerMode === 'image') {
+      return;
+    }
+    if (!this.playerWrapIsLargeEnough()) {
+      return;
+    }
+    if (this.pendingEmbedUrl) {
+      const mode = this.pendingEmbedMode;
+      this.pendingEmbedUrl = '';
+      this.mountedPlayerKey = '';
+      this.playerUrl = null;
+      this.iframeMountKey = '';
+      this.playerFrameReady = false;
+      this.setPlayerMode(mode);
+      return;
+    }
+    if (this.playerUrl && !this.playerFrameReady) {
+      const iframe = this.playerWrapEl?.querySelector('iframe.wc-player') as HTMLIFrameElement | null;
+      if (!iframe) {
+        return;
+      }
+      if (
+        iframe.clientWidth >= WebcamWatcherComponent.WINDY_MIN_WIDTH &&
+        iframe.clientHeight >= WebcamWatcherComponent.WINDY_MIN_HEIGHT
+      ) {
+        this.playerFrameReady = true;
+        return;
+      }
+      const mode = this.playerMode;
+      this.mountedPlayerKey = '';
+      this.playerUrl = null;
+      this.iframeMountKey = '';
+      this.playerFrameReady = false;
+      this.setPlayerMode(mode);
+    }
+  }
+
   private isEmbeddablePlayerUrl(url: string): boolean {
     try {
       const u = new URL(url);
@@ -2198,6 +2355,8 @@ export class WebcamWatcherComponent implements OnInit, OnDestroy {
     this.playerUrl = null;
     this.iframeMountKey = '';
     this.mountedPlayerKey = '';
+    this.playerFrameReady = false;
+    this.pendingEmbedUrl = '';
     this.playerMode = 'day';
     this.hlsError = '';
     this.isLoadingDetail = false;

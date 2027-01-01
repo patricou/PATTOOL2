@@ -29,6 +29,7 @@ public class MediaSkinService {
     /** Must match the skin ids in the TV, radio and Deezer watchers. */
     public static final Set<String> ALLOWED_SKINS = Set.of(
             "classic", "artdeco", "synthwave", "spaceage", "military", "steampunk", "aurora",
+            "aurorose", "aurazur", "auraube",
             "noir", "bamboo", "porcelain", "carbon", "candy", "espace",
             "jazz", "sakura", "dune", "lagoon", "ember",
             "atelier", "glacier", "encre", "chaux", "abysse",

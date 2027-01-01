@@ -340,7 +340,7 @@ public class Road511WebcamCatalogService {
             return page;
         } catch (Exception e) {
             log.warn("Road511 camera search failed: {}", e.toString());
-            page.setError("upstream_error");
+            page.setError(catalogErrorCode(e));
             page.setMessage(e.getMessage() != null ? e.getMessage() : "Road511 request failed");
             return page;
         }
@@ -650,13 +650,62 @@ public class Road511WebcamCatalogService {
                 .GET()
                 .build();
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() == 401 || response.statusCode() == 403) {
-            throw new IllegalStateException("Road511 API key rejected (HTTP " + response.statusCode() + ")");
-        }
-        if (response.statusCode() >= 400) {
-            throw new IllegalStateException("Road511 HTTP " + response.statusCode());
+        int status = response.statusCode();
+        if (status >= 400) {
+            throw new IllegalStateException(road511HttpError(status, response.body()));
         }
         return objectMapper.readTree(response.body());
+    }
+
+    private String road511HttpError(int status, String body) {
+        String code = null;
+        String message = null;
+        try {
+            if (StringUtils.hasText(body)) {
+                JsonNode err = objectMapper.readTree(body);
+                if (err != null) {
+                    if (err.has("code") && !err.get("code").isNull()) {
+                        code = err.get("code").asText(null);
+                    }
+                    if (err.has("error") && !err.get("error").isNull()) {
+                        message = err.get("error").asText(null);
+                    } else if (err.has("message") && !err.get("message").isNull()) {
+                        message = err.get("message").asText(null);
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // fall through to status-based message
+        }
+        if (status == 401) {
+            return "Road511 API key rejected (HTTP 401)";
+        }
+        if (status == 403) {
+            if ("trial_expired".equals(code) || "subscription_expired".equals(code)) {
+                return "Road511 plan expired (" + code + ")";
+            }
+            if (StringUtils.hasText(code)) {
+                return "Road511 plan limit (HTTP 403, " + code + ")"
+                        + (StringUtils.hasText(message) ? ": " + message : "");
+            }
+            return "Road511 API key rejected (HTTP 403)"
+                    + (StringUtils.hasText(message) ? ": " + message : "");
+        }
+        if (status == 429) {
+            return "Road511 rate limit exceeded (HTTP 429)";
+        }
+        return "Road511 HTTP " + status
+                + (StringUtils.hasText(message) ? ": " + message : "");
+    }
+
+    private static String catalogErrorCode(Exception e) {
+        String message = e != null && e.getMessage() != null ? e.getMessage() : "";
+        if (message.contains("trial_expired")
+                || message.contains("subscription_expired")
+                || message.contains("plan expired")) {
+            return "plan_expired";
+        }
+        return "upstream_error";
     }
 
     private Duration listCacheTtl() {

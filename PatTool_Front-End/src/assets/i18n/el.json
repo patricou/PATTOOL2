@@ -6998,6 +6998,8 @@
     "OPEN_NAPSPAN": "Άνοιγμα NAPSPAN",
     "ERROR_EUROPE_LIST": "Αδυναμία φόρτωσης των καμερών NAPSPAN.",
     "ERROR_EUROPE_API_KEY": "Λείπει το κλειδί API του NAPSPAN. Προσθέστε app.webcam.napspan-api-key στο application.properties — κλειδί:",
+    "ERROR_TRAFFIC_PLAN_EXPIRED": "Η συνδρομή Road511 έληξε. Ανανεώστε την για να φορτώσετε τις κάμερες:",
+    "ERROR_EUROPE_PLAN_EXPIRED": "Η συνδρομή NAPSPAN έληξε. Ανανεώστε την για να φορτώσετε τις κάμερες:",
     "JURISDICTION": "Πολιτεία / επαρχία",
     "ALL_JURISDICTIONS": "Όλες οι δικαιοδοσίες",
     "HLS_ONLY": "Μόνο βίντεο HLS",

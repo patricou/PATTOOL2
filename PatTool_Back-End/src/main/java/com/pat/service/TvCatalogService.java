@@ -53,6 +53,15 @@ public class TvCatalogService {
     private static final String KTO_LOGO = "https://www.ktotv.com/img/logo-ktotv.png";
 
     /**
+     * Official LCP (Assemblée nationale) HLS. iptv-org {@code LCP (477p)} points at
+     * the Public Sénat Dailymotion mirror, whose signed {@code dmcdn} variants now
+     * answer HTTP 403.
+     */
+    private static final String LCP_OFFICIAL_HLS =
+            "https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/lcp/live.livx/playlist.m3u8";
+    private static final String LCP_LOGO = "https://i.imgur.com/k7UImOJ.png";
+
+    /**
      * Public Mezzo HLS. iptv-org now lists {@code http://92.180.26.103/stream/62/index.m3u8},
      * which returns HTTP 403. The otcnet mirror still plays, but only over HTTP: TLS to
      * {@code live-3.otcnet.ru} never completes from the public server. The window is only
@@ -793,6 +802,7 @@ public class TvCatalogService {
             return channels;
         }
         channels = overlayKtoOfficialLive(channels);
+        channels = overlayLcpOfficialLive(channels);
         channels = overlayMezzoPublicLive(channels);
         channels = overlayBfmOfficialLive(channels);
         if ("ch".equals(countryCode)) {
@@ -898,6 +908,7 @@ public class TvCatalogService {
         ensureArteLiveChannel(out, "ARTE", "General",
                 "https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Arte_Logo_2017.svg/512px-Arte_Logo_2017.svg.png");
         ensureKtoChannel(out, "KTO", "Religious", KTO_LOGO);
+        ensureLcpChannel(out, "LCP", "Legislative", LCP_LOGO);
         ensureBfmOfficialChannels(out);
         return prioritizeOfficialLive(out);
     }
@@ -937,6 +948,37 @@ public class TvCatalogService {
                         ch.getCountry(),
                         KTO_OFFICIAL_HLS,
                         "1080p"
+                ));
+            } else {
+                out.add(ch);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Rewrite every LCP playlist entry to the official redge HLS and keep a single
+     * copy. The 477p iptv-org URL is Public Sénat on Dailymotion, not LCP.
+     */
+    private static List<TvChannelDto> overlayLcpOfficialLive(List<TvChannelDto> channels) {
+        List<TvChannelDto> out = new ArrayList<>(channels.size());
+        boolean kept = false;
+        for (TvChannelDto ch : channels) {
+            if (isLcpLiveChannel(ch)) {
+                if (kept) {
+                    continue;
+                }
+                kept = true;
+                String logo = ch.getLogo() != null && !ch.getLogo().isBlank() ? ch.getLogo() : LCP_LOGO;
+                String group = ch.getGroup() != null && !ch.getGroup().isBlank() ? ch.getGroup() : "Legislative";
+                out.add(new TvChannelDto(
+                        ch.getId(),
+                        "LCP",
+                        logo,
+                        group,
+                        ch.getCountry(),
+                        LCP_OFFICIAL_HLS,
+                        "720p"
                 ));
             } else {
                 out.add(ch);
@@ -1183,6 +1225,14 @@ public class TvCatalogService {
         }
     }
 
+    private static void ensureLcpChannel(List<TvChannelDto> list, String name,
+                                         String group, String logo) {
+        boolean present = list.stream().anyMatch(TvCatalogService::isLcpLiveChannel);
+        if (!present) {
+            list.add(0, new TvChannelDto("lcp.fr", name, logo, group, "fr", LCP_OFFICIAL_HLS, "720p"));
+        }
+    }
+
     private static void ensureBfmOfficialChannels(List<TvChannelDto> list) {
         for (int i = BFM_OFFICIAL.size() - 1; i >= 0; i--) {
             BfmOfficial def = BFM_OFFICIAL.get(i);
@@ -1228,6 +1278,31 @@ public class TvCatalogService {
         }
         String u = url.toLowerCase(Locale.ROOT);
         return u.contains("nextradiotv.com") && (u.contains("bfmtv") || u.contains("bfmb"));
+    }
+
+    /** LCP / La Chaîne parlementaire (Assemblée nationale), not Public Sénat. */
+    private static boolean isLcpLiveChannel(TvChannelDto ch) {
+        if (ch == null) {
+            return false;
+        }
+        String id = ch.getId() != null ? ch.getId().toLowerCase(Locale.ROOT) : "";
+        if (id.startsWith("lcp.fr") || id.equals("lcp.fr") || id.startsWith("lcp-")) {
+            return true;
+        }
+        String url = ch.getStreamUrl() != null ? ch.getStreamUrl().toLowerCase(Locale.ROOT) : "";
+        if (isOfficialLcpStream(url)) {
+            return true;
+        }
+        String name = ch.getName() != null ? ch.getName().toLowerCase(Locale.ROOT).trim() : "";
+        return name.matches("^lcp(\\s+(hd|sd|fhd|uhd|4k))?(\\s*\\([^)]*\\))?$");
+    }
+
+    private static boolean isOfficialLcpStream(String url) {
+        if (url == null || url.isBlank()) {
+            return false;
+        }
+        String u = url.toLowerCase(Locale.ROOT);
+        return u.contains("cdn-redge.media") && u.contains("/live/lcp/");
     }
 
     /** French Catholic KTO (kto.fr) — not KTOO, Nicktoons, or « Kto est Kto ». */

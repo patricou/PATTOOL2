@@ -7015,6 +7015,8 @@
     "OPEN_NAPSPAN": "NAPSPAN खोलें",
     "ERROR_EUROPE_LIST": "NAPSPAN कैमरे लोड नहीं हो सके।",
     "ERROR_EUROPE_API_KEY": "NAPSPAN API कुंजी नहीं है। application.properties में app.webcam.napspan-api-key जोड़ें — कुंजी:",
+    "ERROR_TRAFFIC_PLAN_EXPIRED": "Road511 सदस्यता समाप्त हो गई है। कैमरे लोड करने के लिए इसे नवीनीकृत करें:",
+    "ERROR_EUROPE_PLAN_EXPIRED": "NAPSPAN सदस्यता समाप्त हो गई है। कैमरे लोड करने के लिए इसे नवीनीकृत करें:",
     "JURISDICTION": "राज्य / प्रांत",
     "ALL_JURISDICTIONS": "सभी क्षेत्राधिकार",
     "HLS_ONLY": "केवल HLS वीडियो",

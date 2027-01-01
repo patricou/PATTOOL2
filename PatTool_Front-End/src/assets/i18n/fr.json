@@ -8441,6 +8441,8 @@
     "ERROR_API_KEY": "Clé API Windy manquante. Ajoutez app.webcam.windy-api-key dans application.properties — clé gratuite :",
     "ERROR_TRAFFIC_API_KEY": "Clé API Road511 manquante. Ajoutez app.webcam.road511-api-key dans application.properties — clé :",
     "ERROR_EUROPE_API_KEY": "Clé API NAPSPAN manquante. Ajoutez app.webcam.napspan-api-key dans application.properties — clé :",
+    "ERROR_TRAFFIC_PLAN_EXPIRED": "L'abonnement Road511 a expiré. Renouvelez-le pour recharger les caméras :",
+    "ERROR_EUROPE_PLAN_EXPIRED": "L'abonnement NAPSPAN a expiré. Renouvelez-le pour recharger les caméras :",
     "ERROR_HLS": "Impossible de lire ce flux HLS.",
     "GEO_UNSUPPORTED": "Géolocalisation non supportée par ce navigateur.",
     "GEO_DENIED": "Géolocalisation refusée ou indisponible.",

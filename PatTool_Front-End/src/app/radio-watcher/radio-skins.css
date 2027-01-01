@@ -9,7 +9,8 @@
 /* ---------- Style picker (title bar) ---------- */
 
 html.pat-skins.pat-skins .pat-skin-host .pat-title.radio-title--menu-open {
-  z-index: 10 !important;
+  /* Above the home scroll grip (1040) so a tap on a skin row is not stolen. */
+  z-index: 1045 !important;
 }
 
 html.pat-skins.pat-skins .radio-skin-picker {

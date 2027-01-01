@@ -6977,6 +6977,8 @@
     "OPEN_NAPSPAN": "打开 NAPSPAN",
     "ERROR_EUROPE_LIST": "无法加载 NAPSPAN 摄像头。",
     "ERROR_EUROPE_API_KEY": "缺少 NAPSPAN API 密钥。请在 application.properties 中设置 app.webcam.napspan-api-key——密钥：",
+    "ERROR_TRAFFIC_PLAN_EXPIRED": "Road511 订阅已过期。请续订后再加载摄像头：",
+    "ERROR_EUROPE_PLAN_EXPIRED": "NAPSPAN 订阅已过期。请续订后再加载摄像头：",
     "JURISDICTION": "州 / 省",
     "ALL_JURISDICTIONS": "所有辖区",
     "HLS_ONLY": "仅 HLS 视频",

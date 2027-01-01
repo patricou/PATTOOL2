@@ -7016,6 +7016,8 @@
     "OPEN_NAPSPAN": "פתיחת NAPSPAN",
     "ERROR_EUROPE_LIST": "לא ניתן לטעון מצלמות NAPSPAN.",
     "ERROR_EUROPE_API_KEY": "חסר מפתח API של NAPSPAN. הוסיפו app.webcam.napspan-api-key ב-application.properties — מפתח:",
+    "ERROR_TRAFFIC_PLAN_EXPIRED": "מנוי Road511 פג. חדשו אותו כדי לטעון מצלמות:",
+    "ERROR_EUROPE_PLAN_EXPIRED": "מנוי NAPSPAN פג. חדשו אותו כדי לטעון מצלמות:",
     "JURISDICTION": "מדינה / מחוז",
     "ALL_JURISDICTIONS": "כל תחומי השיפוט",
     "HLS_ONLY": "וידאו HLS בלבד",

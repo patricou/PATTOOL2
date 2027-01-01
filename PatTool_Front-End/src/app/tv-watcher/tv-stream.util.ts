@@ -107,6 +107,11 @@ export function resolveTvStreamUrl(channel: TvChannel | null | undefined): strin
   if (isKtoLiveChannel(channel)) {
     return KTO_OFFICIAL_HLS;
   }
+  // LCP: iptv-org 477p points at the Public Sénat Dailymotion mirror, whose
+  // signed dmcdn variants now answer HTTP 403. Prefer the official redge HLS.
+  if (isLcpLiveChannel(channel)) {
+    return LCP_OFFICIAL_HLS;
+  }
   // Mezzo: iptv-org now lists 92.180.26.103, which answers HTTP 403. The otcnet
   // mirror still plays, but only over HTTP — HTTPS to live-3.otcnet.ru never
   // completes from the public server. Mezzo Live stays on its own mirror.
@@ -127,6 +132,10 @@ export function resolveTvStreamUrl(channel: TvChannel | null | undefined): strin
 /** Official kto.tv live HLS (same URL as the homepage player). */
 export const KTO_OFFICIAL_HLS =
   'https://livekto.akamaized.net/hls/live/20000018/ktotv/master.m3u8';
+
+/** Official LCP Assemblée nationale live HLS (redge / Molotov CDN). */
+export const LCP_OFFICIAL_HLS =
+  'https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/lcp/live.livx/playlist.m3u8';
 
 /**
  * Public Mezzo HLS. Must stay {@code http}: the public server cannot complete
@@ -176,6 +185,38 @@ function isMezzoMirrorUrl(url: string): boolean {
     return true;
   }
   return u.includes('iptvhd.ru') && u.includes('mezzo');
+}
+
+/**
+ * LCP / La Chaîne parlementaire (Assemblée nationale) — not Public Sénat.
+ */
+export function isLcpLiveChannel(
+  channelOrUrl:
+    | string
+    | { name?: string | null; id?: string | null; streamUrl?: string | null }
+    | null
+    | undefined
+): boolean {
+  if (channelOrUrl == null) {
+    return false;
+  }
+  if (typeof channelOrUrl === 'string') {
+    return isOfficialLcpStream(channelOrUrl);
+  }
+  const id = (channelOrUrl.id || '').toLowerCase();
+  if (id.startsWith('lcp.fr') || id.startsWith('lcp-')) {
+    return true;
+  }
+  if (isOfficialLcpStream(channelOrUrl.streamUrl || '')) {
+    return true;
+  }
+  const name = (channelOrUrl.name || '').toLowerCase().trim();
+  return /^lcp(\s+(hd|sd|fhd|uhd|4k))?(\s*\([^)]*\))?$/.test(name);
+}
+
+function isOfficialLcpStream(url: string): boolean {
+  const u = (url || '').toLowerCase();
+  return u.includes('cdn-redge.media') && u.includes('/live/lcp/');
 }
 
 /**

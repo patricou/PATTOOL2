@@ -283,7 +283,7 @@ public class NapspanWebcamCatalogService {
             return page;
         } catch (Exception e) {
             log.warn("NAPSPAN camera search failed: {}", e.toString());
-            page.setError("upstream_error");
+            page.setError(catalogErrorCode(e));
             page.setMessage(e.getMessage() != null ? e.getMessage() : "NAPSPAN request failed");
             return page;
         }
@@ -812,6 +812,16 @@ public class NapspanWebcamCatalogService {
         }
         return "NAPSPAN HTTP " + status
                 + (StringUtils.hasText(message) ? ": " + message : "");
+    }
+
+    private static String catalogErrorCode(Exception e) {
+        String message = e != null && e.getMessage() != null ? e.getMessage() : "";
+        if (message.contains("trial_expired")
+                || message.contains("subscription_expired")
+                || message.contains("plan expired")) {
+            return "plan_expired";
+        }
+        return "upstream_error";
     }
 
     private Duration listCacheTtl() {
