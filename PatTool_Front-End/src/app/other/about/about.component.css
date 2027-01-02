@@ -288,12 +288,16 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   padding: 0.75rem 0.85rem;
   border: 1px solid var(--about-line);
   border-radius: 10px;
   background: var(--about-soft);
   text-decoration: none;
+  text-align: left;
   color: inherit;
+  font: inherit;
+  cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
 }
 

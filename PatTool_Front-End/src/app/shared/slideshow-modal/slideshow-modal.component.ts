@@ -24,6 +24,8 @@ import { EquirectView } from '../equirect-view';
 import { estimatePhotoDepth, PhotoDepthFrame } from '../photo-depth-model';
 import { PhotoDepthView } from '../photo-depth-view';
 import { ApiService } from '../../services/api.service';
+import { AddToDbLayerService } from '../../services/add-to-db-layer.service';
+import { PhotoEditorComponent, PhotoEditorSavedEvent, isTypingTarget } from '../photo-editor/photo-editor.component';
 // Note: panzoom library is available but we'll keep using custom implementation for now
 // import panzoom from 'panzoom';
 declare var EXIF: {
@@ -82,7 +84,8 @@ interface PatMetadata {
     TranslateModule,
     WheelNonPassiveDirective,
     DragDropModule,
-    ScrollingModule
+    ScrollingModule,
+    PhotoEditorComponent
   ]
 })
 export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy {
@@ -167,6 +170,8 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   @Output() closed = new EventEmitter<void>();
   @Output() openLocationInTrace = new EventEmitter<SlideshowLocationEvent>();
   @Output() addToDb = new EventEmitter<SlideshowAddToDbEvent>();
+  /** Une photo retouchée vient d’être ajoutée à l’activité : la page hôte doit compléter sa liste de fichiers. */
+  @Output() photoSaved = new EventEmitter<PhotoEditorSavedEvent>();
   
   // Event color for styling
   private eventColor: { r: number; g: number; b: number } | null = null;
@@ -175,6 +180,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   @ViewChild('slideshowContainer') slideshowContainerRef!: ElementRef;
   @ViewChild('slideshowImgEl') slideshowImgElRef!: ElementRef<HTMLImageElement>;
   @ViewChild('thumbnailsStrip') thumbnailsStripRef!: ElementRef<HTMLElement>;
+  @ViewChild(PhotoEditorComponent) private photoEditorRef?: PhotoEditorComponent;
   
   // Slideshow state
   public slideshowImages: string[] = [];
@@ -188,6 +194,9 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   public sendToAssistantInProgress = false;
   /** Évite double-clic sur le bouton téléchargement du diaporama. */
   public downloadSlideshowInProgress = false;
+  /** Photo ouverte dans le panneau de retouche ; null quand il est fermé. */
+  public photoEdit: { source: Blob; fileName: string } | null = null;
+  public photoEditLoading = false;
   private modalRef?: NgbModalRef;
   private slideshowCloseStarted = false;
   /** Fenêtre ng-bootstrap de ce diaporama, pour la distinguer d’un autre modal ouvert. */
@@ -504,7 +513,8 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     private assistantLaunch: AssistantLaunchService,
     private keycloak: KeycloakService,
     private eventCards: EventCardOverlayService,
-    private apiService: ApiService
+    private apiService: ApiService,
+    private addToDbLayer: AddToDbLayerService
   ) {}
   
   ngOnInit(): void {
@@ -582,6 +592,7 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
   // Centralized method to clean up all memory used by the slideshow
   // This method is idempotent - safe to call multiple times
   private cleanupAllMemory(): void {
+    this.photoEdit = null;
     this.destroySlideshowEquirect();
     this.releasePhotoDepth();
     this.equirectUrls.clear();
@@ -1948,6 +1959,10 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     this.removeFullscreenListener();
     
     this.fullscreenChangeHandler = () => {
+      // Le panneau de retouche gère son propre plein écran : le diaporama derrière ne change pas.
+      if (document.fullscreenElement?.closest('app-photo-editor')) {
+        return;
+      }
       const wasFullscreen = this.isFullscreen;
       this.isFullscreen = !!(document.fullscreenElement || (document as any).webkitFullscreenElement || 
         (document as any).mozFullScreenElement || (document as any).msFullscreenElement);
@@ -3200,65 +3215,6 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
     this.zoomOnPoint(newZoom, containerCenterX, containerCenterY, oldZoom);
   }
   
-  public zoomInSlideshow(): void { 
-    if (this.depthView) {
-      this.depthView.zoomBy(1.25);
-      return;
-    }
-    if (this.panoView && this.equirect) {
-      this.equirect.setFov(this.equirect.fovDeg / 1.35);
-      return;
-    }
-    const oldZoom = this.slideshowZoom;
-    this.slideshowZoom = Math.min(100, parseFloat((this.slideshowZoom + 0.5).toFixed(2))); 
-    
-    // Always zoom on the center of the visible image
-    this.zoomOnCenter(this.slideshowZoom, oldZoom);
-    
-    this.clampSlideshowTranslation();
-    // Recalculate image dimensions after zoom change - use setTimeout to ensure DOM is updated
-    setTimeout(() => {
-      this.updateImageDimensions();
-      this.updateContainerDimensions();
-    }, 0);
-  }
-  
-  public zoomOutSlideshow(): void { 
-    if (this.depthView) {
-      this.depthView.zoomBy(1 / 1.25);
-      return;
-    }
-    if (this.panoView && this.equirect) {
-      this.equirect.setFov(this.equirect.fovDeg * 1.35);
-      return;
-    }
-    const minZoom = this.getMinSlideshowZoom();
-    const oldZoom = this.slideshowZoom;
-    const newZoom = Math.max(minZoom, parseFloat((this.slideshowZoom - 0.5).toFixed(2))); 
-    
-    // Check if the new zoom is at or below minimum zoom (with small epsilon for floating point comparison)
-    const epsilon = 0.01;
-    const isAtMinZoom = newZoom <= minZoom + epsilon;
-    
-    if (isAtMinZoom) {
-      // When at minimum zoom, use the same reset logic as pressing "R" key
-      // This ensures zoom out matches the "R" key reset behavior
-      this.resetSlideshowZoom();
-    } else {
-      this.slideshowZoom = newZoom;
-      // Always zoom on the center of the visible image
-      this.zoomOnCenter(this.slideshowZoom, oldZoom);
-      // Only clamp translation when not at minimum zoom
-      this.clampSlideshowTranslation();
-      
-      // Recalculate image dimensions after zoom change - use setTimeout to ensure DOM is updated
-      setTimeout(() => {
-        this.updateImageDimensions();
-        this.updateContainerDimensions();
-      }, 0);
-    }
-  }
-  
   // Dézoom agressif pour le double-clic
   private zoomOutSlideshowAggressive(): void {
     const minZoom = this.getMinSlideshowZoom();
@@ -4064,6 +4020,21 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
       }
       const ae = document.activeElement as HTMLElement | null;
       if (ae?.closest('app-assistant-drawer')) {
+        return;
+      }
+      // Panneau de retouche ouvert : les flèches règlent les curseurs, aucun raccourci du diaporama.
+      if (this.photoEdit) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          this.ngZone.run(() => this.photoEditorRef?.onEscape());
+        } else if (event.key.toLowerCase() === 'f' && !event.ctrlKey && !event.metaKey && !event.altKey && !isTypingTarget(event.target)) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          if (!event.repeat) {
+            this.ngZone.run(() => this.photoEditorRef?.toggleFullscreen());
+          }
+        }
         return;
       }
       // Vérifier d'abord si on est en plein écran et que Escape est pressé
@@ -6382,6 +6353,72 @@ export class SlideshowModalComponent implements OnInit, AfterViewInit, OnDestroy
       this.downloadSlideshowInProgress = false;
       this.cdr.markForCheck();
     }
+  }
+
+  /** Ouvre le panneau de retouche sur la photo affichée, entière même si le diaporama est zoomé. */
+  public async openPhotoEditor(): Promise<void> {
+    if (!this.canDownloadSlideshowImage() || this.photoEdit || this.photoEditLoading) {
+      return;
+    }
+    this.stopSlideshow();
+    const url = this.getCurrentSlideshowImage();
+    this.photoEditLoading = true;
+    this.cdr.markForCheck();
+    try {
+      const source = await this.readImageForEdit(url);
+      // Le diaporama a pu changer de photo ou se fermer pendant le chargement.
+      if (this.isSlideshowModalOpen && this.getCurrentSlideshowImage() === url) {
+        this.photoEdit = { source, fileName: this.getCurrentImageFileName() };
+      }
+    } catch {
+      alert(this.translateService.instant('EVENTELEM.PHOTO_EDIT.LOAD_ERROR'));
+    } finally {
+      this.photoEditLoading = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  public canSaveEditedPhoto(): boolean {
+    return !!this.eventId && this.canAddToDb;
+  }
+
+  public onPhotoEditClosed(): void {
+    this.photoEdit = null;
+  }
+
+  /** La copie enregistrée rejoint le diaporama et s’affiche ; l’original reste à sa place. */
+  public onPhotoEditSaved(event: PhotoEditorSavedEvent): void {
+    this.photoEdit = null;
+    this.photoSaved.emit(event);
+    this.addImages([{
+      fileId: event.files[0]?.fieldId,
+      blobUrl: URL.createObjectURL(event.blob),
+      blob: event.blob,
+      fileName: event.fileName
+    }]);
+    this.onThumbnailClick(this.slideshowImages.length - 1);
+    this.addToDbLayer.showToast(
+      this.translateService.instant('PHOTO_TIMELINE.TOAST_SUCCESS_TITLE'),
+      this.translateService.instant('PHOTO_TIMELINE.UPLOAD_SUCCESS', { fileName: event.fileName }),
+      true
+    );
+    setTimeout(() => this.addToDbLayer.hideToast(), 4000);
+  }
+
+  private async readImageForEdit(url: string): Promise<Blob> {
+    const cached = this.slideshowBlobs.get(url);
+    if (cached) {
+      return cached;
+    }
+    try {
+      const response = await fetch(url);
+      if (response.ok) {
+        return await response.blob();
+      }
+    } catch {
+      // Site externe sans CORS : le serveur la récupère à notre place.
+    }
+    return firstValueFrom(this.apiService.fetchPoiImage(url));
   }
 
   /** Téléchargement navigateur (blob), zone visible si zoom — utilisé par le bouton et en repli du partage. */

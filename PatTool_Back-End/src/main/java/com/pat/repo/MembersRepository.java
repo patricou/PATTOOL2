@@ -16,4 +16,7 @@ public interface MembersRepository  extends PagingAndSortingRepository<Member, S
     Member findByAddressEmail(String addressEmail);
     
     Member findByKeycloakId(String keycloakId);
+
+    /** Same lookup, but tolerates duplicate members instead of throwing. */
+    java.util.Optional<Member> findFirstByKeycloakId(String keycloakId);
 }

@@ -1087,7 +1087,7 @@
     </ng-template>
 
     <!-- Slideshow Modal Component -->
-    <app-slideshow-modal #slideshowModalComponent (closed)="onSlideshowClosed()"></app-slideshow-modal>
+    <app-slideshow-modal #slideshowModalComponent (closed)="onSlideshowClosed()" (photoSaved)="onPhotoSavedFromSlideshow($event)"></app-slideshow-modal>
 
     <!-- Videoshow Modal Component -->
     <app-videoshow-modal #videoshowModalComponent (closed)="onVideoshowClosed()"></app-videoshow-modal>

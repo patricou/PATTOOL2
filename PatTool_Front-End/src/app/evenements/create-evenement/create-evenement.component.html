@@ -134,7 +134,7 @@
                                 {{ "EVENTCREATION.VISIBILITY" | translate }}
                                 <span class="required">*</span>
                             </label>
-                            <select id="visibility" [style.color]="typeColor" #visibility="ngModel"
+                            <select id="visibility" [class.is-placeholder]="!evenement.visibility" #visibility="ngModel"
                                 [(ngModel)]="evenement.visibility" name="visibility" class="form-control" required (change)="onVisibilityChange()">
                                 <option value="" disabled selected>{{"EVENTCREATION.VISIBILITYPLHD" | translate }}</option>
                                 <option value="public">{{"EVENTCREATION.PUBLIC" | translate }}</option>
@@ -197,8 +197,8 @@
                                         {{ "EVENTCREATION.EVENTTYPE" | translate }}
                                         <span class="required">*</span>
                                     </label>
-                                    <select id="typeV" [style.color]="typeColor" #typeV="ngModel" [(ngModel)]="evenement.type"
-                                        name="type" class="form-control" required (change)="typeChange()">
+                                    <select id="typeV" [class.is-placeholder]="!evenement.type" #typeV="ngModel" [(ngModel)]="evenement.type"
+                                        name="type" class="form-control" required>
                                         <option value="" disabled>{{"EVENTCREATION.EVENTTYPEPLHD" | translate }}</option>
                                         <option *ngFor="let type of getSortedEventTypes()" [value]="type.value">
                                             {{ type.label | translate }}
@@ -219,9 +219,8 @@
                                         {{ "EVENTCREATION.DIFF" | translate }}
                                         <span class="required">*</span>
                                     </label>
-                                    <select id="diffculty" [style.color]="diffColor" #diffculty="ngModel"
-                                        [(ngModel)]="evenement.diffculty" name="diffculty" class="form-control" required
-                                        (change)="diffChange()">
+                                    <select id="diffculty" [class.is-placeholder]="!evenement.diffculty" #diffculty="ngModel"
+                                        [(ngModel)]="evenement.diffculty" name="diffculty" class="form-control" required>
                                         <option value="" disabled selected>{{"EVENTCREATION.EVENTDIFFPLHD" | translate }}</option>
                                         <option value="0">{{"EVENTCREATION.DIFF.NA" | translate }}</option>
                                         <option value="1">{{"EVENTCREATION.DIFF.0" | translate }}</option>

@@ -1609,7 +1609,8 @@
 <app-slideshow-modal #slideshowModalComponent 
     (closed)="onSlideshowClosed()" 
     (openLocationInTrace)="onSlideshowLocationInTrace($event)"
-    (addToDb)="onAddToDb($event)"></app-slideshow-modal>
+    (addToDb)="onAddToDb($event)"
+    (photoSaved)="onPhotoSaved()"></app-slideshow-modal>
 
 <app-trace-viewer-modal #traceViewerModalComponent (closed)="onTraceViewerClosed()"></app-trace-viewer-modal>
 

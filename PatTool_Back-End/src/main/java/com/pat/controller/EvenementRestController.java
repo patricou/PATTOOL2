@@ -2241,10 +2241,7 @@ public class EvenementRestController {
                 String keycloakId = jwt.getSubject();
                 if (keycloakId != null) {
                     // Find member by keycloakId
-                    List<Member> members = membersRepository.findAll();
-                    java.util.Optional<Member> memberOpt = members.stream()
-                            .filter(m -> keycloakId.equals(m.getKeycloakId()))
-                            .findFirst();
+                    Optional<Member> memberOpt = membersRepository.findFirstByKeycloakId(keycloakId);
                     if (memberOpt.isPresent()) {
                         return memberOpt.get().getUserName();
                     }
@@ -2593,10 +2590,7 @@ public class EvenementRestController {
                 String keycloakId = jwt.getSubject();
                 if (keycloakId != null) {
                     // Find member by keycloakId
-                    List<Member> members = membersRepository.findAll();
-                    Optional<Member> memberOpt = members.stream()
-                            .filter(m -> keycloakId.equals(m.getKeycloakId()))
-                            .findFirst();
+                    Optional<Member> memberOpt = membersRepository.findFirstByKeycloakId(keycloakId);
                     if (memberOpt.isPresent()) {
                         return memberOpt.get().getId();
                     }

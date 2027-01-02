@@ -854,7 +854,8 @@ textarea.form-control {
     box-shadow: 0 0 0 0.2rem var(--menu-hover, rgba(102, 126, 234, 0.25));
 }
 
-:host .form-control:read-only,
+/* <select> always matches :read-only, so exclude it */
+:host .form-control:read-only:not(select),
 :host .input-group-text {
     background: var(--menu-meta-bg, #f8f9fa);
     color: var(--menu-muted, #495057);
@@ -902,6 +903,119 @@ textarea.form-control {
     border: 1px solid var(--menu-border, #e9ecef);
     border-radius: var(--menu-radius, 8px);
     padding: 0.65rem 0.8rem;
+}
+
+/* ---------- Readability on every skin ---------- */
+:host {
+    --ce-muted: color-mix(in srgb, var(--menu-muted, #6c757d) 45%, var(--menu-fg, #212529));
+    --ce-danger: color-mix(in srgb, #dc3545 55%, var(--menu-fg, #212529));
+}
+
+/* These two skins put light text on a light striped / copper panel */
+:host(.radio-skin--bamboo) .form-card {
+    background: #14301c;
+}
+
+:host(.radio-skin--steampunk) .form-card {
+    background: linear-gradient(150deg, #8a4a22 0%, #5e2c11 100%);
+}
+
+/* Blocks nested in a card: tint the card instead of a fixed white panel */
+:host .url-event-form,
+:host .url-event-group,
+:host .url-event-card {
+    background: var(--menu-meta-bg, #f8f9fa);
+    color: var(--menu-fg, #212529);
+    border-color: var(--menu-input-border, #e9ecef);
+}
+
+:host .url-event-group-title,
+:host .url-event-link .url-link,
+:host .url-link {
+    color: var(--menu-fg, #212529);
+}
+
+:host .url-event-link .url-link {
+    text-decoration: underline;
+    text-decoration-color: var(--menu-accent, #007bff);
+}
+
+/* !important: Bootstrap's .text-muted / .text-danger are !important too */
+:host ::ng-deep .form-card .text-muted {
+    color: var(--ce-muted) !important;
+}
+
+:host ::ng-deep app-start-location-field .text-danger {
+    color: var(--ce-danger) !important;
+}
+
+:host .url-event-description,
+:host .url-event-meta {
+    color: var(--ce-muted);
+}
+
+:host .required,
+:host .error-message,
+:host .btn-outline-danger {
+    color: var(--ce-danger);
+}
+
+:host .btn-outline-danger {
+    border-color: var(--ce-danger);
+}
+
+:host .btn-outline-danger:hover {
+    background: #dc3545;
+    color: #fff;
+}
+
+:host .form-group.has-error .form-control {
+    background: var(--menu-input-bg, #fff5f5);
+    border-color: var(--ce-danger);
+}
+
+:host select.form-control.is-placeholder {
+    color: var(--menu-muted, #6c757d);
+}
+
+/* styles.css forces input placeholders to gainsboro !important */
+:host ::ng-deep .form-card .form-control::placeholder {
+    color: var(--menu-muted, #6c757d) !important;
+    opacity: 1;
+}
+
+/* Child components (location search, commentary toolbar) */
+:host ::ng-deep app-start-location-field .form-control {
+    background: var(--menu-input-bg, #fafafa);
+    color: var(--menu-input-fg, #212529);
+    border-color: var(--menu-input-border, #e9ecef);
+}
+
+:host ::ng-deep app-start-location-field .btn,
+:host ::ng-deep app-commentary-editor .commentary-editor-container > .d-flex .btn {
+    background: var(--menu-input-bg, #fff);
+    color: var(--menu-input-fg, #212529);
+    border: 1px solid var(--menu-input-border, #dee2e6);
+}
+
+:host ::ng-deep app-start-location-field .btn:hover:not(:disabled),
+:host ::ng-deep app-commentary-editor .commentary-editor-container > .d-flex .btn:hover {
+    border-color: var(--menu-accent, #667eea);
+}
+
+:host ::ng-deep app-start-location-field .search-results {
+    background: var(--menu-input-bg, #fff);
+    border-color: var(--menu-input-border, #dee2e6);
+}
+
+:host ::ng-deep app-start-location-field .search-result-item {
+    color: var(--menu-input-fg, #212529);
+    border-bottom-color: var(--menu-input-border, #f1f3f5);
+}
+
+:host ::ng-deep app-start-location-field .search-result-item:hover,
+:host ::ng-deep app-start-location-field .search-result-item:focus {
+    background: var(--menu-hover, #f8f9fa);
 }
 
 @media (max-width: 768px) {

@@ -2,32 +2,21 @@ import { BrowserModule } from '@angular/platform-browser';
 import { NgModule, Component, DoBootstrap, ApplicationRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClientModule, HttpClient } from '@angular/common/http';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { TranslateModule, TranslateLoader } from '@ngx-translate/core';
 import { TranslateHttpLoader } from '@ngx-translate/http-loader';
 import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
-import { HomeModule } from "./home/home.module";
-import { EvenementsModule } from './evenements/evenements.module';
-import { ChatModule } from './communications/communications.module';
-import { MapsModule } from './other/other.module';
 import { AppComponent } from './app.component';
-import { HomePageComponent } from './home/home-page/home-page.component';
-import { HomeEvenementsComponent } from './evenements/home-evenements/home-evenements.component';
 import { PageNotFoundComponent } from './page-not-found/page-not-found.component';
-import { ChatComponent } from './communications/chat/chat.component';
-import { AboutComponent } from './other/about/about.component';
-import { CreateEvenementComponent } from './evenements/create-evenement/create-evenement.component';
-import { UpdateEvenementComponent } from './evenements/update-evenement/update-evenement.component';
-import { DetailsEvenementComponent } from './evenements/details-evenement/details-evenement.component';
-import { AccesRefuseEvenementComponent } from './evenements/acces-refuse-evenement/acces-refuse-evenement.component';
 import { KeycloakHttpInterceptor } from './keycloak/keycloak.http';
 import { HTTP_INTERCEPTORS } from '@angular/common/http';
 import { MembersService } from './services/members.service';
 import { CommonvaluesService } from './services/commonvalues.service';
 import { FileService } from './services/file.service';
 import { environment } from '../environments/environment';
-import { LinksAdminModule } from './admin/links-admin/links-admin.module';
-import { LinksAdminComponent } from './admin/links-admin/links-admin.component';
+import { EvenementsService } from './services/evenements.service';
+import { DiscussionService } from './services/discussion.service';
+import { WindowRefService } from './services/window-ref.service';
 import { HashLocationStrategy, LocationStrategy, IMAGE_CONFIG } from '@angular/common';
 import { UnsavedChangesGuard } from './guards/unsaved-changes.guard';
 import { IotRoleGuard } from './guards/iot-role.guard';
@@ -36,20 +25,14 @@ import { calculatorModalGuard } from './guards/calculator-modal.guard';
 import { IotService } from './services/iot.service';
 import { LocalNetworkService } from './services/local-network.service';
 import { NavigationButtonsModule } from './shared/navigation-buttons/navigation-buttons.module';
-import { SlideshowModalModule } from './shared/slideshow-modal/slideshow-modal.module';
-import { TraceViewerModalModule } from './shared/trace-viewer-modal/trace-viewer-modal.module';
 import { CacheService } from './services/cache.service';
 import { FriendsService } from './services/friends.service';
 import { ApiService } from './services/api.service';
-import { AgGridModule } from 'ag-grid-angular';
-import { ModuleRegistry, AllCommunityModule } from 'ag-grid-community';
-
-// Register AG Grid modules
-ModuleRegistry.registerModules([AllCommunityModule]);
+import { reloadOnStaleBuild } from './shared/stale-build-reload.util';
 
 // AoT requires an exported function for factories
 export function HttpLoaderFactory(http: HttpClient) {
-	return new TranslateHttpLoader(http, './assets/i18n/', '.json?v=20261229sunfreeze');
+	return new TranslateHttpLoader(http, './assets/i18n/', '.json?v=20270102maps');
 }
 
 @NgModule({
@@ -61,17 +44,7 @@ export function HttpLoaderFactory(http: HttpClient) {
 		HttpClientModule,
 		AppComponent,
 		PageNotFoundComponent,
-		DetailsEvenementComponent,
-		AccesRefuseEvenementComponent,
-		HomeModule,
-		EvenementsModule,
-		ChatModule,
-		MapsModule,
-		LinksAdminModule,
 		NavigationButtonsModule,
-		SlideshowModalModule,
-		TraceViewerModalModule,
-		AgGridModule,
 		TranslateModule.forRoot({
 			defaultLanguage: 'en',
 			useDefaultLang: true,
@@ -83,15 +56,44 @@ export function HttpLoaderFactory(http: HttpClient) {
 		}),
 		RouterModule.forRoot([
 			{ path: '', redirectTo: 'photos', pathMatch: 'full' },
-			{ path: 'even', component: HomeEvenementsComponent },
-			{ path: 'neweven', component: CreateEvenementComponent },
-			{ path: 'updeven/:id', component: UpdateEvenementComponent, canDeactivate: [UnsavedChangesGuard] },
-			{ path: 'details-evenement/:id', component: DetailsEvenementComponent },
-			{ path: 'acces-refuse-evenement/:id', component: AccesRefuseEvenementComponent },
-			{ path: 'results', component: ChatComponent },
-			{ path: 'maps', component: AboutComponent },
-			{ path: 'links-admin', component: LinksAdminComponent },
-			{ path: 'home', component: HomePageComponent },
+			// Every page is lazy: importing one statically here pulls it, and the map viewer with it, into main.js.
+			{
+				path: 'even',
+				loadComponent: () => import('./evenements/home-evenements/home-evenements.component').then((m) => m.HomeEvenementsComponent)
+			},
+			{
+				path: 'neweven',
+				loadComponent: () => import('./evenements/create-evenement/create-evenement.component').then((m) => m.CreateEvenementComponent)
+			},
+			{
+				path: 'updeven/:id',
+				loadComponent: () => import('./evenements/update-evenement/update-evenement.component').then((m) => m.UpdateEvenementComponent),
+				canDeactivate: [UnsavedChangesGuard]
+			},
+			{
+				path: 'details-evenement/:id',
+				loadComponent: () => import('./evenements/details-evenement/details-evenement.component').then((m) => m.DetailsEvenementComponent)
+			},
+			{
+				path: 'acces-refuse-evenement/:id',
+				loadComponent: () => import('./evenements/acces-refuse-evenement/acces-refuse-evenement.component').then((m) => m.AccesRefuseEvenementComponent)
+			},
+			{
+				path: 'results',
+				loadComponent: () => import('./communications/chat/chat.component').then((m) => m.ChatComponent)
+			},
+			{
+				path: 'maps',
+				loadComponent: () => import('./other/about/about.component').then((m) => m.AboutComponent)
+			},
+			{
+				path: 'links-admin',
+				loadComponent: () => import('./admin/links-admin/links-admin.component').then((m) => m.LinksAdminComponent)
+			},
+			{
+				path: 'home',
+				loadComponent: () => import('./home/home-page/home-page.component').then((m) => m.HomePageComponent)
+			},
 			{
 				path: 'sos',
 				loadComponent: () => import('./sos/sos.component').then((m) => m.SosComponent)
@@ -454,7 +456,11 @@ export function HttpLoaderFactory(http: HttpClient) {
 		IotService,
 		LocalNetworkService,
 		CacheService,
-		FriendsService, // Provided globally because used by HomeEvenementsComponent (eager-loaded)
+		// Provided globally: shared by several lazy pages, which must get the same instance
+		FriendsService,
+		EvenementsService,
+		DiscussionService,
+		WindowRefService,
 		ApiService,
 		// to be able to do F5 in prod		
 		{ provide: LocationStrategy, useClass: HashLocationStrategy },
@@ -480,6 +486,7 @@ export function HttpLoaderFactory(http: HttpClient) {
 })
 export class AppModule implements DoBootstrap {
 	ngDoBootstrap(appRef: ApplicationRef): void {
+		reloadOnStaleBuild(appRef.injector.get(Router));
 		// Bootstrap the standalone AppComponent
 		appRef.bootstrap(AppComponent);
 	}

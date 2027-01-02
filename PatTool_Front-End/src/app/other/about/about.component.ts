@@ -20,6 +20,8 @@ export interface AboutFeatureLink {
   logoSrc?: string;
   /** Hidden unless the signed-in user has the Admin role. */
   adminOnly?: boolean;
+  /** Opens a shell overlay instead of navigating. `route` stays unique for the tile list. */
+  action?: 'trace-viewer';
 }
 
 export interface AboutFeatureGroup {
@@ -49,7 +51,7 @@ export class AboutComponent implements OnInit, OnDestroy {
 
   readonly isProduction = environment.production;
   readonly appVersion = APP_VERSION;
-  readonly copyrightYears = '2017–2026';
+  readonly copyrightYears = '2017–2027';
   readonly authorName = 'Patrick Deschamps';
   readonly authorSite = 'https://www.patrickdeschamps.com/#/';
   readonly authorCardUrl = 'https://patrickdeschamps.com:8001/';
@@ -161,6 +163,7 @@ export class AboutComponent implements OnInit, OnDestroy {
         { route: '/api/gps-routing', icon: 'fa-road', labelKey: 'MENU.GPS_ROUTING', descKey: 'ABOUT.FEAT_ROUTING' },
         { route: '/api/gps', icon: 'fa-location-arrow', labelKey: 'MENU.GPS', descKey: 'ABOUT.FEAT_GPS' },
         { route: '/api/gpx-trace', icon: 'fa-map-signs', labelKey: 'MENU.GPX_TRACE', descKey: 'ABOUT.FEAT_GPX' },
+        { route: '/carte', icon: 'fa-map', labelKey: 'MENU.MAP_TRACE_VIEWER', descKey: 'ABOUT.FEAT_MAP', logoSrc: 'assets/images/menu-map.svg', action: 'trace-viewer' },
         { route: '/tools/relief-finder', icon: 'fa-area-chart', labelKey: 'MENU.RELIEF_FINDER', descKey: 'ABOUT.FEAT_RELIEF', logoSrc: 'assets/images/relief-mark.svg' },
         { route: '/tools/detection-error', icon: 'fa-crosshairs', labelKey: 'MENU.DETECTION_ERROR', descKey: 'ABOUT.FEAT_DETECTION' },
         { route: '/api/timezone-converter', icon: 'fa-clock-o', labelKey: 'MENU.TIME_ZONES', descKey: 'ABOUT.FEAT_TIMEZONES' },
@@ -294,6 +297,14 @@ export class AboutComponent implements OnInit, OnDestroy {
 
   setTab(tab: AboutTab): void {
     this.activeTab = tab;
+  }
+
+  openFeature(feat: AboutFeatureLink, event: Event): void {
+    if (feat.action !== 'trace-viewer') {
+      return;
+    }
+    event.preventDefault();
+    window.dispatchEvent(new Event('pat-open-map-trace-viewer'));
   }
 
   get resourceLinks(): AboutExternalLink[] {

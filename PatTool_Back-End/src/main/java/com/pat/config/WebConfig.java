@@ -20,6 +20,10 @@ import java.util.concurrent.TimeUnit;
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
+    /** Root files whose name contains the 16-hex-digit content hash added by the Angular build. */
+    static final String HASHED_BUILD_FILES =
+            "/{file:.+\\.[0-9a-f]{16}\\.(?:js|css|woff2?|ttf|eot|svg|png|jpe?g|gif|webp)}";
+
     @Override
     public void addFormatters(FormatterRegistry registry) {
         registry.addConverter(new StringToMemberConverter());
@@ -51,6 +55,18 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addResourceHandler("/assets/images/**")
                 .addResourceLocations("classpath:/static/assets/images/")
                 .setCacheControl(CacheControl.maxAge(30, TimeUnit.DAYS).cachePublic());
+
+        // Depth model (26 MB): the file name carries its version, so the browser can keep it.
+        registry.addResourceHandler("/assets/models/**")
+                .addResourceLocations("classpath:/static/assets/models/")
+                .setCacheControl(CacheControl.maxAge(30, TimeUnit.DAYS).cachePublic());
+
+        // Angular build output (main.<hash>.js, 2537.<hash>.js, styles.<hash>.css, fonts...).
+        // The hash changes with the content, so these never need to be downloaded twice.
+        // index.html has no hash and stays no-store: a new deployment is picked up at once.
+        registry.addResourceHandler(HASHED_BUILD_FILES)
+                .addResourceLocations("classpath:/static/")
+                .setCacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic().immutable());
 
         // Register static resource handlers for Angular app
         // Note: We use specific patterns to avoid interfering with API endpoints

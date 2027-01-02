@@ -1186,21 +1186,27 @@
 	font-weight: 500;
 }
 
-::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .trace-viewer-footer-stats-inline {
-	flex: 1 1 auto;
-	min-width: 12rem;
-	justify-content: flex-end;
+/* Points / km de la trace : sur la première ligne, juste après le zoom. */
+::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .tv-footer-stats {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.45rem;
+	flex: 0 0 auto;
 	margin-left: auto;
-	text-align: right;
 }
 
-::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .trace-viewer-footer-stats-inline .trace-stats {
-	justify-content: flex-end;
+/* Le zoom est déjà poussé à droite : les stats le suivent sans reprendre d’espace libre. */
+::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .zoom-footer-cluster + .tv-footer-stats {
+	margin-left: 0.3rem;
+}
+
+::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .tv-footer-tools .zoom-footer-label {
+	font-size: 0.68rem !important;
 }
 
 /* Mobile (portrait ou paysage) : pas de stats points / km / zoom dans le footer */
 @media (max-width: 768px), (max-height: 500px) {
-	::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .trace-viewer-footer-stats-inline {
+	::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .tv-footer-stats {
 		display: none !important;
 	}
 }
@@ -1805,10 +1811,6 @@
 		width: auto;
 		justify-content: flex-start;
 		gap: 0.35rem;
-	}
-
-	::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .trace-viewer-footer-stats-inline {
-		min-width: 0;
 	}
 
 	::ng-deep .slideshow-footer.trace-viewer-footer-toolbar .trace-viewer-follow-switch .gps-switch-label,
@@ -2711,6 +2713,31 @@
 .tv-poi-photo--window .tv-poi-photo-edge,
 .tv-poi-photo--window .tv-poi-photo-resize {
 	display: none;
+}
+
+.tv-poi-photo--window .tv-poi-photo-card-view {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	cursor: zoom-in;
+	touch-action: none;
+}
+
+.tv-poi-photo--window .tv-poi-photo-card-view.is-zoomed {
+	cursor: grab;
+}
+
+.tv-poi-photo--window .tv-poi-photo-card-view.is-panning {
+	cursor: grabbing;
+}
+
+.tv-poi-photo--window .tv-poi-photo-card-view img {
+	transform-origin: center center;
+	user-select: none;
+	pointer-events: none;
 }
 
 .tv-poi-photo-away {

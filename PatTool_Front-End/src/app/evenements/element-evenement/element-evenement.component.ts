@@ -6,6 +6,8 @@ import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { NgbModule, NgbModal, NgbRatingConfig } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SlideshowModalComponent, SlideshowImageSource, SlideshowLocationEvent, SlideshowAddToDbEvent } from '../../shared/slideshow-modal/slideshow-modal.component';
+import type { PhotoEditorSavedEvent } from '../../shared/photo-editor/photo-editor.component';
+import { appendUploadedFiles } from '../../shared/photo-editor/photo-edit.util';
 import { isValidGeoCoordinate } from '../../shared/geo-coordinates.util';
 import { hasValidDepartureLocation, normalizeStartLocation } from '../../shared/start-location.util';
 import { applyMultiplicativeWheelScale, normalizeWheelDeltaPixels } from '../../shared/wheel-zoom.util';
@@ -989,6 +991,18 @@ export class ElementEvenementComponent implements OnInit, AfterViewInit, OnDestr
 		if (this.slideshowModalComponent) {
 			this.slideshowModalComponent.setTraceViewerOpen(false);
 		}
+	}
+
+	/** A retouched photo was saved from the slideshow: keep this card's file list in step with the server. */
+	public onPhotoSavedFromSlideshow(event: PhotoEditorSavedEvent): void {
+		if (this.evenement?.id !== event.eventId) {
+			return;
+		}
+		this.evenement.fileUploadeds = appendUploadedFiles(this.evenement.fileUploadeds, event.files);
+		if (this.photosSelectorModalComponent) {
+			this.photosSelectorModalComponent.refreshCache();
+		}
+		this.cdr.markForCheck();
 	}
 
 	/** Called when user clicks "Ajouter dans la DB" in the slideshow (FS photos). Uploads current image to the event. */

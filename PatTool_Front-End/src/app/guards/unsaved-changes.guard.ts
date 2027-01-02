@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { CanDeactivate } from '@angular/router';
 import { Observable } from 'rxjs';
-import { UpdateEvenementComponent } from '../evenements/update-evenement/update-evenement.component';
+import type { UpdateEvenementComponent } from '../evenements/update-evenement/update-evenement.component';
 
 @Injectable({
   providedIn: 'root'

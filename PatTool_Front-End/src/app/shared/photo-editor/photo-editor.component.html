@@ -1,0 +1,278 @@
+<div #root class="pe-root" role="dialog" aria-modal="true" [attr.aria-label]="'EVENTELEM.PHOTO_EDIT.TITLE' | translate">
+  <header class="pe-header">
+    <h5 class="pe-title">
+      <i class="fa fa-sliders" aria-hidden="true"></i>
+      {{ 'EVENTELEM.PHOTO_EDIT.TITLE' | translate }}<ng-container *ngIf="fileName"> - {{ fileName }}</ng-container>
+    </h5>
+    <button *ngIf="canFullscreen" type="button" class="pe-btn pe-btn-icon" (click)="toggleFullscreen()"
+            aria-keyshortcuts="F"
+            [title]="((isFullscreen ? 'EVENTELEM.PHOTO_EDIT.EXIT_FULLSCREEN' : 'EVENTELEM.PHOTO_EDIT.FULLSCREEN') | translate) + ' (F)'"
+            [attr.aria-label]="(isFullscreen ? 'EVENTELEM.PHOTO_EDIT.EXIT_FULLSCREEN' : 'EVENTELEM.PHOTO_EDIT.FULLSCREEN') | translate">
+      <i class="fa" [ngClass]="isFullscreen ? 'fa-compress' : 'fa-arrows-alt'" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="pe-btn pe-btn-icon" (click)="requestClose()" [disabled]="!!busy"
+            [attr.aria-label]="'COMMUN.CLOSE' | translate">
+      <i class="fa fa-times" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <div class="pe-main">
+    <section class="pe-stage">
+      <div class="pe-canvas-box" (wheel)="onWheel($event)">
+        <canvas #preview class="pe-canvas" [class.is-ready]="ready" [class.is-cropping]="tab === 'crop'" [class.is-zoomed]="zoom > 1"
+                [style.transform]="'translate(' + panX + 'px, ' + panY + 'px) scale(' + zoom + ')'"
+                (dblclick)="toggleZoom($event)"
+                (pointerdown)="onPointerDown($event)" (pointermove)="onPointerMove($event)"
+                (pointerup)="onPointerEnd($event)" (pointercancel)="onPointerEnd($event)"></canvas>
+        <canvas #textLayer class="pe-canvas pe-text-layer" [class.is-ready]="ready"
+                [style.transform]="'translate(' + panX + 'px, ' + panY + 'px) scale(' + zoom + ')'"></canvas>
+
+        <div *ngIf="ready && !comparing && (tab === 'crop' || tab === 'text')" class="pe-overlay"
+             [style.left.px]="frame.left" [style.top.px]="frame.top" [style.width.px]="frame.width" [style.height.px]="frame.height"
+             (pointermove)="onDragMove($event)" (pointerup)="onDragEnd($event)" (pointercancel)="onDragEnd($event)">
+          <div *ngIf="tab === 'crop'" class="pe-crop" (pointerdown)="startCropDrag($event, 'move')"
+               [style.left.%]="geometry.crop.x * 100" [style.top.%]="geometry.crop.y * 100"
+               [style.width.%]="geometry.crop.width * 100" [style.height.%]="geometry.crop.height * 100">
+            <span *ngFor="let handle of cropHandles" class="pe-handle" [ngClass]="'pe-handle-' + handle"
+                  (pointerdown)="startCropDrag($event, handle)"></span>
+          </div>
+          <ng-container *ngIf="tab === 'text'">
+            <ng-container *ngFor="let item of texts">
+              <div *ngIf="textBoxes.get(item.id) as box" class="pe-text-box" [class.is-selected]="item === selectedText"
+                   tabindex="0" role="button" [attr.aria-label]="item.text"
+                   [style.left.%]="item.x * 100" [style.top.%]="item.y * 100"
+                   [style.width.%]="box.width * 100" [style.height.%]="box.height * 100"
+                   [style.transform]="'translate(-50%, -50%) rotate(' + item.angle + 'deg)'"
+                   (pointerdown)="startTextDrag($event, item)" (focus)="selectText(item)" (keydown)="onTextKey($event, item)"></div>
+            </ng-container>
+          </ng-container>
+        </div>
+
+        <div *ngIf="ready && tab !== 'crop'" class="pe-zoom" role="group">
+          <button type="button" class="pe-btn pe-btn-icon" (click)="zoomBy(1 / 1.25)" [disabled]="zoom <= 1"
+                  aria-keyshortcuts="-" [title]="('EVENTELEM.ZOOM_OUT' | translate) + ' (−)'"
+                  [attr.aria-label]="'EVENTELEM.ZOOM_OUT' | translate">
+            <i class="fa fa-search-minus" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="pe-btn pe-zoom-value" (click)="resetZoom()" [disabled]="zoom <= 1"
+                  aria-keyshortcuts="R" [title]="('EVENTELEM.ZOOM_RESET' | translate) + ' (R)'">
+            {{ zoom * 100 | number:'1.0-0' }} %
+          </button>
+          <button type="button" class="pe-btn pe-btn-icon" (click)="zoomBy(1.25)" [disabled]="zoom >= 8"
+                  aria-keyshortcuts="+" [title]="('EVENTELEM.ZOOM_IN' | translate) + ' (+)'"
+                  [attr.aria-label]="'EVENTELEM.ZOOM_IN' | translate">
+            <i class="fa fa-search-plus" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div *ngIf="(!ready && !error) || busy" class="pe-wait">
+          <i class="fa fa-spinner fa-spin fa-2x" aria-hidden="true"></i>
+        </div>
+        <span *ngIf="comparing" class="pe-badge">{{ 'EVENTELEM.PHOTO_EDIT.BEFORE' | translate }}</span>
+      </div>
+      <div class="pe-tools">
+        <button type="button" class="pe-btn pe-btn-lucky" (click)="feelLucky()" [disabled]="!ready || !!busy"
+                [title]="'EVENTELEM.PHOTO_EDIT.LUCKY_HINT' | translate">
+          <i class="fa fa-magic" aria-hidden="true"></i>
+          <span>{{ 'EVENTELEM.PHOTO_EDIT.LUCKY' | translate }}</span>
+        </button>
+        <button type="button" class="pe-btn pe-btn-icon" (click)="rotate(false)" [disabled]="!ready || !!busy"
+                [title]="'EVENTELEM.PHOTO_EDIT.ROTATE_LEFT' | translate"
+                [attr.aria-label]="'EVENTELEM.PHOTO_EDIT.ROTATE_LEFT' | translate">
+          <i class="fa fa-rotate-left" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="pe-btn pe-btn-icon" (click)="rotate(true)" [disabled]="!ready || !!busy"
+                [title]="'EVENTELEM.PHOTO_EDIT.ROTATE_RIGHT' | translate"
+                [attr.aria-label]="'EVENTELEM.PHOTO_EDIT.ROTATE_RIGHT' | translate">
+          <i class="fa fa-rotate-right" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="pe-btn pe-btn-icon" (click)="flip('flipX')" [disabled]="!ready || !!busy"
+                [title]="'EVENTELEM.PHOTO_EDIT.FLIP_H' | translate"
+                [attr.aria-label]="'EVENTELEM.PHOTO_EDIT.FLIP_H' | translate">
+          <i class="fa fa-arrows-h" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="pe-btn pe-btn-icon" (click)="flip('flipY')" [disabled]="!ready || !!busy"
+                [title]="'EVENTELEM.PHOTO_EDIT.FLIP_V' | translate"
+                [attr.aria-label]="'EVENTELEM.PHOTO_EDIT.FLIP_V' | translate">
+          <i class="fa fa-arrows-v" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="pe-btn" [disabled]="!ready || !dirty || !!busy"
+                [title]="'EVENTELEM.PHOTO_EDIT.COMPARE_HINT' | translate"
+                (pointerdown)="compare(true)" (pointerup)="compare(false)" (pointerleave)="compare(false)"
+                (pointercancel)="compare(false)" (contextmenu)="$event.preventDefault()"
+                (keydown.space)="compare(true)" (keyup.space)="compare(false)" (blur)="compare(false)">
+          <i class="fa fa-eye" aria-hidden="true"></i>
+          <span>{{ 'EVENTELEM.PHOTO_EDIT.COMPARE' | translate }}</span>
+        </button>
+        <button type="button" class="pe-btn" (click)="resetAll()" [disabled]="!dirty || !!busy">
+          <i class="fa fa-undo" aria-hidden="true"></i>
+          <span>{{ 'EVENTELEM.PHOTO_EDIT.RESET' | translate }}</span>
+        </button>
+      </div>
+    </section>
+
+    <aside class="pe-panel">
+      <div class="pe-tabs" role="tablist">
+        <button *ngFor="let item of tabs" type="button" class="pe-tab" role="tab" [class.is-active]="tab === item.id"
+                [attr.aria-selected]="tab === item.id" (click)="selectTab(item.id)" [disabled]="!!busy">
+          <i class="fa" [ngClass]="item.icon" aria-hidden="true"></i>
+          <span>{{ item.labelKey | translate }}</span>
+        </button>
+      </div>
+
+      <div class="pe-controls" role="tabpanel">
+        <ng-container *ngIf="tab === 'adjust'">
+          <ng-container *ngTemplateOutlet="sliders; context: { $implicit: adjustGroups }"></ng-container>
+        </ng-container>
+
+        <ng-container *ngIf="tab === 'crop'">
+          <fieldset class="pe-group" [disabled]="!ready || !!busy">
+            <legend><i class="fa fa-crop" aria-hidden="true"></i> {{ 'EVENTELEM.PHOTO_EDIT.TAB_CROP' | translate }}</legend>
+            <div class="pe-choices">
+              <button *ngFor="let ratio of cropRatios" type="button" class="pe-btn" [class.is-active]="cropRatio === ratio.value"
+                      [attr.aria-pressed]="cropRatio === ratio.value" (click)="setCropRatio(ratio.value)">{{ ratio.label | translate }}</button>
+            </div>
+            <button type="button" class="pe-btn pe-wide" (click)="swapCropRatio()" [disabled]="cropRatio === null || cropRatio === 1">
+              <i class="fa fa-retweet" aria-hidden="true"></i>
+              <span>{{ 'EVENTELEM.PHOTO_EDIT.CROP_SWAP' | translate }}</span>
+            </button>
+            <p class="pe-note pe-output">{{ outputSize.width }} × {{ outputSize.height }} px</p>
+          </fieldset>
+          <fieldset class="pe-group" [disabled]="!ready || !!busy">
+            <legend><i class="fa fa-balance-scale" aria-hidden="true"></i> {{ 'EVENTELEM.PHOTO_EDIT.STRAIGHTEN' | translate }}</legend>
+            <div class="pe-control" (dblclick)="resetStraighten()" [title]="'EVENTELEM.PHOTO_EDIT.DOUBLE_CLICK_RESET' | translate">
+              <label for="pe-straighten">{{ 'EVENTELEM.PHOTO_EDIT.ANGLE' | translate }}</label>
+              <output [class.is-set]="geometry.angle !== 0">{{ geometry.angle > 0 ? '+' : '' }}{{ geometry.angle | number:'1.1-1' }}°</output>
+              <input type="range" step="0.1" id="pe-straighten" name="straighten" [min]="-maxStraighten" [max]="maxStraighten"
+                     [(ngModel)]="geometry.angle" (ngModelChange)="onStraighten()">
+            </div>
+          </fieldset>
+          <button type="button" class="pe-btn pe-wide" (click)="resetCrop()" [disabled]="!ready || !!busy">
+            <i class="fa fa-undo" aria-hidden="true"></i>
+            <span>{{ 'EVENTELEM.PHOTO_EDIT.CROP_FULL' | translate }}</span>
+          </button>
+        </ng-container>
+
+        <ng-container *ngIf="tab === 'effects'">
+          <fieldset class="pe-group" [disabled]="!ready || !!busy">
+            <div class="pe-control">
+              <label for="pe-effect-amount">{{ 'EVENTELEM.PHOTO_EDIT.EFFECT_AMOUNT' | translate }}</label>
+              <output [class.is-set]="!!effect">{{ effectAmount }} %</output>
+              <input type="range" id="pe-effect-amount" name="effectAmount" min="0" max="100" step="1" [disabled]="!effect"
+                     [(ngModel)]="effectAmount" (ngModelChange)="onSliderInput()">
+            </div>
+            <div class="pe-effects">
+              <button type="button" class="pe-effect" [class.is-active]="!effect" [attr.aria-pressed]="!effect" (click)="selectEffect(null)">
+                <img *ngIf="effectThumbs['none'] as thumb" [src]="thumb" alt="">
+                <span>{{ 'EVENTELEM.PHOTO_EDIT.EFFECT_NONE' | translate }}</span>
+              </button>
+              <button *ngFor="let item of effects" type="button" class="pe-effect" [class.is-active]="effect === item"
+                      [attr.aria-pressed]="effect === item" (click)="selectEffect(item)">
+                <img *ngIf="effectThumbs[item.id] as thumb" [src]="thumb" alt="">
+                <span>{{ item.labelKey | translate }}</span>
+              </button>
+            </div>
+          </fieldset>
+          <ng-container *ngTemplateOutlet="sliders; context: { $implicit: effectGroups }"></ng-container>
+        </ng-container>
+
+        <fieldset *ngIf="tab === 'text'" class="pe-group" [disabled]="!ready || !!busy">
+          <button type="button" class="pe-btn pe-wide" (click)="addText()">
+            <i class="fa fa-plus" aria-hidden="true"></i>
+            <span>{{ 'EVENTELEM.PHOTO_EDIT.TEXT_ADD' | translate }}</span>
+          </button>
+          <div *ngIf="texts.length > 1" class="pe-text-list">
+            <button *ngFor="let item of texts" type="button" class="pe-btn" [class.is-active]="item === selectedText"
+                    [attr.aria-pressed]="item === selectedText" (click)="selectText(item)">{{ item.text || '…' }}</button>
+          </div>
+          <ng-container *ngIf="selectedText as item">
+            <textarea #textInput class="pe-field" name="text" rows="2" maxlength="500" dir="auto"
+                      [attr.aria-label]="'EVENTELEM.PHOTO_EDIT.TAB_TEXT' | translate"
+                      [(ngModel)]="item.text" (ngModelChange)="onTextChange()"></textarea>
+            <p class="pe-note">{{ 'EVENTELEM.PHOTO_EDIT.TEXT_HINT' | translate }}</p>
+            <div class="pe-row">
+              <select class="pe-field" name="font" [attr.aria-label]="'EVENTELEM.PHOTO_EDIT.TEXT_FONT' | translate"
+                      [(ngModel)]="item.font" (ngModelChange)="onTextChange()">
+                <option *ngFor="let font of textFonts" [ngValue]="font.css">{{ font.label }}</option>
+              </select>
+              <button type="button" class="pe-btn pe-btn-icon" [class.is-active]="item.bold" [attr.aria-pressed]="item.bold"
+                      [title]="'EVENTELEM.PHOTO_EDIT.TEXT_BOLD' | translate" [attr.aria-label]="'EVENTELEM.PHOTO_EDIT.TEXT_BOLD' | translate"
+                      (click)="item.bold = !item.bold; onTextChange()"><i class="fa fa-bold" aria-hidden="true"></i></button>
+              <button type="button" class="pe-btn pe-btn-icon" [class.is-active]="item.italic" [attr.aria-pressed]="item.italic"
+                      [title]="'EVENTELEM.PHOTO_EDIT.TEXT_ITALIC' | translate" [attr.aria-label]="'EVENTELEM.PHOTO_EDIT.TEXT_ITALIC' | translate"
+                      (click)="item.italic = !item.italic; onTextChange()"><i class="fa fa-italic" aria-hidden="true"></i></button>
+            </div>
+            <div class="pe-row pe-colors" role="group" [attr.aria-label]="'EVENTELEM.PHOTO_EDIT.GROUP_COLOR' | translate">
+              <button *ngFor="let color of textColors" type="button" class="pe-swatch" [style.background]="color"
+                      [class.is-active]="item.color === color" [attr.aria-pressed]="item.color === color" [attr.aria-label]="color"
+                      (click)="item.color = color; onTextChange()"></button>
+              <input type="color" name="color" [attr.aria-label]="'EVENTELEM.PHOTO_EDIT.GROUP_COLOR' | translate"
+                     [(ngModel)]="item.color" (ngModelChange)="onTextChange()">
+            </div>
+            <div class="pe-choices pe-choices-2">
+              <button *ngFor="let style of textStyles" type="button" class="pe-btn" [class.is-active]="item.style === style.id"
+                      [attr.aria-pressed]="item.style === style.id"
+                      (click)="item.style = style.id; onTextChange()">{{ style.labelKey | translate }}</button>
+            </div>
+            <div class="pe-control">
+              <label for="pe-text-size">{{ 'EVENTELEM.PHOTO_EDIT.TEXT_SIZE' | translate }}</label>
+              <output>{{ item.size }}</output>
+              <input type="range" id="pe-text-size" name="textSize" min="2" max="50" step="0.5"
+                     [(ngModel)]="item.size" (ngModelChange)="onTextChange()">
+            </div>
+            <div class="pe-control">
+              <label for="pe-text-angle">{{ 'EVENTELEM.PHOTO_EDIT.ANGLE' | translate }}</label>
+              <output [class.is-set]="item.angle !== 0">{{ item.angle }}°</output>
+              <input type="range" id="pe-text-angle" name="textAngle" min="-180" max="180" step="1"
+                     [(ngModel)]="item.angle" (ngModelChange)="onTextChange()">
+            </div>
+            <button type="button" class="pe-btn pe-wide" (click)="removeText(item)">
+              <i class="fa fa-trash" aria-hidden="true"></i>
+              <span>{{ 'EVENTELEM.PHOTO_EDIT.TEXT_DELETE' | translate }}</span>
+            </button>
+          </ng-container>
+        </fieldset>
+
+        <ng-template #sliders let-groups>
+          <fieldset *ngFor="let group of groups" class="pe-group" [disabled]="!ready || !!busy">
+            <legend><i class="fa" [ngClass]="group.icon" aria-hidden="true"></i> {{ group.labelKey | translate }}</legend>
+            <div *ngFor="let item of group.controls" class="pe-control" (dblclick)="resetControl(item.key)"
+                 [title]="'EVENTELEM.PHOTO_EDIT.DOUBLE_CLICK_RESET' | translate">
+              <label [attr.for]="'pe-' + item.key">{{ item.labelKey | translate }}</label>
+              <output [class.is-set]="valueOf(item.key) !== 0">{{ valueOf(item.key) > 0 ? '+' : '' }}{{ valueOf(item.key) }}</output>
+              <input type="range" step="1" [id]="'pe-' + item.key" [name]="item.key" [min]="item.min" [max]="item.max"
+                     [ngModel]="valueOf(item.key)" (ngModelChange)="onSlider(item.key, $event)">
+            </div>
+          </fieldset>
+        </ng-template>
+      </div>
+
+      <footer class="pe-footer">
+        <p *ngIf="error" class="pe-error" role="alert">{{ error }}</p>
+        <ng-container *ngIf="canSaveToDb; else noDb">
+          <label class="pe-check">
+            <input type="checkbox" name="compress" [(ngModel)]="compress" [disabled]="!!busy">
+            {{ 'EVENTELEM.COMPRESS_IMAGES' | translate }}
+          </label>
+          <p class="pe-note">{{ 'EVENTELEM.PHOTO_EDIT.COPY_NOTE' | translate }}</p>
+        </ng-container>
+        <ng-template #noDb>
+          <p class="pe-note">{{ 'EVENTELEM.PHOTO_EDIT.DB_UNAVAILABLE' | translate }}</p>
+        </ng-template>
+        <div class="pe-actions">
+          <button *ngIf="canSaveToDb" type="button" class="pe-btn pe-btn-primary" (click)="saveToDb()"
+                  [disabled]="!ready || !dirty || !!busy">
+            <i class="fa" [ngClass]="busy === 'save' ? 'fa-spinner fa-spin' : 'fa-database'" aria-hidden="true"></i>
+            <span>{{ 'EVENTELEM.PHOTO_EDIT.SAVE_DB' | translate }}</span>
+          </button>
+          <button type="button" class="pe-btn" (click)="download()" [disabled]="!ready || !dirty || !!busy">
+            <i class="fa" [ngClass]="busy === 'download' ? 'fa-spinner fa-spin' : 'fa-download'" aria-hidden="true"></i>
+            <span>{{ 'EVENTELEM.PHOTO_EDIT.DOWNLOAD' | translate }}</span>
+          </button>
+          <button type="button" class="pe-btn" (click)="requestClose()" [disabled]="!!busy">
+            <span>{{ 'EVENTELEM.PHOTO_EDIT.CLOSE_WITHOUT_SAVING' | translate }}</span>
+          </button>
+        </div>
+      </footer>
+    </aside>
+  </div>
+</div>

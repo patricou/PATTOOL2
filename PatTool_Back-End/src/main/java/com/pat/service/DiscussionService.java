@@ -23,6 +23,7 @@ import org.springframework.data.mongodb.core.aggregation.AggregationResults;
 import org.springframework.data.mongodb.core.aggregation.ArrayOperators;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 import org.bson.Document;
 
@@ -667,6 +668,17 @@ public class DiscussionService {
     }
 
     /**
+     * Event query without files, thumbnail, comments, links and participants. Besides their size,
+     * files, thumbnail and participants hold member references that each cost one extra Mongo read.
+     * Results are partial and must not be saved back.
+     */
+    private static Query lightEventQuery(Criteria criteria) {
+        Query query = new Query(criteria);
+        query.fields().exclude("fileUploadeds", "thumbnail", "commentaries", "urlEvents", "members");
+        return query;
+    }
+
+    /**
      * Get all accessible discussions for a user
      * Validates discussionIds in events and friend groups, creates missing discussions
      * Filters based on user visibility (events and friend groups)
@@ -735,22 +747,23 @@ public class DiscussionService {
         java.util.Map<String, com.pat.repo.domain.Evenement> eventByDiscussionId = new java.util.HashMap<>();
         java.util.Map<String, com.pat.repo.domain.FriendGroup> groupByDiscussionId = new java.util.HashMap<>();
         
-        // OPTIMIZATION: Query only events with discussionId (using MongoDB query)
-        // We'll filter by discussionId != null, then check access
-        // Note: MongoDB doesn't support "not null" queries directly, so we query all and filter
-        // But we can optimize by checking user's own events first (most common case)
-        List<com.pat.repo.domain.Evenement> userOwnEvents = evenementsRepository.findByAuthorId(user.getId());
-        for (com.pat.repo.domain.Evenement event : userOwnEvents) {
-            if (event.getDiscussionId() != null && !event.getDiscussionId().trim().isEmpty()) {
+        // One query for the events that have a discussion, without their heavy parts.
+        // These events are partial: never pass them to evenementsRepository.save().
+        List<com.pat.repo.domain.Evenement> eventsWithDiscussion = mongoTemplate.find(
+                lightEventQuery(Criteria.where("discussionId").nin(null, "")),
+                com.pat.repo.domain.Evenement.class);
+
+        // The user's own events win when several events share a discussion
+        for (com.pat.repo.domain.Evenement event : eventsWithDiscussion) {
+            if (!event.getDiscussionId().trim().isEmpty()
+                    && event.getAuthor() != null && user.getId().equals(event.getAuthor().getId())) {
                 discussionIdsToLoad.add(event.getDiscussionId());
                 eventByDiscussionId.put(event.getDiscussionId(), event);
             }
         }
         
-        // Then check public events and events from friends (smaller subset)
-        // Query all events but only process those with discussionId
-        List<com.pat.repo.domain.Evenement> allEvents = evenementsRepository.findAll();
-        for (com.pat.repo.domain.Evenement event : allEvents) {
+        // Then public events and events from friends
+        for (com.pat.repo.domain.Evenement event : eventsWithDiscussion) {
             // Skip if already processed or no discussionId
             if (event.getDiscussionId() == null || event.getDiscussionId().trim().isEmpty() 
                 || eventByDiscussionId.containsKey(event.getDiscussionId())) {
@@ -802,9 +815,13 @@ public class DiscussionService {
                     : user.getUserName();
                 discussion = createDiscussion(creatorUserName, discussionTitle);
                 
-                // Update the event with the new discussionId
+                // Update the event with the new discussionId.
+                // Targeted $set: the event is partial, saving it would erase its files.
                 event.setDiscussionId(discussion.getId());
-                evenementsRepository.save(event);
+                mongoTemplate.updateFirst(
+                        new Query(Criteria.where("id").is(event.getId())),
+                        new Update().set("discussionId", discussion.getId()),
+                        com.pat.repo.domain.Evenement.class);
                 log.info("Created discussion {} for event {} and updated event", discussion.getId(), event.getEvenementName());
                 
                 // Add to map for later use
@@ -922,9 +939,8 @@ public class DiscussionService {
         streamEventDiscussionsInBatches(userOwnEvents, onDiscussionBatch, addedDiscussionIds);
         
         // 2. Public events — same batching
-        Query publicQuery = new Query();
-        publicQuery.addCriteria(Criteria.where("visibility").is("public")
-            .and("discussionId").exists(true).ne(null).ne(""));
+        Query publicQuery = lightEventQuery(Criteria.where("visibility").is("public")
+            .and("discussionId").nin(null, ""));
         List<com.pat.repo.domain.Evenement> publicEvents = mongoTemplate.find(publicQuery, com.pat.repo.domain.Evenement.class);
         streamEventDiscussionsInBatches(publicEvents, onDiscussionBatch, addedDiscussionIds);
         
@@ -935,9 +951,8 @@ public class DiscussionService {
         // 4. Friend events — filter access then batch stream
         if (!friendIds.isEmpty()) {
             java.util.List<String> friendIdList = new java.util.ArrayList<>(friendIds);
-            Query friendEventsQuery = new Query();
-            friendEventsQuery.addCriteria(Criteria.where("authorId").in(friendIdList)
-                .and("discussionId").exists(true).ne(null).ne(""));
+            Query friendEventsQuery = lightEventQuery(Criteria.where("authorId").in(friendIdList)
+                .and("discussionId").nin(null, ""));
             List<com.pat.repo.domain.Evenement> friendEvents = mongoTemplate.find(friendEventsQuery, com.pat.repo.domain.Evenement.class);
             java.util.List<com.pat.repo.domain.Evenement> accessibleFriendEvents = new java.util.ArrayList<>();
             for (com.pat.repo.domain.Evenement event : friendEvents) {
@@ -1470,11 +1485,11 @@ public class DiscussionService {
         if (eventId == null || eventId.trim().isEmpty()) {
             return false;
         }
-        java.util.Optional<com.pat.repo.domain.Evenement> eventOpt = evenementsRepository.findById(eventId);
-        if (!eventOpt.isPresent()) {
+        com.pat.repo.domain.Evenement event = mongoTemplate.findOne(
+                lightEventQuery(Criteria.where("id").is(eventId)), com.pat.repo.domain.Evenement.class);
+        if (event == null) {
             return false;
         }
-        com.pat.repo.domain.Evenement event = eventOpt.get();
         String visibility = event.getVisibility();
         // Public (or null) events are visible to everyone
         if (visibility == null || "public".equals(visibility)) {

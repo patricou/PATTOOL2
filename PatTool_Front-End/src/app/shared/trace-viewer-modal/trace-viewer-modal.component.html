@@ -195,13 +195,29 @@
             </button>
             <button type="button"
                     class="tv-poi-photo-link"
-                    *ngIf="!poiDepthOn && (!reliefPoiPhoto.pano || panoBrokenUrl === reliefPoiPhoto.imageUrl)"
+                    *ngIf="!poiPhotoPoppedOut && !poiDepthOn && (!reliefPoiPhoto.pano || panoBrokenUrl === reliefPoiPhoto.imageUrl)"
                     (click)="openPoiPhotoMapCover()"
                     [attr.aria-label]="'EVENTELEM.POI_PHOTO_COVER_MAP' | translate">
               <img [src]="reliefPoiPhoto.imageUrl"
                    [alt]="poiPhotoCaption()"
                    (error)="reliefPoiPhotoFailed()" />
             </button>
+            <div class="tv-poi-photo-link tv-poi-photo-card-view"
+                 *ngIf="poiPhotoPoppedOut && !poiDepthOn && (!reliefPoiPhoto.pano || panoBrokenUrl === reliefPoiPhoto.imageUrl)"
+                 [class.is-zoomed]="poiPhotoZoom > 1"
+                 [class.is-panning]="poiPhotoPanning"
+                 (click)="onPoiPhotoCardClick($event)"
+                 (dblclick)="onPoiPhotoDoubleClick($event)"
+                 (pointerdown)="onPoiPhotoPointerDown($event)"
+                 (pointermove)="onPoiPhotoPointerMove($event)"
+                 (pointerup)="onPoiPhotoPointerUp($event)"
+                 (pointercancel)="onPoiPhotoPointerUp($event)">
+              <img [src]="reliefPoiPhoto.imageUrl"
+                   [alt]="poiPhotoCaption()"
+                   draggable="false"
+                   [style.transform]="poiPhotoImageTransform()"
+                   (error)="reliefPoiPhotoFailed()" />
+            </div>
             <canvas #poiDepth
                     class="tv-poi-photo-pano"
                     *ngIf="poiDepthOn"
@@ -217,7 +233,7 @@
                     [attr.aria-label]="'EVENTELEM.POI_PHOTO_LOOK' | translate"
                     [attr.title]="'EVENTELEM.POI_PHOTO_LOOK' | translate"></canvas>
             <div class="tv-poi-pano-zoom"
-                 *ngIf="reliefPoiPhoto.pano && panoBrokenUrl !== reliefPoiPhoto.imageUrl"
+                 *ngIf="!poiDepthOn && (poiPhotoPoppedOut || (reliefPoiPhoto.pano && panoBrokenUrl !== reliefPoiPhoto.imageUrl))"
                  (click)="$event.stopPropagation()"
                  (pointerdown)="$event.stopPropagation()">
               <button type="button"
@@ -1730,19 +1746,10 @@
                   [attr.title]="'EVENTELEM.TRACK_RELIEF_ALTITUDE_FIGURES' | translate">{{ reliefRecalLabel }}</span>
           </span>
         </ng-template>
-        </div>
-      </div>
-      <div class="trace-viewer-footer-stats-inline d-flex flex-wrap align-items-center justify-content-end gap-2 flex-grow-1 ms-auto min-w-0"
-           *ngIf="!isMobileViewport && trackStats && !hasError">
-        <div class="trace-stats">
-          <span>
-            <i class="fa fa-map-marker me-1" aria-hidden="true"></i>
-            {{ 'EVENTELEM.TRACK_POINTS' | translate:{ count: trackStats.points } }}
-          </span>
-          <span *ngIf="trackStats.distanceKm !== null">
-            <i class="fa fa-arrows-h me-1" aria-hidden="true"></i>
-            {{ 'EVENTELEM.TRACK_DISTANCE' | translate:{ km: trackStats.distanceKm } }}
-          </span>
+        <span class="tv-footer-stats" *ngIf="!isMobileViewport && trackStats && !hasError">
+          <span class="zoom-footer-label"><i class="fa fa-map-marker me-1" aria-hidden="true"></i>{{ 'EVENTELEM.TRACK_POINTS' | translate:{ count: trackStats.points } }}</span>
+          <span class="zoom-footer-label" *ngIf="trackStats.distanceKm !== null"><i class="fa fa-arrows-h me-1" aria-hidden="true"></i>{{ 'EVENTELEM.TRACK_DISTANCE' | translate:{ km: trackStats.distanceKm } }}</span>
+        </span>
         </div>
       </div>
     </div>

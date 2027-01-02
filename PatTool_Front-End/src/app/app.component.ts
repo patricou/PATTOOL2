@@ -600,6 +600,12 @@ export class AppComponent implements OnInit, AfterViewInit {
         this.scheduleNavbarOffsetSync();
     }
 
+    /** About page tile: open the same map as Monde → Terre → Carte. */
+    @HostListener('window:pat-open-map-trace-viewer')
+    onOpenMapTraceViewerFromAbout(): void {
+        this.openMapTraceViewer();
+    }
+
     /**
      * The menu bar is taller than --navbar-height (60px) because of Bootstrap
      * padding and the calculator FAB. Tickers use --navbar-offset so the first

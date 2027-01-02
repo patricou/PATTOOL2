@@ -184,9 +184,19 @@ public class MongoIndexConfig {
             createIssTracePointIndexes();
 
             createCalendarAgendaIndexes();
+
+            createMemberIndexes();
         } catch (Exception e) {
             log.error("Error creating MongoDB indexes", e);
         }
+    }
+
+    /** Members: looked up from the JWT (subject, then username) on almost every authenticated request. */
+    private void createMemberIndexes() {
+        createIndexIfNotExists("members", "keycloakId", Sort.Direction.ASC,
+                "Members: resolve the current user from the JWT subject");
+        createIndexIfNotExists("members", "userName", Sort.Direction.ASC,
+                "Members: resolve the current user from the username");
     }
 
     /** Assistant : liste par propriétaire JWT ({@code ownerSubject}) triée par {@code updatedAt}. */

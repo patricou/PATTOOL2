@@ -1,0 +1,624 @@
+/*
+ * Couleurs de la skin en cours : le diaporama reçoit les variables --menu-* de la page et le panneau en hérite.
+ * Sans skin, les valeurs de repli donnent un panneau sombre.
+ * Les textes sont posés sur --pe-surface, toujours lisible avec --pe-ink, et non sur le fond décoratif de la skin.
+ */
+.pe-root {
+  --pe-surface: var(--menu-input-bg, #1d2126);
+  --pe-ink: var(--menu-input-fg, #e8eaed);
+  --pe-line: var(--menu-input-border, #434b55);
+  --pe-accent: var(--menu-accent, #6cb6ff);
+  --pe-accent-ink: var(--menu-accent-fg, #0b1a2a);
+  --pe-hover: var(--menu-hover, rgba(255, 255, 255, 0.08));
+  --pe-neutral: #16191d;
+
+  position: absolute;
+  inset: 0;
+  z-index: 30000; /* au-dessus de l’en-tête du diaporama (20000) */
+  display: flex;
+  flex-direction: column;
+  background: var(--menu-bg, var(--pe-neutral));
+  color: var(--menu-fg, #e8eaed);
+  font-size: 0.85rem;
+}
+
+.pe-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--menu-border, #2c3138);
+  background-color: var(--slideshow-header-solid, var(--pe-neutral));
+  background-image: var(--slideshow-header-image, none);
+}
+
+.pe-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pe-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+.pe-stage {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pe-canvas-box {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--pe-neutral); /* neutre dans toutes les skins : il ne fausse pas la lecture des couleurs */
+}
+
+.pe-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  visibility: hidden;
+}
+
+.pe-canvas.is-ready {
+  visibility: visible;
+  touch-action: none; /* le pincement zoome la photo, pas la page */
+}
+
+.pe-canvas.is-cropping {
+  inset: 18px;
+  width: calc(100% - 36px);
+  height: calc(100% - 36px);
+}
+
+.pe-canvas.is-zoomed {
+  cursor: grab;
+}
+
+.pe-canvas.is-zoomed:active {
+  cursor: grabbing;
+}
+
+.pe-text-layer {
+  pointer-events: none;
+}
+
+/* Exactement par-dessus la photo affichée : cadre de recadrage et textes à déplacer. */
+.pe-overlay {
+  position: absolute;
+  pointer-events: none;
+}
+
+.pe-crop {
+  position: absolute;
+  pointer-events: auto;
+  cursor: move;
+  touch-action: none;
+  outline: 2px solid #fff;
+  /* Assombrit ce qui sera coupé ; les lignes des tiers aident à composer et à redresser. */
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6);
+  background:
+    linear-gradient(to right, transparent calc(33.33% - 1px), rgba(255, 255, 255, 0.55) 33.33%, transparent calc(33.33% + 1px),
+      transparent calc(66.66% - 1px), rgba(255, 255, 255, 0.55) 66.66%, transparent calc(66.66% + 1px)),
+    linear-gradient(to bottom, transparent calc(33.33% - 1px), rgba(255, 255, 255, 0.55) 33.33%, transparent calc(33.33% + 1px),
+      transparent calc(66.66% - 1px), rgba(255, 255, 255, 0.55) 66.66%, transparent calc(66.66% + 1px));
+}
+
+/* Zone de prise large pour le doigt, trait visible plus fin. */
+.pe-handle {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+}
+
+.pe-handle::after {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+  border-radius: 3px;
+  background: #fff;
+}
+
+.pe-handle-n, .pe-handle-s { left: 50%; width: calc(100% - 32px); cursor: ns-resize; }
+.pe-handle-e, .pe-handle-w { top: 50%; height: calc(100% - 32px); cursor: ew-resize; }
+.pe-handle-nw, .pe-handle-se { cursor: nwse-resize; }
+.pe-handle-ne, .pe-handle-sw { cursor: nesw-resize; }
+.pe-handle-n, .pe-handle-ne, .pe-handle-nw { top: 0; }
+.pe-handle-s, .pe-handle-se, .pe-handle-sw { top: 100%; }
+.pe-handle-w, .pe-handle-nw, .pe-handle-sw { left: 0; }
+.pe-handle-e, .pe-handle-ne, .pe-handle-se { left: 100%; }
+
+.pe-text-box {
+  position: absolute;
+  min-width: 24px;
+  min-height: 24px;
+  pointer-events: auto;
+  cursor: move;
+  touch-action: none;
+}
+
+.pe-text-box.is-selected,
+.pe-text-box:hover {
+  outline: 1px dashed #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+
+.pe-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 4px;
+}
+
+/* Posés sur la photo : une surface translucide y serait illisible. */
+.pe-zoom .pe-btn {
+  background: linear-gradient(var(--pe-surface), var(--pe-surface)), var(--pe-neutral);
+}
+
+.pe-zoom .pe-btn:hover:not(:disabled) {
+  background: linear-gradient(var(--pe-hover), var(--pe-hover)), linear-gradient(var(--pe-surface), var(--pe-surface)), var(--pe-neutral);
+}
+
+.pe-zoom .pe-btn:disabled {
+  opacity: 0.7;
+}
+
+.pe-zoom-value {
+  min-width: 64px;
+  padding: 5px 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pe-wait {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(22, 25, 29, 0.45);
+  color: #fff;
+}
+
+.pe-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  pointer-events: none;
+}
+
+.pe-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px 12px;
+}
+
+.pe-panel {
+  flex: 0 0 290px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--menu-border, #2c3138);
+  background: var(--pe-surface);
+  color: var(--pe-ink);
+}
+
+.pe-tabs {
+  flex: none;
+  display: flex;
+  border-bottom: 1px solid var(--pe-line);
+}
+
+.pe-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 46px;
+  padding: 5px 2px 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: inherit;
+  font-size: 0.74rem;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pe-tab span {
+  max-width: 100%;
+  line-height: 1.45; /* le bas des « g » serait rogné */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pe-tab.is-active {
+  border-bottom-color: var(--pe-accent);
+  font-weight: 700;
+}
+
+.pe-tab:hover:not(:disabled) {
+  background: var(--pe-hover);
+}
+
+.pe-controls {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 14px 10px;
+}
+
+.pe-group {
+  min-width: 0;
+  margin: 0;
+  padding: 8px 0 0;
+  border: 0;
+}
+
+.pe-group legend {
+  float: none;
+  width: auto;
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: inherit;
+  opacity: 0.8;
+}
+
+.pe-control {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 8px;
+  padding: 3px 0;
+}
+
+.pe-control label {
+  margin: 0;
+  color: inherit;
+}
+
+.pe-control output {
+  min-width: 2.6em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  opacity: 0.75;
+}
+
+.pe-control output.is-set {
+  font-weight: 700;
+  opacity: 1;
+}
+
+.pe-control input[type='range'] {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--pe-accent);
+  cursor: pointer;
+}
+
+.pe-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.pe-choices-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.pe-choices .pe-btn {
+  padding: 5px 4px;
+}
+
+.pe-wide {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.pe-output {
+  margin: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pe-controls > .pe-wide {
+  margin-top: 10px;
+}
+
+.pe-effects {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.pe-effect {
+  min-width: 0;
+  padding: 2px 2px 4px;
+  border: 1px solid var(--pe-line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pe-effect img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 3px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.pe-effect.is-active,
+.pe-btn.is-active {
+  border-color: var(--pe-accent);
+  box-shadow: inset 0 0 0 1px var(--pe-accent);
+  font-weight: 700;
+}
+
+.pe-text-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.pe-text-list .pe-btn {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pe-field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1px solid var(--pe-line);
+  border-radius: 6px;
+  background: var(--pe-surface);
+  color: var(--pe-ink);
+  font-size: 1rem; /* en dessous de 16 px, l’iPhone zoome toute la page à la saisie */
+}
+
+select.pe-field option {
+  background: Canvas;
+  color: CanvasText;
+}
+
+textarea.pe-field {
+  resize: vertical;
+}
+
+.pe-group .pe-note {
+  margin: 4px 0 8px;
+}
+
+.pe-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.pe-row .pe-btn-icon {
+  flex: none;
+}
+
+.pe-swatch,
+.pe-colors input {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--pe-line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.pe-swatch.is-active {
+  outline: 2px solid var(--pe-accent);
+  outline-offset: 1px;
+}
+
+.pe-group:disabled,
+.pe-control input:disabled {
+  opacity: 0.5;
+}
+
+.pe-footer {
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--pe-line);
+}
+
+.pe-footer p {
+  margin: 0 0 8px;
+}
+
+.pe-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pe-check input {
+  accent-color: var(--pe-accent);
+}
+
+.pe-note {
+  font-size: 0.76rem;
+  line-height: 1.35;
+  opacity: 0.8;
+}
+
+.pe-error {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #b3261e;
+  color: #fff;
+}
+
+.pe-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pe-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 1px solid var(--pe-line);
+  border-radius: 6px;
+  background: var(--pe-surface);
+  color: var(--pe-ink);
+  font-size: 0.85rem;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pe-btn:hover:not(:disabled) {
+  background-image: linear-gradient(var(--pe-hover), var(--pe-hover));
+}
+
+.pe-btn:focus-visible,
+.pe-tab:focus-visible,
+.pe-effect:focus-visible,
+.pe-swatch:focus-visible,
+.pe-field:focus-visible,
+.pe-control input:focus-visible {
+  outline: 2px solid var(--pe-accent);
+  outline-offset: 2px;
+}
+
+.pe-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pe-btn-icon {
+  width: 36px;
+  padding: 0;
+}
+
+.pe-btn-primary {
+  border-color: var(--pe-accent);
+  background: var(--pe-accent);
+  color: var(--pe-accent-ink);
+}
+
+/* Noir ou blanc selon la clarté de l’accent : dans certaines skins, --menu-accent-fg y est peu lisible. */
+@supports (color: color(from red srgb-linear r g b)) {
+  .pe-btn-primary {
+    --pe-bw: clamp(0, (0.18 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000, 1);
+    color: color(from var(--pe-accent) srgb-linear var(--pe-bw) var(--pe-bw) var(--pe-bw));
+  }
+}
+
+.pe-btn-primary:hover:not(:disabled) {
+  background-image: none;
+  filter: brightness(1.12);
+}
+
+.pe-btn-lucky {
+  border-color: var(--pe-accent);
+  font-weight: 600;
+}
+
+.pe-btn-lucky i {
+  color: var(--pe-accent);
+}
+
+/* Téléphone : la photo au-dessus, les réglages défilent dessous. */
+@media (max-width: 768px) {
+  .pe-main {
+    flex-direction: column;
+  }
+
+  .pe-stage {
+    flex: 0 0 42%;
+  }
+
+  .pe-canvas-box {
+    margin: 8px;
+  }
+
+  .pe-tools {
+    padding: 0 8px 8px;
+  }
+
+  .pe-panel {
+    flex: 1 1 0;
+    border-left: 0;
+    border-top: 1px solid var(--menu-border, #2c3138);
+  }
+
+  .pe-control input[type='range'] {
+    height: 28px;
+  }
+
+  .pe-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .pe-actions .pe-btn {
+    flex: 1 1 auto;
+  }
+}

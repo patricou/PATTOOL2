@@ -37,6 +37,9 @@ describe('HomeMapsComponent', () => {
         expect(feat.route.startsWith('/'))
           .withContext(`${feat.labelKey} must be absolute, got ${feat.route}`)
           .toBeTrue();
+        if (feat.action) {
+          expect(feat.action).toBe('trace-viewer');
+        }
         expect(routes.has(feat.route))
           .withContext(`${feat.route} is listed twice`)
           .toBeFalse();

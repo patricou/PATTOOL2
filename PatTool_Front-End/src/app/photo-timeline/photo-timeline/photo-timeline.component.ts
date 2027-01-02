@@ -2396,7 +2396,7 @@ export class PhotoTimelineComponent implements OnInit, OnDestroy, AfterViewInit 
             fileId: p.fileId,
             fileName: p.fileName
         }));
-        this.slideshowModalComponent.open(images, group.eventName, true, 0, undefined, startIndex);
+        this.slideshowModalComponent.open(images, group.eventName, true, 0, undefined, startIndex, group.eventId, this.isTimelineGroupOwner(group));
     }
 
     /** Opens the event card in an overlay (without NgbModal to avoid removeChild errors on close). */
@@ -3690,6 +3690,11 @@ export class PhotoTimelineComponent implements OnInit, OnDestroy, AfterViewInit 
         this.traceViewerModalComponent.openAtLocation(lat, lng, label, finalEventColor, false, false, {
             activityPhoto: this.wallActivityPhoto(group, { lat, lng })
         });
+    }
+
+    /** Photo retouchée enregistrée : le mur se recharge à la fermeture du diaporama. */
+    onPhotoSaved(): void {
+        this.addedPhotoToDbDuringSlideshow = true;
     }
 
     onAddToDb(event: SlideshowAddToDbEvent): void {

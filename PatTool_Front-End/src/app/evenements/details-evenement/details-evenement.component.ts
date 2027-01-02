@@ -8,6 +8,8 @@ import { NgbModule, NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { Observable, Subscription, of, EMPTY } from 'rxjs';
 import { map, catchError, take } from 'rxjs/operators';
 import { SlideshowModalComponent, SlideshowImageSource, SlideshowLocationEvent, SlideshowAddToDbEvent } from '../../shared/slideshow-modal/slideshow-modal.component';
+import type { PhotoEditorSavedEvent } from '../../shared/photo-editor/photo-editor.component';
+import { appendUploadedFiles } from '../../shared/photo-editor/photo-edit.util';
 import { isValidGeoCoordinate } from '../../shared/geo-coordinates.util';
 import { AddToDbLayerService } from '../../services/add-to-db-layer.service';
 import { TraceViewerModalComponent, mainActivityPhoto, slideshowPhotoMarker } from '../../shared/trace-viewer-modal/trace-viewer-modal.component';
@@ -6477,6 +6479,15 @@ export class DetailsEvenementComponent implements OnInit, AfterViewInit, OnDestr
   }
 
   /** Called when user clicks "Ajouter dans la DB" in the slideshow (e.g. FS photos). Uploads current image to the event. */
+  public onPhotoSavedFromSlideshow(event: PhotoEditorSavedEvent): void {
+    if (this.evenement?.id !== event.eventId) {
+      return;
+    }
+    this.evenement.fileUploadeds = appendUploadedFiles(this.evenement.fileUploadeds, event.files);
+    this.preparePhotoGallery();
+    this.cdr.markForCheck();
+  }
+
   public onAddToDbFromSlideshow(event: SlideshowAddToDbEvent): void {
     const user = this.user;
     if (!event?.eventId || !event?.blob || !user?.id) {

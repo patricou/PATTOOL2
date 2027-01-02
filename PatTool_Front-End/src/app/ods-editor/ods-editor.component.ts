@@ -15,6 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs/operators';
 import { Subscription } from 'rxjs';
 import { AgGridAngular } from 'ag-grid-angular';
+import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community';
 import { MondeSkinPickerComponent } from '../shared/monde-skin-picker.component';
 import { MondeSkinController } from '../shared/monde-skin.controller';
 import { MONDE_SKIN_HOST } from '../shared/monde-skin-host';
@@ -44,6 +45,8 @@ import {
   base64ToOdsFile,
   blobToBase64
 } from './ods-editor.service';
+
+ModuleRegistry.registerModules([AllCommunityModule]);
 
 const FONT_SIZE_STORAGE_KEY = 'pat-ods-editor-font-size';
 const FONT_SIZE_MIN = 8;

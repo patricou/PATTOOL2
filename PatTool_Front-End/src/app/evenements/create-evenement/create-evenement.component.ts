@@ -225,12 +225,6 @@ export class CreateEvenementComponent implements OnInit, OnDestroy {
 		//};
 
 	};
-	// change color for select placeholder 
-	public typeColor: string = "#dcdcdc";
-	public diffColor: string = "#dcdcdc";
-	typeChange() {
-		this.typeColor = "rgb(70,74,76)";
-	}
 
 	// Sorted list of URL event types by translated label
 	public getSortedUrlEventTypes(): {id: string, label: string}[] {
@@ -243,9 +237,6 @@ export class CreateEvenementComponent implements OnInit, OnDestroy {
 		return [...this.eventTypes].sort((a, b) =>
 			this.translate.instant(a.label).localeCompare(this.translate.instant(b.label))
 		);
-	}
-	diffChange() {
-		this.diffColor = "rgb(70,74,76)";
 	}
 
 	saveEvenement(fromform: any, isValid: boolean) {

@@ -6,6 +6,8 @@ import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { NgbModule, NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SlideshowModalComponent, SlideshowImageSource, SlideshowLocationEvent } from '../../shared/slideshow-modal/slideshow-modal.component';
+import type { PhotoEditorSavedEvent } from '../../shared/photo-editor/photo-editor.component';
+import { appendUploadedFiles } from '../../shared/photo-editor/photo-edit.util';
 import { isValidGeoCoordinate } from '../../shared/geo-coordinates.util';
 import { TraceViewerModalComponent, mainActivityPhoto, slideshowPhotoMarker } from '../../shared/trace-viewer-modal/trace-viewer-modal.component';
 import { PhotosSelectorModalComponent, PhotosSelectionResult } from '../../shared/photos-selector-modal/photos-selector-modal.component';
@@ -3972,6 +3974,16 @@ export class HomeEvenementsComponent implements OnInit, AfterViewInit, OnDestroy
 
 		// Open the slideshow modal with just this one image (eventId not available in this context)
 		this.slideshowModalComponent.open([imageSource], eventName, true, 0, undefined, 0, undefined);
+	}
+
+	/** A retouched photo was saved from the slideshow: keep the activity's file list in step with the server. */
+	public onPhotoSavedFromSlideshow(event: PhotoEditorSavedEvent): void {
+		const evenement = this.slideshowActivity;
+		if (evenement?.id !== event.eventId) {
+			return;
+		}
+		evenement.fileUploadeds = appendUploadedFiles(evenement.fileUploadeds, event.files);
+		this.cdr.markForCheck();
 	}
 
 	/** Opens the trace viewer at the photo location when user clicks "Open in trace" from the slideshow (e.g. from photo wall). */

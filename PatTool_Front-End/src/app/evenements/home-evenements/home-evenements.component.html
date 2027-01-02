@@ -846,7 +846,7 @@
     (selectionConfirmed)="onPhotosSelectionConfirmed($event)"></app-photos-selector-modal>
 
 <!-- Slideshow Modal Component -->
-<app-slideshow-modal #slideshowModalComponent (openLocationInTrace)="onSlideshowLocationInTrace($event)"></app-slideshow-modal>
+<app-slideshow-modal #slideshowModalComponent (openLocationInTrace)="onSlideshowLocationInTrace($event)" (photoSaved)="onPhotoSavedFromSlideshow($event)"></app-slideshow-modal>
 
 <!-- Trace Viewer Modal (for "Open in trace" from slideshow) -->
 <app-trace-viewer-modal #traceViewerModalComponent (closed)="onTraceViewerClosed()"></app-trace-viewer-modal>

@@ -262,27 +262,13 @@
   </div>
   <div class="modal-footer slideshow-footer">
     <div class="d-flex gap-2 align-items-center flex-nowrap">
-      <div class="btn-group" role="group">
-        <button type="button" class="btn btn-outline-secondary" 
-                (click)="zoomOutSlideshow()">
-          <i class="fa fa-search-minus"></i>
-        </button>
-        <button type="button" class="btn btn-outline-secondary" 
-                (click)="resetSlideshowZoom()">
-          <i class="fa fa-refresh"></i>
-        </button>
-        <button type="button" class="btn btn-outline-secondary" 
-                (click)="zoomInSlideshow()">
-          <i class="fa fa-search-plus"></i>
-        </button>
-      </div>
       <button type="button" class="btn btn-secondary" 
               (click)="toggleFullscreen()">
         <i class="fa me-1" [ngClass]="!isFullscreen ? 'fa-arrows-alt' : 'fa-compress'"></i>
         <span *ngIf="!isFullscreen">{{ 'EVENTELEM.FULLSCREEN' | translate }}</span>
         <span *ngIf="isFullscreen">{{ 'EVENTELEM.EXIT_FULLSCREEN' | translate }}</span>
       </button>
-      <button *ngIf="slideshowImages.length > 1" 
+      <button *ngIf="slideshowImages.length > 1 && !isMobileDevice()" 
               type="button" class="btn btn-secondary" 
               (click)="toggleSlideshow()">
         <i class="fa me-1" [ngClass]="isSlideshowActive ? 'fa-pause' : 'fa-play'"></i>
@@ -294,12 +280,20 @@
         <i class="fa fa-share-alt me-1"></i>
         <span>{{ 'EVENTELEM.SHARE' | translate }}</span>
       </button>
-      <button type="button" class="btn btn-outline-secondary"
+      <button *ngIf="!isMobileDevice()" type="button" class="btn btn-outline-secondary"
               (click)="downloadSlideshowImage()"
               [disabled]="!canDownloadSlideshowImage() || downloadSlideshowInProgress"
               [title]="'EVENTELEM.SLIDESHOW_DOWNLOAD_TOOLTIP' | translate">
         <i class="fa me-1" [ngClass]="downloadSlideshowInProgress ? 'fa-spinner fa-spin' : 'fa-download'"></i>
         <span>{{ 'EVENTELEM.SLIDESHOW_DOWNLOAD' | translate }}</span>
+      </button>
+      <button type="button" class="btn btn-outline-secondary"
+              (click)="openPhotoEditor()"
+              [disabled]="!canDownloadSlideshowImage() || photoEditLoading"
+              [title]="'EVENTELEM.PHOTO_EDIT.TITLE' | translate"
+              [attr.aria-label]="'EVENTELEM.PHOTO_EDIT.TITLE' | translate">
+        <i class="fa me-1" [ngClass]="photoEditLoading ? 'fa-spinner fa-spin' : 'fa-sliders'"></i>
+        <span>{{ 'EVENTELEM.PHOTO_EDIT.BUTTON' | translate }}</span>
       </button>
       <button type="button" class="btn slideshow-footer-btn-depth"
               [class.is-on]="depthEnabled"
@@ -374,5 +368,12 @@
       </button>
     </div>
   </div>
+  <app-photo-editor *ngIf="photoEdit as edit"
+                    [source]="edit.source"
+                    [fileName]="edit.fileName"
+                    [eventId]="eventId"
+                    [canSaveToDb]="canSaveEditedPhoto()"
+                    (closed)="onPhotoEditClosed()"
+                    (saved)="onPhotoEditSaved($event)"></app-photo-editor>
 </ng-template>
 

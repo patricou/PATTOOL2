@@ -8,6 +8,8 @@ import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { Evenement } from '../../model/evenement';
 import { EvenementsService } from '../../services/evenements.service';
 import { SlideshowModalComponent, SlideshowImageSource } from '../../shared/slideshow-modal/slideshow-modal.component';
+import type { PhotoEditorSavedEvent } from '../../shared/photo-editor/photo-editor.component';
+import { appendUploadedFiles } from '../../shared/photo-editor/photo-edit.util';
 import { VideoshowModalComponent, VideoshowVideoSource } from '../../shared/videoshow-modal/videoshow-modal.component';
 import { TraceViewerModalComponent, mainActivityPhoto } from '../../shared/trace-viewer-modal/trace-viewer-modal.component';
 import { NavigationButtonsModule } from '../../shared/navigation-buttons/navigation-buttons.module';
@@ -2915,6 +2917,20 @@ export class UpdateEvenementComponent implements OnInit, OnDestroy, CanDeactivat
 			}
 		});
 		this.fsSlideshowSubs.push(listSub);
+	}
+
+	/** The server already holds the new file: update both copies so it is neither lost on save nor seen as unsaved. */
+	public onPhotoSavedFromSlideshow(event: PhotoEditorSavedEvent): void {
+		if (this.evenement?.id !== event.eventId) {
+			return;
+		}
+		this.evenement.fileUploadeds = appendUploadedFiles(this.evenement.fileUploadeds, event.files);
+		if (this.originalEvenement) {
+			this.originalEvenement.fileUploadeds = appendUploadedFiles(
+				this.originalEvenement.fileUploadeds,
+				JSON.parse(JSON.stringify(event.files))
+			);
+		}
 	}
 
 	public onSlideshowClosed(): void {

@@ -1034,7 +1034,7 @@
 </ng-template>
 
 <!-- Slideshow Modal Component -->
-<app-slideshow-modal #slideshowModalComponent (closed)="onSlideshowClosed()" (openLocationInTrace)="onSlideshowLocationInTrace($event)" (addToDb)="onAddToDbFromSlideshow($event)"></app-slideshow-modal>
+<app-slideshow-modal #slideshowModalComponent (closed)="onSlideshowClosed()" (openLocationInTrace)="onSlideshowLocationInTrace($event)" (addToDb)="onAddToDbFromSlideshow($event)" (photoSaved)="onPhotoSavedFromSlideshow($event)"></app-slideshow-modal>
 
 <!-- Add-to-DB overlay and toast are rendered by AddToDbLayerService in body (#pat-add-to-db-layer) so they appear above the slideshow modal -->
 
